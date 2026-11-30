@@ -90,7 +90,7 @@
     const s=currentSession();
     const content=s&&s.cloudOwned&&s.cloudOwnerUid===currentUser()?.uid?albumMount('single',s.id):
       '<section class="panel"><p class="muted">請先開啟一段已同步的聊天，再從聊天頁進入該段對話的回憶相簿。</p></section>';
-    $('view').innerHTML='<div class="stack form-width"><div class="row between" style="align-items:center;gap:12px"><h1 style="margin:4px 0 0">回憶相簿</h1><button type="button" data-action="nav" data-page="chat">返回聊天</button></div>'+content+'</div>';
+    $('view').innerHTML='<div class="stack form-width"><div class="row between" style="align-items:center;gap:12px"><h1 style="margin:4px 0 0">回憶相簿</h1><button type="button" data-action="nav" data-page="chat">返回聊天</button></div><p class="small muted" style="margin:0">回憶相片將保存 90 天，請記得及時下載保存哦。</p>'+content+'</div>';
     if(s&&s.cloudOwned&&s.cloudOwnerUid===currentUser()?.uid)void loadAlbum('single',s.id);
   };
   if(route.page==='conversation'&&String(currentSession()?.background||'').startsWith('memory-photo:')){
