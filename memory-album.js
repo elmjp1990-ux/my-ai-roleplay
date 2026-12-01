@@ -119,7 +119,19 @@ document.addEventListener('click',event=>{
         if(error)throw error;
         if(!data?.photo?.id)throw new Error(data?.error||'圖片尚未成功保存。');
         const cost=Number(data.cost_usd);
-        toast('回憶相片已生成並保存'+(Number.isFinite(cost)&&cost>0?'（本次模型成本約 US
+        toast('回憶相片已生成並保存'+(Number.isFinite(cost)&&cost>0?'（本次模型成本約 US$'+cost.toFixed(4)+'）':'')+'。');
+        await loadAlbum(type,chatId);
+      }catch(error){
+        console.error('AI 回憶相片生成失敗',error);
+        toast('生成失敗：'+(error?.message||'請稍後再試。'));
+      }finally{
+        if(button.isConnected){button.disabled=false;button.textContent=original;}
+      }
+      return;
+    }
+    const row=button.closest('.memory-photo-row');
+    const cached=row&&urlCache.get(row);
+    if(!cached){toast('相簿資料已更新，請重新開啟相簿後再試。');return;}
     if(!cached.url && action!=='memory-photo-delete'){toast('圖片檔案目前無法讀取，仍可刪除這筆相簿紀錄。');return;}
     if(button.dataset.action==='memory-photo-edit'){
       const row=button.closest('.memory-photo-row'),details=row?.querySelector('.memory-photo-details');if(!details)return;const photo=cached.photo;
