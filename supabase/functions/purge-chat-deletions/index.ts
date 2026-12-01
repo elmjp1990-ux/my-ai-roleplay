@@ -1,6 +1,7 @@
 import { withSupabase } from "npm:@supabase/server@1";
 import { processChatDeletionJobs } from "../_shared/chat-deletion-job-worker.ts";
 import { processStorageDeletionJobs } from "../_shared/chat-deletion-worker.ts";
+import { deleteR2Object } from "../_shared/r2-memory-storage.ts";
 
 type Job = {
   job_id: string;
@@ -97,7 +98,16 @@ export default {
       {
         removeObject: async (bucketId, objectPath) => {
           const { error } = await supabase.storage.from(bucketId).remove([objectPath]);
-          return { error };
+          if (error) return { error };
+          // Legacy photos may still live in Supabase Storage; new AI photos live
+          // in R2. Delete from both locations so the existing durable queue
+          // safely handles either generation without widening its bucket allowlist.
+          try {
+            await deleteR2Object(objectPath);
+            return { error: null };
+          } catch {
+            return { error: { name: "r2_delete_failed" } };
+          }
         },
         markJob: async (jobId, success, errorCode) => {
           const { data, error } = await supabase.rpc(
