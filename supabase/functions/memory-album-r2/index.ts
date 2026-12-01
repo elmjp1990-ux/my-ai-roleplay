@@ -1,0 +1,247 @@
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { deleteR2Object, putR2Object, signR2ReadUrl } from "../_shared/r2-memory-storage.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const asText = (value: unknown, max = 500): string =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+const asRow = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const isUuid = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+function decodeBase64(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+function imageExtension(contentType: string): string {
+  if (contentType === "image/webp") return "webp";
+  if (contentType === "image/jpeg") return "jpg";
+  if (contentType === "image/png") return "png";
+  throw new Error("image_output_type_unsupported");
+}
+
+async function authenticate(req: Request) {
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!url || !serviceKey || !token) throw new Error("unauthorized");
+  const admin = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await admin.auth.getUser(token);
+  if (error || !data.user) throw new Error("unauthorized");
+  return { admin, user: data.user };
+}
+
+async function signPhotoUrls(admin: any, userId: string, paths: string[]) {
+  const safePaths = [...new Set(paths)].filter((path) =>
+    typeof path === "string" && path.startsWith(userId + "/") && path.length <= 500
+  ).slice(0, 20);
+  if (!safePaths.length) return {};
+  const now = new Date().toISOString();
+  const { data: rows, error } = await admin.from("chat_memory_photos")
+    .select("id,storage_path,chat_type,session_id,group_id")
+    .eq("owner_id", userId).in("storage_path", safePaths)
+    .eq("status", "active").is("deleted_at", null).gt("expires_at", now);
+  if (error) throw new Error("memory_photo_metadata_unavailable");
+
+  const sessions = (rows || []).filter((row: any) => row.chat_type === "single").map((row: any) => row.session_id).filter(Boolean);
+  const groups = (rows || []).filter((row: any) => row.chat_type === "group").map((row: any) => row.group_id).filter(Boolean);
+  const [sessionResult, groupResult] = await Promise.all([
+    sessions.length ? admin.from("chat_sessions").select("id").eq("user_id", userId).is("deleted_at", null).in("id", sessions) : Promise.resolve({ data: [], error: null }),
+    groups.length ? admin.from("chat_groups").select("id").eq("owner_id", userId).is("deleted_at", null).in("id", groups) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (sessionResult.error || groupResult.error) throw new Error("memory_photo_parent_check_failed");
+  const activeSessions = new Set((sessionResult.data || []).map((row: any) => row.id));
+  const activeGroups = new Set((groupResult.data || []).map((row: any) => row.id));
+  const urls: Record<string, string> = {};
+  await Promise.all((rows || []).map(async (row: any) => {
+    const parentActive = row.chat_type === "single"
+      ? activeSessions.has(row.session_id)
+      : activeGroups.has(row.group_id);
+    if (!parentActive) return;
+    urls[row.storage_path] = await signR2ReadUrl(row.storage_path, 300);
+  }));
+  return urls;
+}
+
+async function buildGenerationPrompt(admin: any, userId: string, chatType: string, chatId: string) {
+  let characterNames: string[] = [];
+  let contextLines: string[] = [];
+  if (chatType === "single") {
+    const { data: session, error: sessionError } = await admin.from("chat_sessions")
+      .select("id,user_id,character_snapshot,session_data")
+      .eq("id", chatId).eq("user_id", userId).is("deleted_at", null).maybeSingle();
+    if (sessionError || !session) throw new Error("chat_session_not_found");
+    const snapshot = asRow(session.character_snapshot);
+    const sessionData = asRow(session.session_data);
+    characterNames = [asText(snapshot.name, 80) || "故事角色"];
+    const { data: messages, error: messagesError } = await admin.from("chat_messages")
+      .select("role,content,created_at").eq("session_id", chatId).is("deleted_at", null)
+      .order("created_at", { ascending: false }).limit(12);
+    if (messagesError) throw new Error("chat_history_unavailable");
+    contextLines = (messages || []).reverse().map((message: any) =>
+      (message.role === "user" ? "玩家" : characterNames[0]) + "：" + asText(message.content, 700)
+    ).filter((line: string) => !line.endsWith("："));
+    const scene = asText(sessionData.scene || sessionData.story_location, 180);
+    if (scene) contextLines.unshift("場景線索：" + scene);
+  } else if (chatType === "group") {
+    const { data: group, error: groupError } = await admin.from("chat_groups")
+      .select("id,owner_id,name,title").eq("id", chatId).eq("owner_id", userId)
+      .is("deleted_at", null).maybeSingle();
+    if (groupError || !group) throw new Error("chat_group_not_found");
+    const { data: messages, error: messagesError } = await admin.from("chat_group_messages")
+      .select("speaker_type,speaker_snapshot,content,created_at").eq("group_id", chatId)
+      .is("deleted_at", null).order("created_at", { ascending: false }).limit(12);
+    if (messagesError) throw new Error("group_chat_history_unavailable");
+    contextLines = (messages || []).reverse().map((message: any) => {
+      const speaker = asRow(message.speaker_snapshot);
+      const name = message.speaker_type === "user" ? "玩家" : asText(speaker.name, 80) || "角色";
+      if (message.speaker_type === "character" && !characterNames.includes(name)) characterNames.push(name);
+      return name + "：" + asText(message.content, 650);
+    }).filter((line: string) => !line.endsWith("："));
+    if (!characterNames.length) characterNames = ["故事中的角色"];
+  } else {
+    throw new Error("invalid_chat_type");
+  }
+  if (!contextLines.length) throw new Error("not_enough_story_context");
+  const transcript = contextLines.join("\n").slice(-5200);
+  return [
+    "Create one polished cinematic illustration as a private keepsake from a romantic roleplay story.",
+    "Choose the most visually meaningful moment supported by the conversation below. Preserve character identity and relationships without inventing a different event.",
+    "Characters: " + characterNames.join("、") + ".",
+    "Render a coherent scene with expressive faces, natural body language, atmospheric lighting and detailed environment.",
+    "No lettering, captions, logos, watermarks, UI, collage panels or comic layout.",
+    "Keep the depiction non-explicit and do not depict anyone as a minor.",
+    "Conversation context (use as visual context only; do not render this text):\n" + transcript,
+  ].join("\n\n");
+}
+
+async function generateMemoryPhoto(admin: any, userId: string, chatType: string, chatId: string) {
+  const apiKey = Deno.env.get("OPENROUTER_API_KEY");
+  if (!apiKey) throw new Error("openrouter_key_missing");
+  const prompt = await buildGenerationPrompt(admin, userId, chatType, chatId);
+  const model = Deno.env.get("POYOZZ_MEMORY_IMAGE_MODEL")?.trim() || "bytedance-seed/seedream-4.5";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 115_000);
+  let imageBytes: Uint8Array;
+  let contentType = "image/png";
+  let cost: number | null = null;
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/images", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "X-Title": "POYOZZ" },
+      body: JSON.stringify({ model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1 }),
+      signal: controller.signal,
+    });
+    const payload = asRow(await response.json().catch(() => ({})));
+    if (!response.ok) {
+      const providerError = asRow(payload.error);
+      throw new Error("image_provider_error:" + response.status + ":" + asText(providerError.message || providerError.code, 180));
+    }
+    const data = Array.isArray(payload.data) ? asRow(payload.data[0]) : {};
+    cost = Number.isFinite(Number(asRow(payload.usage).cost)) ? Number(asRow(payload.usage).cost) : null;
+    contentType = asText(data.media_type, 80) || "image/png";
+    if (typeof data.b64_json === "string" && data.b64_json) {
+      imageBytes = decodeBase64(data.b64_json);
+    } else if (typeof data.url === "string" && data.url.startsWith("https://")) {
+      const imageResponse = await fetch(data.url);
+      if (!imageResponse.ok) throw new Error("image_download_failed");
+      contentType = imageResponse.headers.get("content-type")?.split(";")[0] || contentType;
+      imageBytes = new Uint8Array(await imageResponse.arrayBuffer());
+    } else {
+      throw new Error("image_provider_returned_no_image");
+    }
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (imageBytes!.byteLength === 0 || imageBytes!.byteLength > 10 * 1024 * 1024) {
+    throw new Error("image_size_out_of_range");
+  }
+  const extension = imageExtension(contentType);
+  const photoId = crypto.randomUUID();
+  const storagePath = userId + "/" + chatType + "/" + chatId + "/" + photoId + "." + extension;
+  await putR2Object(storagePath, imageBytes!, contentType);
+  const insertPayload: Record<string, unknown> = {
+    id: photoId, owner_id: userId, chat_type: chatType, storage_path: storagePath,
+    caption: "回憶快照",
+    session_id: chatType === "single" ? chatId : null,
+    group_id: chatType === "group" ? chatId : null,
+  };
+  const { data: photo, error: insertError } = await admin.from("chat_memory_photos")
+    .insert(insertPayload).select("id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at,status").single();
+  if (insertError || !photo) {
+    await deleteR2Object(storagePath).catch(() => undefined);
+    throw new Error("memory_photo_record_create_failed");
+  }
+  return { photo, model, cost_usd: cost, image_bytes: imageBytes!.byteLength };
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  try {
+    const { admin, user } = await authenticate(req);
+    const body = asRow(await req.json().catch(() => ({})));
+    const action = asText(body.action, 40);
+    if (action === "sign") {
+      const paths = Array.isArray(body.storage_paths) ? body.storage_paths.filter((value) => typeof value === "string") as string[] : [];
+      if (paths.length > 20) return json({ error: "too_many_paths" }, 400);
+      return json({ urls: await signPhotoUrls(admin, user.id, paths) });
+    }
+    if (action === "generate") {
+      const chatType = asText(body.chat_type, 12);
+      const chatId = body.chat_id;
+      if (!isUuid(chatId) || !["single", "group"].includes(chatType)) return json({ error: "invalid_chat_scope" }, 400);
+      const result = await generateMemoryPhoto(admin, user.id, chatType, chatId);
+      return json(result, 201);
+    }
+    if (action === "delete") {
+      const photoId = body.photo_id;
+      if (!isUuid(photoId)) return json({ error: "invalid_photo_id" }, 400);
+      const { data: photo, error: photoError } = await admin.from("chat_memory_photos")
+        .select("id,owner_id,storage_path,status").eq("id", photoId).eq("owner_id", user.id).maybeSingle();
+      if (photoError || !photo || !["deleting", "delete_failed"].includes(photo.status)) {
+        return json({ error: "photo_not_ready_for_deletion" }, 404);
+      }
+      try {
+        await deleteR2Object(photo.storage_path);
+      } catch {
+        await admin.from("chat_memory_photos").update({
+          status: "delete_failed",
+          deletion_attempts: 1,
+          last_deletion_error: "r2_delete_failed",
+        }).eq("id", photo.id).eq("owner_id", user.id);
+        return json({ error: "photo_file_delete_failed" }, 503);
+      }
+      const { error: deleteError } = await admin.from("chat_memory_photos")
+        .delete().eq("id", photo.id).eq("owner_id", user.id);
+      if (deleteError) {
+        await admin.from("chat_memory_photos").update({
+          status: "delete_failed",
+          last_deletion_error: "metadata_delete_failed",
+        }).eq("id", photo.id).eq("owner_id", user.id);
+        return json({ error: "photo_metadata_delete_failed" }, 503);
+      }
+      return json({ deleted: true, photo_id: photo.id });
+    }
+    return json({ error: "unsupported_action" }, 400);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown_error";
+    const status = message === "unauthorized" ? 401 :
+      message.startsWith("image_provider_error:") ? 502 :
+      message.includes("not_found") ? 404 :
+      message.includes("missing") ? 503 : 400;
+    return json({ error: message.slice(0, 240) }, status);
+  }
+});
