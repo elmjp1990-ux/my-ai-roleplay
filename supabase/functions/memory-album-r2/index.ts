@@ -15,6 +15,16 @@ const asRow = (value: unknown): Record<string, unknown> =>
 const isUuid = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
+function characterVisualCue(snapshot: Record<string, unknown>): string {
+  return [
+    asText(snapshot.gender, 40),
+    asText(snapshot.age, 30),
+    asText(snapshot.race, 80),
+    asText(snapshot.appearance, 240),
+    asText(snapshot.intro, 320),
+  ].filter(Boolean).join("；");
+}
+
 function decodeBase64(value: string): Uint8Array {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
@@ -86,6 +96,7 @@ async function signPhotoUrls(admin: any, userId: string, paths: string[]) {
 
 async function buildGenerationPrompt(admin: any, userId: string, chatType: string, chatId: string) {
   let characterNames: string[] = [];
+  let visualCues: string[] = [];
   let contextLines: string[] = [];
   if (chatType === "single") {
     const { data: session, error: sessionError } = await admin.from("chat_sessions")
@@ -95,6 +106,8 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
     const snapshot = asRow(session.character_snapshot);
     const sessionData = asRow(session.session_data);
     characterNames = [asText(snapshot.name, 80) || "故事角色"];
+    const singleCue = characterVisualCue(snapshot);
+    if (singleCue) visualCues.push(characterNames[0] + "：" + singleCue);
     const { data: messages, error: messagesError } = await admin.from("chat_messages")
       .select("role,content,created_at").eq("session_id", chatId).is("deleted_at", null)
       .order("created_at", { ascending: false }).limit(12);
@@ -117,6 +130,8 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
       const speaker = asRow(message.speaker_snapshot);
       const name = message.speaker_type === "user" ? "玩家" : asText(speaker.name, 80) || "角色";
       if (message.speaker_type === "character" && !characterNames.includes(name)) characterNames.push(name);
+      const cue = characterVisualCue(speaker);
+      if (message.speaker_type === "character" && cue && !visualCues.some((item) => item.startsWith(name + "："))) visualCues.push(name + "：" + cue);
       return name + "：" + asText(message.content, 650);
     }).filter((line: string) => !line.endsWith("："));
     if (!characterNames.length) characterNames = ["故事中的角色"];
@@ -129,6 +144,7 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
     "Create one polished cinematic illustration as a private keepsake from a romantic roleplay story.",
     "Choose the most visually meaningful moment supported by the conversation below. Preserve character identity and relationships without inventing a different event.",
     "Characters: " + characterNames.join("、") + ".",
+    visualCues.length ? "Character appearance cues from saved snapshots: " + visualCues.join("；") + ". Preserve these cues." : "",
     "Render a coherent scene with expressive faces, natural body language, atmospheric lighting and detailed environment.",
     "No lettering, captions, logos, watermarks, UI, collage panels or comic layout.",
     "Keep the depiction non-explicit and do not depict anyone as a minor.",
