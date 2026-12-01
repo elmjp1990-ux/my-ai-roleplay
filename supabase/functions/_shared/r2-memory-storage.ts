@@ -21,9 +21,14 @@ export function getR2BucketName(): string {
 
 export function getR2Client(): S3Client {
   if (cachedClient) return cachedClient;
+  const accountId = requiredEnv("R2_ACCOUNT_ID");
+  const endpoint = requiredEnv("R2_ENDPOINT");
+  if (!endpoint.startsWith("https://" + accountId + ".r2.cloudflarestorage.com")) {
+    throw new Error("r2_endpoint_account_mismatch");
+  }
   cachedClient = new S3Client({
     region: "auto",
-    endpoint: requiredEnv("R2_ENDPOINT"),
+    endpoint,
     forcePathStyle: true,
     credentials: {
       accessKeyId: requiredEnv("R2_ACCESS_KEY_ID"),
