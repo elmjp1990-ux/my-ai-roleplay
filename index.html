@@ -1802,16 +1802,22 @@ const memoryPhotoSignedUrlManager = window.PoyozzSignedUrlManager.create({
   cacheTtlMs:240000,refreshSkewMs:15000,maxEntries:250,
   isCurrent:context=>(currentUser()?.uid||null)===(context?.uid||null),
   createSignedUrl:async(key,context)=>{
-    const path=key.slice(String(context.uid).length+1);
-    const {data,error}=await window.mySupabase.storage.from('personax-memory-photos').createSignedUrl(path,300);
-    if(error||!data?.signedUrl)throw new Error(error?.message||'無法取得回憶相片網址');
-    return data.signedUrl;
+    const prefix=String(context.uid)+':',path=key.slice(prefix.length);
+    const {data,error}=await window.mySupabase.functions.invoke('memory-album-r2',{
+      body:{action:'sign',storage_paths:[path]}
+    });
+    const signedUrl=data?.urls?.[path];
+    if(error||!signedUrl)throw new Error(error?.message||'無法取得回憶相片網址');
+    return signedUrl;
   },
   createSignedUrls:async(keys,context)=>{
     const prefix=String(context.uid)+':',paths=keys.map(key=>key.slice(prefix.length));
-    const {data,error}=await window.mySupabase.storage.from('personax-memory-photos').createSignedUrls(paths,300);
+    const {data,error}=await window.mySupabase.functions.invoke('memory-album-r2',{
+      body:{action:'sign',storage_paths:paths}
+    });
     if(error)throw error;
-    return Object.fromEntries((data||[]).filter(row=>row.signedUrl).map(row=>[prefix+row.path,row.signedUrl]));
+    const urls=data?.urls||{};
+    return Object.fromEntries(paths.filter(path=>urls[path]).map(path=>[prefix+path,urls[path]]));
   }
 });
 async function getMemoryPhotoSignedUrl(storagePath) {
