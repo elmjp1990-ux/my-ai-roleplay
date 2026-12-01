@@ -39,6 +39,10 @@ async function authenticate(req: Request) {
   });
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) throw new Error("unauthorized");
+  const { data: deletionRequest, error: deletionError } = await admin.from("account_deletion_requests")
+    .select("user_id").eq("user_id", data.user.id).maybeSingle();
+  if (deletionError) throw new Error("account_status_unavailable");
+  if (deletionRequest) throw new Error("account_deletion_pending");
   return { admin, user: data.user };
 }
 
@@ -245,6 +249,7 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown_error";
     const status = message === "unauthorized" ? 401 :
+      message === "account_deletion_pending" ? 403 :
       message.startsWith("image_provider_error:") ? 502 :
       message.includes("not_found") ? 404 :
       message.includes("missing") ? 503 : 400;
