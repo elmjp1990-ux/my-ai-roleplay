@@ -18,7 +18,7 @@ The Edge Function checks that the endpoint account ID matches `R2_ACCOUNT_ID`. D
 
 ## Deployment order — TEST only
 
-1. Apply `supabase/migrations/20261201183000_memory_album_r2_and_90_day_retention.sql`.
+1. Apply `supabase/migrations/20261201180000_memory_album_r2_and_90_day_retention.sql`.
 2. Deploy `memory-album-r2` with `index.ts` and the shared `_shared/r2-memory-storage.ts` file.
 3. Deploy the updated `expire-memory-album-photos` worker with the same shared R2 helper.
 4. Deploy the updated `purge-chat-deletions` worker with the same shared R2 helper. It removes legacy objects from Supabase Storage and new AI images from R2 through the existing durable chat-deletion queue.
