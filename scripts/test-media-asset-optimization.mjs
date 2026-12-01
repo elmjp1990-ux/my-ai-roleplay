@@ -49,6 +49,10 @@ assert.ok(r2Adapter.includes("DeleteObjectCommand"));
 assert.ok(retentionMigration.includes("interval '90 days'"));
 assert.ok(retentionMigration.includes("generation_cost_usd"));
 
+const chatDeleteWorker=fs.readFileSync("supabase/functions/purge-chat-deletions/index.ts","utf8");
+assert.ok(chatDeleteWorker.includes("deleteR2Object(objectPath)"));
+assert.ok(chatDeleteWorker.includes("r2_delete_failed"));
+
 const videoCompressor=block("async function compressCharacterAvatarVideo","async function uploadCharacterAvatarVideo");
 assert.match(videoCompressor,/maxEdge<=960/);
 assert.match(videoCompressor,/videoBitsPerSecond:650000/);
