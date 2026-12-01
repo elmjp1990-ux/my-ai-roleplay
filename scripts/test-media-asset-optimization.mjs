@@ -34,7 +34,7 @@ assert.ok(profileCompressor.includes("return compressed.dataUrl"));
 
 const memoryAlbumEdge=fs.readFileSync("supabase/functions/memory-album-r2/index.ts","utf8");
 const r2Adapter=fs.readFileSync("supabase/functions/_shared/r2-memory-storage.ts","utf8");
-const retentionMigration=fs.readFileSync("supabase/migrations/20261201183000_memory_album_r2_and_90_day_retention.sql","utf8");
+const retentionMigration=fs.readFileSync("supabase/migrations/20261201180000_memory_album_r2_and_90_day_retention.sql","utf8");
 assert.ok(memoryAlbum.includes('data-action="memory-photo-generate"'));
 assert.ok(memoryAlbum.includes("action:'generate',chat_type:type,chat_id:chatId"));
 assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
