@@ -58,7 +58,7 @@ async function signPhotoUrls(admin: any, userId: string, paths: string[]) {
   const groups = (rows || []).filter((row: any) => row.chat_type === "group").map((row: any) => row.group_id).filter(Boolean);
   const [sessionResult, groupResult] = await Promise.all([
     sessions.length ? admin.from("chat_sessions").select("id").eq("user_id", userId).is("deleted_at", null).in("id", sessions) : Promise.resolve({ data: [], error: null }),
-    groups.length ? admin.from("chat_groups").select("id").eq("owner_id", userId).is("deleted_at", null).in("id", groups) : Promise.resolve({ data: [], error: null }),
+    groups.length ? admin.from("chat_groups").select("id").eq("owner_id", userId).is("archived_at", null).is("deleted_at", null).in("id", groups) : Promise.resolve({ data: [], error: null }),
   ]);
   if (sessionResult.error || groupResult.error) throw new Error("memory_photo_parent_check_failed");
   const activeSessions = new Set((sessionResult.data || []).map((row: any) => row.id));
@@ -153,13 +153,8 @@ async function generateMemoryPhoto(admin: any, userId: string, chatType: string,
     contentType = asText(data.media_type, 80) || "image/png";
     if (typeof data.b64_json === "string" && data.b64_json) {
       imageBytes = decodeBase64(data.b64_json);
-    } else if (typeof data.url === "string" && data.url.startsWith("https://")) {
-      const imageResponse = await fetch(data.url);
-      if (!imageResponse.ok) throw new Error("image_download_failed");
-      contentType = imageResponse.headers.get("content-type")?.split(";")[0] || contentType;
-      imageBytes = new Uint8Array(await imageResponse.arrayBuffer());
     } else {
-      throw new Error("image_provider_returned_no_image");
+      throw new Error("image_provider_returned_no_base64_data");
     }
   } finally {
     clearTimeout(timeout);
@@ -210,7 +205,7 @@ Deno.serve(async (req: Request) => {
       const photoId = body.photo_id;
       if (!isUuid(photoId)) return json({ error: "invalid_photo_id" }, 400);
       const { data: photo, error: photoError } = await admin.from("chat_memory_photos")
-        .select("id,owner_id,storage_path,status").eq("id", photoId).eq("owner_id", user.id).maybeSingle();
+        .select("id,owner_id,storage_path,status,deletion_attempts").eq("id", photoId).eq("owner_id", user.id).maybeSingle();
       if (photoError || !photo || !["deleting", "delete_failed"].includes(photo.status)) {
         return json({ error: "photo_not_ready_for_deletion" }, 404);
       }
@@ -219,7 +214,7 @@ Deno.serve(async (req: Request) => {
       } catch {
         await admin.from("chat_memory_photos").update({
           status: "delete_failed",
-          deletion_attempts: 1,
+          deletion_attempts: Number(photo.deletion_attempts || 0) + 1,
           last_deletion_error: "r2_delete_failed",
         }).eq("id", photo.id).eq("owner_id", user.id);
         return json({ error: "photo_file_delete_failed" }, 503);
