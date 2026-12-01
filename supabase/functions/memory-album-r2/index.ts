@@ -156,7 +156,7 @@ async function generateMemoryPhoto(admin: any, userId: string, chatType: string,
   const apiKey = Deno.env.get("OPENROUTER_API_KEY");
   if (!apiKey) throw new Error("openrouter_key_missing");
   const prompt = await buildGenerationPrompt(admin, userId, chatType, chatId);
-  const model = Deno.env.get("POYOZZ_MEMORY_IMAGE_MODEL")?.trim() || "bytedance-seed/seedream-4.5";
+  const model = Deno.env.get("POYOZZ_MEMORY_IMAGE_MODEL")?.trim() || "bytedance-seed/seedream-5-0-flash";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 115_000);
   let imageBytes: Uint8Array | null = null;
