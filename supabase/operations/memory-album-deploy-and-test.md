@@ -28,7 +28,7 @@ The Edge Function checks that the endpoint account ID matches `R2_ACCOUNT_ID`. D
 ]
 ```
 
-CORS does not make the bucket public; every object read still requires a valid five-minute signed URL. No browser PUT/POST CORS permission is needed.
+CORS does not make the bucket public; every object read still requires a valid five-minute signed URL. No browser PUT/POST CORS permission is needed. The wildcard origin is convenient for TEST previews; before production, replace it with the exact POYOZZ production origin and approved preview origins.
 
 ## Deployment order — TEST only
 
