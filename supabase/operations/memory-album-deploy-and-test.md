@@ -14,7 +14,21 @@ The TEST project must contain these Edge Function secrets (values stay in Supaba
 - `OPENROUTER_API_KEY` (existing OpenRouter credential used by POYOZZ AI)
 - Optional: `POYOZZ_MEMORY_IMAGE_MODEL`; default is `bytedance-seed/seedream-5-0-flash` (currently listed at US$0.018 per output image on OpenRouter).
 
-The Edge Function checks that the endpoint account ID matches `R2_ACCOUNT_ID`. Do not enable public bucket access or expose R2 credentials to the browser. No R2 CORS rule is needed because image bytes are written from the Edge Function.
+The Edge Function checks that the endpoint account ID matches `R2_ACCOUNT_ID`. Do not enable public bucket access or expose R2 credentials to the browser. Image uploads are server-to-server, but the browser downloads signed R2 URLs with `fetch`, so configure bucket CORS for read access only:
+
+```json
+[
+  {
+    "AllowedOrigins": ["*"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["Content-Length", "Content-Type", "ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+CORS does not make the bucket public; every object read still requires a valid five-minute signed URL. No browser PUT/POST CORS permission is needed.
 
 ## Deployment order — TEST only
 
