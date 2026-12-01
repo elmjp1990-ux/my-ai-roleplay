@@ -7,6 +7,12 @@ ALTER TABLE public.chat_memory_photos
   ADD COLUMN IF NOT EXISTS generation_model text,
   ADD COLUMN IF NOT EXISTS generation_cost_usd numeric(12,6);
 
+ALTER TABLE public.chat_memory_photos
+  DROP CONSTRAINT IF EXISTS chat_memory_photos_generation_cost_nonnegative;
+ALTER TABLE public.chat_memory_photos
+  ADD CONSTRAINT chat_memory_photos_generation_cost_nonnegative
+  CHECK (generation_cost_usd IS NULL OR generation_cost_usd >= 0);
+
 COMMENT ON COLUMN public.chat_memory_photos.generation_model IS
   'Image model slug used to create this private memory photo; no prompt or transcript is stored here.';
 COMMENT ON COLUMN public.chat_memory_photos.generation_cost_usd IS
