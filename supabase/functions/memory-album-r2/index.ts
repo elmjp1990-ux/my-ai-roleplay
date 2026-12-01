@@ -96,8 +96,8 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
     if (scene) contextLines.unshift("場景線索：" + scene);
   } else if (chatType === "group") {
     const { data: group, error: groupError } = await admin.from("chat_groups")
-      .select("id,owner_id,name,title").eq("id", chatId).eq("owner_id", userId)
-      .is("deleted_at", null).maybeSingle();
+      .select("id,owner_id,name,archived_at,deleted_at").eq("id", chatId).eq("owner_id", userId)
+      .is("archived_at", null).is("deleted_at", null).maybeSingle();
     if (groupError || !group) throw new Error("chat_group_not_found");
     const { data: messages, error: messagesError } = await admin.from("chat_group_messages")
       .select("speaker_type,speaker_snapshot,content,created_at").eq("group_id", chatId)
@@ -133,7 +133,7 @@ async function generateMemoryPhoto(admin: any, userId: string, chatType: string,
   const model = Deno.env.get("POYOZZ_MEMORY_IMAGE_MODEL")?.trim() || "bytedance-seed/seedream-4.5";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 115_000);
-  let imageBytes: Uint8Array;
+  let imageBytes: Uint8Array | null = null;
   let contentType = "image/png";
   let cost: number | null = null;
   try {
@@ -165,16 +165,16 @@ async function generateMemoryPhoto(admin: any, userId: string, chatType: string,
     clearTimeout(timeout);
   }
 
-  if (imageBytes!.byteLength === 0 || imageBytes!.byteLength > 10 * 1024 * 1024) {
+  if (!imageBytes || imageBytes.byteLength === 0 || imageBytes.byteLength > 10 * 1024 * 1024) {
     throw new Error("image_size_out_of_range");
   }
   const extension = imageExtension(contentType);
   const photoId = crypto.randomUUID();
   const storagePath = userId + "/" + chatType + "/" + chatId + "/" + photoId + "." + extension;
-  await putR2Object(storagePath, imageBytes!, contentType);
+  await putR2Object(storagePath, imageBytes, contentType);
   const insertPayload: Record<string, unknown> = {
     id: photoId, owner_id: userId, chat_type: chatType, storage_path: storagePath,
-    caption: "回憶快照",
+    caption: "回憶快照", generation_model: model, generation_cost_usd: cost,
     session_id: chatType === "single" ? chatId : null,
     group_id: chatType === "group" ? chatId : null,
   };
@@ -184,7 +184,7 @@ async function generateMemoryPhoto(admin: any, userId: string, chatType: string,
     await deleteR2Object(storagePath).catch(() => undefined);
     throw new Error("memory_photo_record_create_failed");
   }
-  return { photo, model, cost_usd: cost, image_bytes: imageBytes!.byteLength };
+  return { photo, model, cost_usd: cost, image_bytes: imageBytes.byteLength };
 }
 
 Deno.serve(async (req: Request) => {
