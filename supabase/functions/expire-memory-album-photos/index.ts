@@ -31,7 +31,7 @@ Deno.serve(async (req: Request) => {
   const now = new Date().toISOString();
   const { data: photos, error: listError } = await supabase
     .from("chat_memory_photos")
-    .select("id,owner_id,chat_type,session_id,group_id,storage_path,expires_at,deletion_attempts")
+    .select("id,owner_id,chat_type,session_id,group_id,storage_path,expires_at,deletion_attempts,generation_model")
     // Expire active photos, but also retry explicit deletions even when deleted_at is set.
     // soft_delete_chat_memory_photo marks rows as deleting and sets deleted_at immediately.
     .or(`and(expires_at.lte.${now},deleted_at.is.null),status.eq.deleting,status.eq.delete_failed`)
@@ -83,7 +83,12 @@ Deno.serve(async (req: Request) => {
         .eq("id", photo.id);
       if (markError) throw markError;
 
-      await deleteR2Object(photo.storage_path);
+      if (photo.generation_model) {
+        await deleteR2Object(photo.storage_path);
+      } else {
+        const { error: storageError } = await supabase.storage.from("personax-memory-photos").remove([photo.storage_path]);
+        if (storageError) throw storageError;
+      }
 
       const { error: deleteError } = await supabase.from("chat_memory_photos")
         .delete().eq("id", photo.id);
