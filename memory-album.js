@@ -191,4 +191,4 @@ document.addEventListener('click',event=>{
       } catch(error) { toast('下載失敗：'+(error.message||'請重新開啟相簿後再試。')); }
     }
   });
-})()
+})();
