@@ -1,9 +1,9 @@
 (function(){
-  const BUCKET='personax-memory-photos';
   const urlCache=new WeakMap();
   const dateLabel=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'日期不明':d.toLocaleDateString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit'});};
   function albumMount(type,id){
     return '<section class="memory-album-stack" data-memory-album-type="'+e(type)+'" data-memory-album-id="'+e(id)+'">'+
+      '<div class="memory-album-toolbar"><button type="button" class="button secondary" data-action="memory-photo-generate" data-chat-type="'+e(type)+'" data-chat-id="'+e(id)+'">✦ 生成回憶相片</button><span class="small muted">由最近的故事情節生成，保存 90 天</span></div>'+
       '<div id="memoryAlbumItems" class="memory-album-items"><div class="empty">正在讀取回憶相簿…</div></div></section>';
   }
   const albumPageStates=new Map(),MAX_ALBUM_PAGE_STATES=8;
@@ -106,11 +106,104 @@ document.addEventListener('click',event=>{
     void loadAlbum(more.dataset.albumType,more.dataset.albumId,{loadMore:true});
   });
   document.addEventListener('click',async event=>{
-    const button=event.target.closest('[data-action="memory-photo-open"],[data-action="memory-photo-download"],[data-action="memory-photo-background"],[data-action="memory-photo-edit"],[data-action="memory-photo-delete"],[data-action="memory-photo-save-title"],[data-action="memory-photo-cancel-title"]');
+    const button=event.target.closest('[data-action="memory-photo-generate"],[data-action="memory-photo-open"],[data-action="memory-photo-download"],[data-action="memory-photo-background"],[data-action="memory-photo-edit"],[data-action="memory-photo-delete"],[data-action="memory-photo-save-title"],[data-action="memory-photo-cancel-title"]');
     if(!button)return;
+    const action=button.dataset.action;
+    if(action==='memory-photo-generate'){
+      const type=button.dataset.chatType,chatId=button.dataset.chatId,client=window.mySupabase;
+      if(!client||!currentUser()?.uid||!chatId){toast('請先登入並開啟有效的聊天。');return;}
+      if(button.disabled)return;
+      button.disabled=true;const original=button.textContent;button.textContent='正在生成回憶相片…';
+      try{
+        const {data,error}=await client.functions.invoke('memory-album-r2',{body:{action:'generate',chat_type:type,chat_id:chatId}});
+        if(error)throw error;
+        if(!data?.photo?.id)throw new Error(data?.error||'圖片尚未成功保存。');
+        const cost=Number(data.cost_usd);
+        toast('回憶相片已生成並保存'+(Number.isFinite(cost)&&cost>0?'（本次模型成本約 US
+    if(!cached.url && action!=='memory-photo-delete'){toast('圖片檔案目前無法讀取，仍可刪除這筆相簿紀錄。');return;}
+    if(button.dataset.action==='memory-photo-edit'){
+      const row=button.closest('.memory-photo-row'),details=row?.querySelector('.memory-photo-details');if(!details)return;const photo=cached.photo;
+      details.innerHTML='<div class="memory-photo-title-edit"><input class="field" maxlength="80" value="'+e(photo.caption||'')+'" aria-label="相片標題" data-memory-title-input="'+e(photo.id)+'"><button type="button" class="ghost memory-photo-icon" data-action="memory-photo-save-title" data-id="'+e(photo.id)+'" title="儲存">✓</button><button type="button" class="ghost memory-photo-icon" data-action="memory-photo-cancel-title" data-id="'+e(photo.id)+'" title="取消">✕</button></div><span class="small muted">'+e(dateLabel(photo.created_at))+'</span><span class="memory-photo-expiry">到期日：'+e(dateLabel(photo.expires_at))+'</span>';details.querySelector('input')?.focus();return;
+    }
+    if(button.dataset.action==='memory-photo-cancel-title'){void loadAlbum(cached.photo.chat_type,cached.photo.session_id||cached.photo.group_id);return;}
+    if(button.dataset.action==='memory-photo-save-title'){
+      const value=button.closest('.memory-photo-row')?.querySelector('[data-memory-title-input]')?.value.trim();if(!value){toast('請輸入相片名稱。');return;}
+      const client=window.mySupabase;const {data:{user},error:authError}=await client.auth.getUser();if(authError||!user||user.id!==cached.photo.owner_id){toast('請確認登入帳號。');return;}
+      const {data,error}=await client.from('chat_memory_photos').update({caption:value.slice(0,80)}).eq('id',cached.photo.id).eq('owner_id',user.id).select('id,caption').maybeSingle();
+      if(error||!data){toast('標題儲存失敗：'+(error?.message||'資料庫未確認更新。'));return;}cached.photo.caption=data.caption;toast('相片名稱已更新。');void loadAlbum(cached.photo.chat_type,cached.photo.session_id||cached.photo.group_id);return;
+    }
+    if(button.dataset.action==='memory-photo-delete'){
+      if(!confirm('刪除後不可復原哦，確認要刪除嗎?'))return;const client=window.mySupabase,uid=currentUser()?.uid,photo=cached.photo;if(!client||uid!==photo.owner_id){toast('請確認登入帳號。');return;}
+      const {data:deleted,error}=await client.rpc('soft_delete_chat_memory_photo',{p_photo_id:photo.id});
+      if(error){console.error('相簿刪除 RPC 失敗',error);toast('刪除失敗：'+error.message);return;}
+      invalidateMemoryPhotoSignedUrl(photo.storage_path,uid);
+      const {error:removeError}=await client.functions.invoke('memory-album-r2',{body:{action:'delete',photo_id:photo.id}});if(removeError)console.warn('相片已移出相簿，R2 檔案清理將由背景工作重試',removeError.message);
+      invalidateMemoryPhotoSignedUrl(photo.storage_path,uid);
+      if(photo.chat_type==='single'){const session=state.sessions[photo.session_id];if(session?.background==='memory-photo:'+photo.id){session.background='none';persist();}}
+      else{
+        const group=groupPrototype.active;
+        if(group?.backgroundMemoryPhotoId===photo.id){
+          group.backgroundMode='none';group.backgroundMemoryPhotoId=null;applyGroupChatBackground();
+        }
+        const {error:backgroundClearError}=await client.from('chat_groups')
+          .update({background_mode:'none',background_memory_photo_id:null,updated_at:new Date().toISOString()})
+          .eq('id',photo.group_id).eq('owner_id',uid).eq('background_mode','memory').eq('background_memory_photo_id',photo.id);
+        if(backgroundClearError)console.warn('相片已刪除，但群組背景設定清理失敗',backgroundClearError.message);
+      }
+      toast('回憶相片已刪除。');void loadAlbum(photo.chat_type,photo.session_id||photo.group_id);return;
+    }
+    if(button.dataset.action==='memory-photo-background'){
+      const photo=cached.photo,client=window.mySupabase,uid=currentUser()?.uid;
+      if(!client||!uid||photo.owner_id!==uid){toast('請確認登入帳號與相片擁有者一致。');return;}
+      try{
+        if(photo.chat_type==='single'){
+          const session=state.sessions[photo.session_id];
+          if(!session||!session.cloudOwned||session.cloudOwnerUid!==uid){toast('這不是目前帳號擁有的已同步聊天。');return;}
+          const previous=session.background;session.background='memory-photo:'+photo.id;
+          if(!persist()){session.background=previous;return;}
+          const synced=await saveChatSessionSafely(session);
+          if(!synced){session.background=previous;persist();render();toast('背景同步失敗，已還原原設定。');return;}
+          render();toast('已將這張回憶相片設為聊天背景。');
+        }else{
+          const group=groupPrototype.active;
+          if(!group||group.id!==photo.group_id){toast('請先開啟這張照片所屬的群組。');return;}
+          const {data,error}=await client.from('chat_groups').update({background_mode:'memory',background_memory_photo_id:photo.id,updated_at:new Date().toISOString()})
+            .eq('id',group.id).eq('owner_id',uid).select('id').maybeSingle();
+          if(error||!data)throw error||new Error('資料庫未確認群組背景已儲存。');
+          group.memoryPhotos=Array.isArray(group.memoryPhotos)?group.memoryPhotos.filter(item=>item.id!==photo.id):[];group.memoryPhotos.unshift({...photo,image_url:cached.url});group.backgroundMode='memory';group.backgroundMemoryPhotoId=photo.id;render();toast('已將這張回憶相片設為群組背景。');
+        }
+      }catch(err){console.error('設定回憶相片背景失敗',err);toast('背景設定失敗：'+(err.message||'請稍後再試。'));}
+      return;
+    }
+    if(button.dataset.action==='memory-photo-open'){
+      let viewer=document.querySelector('.memory-viewer');if(viewer){viewer.remove();return;}
+      viewer=document.createElement('div');viewer.className='memory-viewer';viewer.innerHTML='<img src="'+e(cached.url)+'" alt="回憶相片" data-memory-viewer-image><div class="memory-viewer-controls"><button type="button" data-action="memory-viewer-download" aria-label="下載壓縮相片" title="下載">⬇</button><button type="button" data-action="memory-viewer-close" aria-label="關閉" title="關閉">✕</button></div>';
+      viewer.addEventListener('click',ev=>{if(ev.target===viewer){viewer.remove();return;}if(ev.target.matches('[data-memory-viewer-image]'))viewer.querySelector('.memory-viewer-controls')?.classList.toggle('visible');});
+      viewer.querySelector('[data-action="memory-viewer-close"]').addEventListener('click',()=>viewer.remove());viewer.querySelector('[data-action="memory-viewer-download"]').addEventListener('click',()=>downloadCompressedMemoryPhoto(cached));document.body.appendChild(viewer);return;
+    }else{
+      const ext=(cached.photo.storage_path.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'')||'jpg';
+      try {
+        const response=await fetch(cached.url);
+        if(!response.ok)throw new Error('下載連結已失效，請重新開啟相簿。');
+        const blob=await response.blob(),objectUrl=URL.createObjectURL(blob);
+        const a=document.createElement('a');a.href=objectUrl;a.download=(cached.photo.caption||'personax-memory')+'.'+ext;
+        document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+      } catch(error) { toast('下載失敗：'+(error.message||'請重新開啟相簿後再試。')); }
+    }
+  });
+})();
++cost.toFixed(4)+'）':'')+'。');
+        await loadAlbum(type,chatId);
+      }catch(error){
+        console.error('AI 回憶相片生成失敗',error);
+        toast('生成失敗：'+(error?.message||'請稍後再試。'));
+      }finally{
+        if(button.isConnected){button.disabled=false;button.textContent=original;}
+      }
+      return;
+    }
     const row=button.closest('.memory-photo-row');
     const cached=row&&urlCache.get(row);
-    const action=button.dataset.action;
     if(!cached){toast('相簿資料已更新，請重新開啟相簿後再試。');return;}
     if(!cached.url && action!=='memory-photo-delete'){toast('圖片檔案目前無法讀取，仍可刪除這筆相簿紀錄。');return;}
     if(button.dataset.action==='memory-photo-edit'){
