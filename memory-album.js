@@ -3,7 +3,7 @@
   const dateLabel=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'日期不明':d.toLocaleDateString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit'});};
   function albumMount(type,id){
     return '<section class="memory-album-stack" data-memory-album-type="'+e(type)+'" data-memory-album-id="'+e(id)+'">'+
-      '<div class="memory-album-toolbar"><button type="button" class="button secondary" data-action="memory-photo-generate" data-chat-type="'+e(type)+'" data-chat-id="'+e(id)+'">✦ 生成回憶相片</button><span class="small muted">由最近的故事情節生成，保存 90 天</span></div>'+
+      '<div class="memory-album-toolbar"><button type="button" class="button secondary" data-action="memory-photo-generate" data-chat-type="'+e(type)+'" data-chat-id="'+e(id)+'">✦ 生成回憶相片</button><span class="small muted">依最近故事情節生成 1 張，會使用 AI 服務額度，保存 90 天</span></div>'+
       '<div id="memoryAlbumItems" class="memory-album-items"><div class="empty">正在讀取回憶相簿…</div></div></section>';
   }
   const albumPageStates=new Map(),MAX_ALBUM_PAGE_STATES=8;
