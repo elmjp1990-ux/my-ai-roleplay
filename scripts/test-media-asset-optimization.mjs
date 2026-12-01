@@ -40,6 +40,8 @@ assert.ok(memoryAlbum.includes("action:'generate',chat_type:type,chat_id:chatId"
 assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
 assert.ok(memoryAlbumEdge.includes('https://openrouter.ai/api/v1/images'));
 assert.ok(memoryAlbumEdge.includes("POYOZZ_MEMORY_IMAGE_MODEL"));
+assert.ok(memoryAlbumEdge.includes("bytedance-seed/seedream-5-0-flash"));
+assert.ok(memoryAlbumEdge.includes('aspect_ratio: "3:4"'));
 assert.ok(memoryAlbumEdge.includes("generation_cost_usd: cost"));
 assert.ok(memoryAlbumEdge.includes("putR2Object(storagePath"));
 assert.ok(r2Adapter.includes("R2_ACCOUNT_ID"));
