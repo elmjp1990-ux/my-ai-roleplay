@@ -49,7 +49,7 @@ async function signPhotoUrls(admin: any, userId: string, paths: string[]) {
   if (!safePaths.length) return {};
   const now = new Date().toISOString();
   const { data: rows, error } = await admin.from("chat_memory_photos")
-    .select("id,storage_path,chat_type,session_id,group_id")
+    .select("id,storage_path,chat_type,session_id,group_id,generation_model")
     .eq("owner_id", userId).in("storage_path", safePaths)
     .eq("status", "active").is("deleted_at", null).gt("expires_at", now);
   if (error) throw new Error("memory_photo_metadata_unavailable");
@@ -69,7 +69,13 @@ async function signPhotoUrls(admin: any, userId: string, paths: string[]) {
       ? activeSessions.has(row.session_id)
       : activeGroups.has(row.group_id);
     if (!parentActive) return;
-    urls[row.storage_path] = await signR2ReadUrl(row.storage_path, 300);
+    if (row.generation_model) {
+      urls[row.storage_path] = await signR2ReadUrl(row.storage_path, 300);
+    } else {
+      const { data, error } = await admin.storage.from("personax-memory-photos").createSignedUrl(row.storage_path, 300);
+      if (error || !data?.signedUrl) throw new Error("legacy_memory_photo_sign_failed");
+      urls[row.storage_path] = data.signedUrl;
+    }
   }));
   return urls;
 }
@@ -205,12 +211,17 @@ Deno.serve(async (req: Request) => {
       const photoId = body.photo_id;
       if (!isUuid(photoId)) return json({ error: "invalid_photo_id" }, 400);
       const { data: photo, error: photoError } = await admin.from("chat_memory_photos")
-        .select("id,owner_id,storage_path,status,deletion_attempts").eq("id", photoId).eq("owner_id", user.id).maybeSingle();
+        .select("id,owner_id,storage_path,status,deletion_attempts,generation_model").eq("id", photoId).eq("owner_id", user.id).maybeSingle();
       if (photoError || !photo || !["deleting", "delete_failed"].includes(photo.status)) {
         return json({ error: "photo_not_ready_for_deletion" }, 404);
       }
       try {
-        await deleteR2Object(photo.storage_path);
+        if (photo.generation_model) {
+          await deleteR2Object(photo.storage_path);
+        } else {
+          const { error } = await admin.storage.from("personax-memory-photos").remove([photo.storage_path]);
+          if (error) throw error;
+        }
       } catch {
         await admin.from("chat_memory_photos").update({
           status: "delete_failed",
