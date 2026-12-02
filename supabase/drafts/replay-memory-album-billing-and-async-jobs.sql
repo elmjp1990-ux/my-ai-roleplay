@@ -13,6 +13,7 @@ DECLARE
   v_req2 uuid := 'c1000000-0000-4000-8000-000000000002';
   v_req3 uuid := 'c1000000-0000-4000-8000-000000000003';
   v_req4 uuid := 'c1000000-0000-4000-8000-000000000004';
+  v_req5 uuid := 'c1000000-0000-4000-8000-000000000005';
   v_result jsonb;
   v_balance integer;
   v_charge_status text;
@@ -133,15 +134,49 @@ BEGIN
     RAISE EXCEPTION 'group job chat scope was not preserved';
   END IF;
 
-  -- Status polling also expires a stalled job if the scheduled worker is offline.
-  UPDATE public.memory_photo_generation_jobs SET updated_at=now()-interval '16 minutes'
-  WHERE request_id=v_req4;
-  UPDATE public.memory_photo_generation_charges SET created_at=now()-interval '16 minutes'
-  WHERE owner_id=v_user AND request_id=v_req4;
-  v_result := public.get_memory_photo_generation_job(v_user,v_req4);
+  -- Repeated worker crashes must not refresh the lease forever and strand the reservation.
+  SELECT request_id INTO v_claimed FROM public.claim_memory_photo_generation_job();
+  IF v_claimed IS DISTINCT FROM v_req4 THEN RAISE EXCEPTION 'expected first group worker claim, got %',v_claimed; END IF;
+  UPDATE public.memory_photo_generation_jobs
+    SET lease_started_at=now()-interval '5 minutes',updated_at=now()-interval '5 minutes'
+    WHERE request_id=v_req4;
+  SELECT request_id INTO v_claimed FROM public.claim_memory_photo_generation_job();
+  IF v_claimed IS DISTINCT FROM v_req4 THEN RAISE EXCEPTION 'expected second group worker claim, got %',v_claimed; END IF;
+  UPDATE public.memory_photo_generation_jobs
+    SET lease_started_at=now()-interval '5 minutes',updated_at=now()-interval '5 minutes'
+    WHERE request_id=v_req4;
+  SELECT request_id INTO v_claimed FROM public.claim_memory_photo_generation_job();
+  IF v_claimed IS DISTINCT FROM v_req4 THEN RAISE EXCEPTION 'expected third group worker claim, got %',v_claimed; END IF;
+  UPDATE public.memory_photo_generation_jobs
+    SET lease_started_at=now()-interval '5 minutes',updated_at=now()-interval '5 minutes'
+    WHERE request_id=v_req4;
+  SELECT request_id INTO v_claimed FROM public.claim_memory_photo_generation_job();
   SELECT diamonds INTO v_balance FROM public.wallet_accounts WHERE user_id=v_user;
   SELECT status INTO v_job_status FROM public.memory_photo_generation_jobs WHERE request_id=v_req4;
+  SELECT error_code INTO v_charge_status FROM public.memory_photo_generation_jobs WHERE request_id=v_req4;
   SELECT status INTO v_charge_status FROM public.memory_photo_generation_charges WHERE owner_id=v_user AND request_id=v_req4;
+  SELECT count(*) INTO v_refunds FROM public.wallet_transactions
+    WHERE user_id=v_user AND biz_type='memory_photo_generation_refund' AND reference_id=v_req4::text;
+  IF v_claimed IS NOT NULL OR v_job_status <> 'failed' OR v_charge_status <> 'refunded'
+     OR v_balance <> 80 OR v_refunds <> 1 THEN
+    RAISE EXCEPTION 'repeated worker crashes did not terminate/refund once: next_claim=%, job=%, charge=%, balance=%, refunds=%',
+      v_claimed,v_job_status,v_charge_status,v_balance,v_refunds;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.memory_photo_generation_jobs
+      WHERE request_id=v_req4 AND error_code='generation_worker_crash_limit') THEN
+    RAISE EXCEPTION 'worker crash limit diagnostic was not recorded';
+  END IF;
+
+  -- Status polling independently expires a silent job if the scheduled worker is offline.
+  v_result := public.enqueue_memory_photo_generation(v_user,v_req5,'group',v_group,'{}'::uuid[],'',NULL);
+  UPDATE public.memory_photo_generation_jobs SET updated_at=now()-interval '16 minutes'
+  WHERE request_id=v_req5;
+  UPDATE public.memory_photo_generation_charges SET created_at=now()-interval '16 minutes'
+  WHERE owner_id=v_user AND request_id=v_req5;
+  v_result := public.get_memory_photo_generation_job(v_user,v_req5);
+  SELECT diamonds INTO v_balance FROM public.wallet_accounts WHERE user_id=v_user;
+  SELECT status INTO v_job_status FROM public.memory_photo_generation_jobs WHERE request_id=v_req5;
+  SELECT status INTO v_charge_status FROM public.memory_photo_generation_charges WHERE owner_id=v_user AND request_id=v_req5;
   IF v_result->>'status' <> 'failed' OR v_job_status <> 'failed' OR v_charge_status <> 'refunded' OR v_balance <> 80 THEN
     RAISE EXCEPTION 'status poll did not recover stalled group job: result=%, job=%, charge=%, balance=%',
       v_result,v_job_status,v_charge_status,v_balance;
