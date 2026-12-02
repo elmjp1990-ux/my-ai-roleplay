@@ -1,0 +1,194 @@
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { deleteR2Object, getR2Object, putR2Object } from "../_shared/r2-memory-storage.ts";
+
+const headers = { "Content-Type": "application/json" };
+const models = ["openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.6-flare"];
+
+const asRow = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const asText = (value: unknown, max = 500): string =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+const isUuid = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+function decodeBase64(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+function encodeBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+function extensionFor(contentType: string): string {
+  if (contentType === "image/webp") return "webp";
+  if (contentType === "image/jpeg") return "jpg";
+  if (contentType === "image/png") return "png";
+  throw new Error("image_output_type_unsupported");
+}
+function characterCue(snapshot: Record<string, unknown>): string {
+  return [asText(snapshot.gender, 40), asText(snapshot.age, 30), asText(snapshot.race, 80),
+    asText(snapshot.appearance, 240), asText(snapshot.intro, 320)].filter(Boolean).join("；");
+}
+
+async function buildPrompt(admin: any, job: any) {
+  const names: string[] = [], cues: string[] = [], context: string[] = [];
+  const selected = Array.isArray(job.selected_character_ids) ? job.selected_character_ids.filter(isUuid).slice(0, 4) : [];
+  if (job.chat_type === "single") {
+    const { data: session, error } = await admin.from("chat_sessions")
+      .select("id,user_id,character_id,character_name,character_snapshot,session_data")
+      .eq("id", job.chat_id).eq("user_id", job.owner_id).is("deleted_at", null).maybeSingle();
+    if (error || !session) throw new Error("chat_session_not_found");
+    const snapshot = asRow(session.character_snapshot), data = asRow(session.session_data);
+    const characterId = String(session.character_id || "");
+    if (selected.length !== 1 || selected[0] !== characterId) throw new Error("selected_character_not_in_chat");
+    const name = asText(snapshot.name, 80) || asText(session.character_name, 80) || "故事角色";
+    names.push(name);
+    const cue = characterCue(snapshot); if (cue) cues.push(name + "：" + cue);
+    const { data: messages, error: messageError } = await admin.from("chat_messages")
+      .select("role,content").eq("session_id", job.chat_id).is("deleted_at", null)
+      .order("created_at", { ascending: false }).limit(12);
+    if (messageError) throw new Error("chat_history_unavailable");
+    context.push(...(messages || []).reverse().map((m: any) =>
+      (m.role === "user" ? "玩家" : name) + "：" + asText(m.content, 700)).filter((line: string) => !line.endsWith("：")));
+    const scene = asText(data.scene || data.story_location, 180), time = asText(data.story_time, 120);
+    if (scene) context.unshift("故事地點：" + scene);
+    if (time) context.unshift("故事時間：" + time);
+  } else if (job.chat_type === "group") {
+    const { data: group, error } = await admin.from("chat_groups")
+      .select("id,owner_id,name,world_background,scene_mode,story_time,story_location")
+      .eq("id", job.chat_id).eq("owner_id", job.owner_id).is("archived_at", null).is("deleted_at", null).maybeSingle();
+    if (error || !group) throw new Error("chat_group_not_found");
+    const { data: members, error: memberError } = await admin.from("chat_group_members")
+      .select("character_id,character_snapshot").eq("group_id", job.chat_id).order("position", { ascending: true });
+    if (memberError) throw new Error("group_members_unavailable");
+    const allowed = new Map<string, Record<string, unknown>>((members || []).map((m: any) =>
+      [String(m.character_id), asRow(m.character_snapshot)] as [string, Record<string, unknown>]));
+    if (!selected.length || selected.some((id: string) => !allowed.has(id))) throw new Error("selected_character_not_in_chat");
+    for (const id of selected) {
+      const snapshot = allowed.get(id) || {}, name = asText(snapshot.name, 80) || "角色";
+      names.push(name); const cue = characterCue(snapshot); if (cue) cues.push(name + "：" + cue);
+    }
+    const { data: messages, error: messageError } = await admin.from("chat_group_messages")
+      .select("speaker_type,speaker_snapshot,content").eq("group_id", job.chat_id).is("deleted_at", null)
+      .order("created_at", { ascending: false }).limit(12);
+    if (messageError) throw new Error("group_chat_history_unavailable");
+    context.push(...(messages || []).reverse().map((m: any) => {
+      const speaker = asRow(m.speaker_snapshot);
+      return (m.speaker_type === "user" ? "玩家" : asText(speaker.name, 80) || "角色") + "：" + asText(m.content, 650);
+    }).filter((line: string) => !line.endsWith("：")));
+    for (const [label, value] of [["世界觀", group.world_background], ["故事時間", group.story_time],
+      ["故事地點", group.story_location], ["場景模式", group.scene_mode]]) {
+      const line = label + "：" + asText(value, 220); if (!line.endsWith("：")) context.unshift(line);
+    }
+  } else throw new Error("invalid_chat_type");
+  if (!context.length) throw new Error("not_enough_story_context");
+  return [
+    "Create one highly detailed Korean-style polished semi-realistic digital painting (韓系精緻厚塗), with refined facial features, delicate layered brushwork, luminous skin shading, richly rendered hair and fabric, cinematic romantic lighting, sophisticated color grading, and emotionally expressive eyes. This art direction is mandatory.",
+    job.custom_scene ? "Follow this player-requested scene and composition as the primary direction: " + asText(job.custom_scene, 1200) + ". Keep selected characters recognizable." : "Choose the most visually meaningful moment supported by the conversation below. Preserve character identity and relationships without inventing a different event.",
+    "Characters: " + names.join("、") + ". Only depict these selected characters; do not add other characters from the conversation transcript.",
+    cues.length ? "Character appearance cues from saved snapshots: " + cues.join("；") + ". Preserve these cues." : "",
+    job.user_reference_path ? "Use the supplied player-avatar reference image only to preserve the player's facial identity and visual traits; depict the player naturally as part of the scene." : "",
+    "Render a coherent scene with expressive faces, natural body language, atmospheric lighting and detailed environment.",
+    "No lettering, captions, logos, watermarks, UI, collage panels or comic layout. Keep the depiction non-explicit and do not depict anyone as a minor.",
+    "Conversation context (use as visual context only; do not render this text):\n" + context.join("\n").slice(-5200),
+  ].filter(Boolean).join("\n\n");
+}
+
+async function runOne(admin: any) {
+  const { data: claimed, error: claimError } = await admin.rpc("claim_memory_photo_generation_job");
+  if (claimError) throw new Error("job_claim_failed:" + claimError.message);
+  const job = Array.isArray(claimed) ? claimed[0] : null;
+  if (!job) return { processed: false };
+  const requestId = String(job.request_id), modelIndex = Number(job.model_index);
+  const model = models[modelIndex];
+  let final = false;
+  try {
+    if (!model) throw new Error("image_model_index_invalid");
+    const apiKey = Deno.env.get("OPENROUTER_API_KEY");
+    if (!apiKey) throw new Error("openrouter_key_missing");
+    const prompt = await buildPrompt(admin, job);
+    const body: Record<string, unknown> = { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1 };
+    if (job.user_reference_path) {
+      const reference = await getR2Object(String(job.user_reference_path));
+      if (reference.body.byteLength > 4 * 1024 * 1024) throw new Error("user_reference_too_large");
+      body.input_references = [{ type: "image_url", image_url: { url: "data:" + reference.contentType + ";base64," + encodeBase64(reference.body) } }];
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 135_000);
+    let payload: Record<string, unknown>, responseStatus = 0;
+    try {
+      const response = await fetch("https://openrouter.ai/api/v1/images", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "X-Title": "POYOZZ" },
+        body: JSON.stringify(body), signal: controller.signal,
+      });
+      responseStatus = response.status;
+      payload = asRow(await response.json().catch(() => ({})));
+      if (!response.ok) {
+        const providerError = asRow(payload.error);
+        throw new Error("image_provider_error:" + response.status + ":" + asText(providerError.message || providerError.code, 180));
+      }
+    } finally { clearTimeout(timeout); }
+    const data = Array.isArray(payload.data) ? asRow(payload.data[0]) : {};
+    if (typeof data.b64_json !== "string" || !data.b64_json) throw new Error("image_provider_returned_no_base64_data");
+    const bytes = decodeBase64(data.b64_json);
+    if (!bytes.byteLength || bytes.byteLength > 10 * 1024 * 1024) throw new Error("image_size_out_of_range");
+    const contentType = asText(data.media_type, 80) || "image/png";
+    const photoId = crypto.randomUUID(), path = job.owner_id + "/" + job.chat_type + "/" + job.chat_id + "/" + photoId + "." + extensionFor(contentType);
+    await putR2Object(path, bytes, contentType);
+    const reportedCost = Number(asRow(payload.usage).cost);
+    const cost = Number.isFinite(reportedCost) ? reportedCost : null;
+    const { data: photo, error: insertError } = await admin.from("chat_memory_photos").insert({
+      id: photoId, owner_id: job.owner_id, chat_type: job.chat_type, storage_path: path, caption: "回憶快照",
+      generation_model: model, generation_cost_usd: cost,
+      session_id: job.chat_type === "single" ? job.chat_id : null,
+      group_id: job.chat_type === "group" ? job.chat_id : null,
+    }).select("id").single();
+    if (insertError || !photo) { await deleteR2Object(path).catch(() => undefined); throw new Error("memory_photo_record_create_failed"); }
+    const { error: completeError } = await admin.rpc("complete_memory_photo_generation_job", { p_request_id: requestId, p_photo_id: photo.id });
+    if (completeError) {
+      await admin.from("chat_memory_photos").delete().eq("id", photo.id).eq("owner_id", job.owner_id);
+      await deleteR2Object(path).catch(() => undefined);
+      throw new Error("memory_photo_charge_settlement_failed");
+    }
+    final = true;
+    if (job.user_reference_path) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
+    return { processed: true, status: "succeeded", request_id: requestId, model, image_bytes: bytes.byteLength, cost_usd: cost };
+  } catch (error) {
+    const message = (error instanceof Error ? error.message : "unknown_worker_error").slice(0, 240);
+    const retry = modelIndex === 0 && (message.startsWith("image_provider_error:") || message.includes("AbortError") || message.includes("image_provider_returned_no_base64_data"));
+    const { error: recordError } = await admin.rpc("record_memory_photo_generation_attempt", {
+      p_request_id: requestId, p_model_index: modelIndex,
+      p_attempt: { model: model || "unknown", error: message },
+      p_retry: retry, p_error_code: retry ? null : message,
+    });
+    if (recordError) throw new Error("job_failure_record_failed:" + recordError.message);
+    final = !retry;
+    if (final && job.user_reference_path) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
+    return { processed: true, status: retry ? "queued" : "failed", request_id: requestId, model, error: message, response_status: 0 };
+  } finally {
+    if (!final) { /* The next model attempt still needs the temporary avatar reference. */ }
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers });
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceRoleKey || req.headers.get("Authorization") !== "Bearer " + serviceRoleKey) {
+    return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers });
+  }
+  const url = Deno.env.get("SUPABASE_URL");
+  if (!url) return new Response(JSON.stringify({ error: "supabase_url_missing" }), { status: 500, headers });
+  const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  try {
+    return new Response(JSON.stringify(await runOne(admin)), { status: 200, headers });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown_worker_error";
+    return new Response(JSON.stringify({ error: message.slice(0, 300) }), { status: 500, headers });
+  }
+});
