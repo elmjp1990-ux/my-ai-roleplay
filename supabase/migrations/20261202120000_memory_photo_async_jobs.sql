@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS public.memory_photo_generation_jobs (
   photo_id uuid,
   error_code text,
   lease_started_at timestamptz,
+  worker_claim_count integer NOT NULL DEFAULT 0 CHECK (worker_claim_count >= 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   completed_at timestamptz
@@ -82,13 +83,21 @@ BEGIN
   FOR v_job IN
     SELECT * FROM public.memory_photo_generation_jobs
     WHERE status IN ('queued','processing')
-      AND updated_at < now()-interval '15 minutes'
+      AND (
+        updated_at < now()-interval '15 minutes'
+        OR (status='processing' AND lease_started_at IS NOT NULL
+            AND lease_started_at < now()-interval '4 minutes' AND worker_claim_count >= 3)
+      )
       AND (p_owner_id IS NULL OR owner_id=p_owner_id)
       AND (p_request_id IS NULL OR request_id=p_request_id)
     FOR UPDATE SKIP LOCKED
   LOOP
     UPDATE public.memory_photo_generation_jobs
-      SET status='failed',error_code='generation_job_stalled',custom_scene='',
+      SET status='failed',
+          error_code=CASE WHEN v_job.status='processing' AND v_job.worker_claim_count >= 3
+                               AND v_job.lease_started_at < now()-interval '4 minutes'
+                          THEN 'generation_worker_crash_limit' ELSE 'generation_job_stalled' END,
+          custom_scene='',
           selected_character_ids='{}'::uuid[],user_reference_path=NULL,
           completed_at=now(),updated_at=now(),lease_started_at=NULL
       WHERE request_id=v_job.request_id;
@@ -121,7 +130,8 @@ BEGIN
   FOR UPDATE SKIP LOCKED;
   IF NOT FOUND THEN RETURN; END IF;
   UPDATE public.memory_photo_generation_jobs
-    SET status='processing',lease_started_at=now(),updated_at=now()
+    SET status='processing',lease_started_at=now(),updated_at=now(),
+        worker_claim_count=worker_claim_count+1
     WHERE memory_photo_generation_jobs.request_id=v_job.request_id;
   RETURN QUERY SELECT v_job.request_id,v_job.owner_id,v_job.chat_type,v_job.chat_id,
     v_job.selected_character_ids,v_job.custom_scene,v_job.user_reference_path,
