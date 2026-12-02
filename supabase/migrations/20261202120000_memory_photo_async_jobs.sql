@@ -83,6 +83,8 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE v_job public.memory_photo_generation_jobs%ROWTYPE;
 BEGIN
+  DELETE FROM public.memory_photo_generation_jobs
+    WHERE status IN ('succeeded','failed') AND completed_at < now()-interval '30 days';
   SELECT * INTO v_job
   FROM public.memory_photo_generation_jobs j
   WHERE j.status='queued'
@@ -120,6 +122,9 @@ BEGIN
         error_code=CASE WHEN p_retry THEN NULL ELSE left(COALESCE(p_error_code,''),240) END,
         lease_started_at=NULL,
         completed_at=CASE WHEN p_retry THEN NULL ELSE now() END,
+        custom_scene=CASE WHEN p_retry THEN custom_scene ELSE '' END,
+        selected_character_ids=CASE WHEN p_retry THEN selected_character_ids ELSE '{}'::uuid[] END,
+        user_reference_path=CASE WHEN p_retry THEN user_reference_path ELSE NULL END,
         updated_at=now()
     WHERE request_id=p_request_id;
   IF NOT p_retry THEN
@@ -146,7 +151,8 @@ BEGIN
   IF v_job.status<>'processing' THEN RAISE EXCEPTION 'memory_photo_job_not_processing'; END IF;
   PERFORM public.finish_memory_photo_generation(v_job.owner_id,p_request_id,p_photo_id);
   UPDATE public.memory_photo_generation_jobs
-    SET status='succeeded',photo_id=p_photo_id,completed_at=now(),updated_at=now(),lease_started_at=NULL
+    SET status='succeeded',photo_id=p_photo_id,custom_scene='',selected_character_ids='{}'::uuid[],
+        user_reference_path=NULL,completed_at=now(),updated_at=now(),lease_started_at=NULL
     WHERE request_id=p_request_id;
   RETURN jsonb_build_object('status','succeeded','photo_id',p_photo_id,'replayed',false);
 END;
