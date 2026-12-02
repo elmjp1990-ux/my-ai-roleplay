@@ -55,10 +55,10 @@ for (const token of [
 
 assert.match(migration, /relationship_events[\s\S]*?ENABLE ROW LEVEL SECURITY/);
 assert.match(initialRelationshipMigration, /'initial_context'/);
-assert.match(initialRelationshipMigration, /CREATE OR REPLACE FUNCTION public\\.initialize_relationship_status/);
+assert.match(initialRelationshipMigration, /CREATE OR REPLACE FUNCTION public\.initialize_relationship_status/);
 assert.match(initialRelationshipMigration, /relationship_initialization_requires_settled_turn/);
 assert.match(initialRelationshipMigration, /Only a never-resolved default single state can be initialized/);
-assert.doesNotMatch(initialRelationshipMigration, /SET affinity\\s*=/i);
+assert.doesNotMatch(initialRelationshipMigration, /SET affinity\s*=/i);
 assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.record_relationship_event\(uuid,uuid,text,text\)[\s\S]*TO service_role/);
 assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.get_relationship_status\(uuid\) TO authenticated/);
 assert.match(migration, /confession_accepted/);
