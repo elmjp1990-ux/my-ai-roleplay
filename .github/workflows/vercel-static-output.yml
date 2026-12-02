@@ -24,6 +24,12 @@ on:
       - "scripts/test-explore-navigation-ranking-intro.mjs"
       - "supabase/migrations/20261126072000_explore_character_leaderboards.sql"
       - "memory-album.js"
+      - "supabase/functions/memory-album-r2/index.ts"
+      - "supabase/functions/memory-album-worker/index.ts"
+      - "supabase/functions/_shared/r2-memory-storage.ts"
+      - "supabase/migrations/20261202100000_memory_photo_generation_billing.sql"
+      - "supabase/migrations/20261202120000_memory_photo_async_jobs.sql"
+      - "supabase/operations/schedule-memory-album-generation.sql"
       - "encounter-scene.js"
       - "scripts/test-media-asset-optimization.mjs"
       - "scripts/test-signed-url-manager.mjs"
@@ -86,5 +92,9 @@ jobs:
         run: node --check notifications-screen.js
       - name: Verify extracted notifications screen contract
         run: node scripts/test-notifications-screen.mjs
+      - name: Parse memory album client module
+        run: node --check memory-album.js
+      - name: Verify media asset and async memory album contracts
+        run: node scripts/test-media-asset-optimization.mjs
       - name: Verify chat render lifecycle contract
         run: node --test scripts/test-chat-render-lifecycle.mjs
