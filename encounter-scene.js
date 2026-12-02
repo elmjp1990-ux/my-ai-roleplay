@@ -417,6 +417,22 @@ body.encounter-mode-active .chat-main.encounter-scene .composer-bottom-row{
         affinityChip.innerHTML=window.PoyozzAffinityUI?.render(session.encounterAffinity,session.encounterRelationshipStage||'stranger','encounter',session.encounterRelationshipStatus||'single')||'';
         affinityChip.setAttribute('role','status');
         affinityChip.setAttribute('aria-label','目前關係：'+(window.PoyozzAffinityUI?.labels?.[session.encounterRelationshipStage]||'陌生人')+(window.PoyozzAffinityUI?.statusLabels?.[session.encounterRelationshipStatus]?'（'+window.PoyozzAffinityUI.statusLabels[session.encounterRelationshipStatus]+'）':''));
+        if(affinityChip.dataset.relationshipStatusSessionId!==String(session.id)){
+          affinityChip.dataset.relationshipStatusSessionId=String(session.id);
+          const relationshipClient=window.mySupabase;
+          if(relationshipClient?.rpc){
+            void relationshipClient.rpc('get_relationship_status',{p_session_id:session.id}).then(result=>{
+              const row=Array.isArray(result?.data)?result.data[0]:result?.data;
+              if(result?.error||!row||!affinityChip.isConnected||affinityChip.dataset.relationshipStatusSessionId!==String(session.id))return;
+              session.encounterAffinity=Number.isInteger(row.affinity)?row.affinity:session.encounterAffinity;
+              session.encounterRelationshipStage=String(row.relationship_stage||session.encounterRelationshipStage||'first_meeting');
+              session.encounterRelationshipStatus=String(row.relationship_status||'single');
+              session.encounterRelationshipEvents=Array.isArray(row.events)?row.events:[];
+              affinityChip.innerHTML=window.PoyozzAffinityUI?.render(session.encounterAffinity,session.encounterRelationshipStage,'encounter',session.encounterRelationshipStatus)||'';
+              affinityChip.setAttribute('aria-label','目前關係：'+(window.PoyozzAffinityUI?.labels?.[session.encounterRelationshipStage]||'陌生人')+(window.PoyozzAffinityUI?.statusLabels?.[session.encounterRelationshipStatus]?'（'+window.PoyozzAffinityUI.statusLabels[session.encounterRelationshipStatus]+'）':''));
+            }).catch(error=>console.warn('Encounter relationship status read failed:',error?.message||error));
+          }
+        }
       }
       const input=panel.querySelector('.composer #messageInput');
       if(input)input.setAttribute('aria-label','相遇模式對話');
