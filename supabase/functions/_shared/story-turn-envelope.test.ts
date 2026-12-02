@@ -51,12 +51,12 @@ Deno.test("out-of-range affinity is neutralized and invalid phone events are dro
   assertEquals(parsed.phone_events, [{ event_type: "message", title: "有效", body: "內容" }]);
 });
 
-Deno.test("phone events support eight configured fields and text is bounded", () => {
+Deno.test("Story Phone accepts only five configured status fields and text is bounded", () => {
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "回覆",
     affinity_delta: -3,
     affinity_reason: "x".repeat(400),
-    phone_events: Array.from({ length: 8 }, (_, index) => ({
+    phone_events: Array.from({ length: 5 }, (_, index) => ({
       event_type: "notification",
       title: "事件" + index,
       body: "內文",
@@ -64,7 +64,8 @@ Deno.test("phone events support eight configured fields and text is bounded", ()
   }));
   assertEquals(parsed.affinity_delta, -3);
   assertEquals(parsed.affinity_reason.length, 280);
-  assertEquals(parsed.phone_events.length, 8);
+  assertEquals(parsed.phone_events.length, 5);
+  assertEquals(parsed.phone_events.every((event) => event.event_type === "notification"), true);
 });
 
 Deno.test("suggested replies accept any non-empty model text without format or length checks", () => {
@@ -109,14 +110,14 @@ Deno.test("configured phone fields are returned in exact order with safe empty-s
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "回覆",
     phone_events: [
-      { event_type: "message", title: "Una的簡訊", body: "江大哥，今天工地順不順利？" },
+      { event_type: "notification", title: "最近收到的訊息", body: "江大哥，今天工地順不順利？" },
       { event_type: "notification", title: "角色衣著", body: "休閒襯衫挽至前臂。\n坐姿自然。" },
     ],
   }), { configuredPrompts: prompts, currentUserMessage: "今天工地順利嗎？", playerName: "Una", characterName: "江辰遠" });
 
   assertEquals(parsed.phone_events, [
     { event_type: "notification", title: "江辰遠最近收到Una的訊息", body: "目前沒有新的手機訊息" },
-    { event_type: "notification", title: "角色衣著／姿勢", body: "休閒襯衫挽至前臂。；坐姿自然。" },
+    { event_type: "notification", title: "角色衣著／姿勢", body: "目前沒有足夠資訊" },
     { event_type: "notification", title: "玩家衣著／姿勢", body: "目前沒有足夠資訊" },
     { event_type: "notification", title: "待辦事項", body: "目前沒有待辦事項" },
     { event_type: "notification", title: "手機通知", body: "目前沒有足夠資訊" },
@@ -129,12 +130,12 @@ Deno.test("configured phone fields preserve snapshot versus genuine event classi
     reply: "回覆",
     phone_events: [
       { event_type: "notification", title: "衣著", body: "深色襯衫，袖口捲起。" },
-      { event_type: "message", title: "客戶訊息", body: "客戶確認明早十點丈量。" },
+      { event_type: "notification", title: "最近收到的訊息", body: "客戶確認明早十點丈量。" },
     ],
   }), { configuredPrompts: prompts, currentUserMessage: "我今天穿什麼？" });
   assertEquals(parsed.phone_events, [
-    { event_type: "notification", title: "目前衣著與姿勢", body: "深色襯衫，袖口捲起。" },
-    { event_type: "message", title: "最近收到的訊息", body: "客戶確認明早十點丈量。" },
+    { event_type: "notification", title: "目前衣著與姿勢", body: "目前沒有足夠資訊" },
+    { event_type: "notification", title: "最近收到的訊息", body: "客戶確認明早十點丈量。" },
   ]);
 });
 
@@ -142,12 +143,12 @@ Deno.test("unconfigured phone mode also blocks invented player-origin messages",
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "回覆",
     phone_events: [
-      { event_type: "message", title: "Una的簡訊", body: "江大哥，今天工地順不順利？" },
-      { event_type: "message", title: "客戶訊息", body: "林小姐：想確認明天丈量的時間。" },
+      { event_type: "message", title: "最近收到的訊息", body: "江大哥，今天工地順不順利？" },
+      { event_type: "notification", title: "最近收到的訊息", body: "林小姐：想確認明天丈量的時間。" },
     ],
   }), { currentUserMessage: "今天工地順利嗎？", playerName: "Una" });
   assertEquals(parsed.phone_events, [
-    { event_type: "message", title: "客戶訊息", body: "林小姐：想確認明天丈量的時間。" },
+    { event_type: "notification", title: "最近收到的訊息", body: "林小姐：想確認明天丈量的時間。" },
   ]);
 });
 
@@ -155,7 +156,7 @@ Deno.test("NPC work messages are allowed, but player SMS requires an explicit ph
   const prompts = ["最近收到的訊息|最近的手機訊息"];
   const npcMessage = JSON.stringify({
     reply: "回覆",
-    phone_events: [{ event_type: "message", title: "客戶訊息", body: "林小姐：想確認明天現場丈量的時間。" }],
+    phone_events: [{ event_type: "notification", title: "最近收到的訊息", body: "林小姐：想確認明天現場丈量的時間。" }],
   });
   assertEquals(
     parseStoryTurnEnvelope(npcMessage, {
@@ -163,7 +164,7 @@ Deno.test("NPC work messages are allowed, but player SMS requires an explicit ph
       currentUserMessage: "今天工地順利嗎？",
       playerName: "Una",
     }).phone_events,
-    [{ event_type: "message", title: "最近收到的訊息", body: "林小姐：想確認明天現場丈量的時間。" }],
+    [{ event_type: "notification", title: "最近收到的訊息", body: "林小姐：想確認明天現場丈量的時間。" }],
   );
 
   const playerMessage = JSON.stringify({
@@ -176,7 +177,7 @@ Deno.test("NPC work messages are allowed, but player SMS requires an explicit ph
       currentUserMessage: "我拿起手機傳 LINE 給江辰遠，問他今天工地順不順利。",
       playerName: "Una",
     }).phone_events,
-    [{ event_type: "message", title: "最近收到的訊息", body: "江大哥，今天工地順不順利？" }],
+    [{ event_type: "notification", title: "最近收到的訊息", body: "江大哥，今天工地順不順利？" }],
   );
 });
 
@@ -213,41 +214,43 @@ Deno.test("story world state follows contextual time jumps and location correcti
   assertEquals(omitted.story_world_state, previous);
 });
 
-Deno.test("dynamic configured phone fields map by explicit index and reject only invalid fields", () => {
+Deno.test("fixed Story Phone fields map by explicit index and reject only invalid fields", () => {
   const prompts = [
-    "自訂欄位 A|A 的用途",
-    "自訂欄位 B|B 的用途",
-    "自訂欄位 C|C 的用途",
+    "💭 {CHAR}目前的想法|想法",
+    "📨 最近收到的訊息|最新手機訊息",
+    "👔 {CHAR}衣著/姿勢|角色衣著",
+    "👗 {USER}衣著/姿勢|玩家衣著",
+    "🗒️ {CHAR}代辦事項|待辦",
   ];
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "正常回覆",
     phone_events: [
-      { field_index: 2, event_type: "notification", title: "自訂欄位 C", body: "C 的新內容" },
-      { field_index: 0, event_type: "notification", title: "自訂欄位 A", body: "A 的新內容" },
-      { field_index: 1, event_type: "notification", title: "自訂欄位 B", body: "B 的新內容" },
+      { field_index: 2, event_type: "message", title: "👔 江辰遠衣著/姿勢", body: "C 的新內容" },
+      { field_index: 0, event_type: "notification", title: "💭 江辰遠目前的想法", body: "A 的新內容" },
+      { field_index: 1, event_type: "message", title: "📨最近收到的訊息", body: "B 的新內容" },
     ],
-  }), { configuredPrompts: prompts });
-  assertEquals(parsed.phone_events, [
-    { event_type: "notification", title: "自訂欄位 A", body: "A 的新內容" },
-    { event_type: "notification", title: "自訂欄位 B", body: "B 的新內容" },
-    { event_type: "notification", title: "自訂欄位 C", body: "C 的新內容" },
-  ]);
+  }), { configuredPrompts: prompts, characterName: "江辰遠", playerName: "玩家" });
+  assertEquals(parsed.phone_events.length, 5);
+  assertEquals(parsed.phone_events.map((event) => event.event_type), ["notification", "notification", "notification", "notification", "notification"]);
+  assertEquals(parsed.phone_events[0].body, "A 的新內容");
+  assertEquals(parsed.phone_events[1].body, "B 的新內容");
+  assertEquals(parsed.phone_events[2].body, "C 的新內容");
+  assertEquals(parsed.phone_events[3].body, "目前沒有足夠資訊");
+  assertEquals(parsed.phone_events[4].body, "目前沒有待辦事項");
 
   const partial = parseStoryTurnEnvelope(JSON.stringify({
     reply: "主要回覆仍然成功",
     phone_events: [
-      { field_index: 2, event_type: "notification", title: "自訂欄位 C", body: "C 正常更新" },
-      { field_index: 0, event_type: "notification", title: "自訂欄位 A", body: "A 正常更新" },
+      { field_index: 2, event_type: "notification", title: "👔 江辰遠衣著/姿勢", body: "C 正常更新" },
+      { field_index: 0, event_type: "notification", title: "💭 江辰遠目前的想法", body: "A 正常更新" },
       { field_index: 1, event_type: "notification", title: "錯誤欄位標題", body: "不應寫入欄位 B" },
     ],
   }), {
     configuredPrompts: prompts,
-    currentPhoneStates: [{ field_index: 1, title: "自訂欄位 B", body: "B 的上次有效內容" }],
+    characterName: "江辰遠",
+    currentPhoneStates: [{ field_index: 1, title: "📨最近收到的訊息", body: "B 的上次有效內容" }],
   });
   assertEquals(partial.reply, "主要回覆仍然成功");
-  assertEquals(partial.phone_events, [
-    { event_type: "notification", title: "自訂欄位 A", body: "A 正常更新" },
-    { event_type: "notification", title: "自訂欄位 B", body: "B 的上次有效內容" },
-    { event_type: "notification", title: "自訂欄位 C", body: "C 正常更新" },
-  ]);
+  assertEquals(partial.phone_events.length, 5);
+  assertEquals(partial.phone_events[1].body, "B 的上次有效內容");
 });

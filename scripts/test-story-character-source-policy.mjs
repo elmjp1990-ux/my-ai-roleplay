@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const source = fs.readFileSync("supabase/functions/_shared/story-character-source.ts", "utf8");
+const single = fs.readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
+const group = fs.readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+
+assert.match(source, /liveCharacter \? liveAuthorId === userId : snapshotAuthorId === userId/,
+  "Author identity must use the current character ownership row whenever it exists");
+assert.match(source, /!isAuthor && isPrivateOrDeleted/,
+  "Non-authors must switch to the existing session snapshot after private/deleted status");
+assert.match(single, /visibility,deleted_at/,
+  "Single Story must fetch current visibility and deletion state before selecting live data or snapshot");
+assert.match(single, /resolveStoryCharacterSource\(liveCharacter, snapshot, userId\)/,
+  "Single Story must apply the shared owner-aware character source policy");
+assert.match(single, /const authorId = characterSource\.isAuthor[\s\S]*?: "";/,
+  "Single Story must load private author settings only for the actual character author");
+assert.doesNotMatch(single, /character\.phone_settings \?\? snapshot\.phoneSettings/,
+  "Single Story must not silently fall back to stale snapshot phone settings when the live row exists");
+assert.match(group, /visibility,deleted_at/,
+  "Group Story must fetch current visibility and deletion state");
+assert.match(group, /resolveStoryCharacterSource\(liveCharacter, snapshot, user\.id\)/,
+  "Group Story must apply the same owner-aware character source policy");
+assert.match(group, /const privateInfo = characterSource\.isAuthor \? \(privateRows\.get\(characterId\) \|\| \{\}\) : \{\}/,
+  "Group Story must not expose author-only private settings to non-authors");
+assert.match(group, /if \(!source\.isAuthor \|\| !isUuid\(characterId\)/,
+  "Group Story must not load the author's derived private profile for non-authors");
+assert.match(html, /select\('id,author_id,avatar_url,phone_settings,visibility,deleted_at'\)/,
+  "Group phone hydration must know the character's current owner and visibility");
+assert.match(html, /useSnapshotForNonAuthor=!isCharacterAuthor&&\(!characterRow\.id\|\|characterRow\.visibility!=='public'\|\|Boolean\(characterRow\.deleted_at\)\)/,
+  "Non-author group phone panels must use the existing snapshot after privacy/deletion");
+assert.match(html, /const visibleFound=member\.useSnapshotForNonAuthor\?null:found/,
+  "Cached live character data must not override the non-author group snapshot");
+
+console.log("Story character source policy protects private/deleted snapshots and keeps author live data.");

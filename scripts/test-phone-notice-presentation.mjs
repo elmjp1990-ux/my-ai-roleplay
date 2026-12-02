@@ -26,40 +26,46 @@ assert.match(groupTurnSource,/story_world_state/,'group director must persist sh
 assert.match(groupTurnSource,/不可讀取、推測或使用系統現在時間/,'group director must never substitute current device/system time');
 assert.doesNotMatch(phoneBlock, /const notices=savedNotices;/,
   'phone rows must be composed only after configured labels and AI snapshots are joined');
-assert.match(phoneBlock, /const configuredRows=configuredPhonePrompts\.slice\(0,8\)\.map/,
+assert.match(phoneBlock, /const configuredFieldLimit=!isGroup&&session\?\.storyMode\?5:8;/,
+  'Single Story uses exactly five fields while group phones retain their own configured limit');
+assert.match(phoneBlock, /const configuredRows=configuredPhonePrompts\.slice\(0,configuredFieldLimit\)\.map/,
   'configured phone labels must always render as primary rows in single and group phones');
 assert.match(phoneBlock, /const stateByIndex=new Map\(storyPhoneStates\.map/,
   'AI-generated phone state must be joined to the configured field by field_index');
 assert.match(phoneBlock, /const resolvePhoneFieldTitle=value=>replaceRoleplayVariables/,
   'configured {CHAR}/{USER} placeholders must be resolved before matching generated group phone titles');
+assert.ok(phoneBlock.includes("replace(/\\s+/g,'').trim().toLocaleLowerCase()"),
+  'Phone title matching must normalize real whitespace so old and current labels do not duplicate');
 assert.match(phoneBlock, /const generatedNotice=noticeByTitle\.get\(titleKey\)/,
   'configured phone rows must join generated notifications by canonical title');
 assert.match(phoneBlock, /const configuredTitles=new Set\(configuredRows\.map\(item=>phoneTitleKey\(item\.title\)\)\)/,
   'configured title deduplication must use the same canonical key as generated notifications');
 assert.match(phoneBlock, /!configuredTitles\.has\(phoneTitleKey\(resolvePhoneFieldTitle\(item\?\.title\|\|''\)\)\)/,
   'generated notifications already represented by configured fields must not render twice');
-assert.match(phoneBlock, /state\\?\\.body\\|\\|generatedNotice\\?\\.body\\|\\|'目前尚未有更新'/,
-  'configured cloud Story rows must show the latest field-indexed state before any legacy fallback');
+assert.match(phoneBlock, /validState\?\.body\|\|generatedNotice\?\.body\|\|'目前尚未有更新'/,
+  'configured cloud Story rows must show the latest valid field-indexed state before any fallback');
 assert.match(phoneBlock, /const savedNotices=\[\.\.\.noticeByTitle\.values\(\)\]/);
 assert.match(phoneBlock, /const noticeLines=notices\.map/);
 assert.match(phoneBlock, /get_story_phone_state/, 'Story phone must load current configured field state separately');
-assert.match(phoneBlock, /get_story_phone_events/, 'Story phone must load genuine event history separately');
+assert.doesNotMatch(phoneBlock, /get_story_phone_events/, 'Story phone must not load or display a historical event timeline');
 assert.match(phoneBlock, /storyStateHTML/, 'Story phone must render current field snapshots in a dedicated section');
 assert.match(phoneBlock, /const noticeContentHTML=/, 'Phone notifications and genuine Story events must share one notification section');
 assert.doesNotMatch(phoneBlock, /📨 故事新通知/, 'Phone must not render a duplicate Story notification heading');
-assert.match(phoneBlock, /storyEventHTML/, 'Story phone must include genuine events in the unified notification list');
+assert.doesNotMatch(phoneBlock, /storyEventHTML\.map/, 'Story phone must not render historical event rows');
 assert.match(phoneStateMigration, /CREATE TABLE IF NOT EXISTS public\.story_phone_states/);
 assert.match(phoneStateMigration, /ON CONFLICT \(session_id, field_index\) DO UPDATE/);
 assert.match(phoneStateMigration, /IS DISTINCT FROM EXCLUDED\.body/,
   'Unchanged phone field values must not be refreshed on every turn');
 assert.match(phoneStateMigration, /e\.event_type <> 'notification'/,
   'Replaceable status snapshots must be hidden from historical event output');
-assert.match(storyPrompt, /每個手機欄位的 body 必須以簡短的一行為主/);
-assert.match(storyPrompt, /沒有新資訊或劇情變化時，原樣延續最近狀態/);
+assert.match(storyPrompt, /phone_events 固定只有 5 筆/);
+assert.match(storyPrompt, /event_type 一律使用 notification/);
+assert.match(storyPrompt, /不得建立訊息、社群貼文、未接來電、語音留言等歷史事件/);
+assert.match(storyPrompt, /沒有新資訊時原樣延續/);
 assert.match(phoneBlock, /目前還沒有新的通知/);
-assert.match(phoneBlock, /configuredPhonePrompts\.slice\(0,8\)\.map/,'Single/group phone must always include configured display labels without exposing AI instructions');
+assert.match(phoneBlock, /configuredPhonePrompts\.slice\(0,configuredFieldLimit\)\.map/,'Single/group phone must always include configured display labels without exposing AI instructions');
 assert.match(phoneBlock, /目前尚未有更新/,'Creator instructions must never be displayed as notification body text');
-assert.match(phoneBlock, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML,storyEventHTML\]/,
+assert.match(phoneBlock, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML\]/,
   'configured rows must appear before state snapshots and historical events');
 assert.match(phoneBlock, /phoneReadErrors/, 'a failed optional phone RPC must not clear successful phone sections');
 assert.match(phoneBlock, /cached\.phoneReadError/, 'per-section phone read errors must survive the short-lived cache');
@@ -131,10 +137,10 @@ const editorEnd = cityMap.indexOf('const editorCharacterFingerprint', editorStar
 assert.ok(editorStart >= 0 && editorEnd > editorStart, 'Shared phone normalization helpers must exist in the extracted city-map module');
 const editorHelpers = cityMap.slice(editorStart, editorEnd) +
   html.slice(html.indexOf('function renderPhoneSettingsFields'), html.indexOf('function saveEditorDraft()'));
-assert.match(editorHelpers, /\.slice\(0,8\)/, 'Phone editor must align with the eight-field Story contract');
+assert.match(editorHelpers, /\.slice\(0,5\)/, 'Phone editor must align with the fixed five-field Story contract');
 assert.match(editorHelpers, /phoneDisplay/);
 assert.match(editorHelpers, /phoneInstruction/);
-assert.match(editorHelpers, /<span>名稱<\/span>/);
+assert.match(editorHelpers, /fixedTitles/);
 assert.match(editorHelpers, /AI 內容生成指示/);
 assert.match(html, /encounterScheduleDescription:String\(values\.get\('encounterScheduleDescription'\) \|\| ''\)/,
   'Editor draft must retain the schedule field');
@@ -160,20 +166,18 @@ assert.match(editorCloud, /state\.requestId===requestId/,
 assert.match(html, /expectedPhonePrompts/,
   'Phone settings must be verified against the saved database row');
 
-console.log('Character editor preserves fields 7–10 and round-trips structured eight-field phone settings.');
+console.log('Character editor preserves structured five-field phone settings.');
 
-assert.match(html, /phoneSettingAction="add"|data-phone-setting-action="add"/,
-  'Phone editor must provide a dynamic add control');
-assert.match(html, /phoneSettingAction="remove"|data-phone-setting-action="remove"/,
-  'Phone editor must provide a dynamic remove control');
-assert.match(html, /visibleRows\.length>=8/,
-  'Phone editor must cap dynamic rows at eight');
+assert.doesNotMatch(html, /data-phone-setting-action="add"|data-phone-setting-action="remove"/,
+  'Fixed Story Phone fields must not be dynamically added or removed');
+assert.match(html, /const fixedTitles = \[/,
+  'Author editor must lock the five canonical Story Phone field titles');
 
 const phoneEditor = html.slice(html.indexOf('function renderPhoneSettingsFields'), html.indexOf('function saveEditorDraft()'));
-assert.ok(phoneEditor.includes('<span>名稱</span>'), 'Phone notice row must label the display name');
+assert.ok(phoneEditor.includes('fixedTitles'), 'Phone editor must use the five fixed field names');
 assert.ok(phoneEditor.includes('AI 內容生成指示'), 'Phone notice row must label the AI content instruction');
-assert.ok(phoneEditor.includes('visibleRows.length<=1'), 'Phone editor must retain at least one row');
-assert.ok(phoneEditor.includes('visibleRows.length>=8'), 'Phone editor must cap rows at eight');
+assert.ok(phoneEditor.includes('fixedTitles.map'), 'Phone editor must always render all five fields');
+assert.ok(!phoneEditor.includes('新增通知'), 'Phone editor must not allow extra notification fields');
 assert.ok(html.includes("primaryIllustrationName:f.get('primaryIllustrationName')"),
   'Primary illustration name must be included in the persisted personality profile');
 assert.ok(html.includes('draftIllustrations=draftIllustrations.slice(0,5).map'),
@@ -268,6 +272,6 @@ assert.match(phoneDedup,/normalize\('NFKC'\)/,'Phone content identity must norma
 assert.ok(phoneDedup.includes("replace(/\\s+/g,' ')"),'Phone content identity must collapse actual whitespace');
 assert.match(phoneDedup,/keys\.push\('body:'\+normalizedBody\)/,'Phone rows with alternate titles must still deduplicate identical meaningful bodies');
 assert.match(phoneDedup,/const hasRenderedPhoneContent=/,'Phone rows must use one shared cross-source deduplication helper');
-assert.match(phoneDedup,/extraStoryStates=storyPhoneStates[\s\S]*?hasRenderedPhoneContent/,'Phone state snapshots must not repeat configured notification content');
-assert.match(phoneDedup,/storyEventsToShow=storyPhoneEvents\.filter[\s\S]*?hasRenderedPhoneContent/,'Phone event rows must not repeat content already shown in configured notices or state snapshots');
-console.log('Phone notice/state/event cross-source duplicate-content regression checks passed.');
+assert.match(phoneDedup,/extraStoryStates=[\s\S]*?storyPhoneStates\.filter[\s\S]*?hasRenderedPhoneContent/,'Non-Story phone state snapshots must not repeat configured notification content');
+assert.doesNotMatch(phoneDedup,/storyPhoneEvents\.filter/,'Phone UI must not render historical phone events');
+console.log('Five-field Story Phone status-only regression checks passed.');
