@@ -31,11 +31,13 @@ assert.match(helper,/export async function processDueGroupMemorySummary/);
 assert.match(helper,/\.from\("chat_group_turns"\)/);
 assert.match(helper,/\.eq\("status", "completed"\)/);
 assert.match(helper,/normalizeStoryMemorySummaryText\(parsed\.summary\)/);
-assert.match(helper,/return latin > cjk \? \{ min: 60, max: 100 \} : \{ min: 20, max: 50 \}/);
-assert.match(helper,/summaryLengthInstruction\(summaryLanguage\)/);
-assert.match(helper,/const SUMMARY_INTERVAL = 5/);
-assert.match(helper,/isValidStoryMemorySummaryText\(existingSummary\)/);
-assert.match(helper,/Reclaim older completed summaries outside the language-specific length contract/);
+assert.match(helper,/summaryLengthInstruction\\(summaryLanguage\\)/);
+assert.match(helper,/日文及韓文摘要建議控制在 30～50 字元/);
+assert.match(helper,/此字數僅供撰寫參考，不是輸出限制/);
+assert.match(helper,/isValidStoryMemorySummaryText\\(existingSummary\\)/);
+assert.match(helper,/A completed non-empty summary is valid regardless of its character count/);
+assert.doesNotMatch(helper,/getSummaryLengthBounds|chars\\.slice\\(|chars\\.length <|length-specific length contract/,
+  "group summaries must not be rejected or truncated based on suggested length");
 assert.doesNotMatch(helper,/GROUP_SUMMARY_MODEL|openai\/gpt-oss-20b/);
 assert.match(helper,/conversationModel: string/);
 assert.match(helper,/conversationProvider: string/);
