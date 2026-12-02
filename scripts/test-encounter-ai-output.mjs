@@ -28,7 +28,7 @@ assert.equal(parseEncounterTurnOutput(JSON.stringify({
   relationship_initialization: { relationship_status: "married", evidence: "妻子" },
 })).relationshipInitialization, undefined);
 const initialRelationshipMigration = fs.readFileSync("supabase/migrations/20261202150000_initial_relationship_context_resolution.sql", "utf8");
-assert.match(initialRelationshipMigration, /CREATE OR REPLACE FUNCTION public\\.initialize_relationship_status/);
+assert.match(initialRelationshipMigration, /CREATE OR REPLACE FUNCTION public\.initialize_relationship_status/);
 assert.match(initialRelationshipMigration, /'initial_context'/);
 assert.match(initialRelationshipMigration, /Only a never-resolved default single state can be initialized/);
 assert.equal(parseEncounterTurnOutput(JSON.stringify({ reply: "太短了" })).reply, "太短了", "Short but usable replies must be retained");
