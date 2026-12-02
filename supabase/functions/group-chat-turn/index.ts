@@ -198,6 +198,7 @@ Deno.serve(async (request) => {
       ? admin.from("chat_group_memory_summaries")
         .select("batch_number,summary,important,user_edited,processed_at")
         .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
+        .eq("memory_state", "included")
         .not("summary", "is", null)
         .order("batch_number", { ascending: false }).limit(1).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -205,6 +206,7 @@ Deno.serve(async (request) => {
       ? admin.from("chat_group_memory_summaries")
         .select("batch_number,summary,important,user_edited,processed_at")
         .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
+        .eq("memory_state", "included")
         .or("important.eq.true,user_edited.eq.true")
         .not("summary", "is", null)
         .order("batch_number", { ascending: false }).limit(8)
