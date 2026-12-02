@@ -1,37 +1,30 @@
-(function () {
-  const render = (session, chip) => {
-    const stage = String(session.encounterRelationshipStage || "first_meeting");
-    const events = Array.isArray(session.encounterRelationshipEvents) ? session.encounterRelationshipEvents : [];
-    const resolved = String(session.encounterRelationshipStatus || "single") !== "single" || events.length > 0;
-    const status = resolved ? String(session.encounterRelationshipStatus || "single") : "unresolved";
-    chip.innerHTML = window.PoyozzAffinityUI?.render(
-      session.encounterAffinity, stage, "encounter", status
-    ) || "";
-    const stageLabel = window.PoyozzAffinityUI?.labels?.[stage] || "陌生人";
-    const statusLabel = window.PoyozzAffinityUI?.statusLabels?.[status] || "";
-    chip.setAttribute("role", "status");
-    chip.setAttribute("aria-label", "目前關係：" + stageLabel + (statusLabel ? "（" + statusLabel + "）" : ""));
+(function(){
+  const render=(s,c)=>{
+    const stage=String(s.encounterRelationshipStage||"first_meeting");
+    const events=Array.isArray(s.encounterRelationshipEvents)?s.encounterRelationshipEvents:[];
+    const current=String(s.encounterRelationshipStatus||"single");
+    const status=current!=="single"||events.length?current:"unresolved";
+    c.innerHTML=window.PoyozzAffinityUI?.render(s.encounterAffinity,stage,"encounter",status)||"";
+    c.setAttribute("role","status");
+    c.setAttribute("aria-label","目前關係："+(window.PoyozzAffinityUI?.labels?.[stage]||"陌生人")+
+      ((window.PoyozzAffinityUI?.statusLabels?.[status])?"（"+window.PoyozzAffinityUI.statusLabels[status]+"）":""));
   };
-
-  window.PoyozzRelationshipStatusUI = {
-    hydrateEncounterChip(session, chip) {
-      if (!session?.id || !chip) return;
-      render(session, chip);
-      if (chip.dataset.relationshipStatusSessionId === String(session.id)) return;
-      chip.dataset.relationshipStatusSessionId = String(session.id);
-      const client = window.mySupabase;
-      if (!client?.rpc) return;
-      void client.rpc("get_relationship_status", { p_session_id: session.id }).then(result => {
-        const row = Array.isArray(result?.data) ? result.data[0] : result?.data;
-        if (result?.error || !row || !chip.isConnected ||
-            chip.dataset.relationshipStatusSessionId !== String(session.id)) return;
-        session.encounterAffinity = Number.isInteger(row.affinity) ? row.affinity : session.encounterAffinity;
-        session.encounterRelationshipStage = String(row.relationship_stage || session.encounterRelationshipStage || "first_meeting");
-        session.encounterRelationshipEvents = Array.isArray(row.events) ? row.events : [];
-        const resolved = String(row.relationship_status || "single") !== "single" || session.encounterRelationshipEvents.length > 0;
-        session.encounterRelationshipStatus = resolved ? String(row.relationship_status || "single") : "unresolved";
-        render(session, chip);
-      }).catch(error => console.warn("Encounter relationship status read failed:", error?.message || error));
-    },
-  };
+  window.PoyozzRelationshipStatusUI={hydrateEncounterChip(s,c){
+    if(!s?.id||!c)return;
+    render(s,c);
+    if(c.dataset.relationshipStatusSessionId===String(s.id))return;
+    c.dataset.relationshipStatusSessionId=String(s.id);
+    const client=window.mySupabase;
+    if(!client?.rpc)return;
+    void client.rpc("get_relationship_status",{p_session_id:s.id}).then(result=>{
+      const row=Array.isArray(result?.data)?result.data[0]:result?.data;
+      if(result?.error||!row||!c.isConnected||c.dataset.relationshipStatusSessionId!==String(s.id))return;
+      s.encounterAffinity=Number.isInteger(row.affinity)?row.affinity:s.encounterAffinity;
+      s.encounterRelationshipStage=String(row.relationship_stage||s.encounterRelationshipStage||"first_meeting");
+      s.encounterRelationshipEvents=Array.isArray(row.events)?row.events:[];
+      const resolved=String(row.relationship_status||"single")!=="single"||s.encounterRelationshipEvents.length>0;
+      s.encounterRelationshipStatus=resolved?String(row.relationship_status||"single"):"unresolved";
+      render(s,c);
+    }).catch(error=>console.warn("Encounter relationship status read failed:",error?.message||error));
+  }};
 })();
