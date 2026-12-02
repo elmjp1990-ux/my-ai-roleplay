@@ -104,7 +104,10 @@ async function startMemoryPhotoGeneration(admin: any, userId: string, body: Reco
     p_user_id:userId,p_request_id:requestId,p_chat_type:chatType,p_chat_id:chatId,
     p_selected_character_ids:selected,p_custom_scene:customScene,p_user_reference_path:referencePath
   });
-  if(error){if(referencePath)await deleteR2Object(referencePath).catch(()=>undefined);throw new Error("generation_enqueue_failed:"+asText(error.message,160));}
+  if(error){
+    if(referencePath&&referencePath.startsWith(userId+"/tmp/")&&error.code)await deleteR2Object(referencePath).catch(()=>undefined);
+    throw new Error("generation_enqueue_failed:"+asText(error.message,160));
+  }
   if(!["queued","processing"].includes(String(queued?.status||""))){
     if(referencePath&&referencePath.startsWith(userId+"/tmp/"))await deleteR2Object(referencePath).catch(()=>undefined);
   }
