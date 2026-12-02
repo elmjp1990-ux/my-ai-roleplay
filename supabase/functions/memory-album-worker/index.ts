@@ -114,9 +114,14 @@ async function runOne(admin: any) {
     const prompt = await buildPrompt(admin, job);
     const body: Record<string, unknown> = { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1 };
     if (job.user_reference_path) {
-      const reference = await getR2Object(String(job.user_reference_path));
-      if (reference.body.byteLength > 4 * 1024 * 1024) throw new Error("user_reference_too_large");
-      body.input_references = [{ type: "image_url", image_url: { url: "data:" + reference.contentType + ";base64," + encodeBase64(reference.body) } }];
+      const referencePath = String(job.user_reference_path);
+      if (referencePath.startsWith("https://")) {
+        body.input_references = [{ type: "image_url", image_url: { url: referencePath } }];
+      } else {
+        const reference = await getR2Object(referencePath);
+        if (reference.body.byteLength > 4 * 1024 * 1024) throw new Error("user_reference_too_large");
+        body.input_references = [{ type: "image_url", image_url: { url: "data:" + reference.contentType + ";base64," + encodeBase64(reference.body) } }];
+      }
     }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 135_000);
@@ -157,11 +162,12 @@ async function runOne(admin: any) {
       throw new Error("memory_photo_charge_settlement_failed");
     }
     final = true;
-    if (job.user_reference_path) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
+    if (job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
     return { processed: true, status: "succeeded", request_id: requestId, model, image_bytes: bytes.byteLength, cost_usd: cost };
   } catch (error) {
+    const errorName = error instanceof Error ? error.name : "";
     const message = (error instanceof Error ? error.message : "unknown_worker_error").slice(0, 240);
-    const retry = modelIndex === 0 && (message.startsWith("image_provider_error:") || message.includes("AbortError") || message.includes("image_provider_returned_no_base64_data"));
+    const retry = modelIndex === 0 && (message.startsWith("image_provider_error:") || errorName === "AbortError" || message.includes("image_provider_returned_no_base64_data"));
     const { error: recordError } = await admin.rpc("record_memory_photo_generation_attempt", {
       p_request_id: requestId, p_model_index: modelIndex,
       p_attempt: { model: model || "unknown", error: message },
@@ -169,7 +175,7 @@ async function runOne(admin: any) {
     });
     if (recordError) throw new Error("job_failure_record_failed:" + recordError.message);
     final = !retry;
-    if (final && job.user_reference_path) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
+    if (final && job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
     return { processed: true, status: retry ? "queued" : "failed", request_id: requestId, model, error: message, response_status: 0 };
   } finally {
     if (!final) { /* The next model attempt still needs the temporary avatar reference. */ }
