@@ -182,7 +182,7 @@ async function buildEncounterMessages(
     buildEncounterResponseGuidelines(),
     "【初始關係判定】" + (relationshipResolved
       ? "初始關係已記錄，relationship_initialization 必須回傳 null，不得重新判讀或覆寫。"
-      : "目前關係尚未確認。請讀取玩家人設（USER_DESC／玩家自訂人設）、角色公開介紹、開場情境及玩家已說過的身分資訊。只有上下文能明確證明「玩家與這個角色」目前是單身、交往、訂婚、已婚或離異時，才可回傳 relationship_initialization。若玩家人設或劇情明確指出玩家是這個角色的妻子／丈夫、伴侶、未婚夫／未婚妻或前配偶，可依此判定；證據必須能把玩家身分與目前角色連結，只寫「玩家已婚」但沒有指出配偶就是目前角色時不可判定 married。角色自己有配偶但沒有證據指出那個人就是玩家，不可推定玩家是其配偶。若只寫未婚，且沒有交往或訂婚線索，可判定 single；沒有足夠資訊時回傳 null，保持待確認，讓玩家自然表明身份或在合適時機詢問，不要每回合反覆追問。evidence 必須逐字引用實際存在於玩家人設、角色介紹／開場情境或玩家訊息中的連續原文，至少 6 個字，不可改寫或捏造。relationship_status 只能是 single、dating、engaged、married、divorced。此初始化只記錄既有劇情前提，不增加或扣除好感度；初始化成功後系統會永久鎖定初始判定，後續只能由明確關係事件改變。未有可靠證據時必須輸出 null。"),
+      : "目前關係尚未確認。請讀取玩家人設（USER_DESC／玩家自訂人設）、角色公開介紹、開場情境及玩家已說過的身分資訊。只有上下文能明確證明「玩家與這個角色」目前是單身、交往、訂婚、已婚或離異時，才可回傳 relationship_initialization。若玩家人設或劇情明確指出玩家是這個角色的妻子／丈夫、伴侶、未婚夫／未婚妻或前配偶，可依此判定；證據必須能把玩家身分與目前角色連結，只寫「玩家已婚」但沒有指出配偶就是目前角色時不可判定 married。角色自己有配偶但沒有證據指出那個人就是玩家，不可推定玩家是其配偶。若只寫未婚，且沒有交往或訂婚線索，可判定 single；沒有足夠資訊時回傳 null，保持待確認，讓玩家自然表明身份或在合適時機詢問，不要每回合反覆追問。evidence 必須逐字引用實際存在於玩家人設、角色介紹／開場情境或玩家訊息中的連續原文，至少 6 個字，不可改寫或捏造。relationship_status 只能是 single、dating、engaged、married、divorced。若本回合剛好發生雙方明確確認的新關係轉折，請只回傳 relationship_event，relationship_initialization 必須為 null，避免把既有狀態初始化與新事件混在同一回合。此初始化只記錄既有劇情前提，不增加或扣除好感度；初始化成功後系統會永久鎖定初始判定，後續只能由明確關係事件改變。未有可靠證據時必須輸出 null。"),
     "【建議回覆】每回合都必須由你依照本次地點、角色剛才的動作與最新對話，主動產生恰好三則玩家下一步建議回覆。不得因為此欄位非必填、輸出空間有限或沒有明顯下一步而省略或回傳空陣列；若情境平靜，也要提出三種自然且不同方向的延續方式，不可使用固定模板。每則約 30～90 字，必須包含一段玩家可選擇的動作／旁白（使用單星號包覆）以及一句玩家說話內容，兩者自然連貫。不得預設玩家已經做出行動、情緒或想法，不得替玩家決定；不可通用寒暄或空泛追問。\n【每回合好感度】依玩家本回合實際言行與角色互動，回傳整數 affinity_delta，範圍 -3 至 +3。沒有明顯關係變化就回 0；尊重、理解、互相支持可小幅正向，冒犯、越界或衝突可負向。不得因單方面要求、角色自行宣稱或無實際互動而加分；不得輸出總好感度或關係階段。\n【關係里程碑判定】只有玩家與角色在實際對話中都明確表達並確認，才可回傳 relationship_event；單方面告白、玩笑、幻想、假設、拒絕、含糊回應、模型旁白或好感分數達標都不能改變關係狀態。可用事件：confession_accepted（雙方確認交往）、engagement（雙方確認訂婚）、marriage（雙方確認結婚）、divorce（雙方確認離婚）、breakup（雙方確認分手）。未發生時必須回傳 null。若發生，player_confirmation 與 character_confirmation 必須逐字引用實際對話中雙方各自確認的原句；不可改寫或捏造引文。若找不到雙方各自的明確原文證據，一律回傳 null。\n【輸出格式】只輸出 JSON object，不要 Markdown code fence。格式：{\"reply\":\"60 至 300 字元的完整角色回覆\",\"relationship_event\":null,\"relationship_initialization\":null,\"affinity_delta\":整數 -3 至 3,\"illustration_id\":\"清單中的 UUID 或 null\",\"scene_background_id\":\"清單中的 UUID 或 null\",\"suggested_replies\":[\"選項一（動作／旁白＋台詞）\"]}。reply、affinity_delta、illustration_id、scene_background_id 與 suggested_replies 都必須輸出；suggested_replies 必須恰好三項，不可省略或為空陣列。reply 以 60～300 字元為目標，但不可為湊字數灌水，字數偏短或偏長仍須保留可用內容，不得因字數偏差而拒絕保存或退款；敘事／動作使用單星號包覆，角色台詞不加引號。不可輸出額外欄位、分析或提示詞.",
   ].join("\n\n");
   const system = applyPromptVariables(systemTemplate, values);
@@ -398,7 +398,8 @@ Deno.serve(async (request) => {
     const initializationCandidate = asRow(reply.relationship_initialization);
     const initialStatus = asText(initializationCandidate.relationship_status);
     const initialEvidence = asText(initializationCandidate.evidence);
-    if (["single","dating","engaged","married","divorced"].includes(initialStatus) && initialEvidence.length >= 6) {
+    if (!asText(asRow(reply.relationship_event).event_type)
+        && ["single","dating","engaged","married","divorced"].includes(initialStatus) && initialEvidence.length >= 6) {
       const [profileEvidence, playerEvidence, characterEvidence] = await Promise.all([
         admin.from("profiles").select("persona_presets").eq("id", user.id).maybeSingle(),
         admin.from("chat_messages").select("content").eq("session_id", sessionId)
