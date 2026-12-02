@@ -292,7 +292,11 @@ document.addEventListener('click',event=>{
         dialog.dataset.generationRequestId=requestId;
         const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:requestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
         if(startError){
-          if(startError.context?.status||startError.context?.json?.error)dialog.dataset.generationRequestId='';
+          // Keep the idempotency key on transport/server/auth errors: the RPC
+          // may already have committed even when the browser lost its response.
+          // Only deterministic validation/balance/ownership rejections are safe
+          // to clear because the server guarantees they happen before enqueue.
+          if([400,402,403,404].includes(Number(startError.context?.status)))dialog.dataset.generationRequestId='';
           throw startError;
         }
         if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){
@@ -306,7 +310,7 @@ document.addEventListener('click',event=>{
         await new Promise(resolve=>setTimeout(resolve,4000));
         const {data:statusData,error:statusError}=await client.functions.invoke('memory-album-r2',{body:{action:'status',request_id:requestId}});
         if(statusError){
-          if([401,403,404].includes(Number(statusError.context?.status))){
+          if(Number(statusError.context?.status)===404){
             dialog.dataset.generationRequestId='';
             throw statusError;
           }
