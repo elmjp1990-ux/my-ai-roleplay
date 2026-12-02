@@ -5,7 +5,6 @@ import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "./ai
 
 type DbRow = Record<string, unknown>;
 const SUMMARY_INTERVAL = 5;
-const GROUP_SUMMARY_MODEL = "openai/gpt-oss-20b";
 function normalizeStoryMemorySummaryText(value: unknown): string {
   const compact = str(value).replace(/\s+/g, " ").trim();
   const chars = Array.from(compact);
@@ -393,6 +392,8 @@ export async function processDueGroupMemorySummary(
   groupId: string,
   userId: string,
   apiKey: string,
+  conversationModel: string,
+  conversationProvider: string,
 ): Promise<void> {
   const { count: completedTurnCount, error: countError } = await admin
     .from("chat_group_turns")
@@ -478,7 +479,8 @@ export async function processDueGroupMemorySummary(
         summary: null,
         processed_at: null,
         source_turn_ids: sourceTurnIds,
-        model: GROUP_SUMMARY_MODEL,
+        model: conversationModel,
+        provider: conversationProvider,
       })
       .eq("id", batchRowId)
       .eq("status", "failed")
@@ -494,7 +496,8 @@ export async function processDueGroupMemorySummary(
         user_id: userId,
         batch_number: batchNumber,
         source_turn_ids: sourceTurnIds,
-        model: GROUP_SUMMARY_MODEL,
+        model: conversationModel,
+        provider: conversationProvider,
         status: "processing",
       })
       .select("id")
@@ -531,6 +534,10 @@ export async function processDueGroupMemorySummary(
     )
     .sort((left: DbRow, right: DbRow) => Number(right.batch_number) - Number(left.batch_number))[0] || null;
   const previousSummary = str(previousBatch?.summary);
+  const playerMessages = sourceMessages
+    .filter((message: DbRow) => message.speaker_type === "user")
+    .map((message: DbRow) => str(message.content));
+  const summaryLanguage = detectPlayerSummaryLanguage(playerMessages);
   const transcript = sourceMessages.map((message: DbRow) => {
     const speaker = message.speaker_type === "user"
       ? "玩家"
@@ -550,6 +557,7 @@ export async function processDueGroupMemorySummary(
           "你是 POYOZZ 的長期劇情記憶整理器。每次只整理本批新增的五個已完成群組回合，產生一則獨立的本批重點摘要，供角色下次接續故事使用。",
           "只輸出 JSON object：{\"summary\":\"30～100 個中文字的本批摘要\"}。不要 Markdown、標題、條列或其他文字。",
           "摘要必須是 30～100 個中文字、單一精簡段落。以本批五回合為唯一摘要範圍，凝結玩家偏好、角色關係變化、重要共同事件、承諾、界線、情緒轉折，以及尚未完成或下次要接續的事情。既有摘要只供背景參照，不可再次重述前一批已記錄的事件。",
+          "摘要必須使用玩家本批對話主要輸入語言及文字系統；本批判定語言為：" + summaryLanguage + "。嚴禁將玩家使用的繁體中文轉成簡體中文，也不可自行固定使用中文；若玩家使用英文、日文、韓文或其他語言，摘要就用該語言。中文字無法判定繁簡時，依 POYOZZ 繁體中文介面語系使用繁體中文。",
           "群組內每位角色的人格與發言必須分清楚，不可把不同角色的行動、背景或想法混在一起。",
           "只記錄確實發生或明確約定的內容。不可推測、補造事件、替玩家決定想法或行動，也不可把角色提出但未完成的事寫成已完成。",
           "若新對話明確更正舊記憶，以玩家最新明確更正為準；不可為追求精簡而遺失仍有效的重要承諾或未完成事項。",
@@ -561,7 +569,7 @@ export async function processDueGroupMemorySummary(
           "\n\n【本次新增的五個群組回合】\n" + transcript +
           "\n\n請只輸出本批新增五回合的獨立摘要，不要重述既有摘要。",
       },
-    ], apiKey, existingBatch, GROUP_SUMMARY_MODEL, "deepinfra");
+    ], apiKey, existingBatch, conversationModel, conversationProvider);
   } catch {
     await admin.from("chat_group_memory_summaries").update({
       status: "failed", processed_at: new Date().toISOString(),
