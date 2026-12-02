@@ -32,7 +32,7 @@ async function buildStoryMessages(
   userId: string,
   userMessageId: string,
   currentUserMessage: DbRow,
-): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }> }> {
+): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }>; previousSuggestedReplies: string[][] }> {
   const characterId = String(session.character_id);
   const [characterResult, profileResult, historyResult, summaryResult, importantMemoriesResult] = await Promise.all([
     admin.from("characters")
@@ -44,7 +44,7 @@ async function buildStoryMessages(
       .eq("id", userId)
       .maybeSingle(),
     admin.from("chat_messages")
-      .select("id,role,content,created_at")
+      .select("id,role,content,created_at,suggested_replies")
       .eq("session_id", String(session.id))
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
@@ -120,6 +120,7 @@ async function buildStoryMessages(
       role: asString(row.role),
       content: asString(row.content),
       created_at: asString(row.created_at),
+      suggested_replies: Array.isArray(row.suggested_replies) ? row.suggested_replies : [],
     }))
     .filter((row: DbRow) => row.content);
   if (!historyRows.some((row: DbRow) => row.id === userMessageId)) {
@@ -208,7 +209,7 @@ async function buildStoryMessages(
     "【角色手機設定｜作者定義的手機欄位】" + phoneSettingsPrompt,
     "【故事時間與所在地（盡力維護；資訊不足時沿用）】目前狀態：" + JSON.stringify(currentStoryWorldState || {}) + "；故事建立時間：" + asString(session.created_at) + "。請依開場情境、角色背景、完整近期對話及玩家最新訊息，推斷目前故事世界的當地日期時間與所在地。若沒有既有狀態，第一次就要從上下文推定；不可直接用現實系統現在時間代替故事時間。若沒有明確時間，依故事建立時間、對話時間線、白天／夜晚線索與事件順序推定合理時間；若有「睡到隔天」「過了幾小時」「隔天早上」等敘述，必須正確推進日期與時間。一般聊天沒有時間推進時延續舊時間；不得每回合自行跳時。所在地優先依開場場景、世界觀、角色位置、玩家敘述及最新場景行動判斷；場景未變就延續舊地點，明確移動才更新。若新資訊明確更正舊狀態，採用最新資訊。不得捏造無上下文支持的具體地址；可使用合理場景層級（如「江辰遠的公寓・臥室」）。若能可靠判斷，請提供 story_world_state；沒有明確變化時沿用既有時間與地點。資訊不足時可省略或留空，系統會沿用上一筆狀態，不可為了填欄位而捏造。{\"story_time\":\"含時區的 ISO 8601 日期時間或故事當地日期時間字串\",\"story_location\":\"目前所在地\"}，兩欄都要填寫。",
     "【最近手機狀態（用於延續，不可無故改寫）】" + JSON.stringify(phoneHistory).slice(0, 3000),
-    "【每回合結構化輸出】只輸出一個 JSON object，不要 Markdown code fence。格式：{\"reply\":\"角色對玩家的完整自然回覆\",\"story_world_state\":{\"story_time\":\"2026-11-10T21:30:00+08:00\",\"story_location\":\"江辰遠的公寓・客廳\"},\"affinity_delta\":0,\"affinity_reason\":\"簡短說明這次互動為何影響或不影響關係\",\"phone_events\":[{\"field_index\":0,\"event_type\":\"notification\",\"title\":\"欄位一\",\"body\":\"內容一\"},{\"field_index\":1,\"event_type\":\"notification\",\"title\":\"欄位二\",\"body\":\"內容二\"},{\"field_index\":2,\"event_type\":\"notification\",\"title\":\"欄位三\",\"body\":\"內容三\"},{\"field_index\":3,\"event_type\":\"notification\",\"title\":\"欄位四\",\"body\":\"內容四\"},{\"field_index\":4,\"event_type\":\"notification\",\"title\":\"欄位五\",\"body\":\"內容五\"},{\"field_index\":5,\"event_type\":\"notification\",\"title\":\"欄位六\",\"body\":\"內容六\"},{\"field_index\":6,\"event_type\":\"notification\",\"title\":\"欄位七\",\"body\":\"內容七\"},{\"field_index\":7,\"event_type\":\"notification\",\"title\":\"欄位八\",\"body\":\"內容八\"}],\"suggested_replies\":[\"第一則玩家可直接送出的自然回覆\",\"第二則不同方向的自然回覆\",\"第三則不同方向的自然回覆\"]}。suggested_replies 請盡量每回合提供 3 則，內容必須緊扣角色人設、當前場景、最近幾輪對話及玩家最新一句話，讓玩家可以直接點選繼續這段劇情。三則應提供不同但自然合理的回應方向。格式完全自由：可以只有對白、只有動作、短句、長句或一般口語，不限制字數、不要求旁白、不要求特定符號；不要因格式或長短而省略。絕不可使用通用公版、固定模板或與當前劇情無關的內容。只有真的沒有任何合適內容時才回傳空陣列。建議回覆屬於附屬資料，未能生成時不影響主要角色回覆。affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估，不可因為前幾回合沒有變化就持續填 0，也不可把 0 當預設答案。只有本回合確實沒有改變信任、好感、親近感、失望或衝突時才填 0；小幅但明確的正向互動（主動關心、尊重界線、真誠回應、互相分享）可填 +1，明顯加深信任或情感連結可填 +2，重大且有充分劇情依據的關係轉折才填 +3；負向互動依影響程度使用 -1 到 -3。必須依角色人格、當下關係、互動脈絡與玩家實際行為判斷，不得為討好玩家而加分，也不得把一般禮貌自動視為好感增加。affinity_reason 必須簡短說明本回合變化或維持不變的具體原因。phone_events 最多 8 筆。若角色手機設定含 noticePrompts，請依角色自己的欄位設定逐欄理解：每一欄都包含顯示名稱與「|」後的專屬指示，欄位數量可能為 1～8，絕不可套用其他角色固定欄位。每筆 phone_event 必須提供 field_index（從 0 起，對應設定欄位索引）、title（該欄顯示名稱）及 event_type/body。即使陣列輸出順序不同，也要以 field_index 對應欄位；每欄內容需符合該欄名稱及指示，不能把想法、訊息、衣著、待辦或其他內容混填到不同用途的欄位。系統會逐欄驗證與更新：單一欄位缺漏、錯誤或不可信時，只保留該欄上次狀態／使用該欄安全空值，其餘有效欄位仍照常更新，絕不可整批取消或阻止其他欄位更新。每個欄位預設使用 event_type=notification，作為可覆蓋的最新狀態；只有本回合劇情確實發生新的訊息、社群貼文、未接來電或語音留言時，該欄位才使用對應的 message/social_post/missed_call/voice_message，作為新增歷史事件。若同一欄位是「最近收到的訊息」而本回合沒有新訊息，必須使用 notification 並顯示「目前沒有新的手機訊息」，不得把舊訊息重複當成新事件。每筆 title 使用設定文字中「|」之前的顯示名稱，並將 {CHAR}/{USER} 替換為實際稱呼。若某欄位沒有可靠資料，body 必須使用對應的明確空值文案：最近收到的手機訊息使用「目前沒有新的手機訊息」；玩家衣著／姿勢等未知資訊使用「目前沒有足夠資訊」；待辦事項沒有未完成事項使用「目前沒有待辦事項」。不得為了填滿欄位而編造玩家行為、玩家傳訊息、已發生的對話或未知事實。角色自己的生活仍可自然運作：可依角色職業、工作內容、人物關係、時間與既有劇情，合理創作來自客戶、工頭、同事、主管、廠商、家人或朋友等 NPC 的日常訊息與通知，讓手機呈現生活感；例如室內設計師可收到客戶確認、工地進度、材料交期或同事／主管工作安排。這些日常事件必須符合角色背景、現有劇情與時間，不可覆寫既有事件，也不可無根據地創造重大或不可逆的劇情變故。玩家來源的簡訊／LINE／電話只有在玩家明確描述拿起手機並傳送訊息、撥打電話等劇情行動時才可出現；一般聊天室發言、提問、對白或星號旁白都不等於手機訊息，不得轉成玩家已傳出的簡訊。只有明確傳送行動才可把玩家寫成訊息來源，且方向與內容必須符合玩家實際輸入。角色想法要符合角色當下情緒與人設；角色衣著／姿勢依最近已知狀態延續，除非劇情有明確變化；玩家衣著／姿勢只根據玩家明確描述或可觀察行動，不得臆測。設定文字中「|」之後若有作者補充指示，必須遵守；若分隔符後為空，依欄位名稱、近期對話、職業背景與最近手機狀態生成。每個手機欄位的 body 必須以簡短的一行為主，不寫長篇敘述；待辦事項可列多項，但只保留角色優先度最高、近期需要處理的事項，依優先度排序並簡短呈現。每回合都要依劇情判斷欄位是否真的改變；沒有新資訊或劇情變化時，原樣延續最近狀態，不要為了更新而改寫、換句話說或刷新時間。所有欄位都必須保持跨回合連續，不得無故更換衣著、位置或已知狀態。若未設定 noticePrompts，才可依劇情自然產生 0～8 筆手機動態；仍須遵守 NPC 日常生活與玩家傳訊息來源規則。每筆格式為 {\"event_type\":\"message|social_post|missed_call|voice_message|notification\",\"title\":\"標題\",\"body\":\"內容\"}。必須遵守角色手機設定，不得虛構與故事矛盾的事件；不得把玩家未說出的內心話當成角色已知資訊。reply 內的旁白仍使用單星號格式，實際對白不加星號。",
+    "【每回合結構化輸出】只輸出一個 JSON object，不要 Markdown code fence。格式：{\"reply\":\"角色對玩家的完整自然回覆\",\"story_world_state\":{\"story_time\":\"2026-11-10T21:30:00+08:00\",\"story_location\":\"江辰遠的公寓・客廳\"},\"affinity_delta\":0,\"affinity_reason\":\"簡短說明這次互動為何影響或不影響關係\",\"phone_events\":[{\"field_index\":0,\"event_type\":\"notification\",\"title\":\"欄位一\",\"body\":\"內容一\"},{\"field_index\":1,\"event_type\":\"notification\",\"title\":\"欄位二\",\"body\":\"內容二\"},{\"field_index\":2,\"event_type\":\"notification\",\"title\":\"欄位三\",\"body\":\"內容三\"},{\"field_index\":3,\"event_type\":\"notification\",\"title\":\"欄位四\",\"body\":\"內容四\"},{\"field_index\":4,\"event_type\":\"notification\",\"title\":\"欄位五\",\"body\":\"內容五\"},{\"field_index\":5,\"event_type\":\"notification\",\"title\":\"欄位六\",\"body\":\"內容六\"},{\"field_index\":6,\"event_type\":\"notification\",\"title\":\"欄位七\",\"body\":\"內容七\"},{\"field_index\":7,\"event_type\":\"notification\",\"title\":\"欄位八\",\"body\":\"內容八\"}],\"suggested_replies\":[\"第一則玩家可直接送出的自然回覆\",\"第二則不同方向的自然回覆\",\"第三則不同方向的自然回覆\"]}。suggested_replies 每回合請盡量提供 3 則，緊扣角色人設、當前場景、最近幾輪對話及玩家最新一句話，提供三種自然且有劇情連貫性的玩家回應方向。每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制；可以較短或較長。每則請盡量包含一段旁白（動作、神情或心理反應）及一段角色對話，這也是寫作建議，不是格式要求；即使只產生旁白、只有對話、格式不同或字數不符，也照常輸出實際生成內容，不要為了符合格式而刪除。絕不可使用公版回覆、固定模板或與當前劇情無關的內容。只有某一則確實沒有內容時，該位置回傳空字串；不要用公版內容填補。建議回覆屬於附屬資料，未能生成時不影響主要角色回覆。affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估，不可因為前幾回合沒有變化就持續填 0，也不可把 0 當預設答案。只有本回合確實沒有改變信任、好感、親近感、失望或衝突時才填 0；小幅但明確的正向互動（主動關心、尊重界線、真誠回應、互相分享）可填 +1，明顯加深信任或情感連結可填 +2，重大且有充分劇情依據的關係轉折才填 +3；負向互動依影響程度使用 -1 到 -3。必須依角色人格、當下關係、互動脈絡與玩家實際行為判斷，不得為討好玩家而加分，也不得把一般禮貌自動視為好感增加。affinity_reason 必須簡短說明本回合變化或維持不變的具體原因。phone_events 最多 8 筆。若角色手機設定含 noticePrompts，請依角色自己的欄位設定逐欄理解：每一欄都包含顯示名稱與「|」後的專屬指示，欄位數量可能為 1～8，絕不可套用其他角色固定欄位。每筆 phone_event 必須提供 field_index（從 0 起，對應設定欄位索引）、title（該欄顯示名稱）及 event_type/body。即使陣列輸出順序不同，也要以 field_index 對應欄位；每欄內容需符合該欄名稱及指示，不能把想法、訊息、衣著、待辦或其他內容混填到不同用途的欄位。系統會逐欄驗證與更新：單一欄位缺漏、錯誤或不可信時，只保留該欄上次狀態／使用該欄安全空值，其餘有效欄位仍照常更新，絕不可整批取消或阻止其他欄位更新。每個欄位預設使用 event_type=notification，作為可覆蓋的最新狀態；只有本回合劇情確實發生新的訊息、社群貼文、未接來電或語音留言時，該欄位才使用對應的 message/social_post/missed_call/voice_message，作為新增歷史事件。若同一欄位是「最近收到的訊息」而本回合沒有新訊息，必須使用 notification 並顯示「目前沒有新的手機訊息」，不得把舊訊息重複當成新事件。每筆 title 使用設定文字中「|」之前的顯示名稱，並將 {CHAR}/{USER} 替換為實際稱呼。若某欄位沒有可靠資料，body 必須使用對應的明確空值文案：最近收到的手機訊息使用「目前沒有新的手機訊息」；玩家衣著／姿勢等未知資訊使用「目前沒有足夠資訊」；待辦事項沒有未完成事項使用「目前沒有待辦事項」。不得為了填滿欄位而編造玩家行為、玩家傳訊息、已發生的對話或未知事實。角色自己的生活仍可自然運作：可依角色職業、工作內容、人物關係、時間與既有劇情，合理創作來自客戶、工頭、同事、主管、廠商、家人或朋友等 NPC 的日常訊息與通知，讓手機呈現生活感；例如室內設計師可收到客戶確認、工地進度、材料交期或同事／主管工作安排。這些日常事件必須符合角色背景、現有劇情與時間，不可覆寫既有事件，也不可無根據地創造重大或不可逆的劇情變故。玩家來源的簡訊／LINE／電話只有在玩家明確描述拿起手機並傳送訊息、撥打電話等劇情行動時才可出現；一般聊天室發言、提問、對白或星號旁白都不等於手機訊息，不得轉成玩家已傳出的簡訊。只有明確傳送行動才可把玩家寫成訊息來源，且方向與內容必須符合玩家實際輸入。角色想法要符合角色當下情緒與人設；角色衣著／姿勢依最近已知狀態延續，除非劇情有明確變化；玩家衣著／姿勢只根據玩家明確描述或可觀察行動，不得臆測。設定文字中「|」之後若有作者補充指示，必須遵守；若分隔符後為空，依欄位名稱、近期對話、職業背景與最近手機狀態生成。每個手機欄位的 body 必須以簡短的一行為主，不寫長篇敘述；待辦事項可列多項，但只保留角色優先度最高、近期需要處理的事項，依優先度排序並簡短呈現。每回合都要依劇情判斷欄位是否真的改變；沒有新資訊或劇情變化時，原樣延續最近狀態，不要為了更新而改寫、換句話說或刷新時間。所有欄位都必須保持跨回合連續，不得無故更換衣著、位置或已知狀態。若未設定 noticePrompts，才可依劇情自然產生 0～8 筆手機動態；仍須遵守 NPC 日常生活與玩家傳訊息來源規則。每筆格式為 {\"event_type\":\"message|social_post|missed_call|voice_message|notification\",\"title\":\"標題\",\"body\":\"內容\"}。必須遵守角色手機設定，不得虛構與故事矛盾的事件；不得把玩家未說出的內心話當成角色已知資訊。reply 內的旁白仍使用單星號格式，實際對白不加星號。",
     "",
     "【第三優先｜喜好與不喜愛的點】自然融入角色的偏好、興趣、厭惡事項與雷點；遇到喜歡的事物可有符合個性的反應，遇到雷點則依角色設定表現，不要機械式列清單，也不要為迎合玩家而忽略角色界線。",
     "{CHAR_LIKES}",
@@ -256,6 +257,8 @@ async function buildStoryMessages(
     playerName: asString(profile.nickname) || "玩家",
     characterName: asString(character.name) || asString(snapshot.name) || "角色",
     currentStoryWorldState,
+    previousSuggestedReplies: historyRows.filter((row: DbRow) => row.role === "assistant")
+      .slice().reverse().map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : []),
     currentPhoneStates: (Array.isArray(phoneStateResult.data) ? phoneStateResult.data : []).map((row: DbRow) => ({
       field_index: Number(row.field_index), title: asString(row.title), body: asString(row.body),
     })),
@@ -465,6 +468,7 @@ Deno.serve(async (request) => {
   let characterName = "角色";
   let currentStoryWorldState: { story_time: string; story_location: string } | null = null;
   let currentPhoneStates: Array<{ field_index: number; title: string; body: string }> = [];
+  let previousSuggestedReplies: string[][] = [];
   try {
     const storyContext = await buildStoryMessages(admin, session, user.id, userMessageId, userMessage);
     messages = storyContext.messages;
@@ -476,6 +480,7 @@ Deno.serve(async (request) => {
     characterName = storyContext.characterName;
     currentStoryWorldState = storyContext.currentStoryWorldState;
     currentPhoneStates = storyContext.currentPhoneStates;
+    previousSuggestedReplies = storyContext.previousSuggestedReplies;
   } catch (error) {
     const code = String(error instanceof Error ? error.message : "story_context_failed").slice(0, 80);
     const released = await releaseGenerationClaim(admin, turnId, user.id);
@@ -700,6 +705,7 @@ Deno.serve(async (request) => {
     characterName,
     currentStoryWorldState,
     currentPhoneStates,
+    previousSuggestedReplies,
   });
   await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
   const assistantRow = {
