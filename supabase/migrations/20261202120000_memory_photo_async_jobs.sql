@@ -38,6 +38,13 @@ AS $$
 DECLARE v_charge jsonb;
         v_job public.memory_photo_generation_jobs%ROWTYPE;
 BEGIN
+  -- Do not let the billing RPC's abandoned-charge recovery refund jobs that
+  -- are still durably queued or actively leased.
+  UPDATE public.memory_photo_generation_charges c
+    SET created_at=now(),updated_at=now()
+    FROM public.memory_photo_generation_jobs j
+    WHERE c.owner_id=p_user_id AND c.request_id=j.request_id
+      AND c.status='charged' AND j.status IN ('queued','processing');
   v_charge := public.begin_memory_photo_generation(p_user_id,p_request_id,p_chat_type,p_chat_id);
   SELECT * INTO v_job FROM public.memory_photo_generation_jobs
     WHERE request_id=p_request_id AND owner_id=p_user_id;
