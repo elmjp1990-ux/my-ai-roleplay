@@ -238,6 +238,8 @@ assert.ok(memoryPhotoBilling.includes("UNIQUE(request_id)"), "charge request IDs
 assert.ok(memoryPhotoBilling.includes("public.memory_photo_generation_jobs"), "stale-charge recovery must inspect durable async jobs");
 assert.ok(memoryPhotoBilling.includes("v_job_active"), "active queued/processing jobs must not be auto-refunded");
 assert.ok(memoryPhotoBilling.includes("status IN (''queued'',''processing'')"), "billing recovery must leave async jobs to the job-first recovery RPC");
+assert.doesNotMatch(memoryPhotoBilling,/UPDATE public\.memory_photo_generation_jobs/,
+  "billing recovery must not lock/update job rows after locking charge rows");
 assert.ok(asyncJobsMigration.includes("generation_job_stalled"), "jobs silent for 15 minutes must be terminated before refund");
 assert.ok(asyncJobsMigration.includes("updated_at < now()-interval '15 minutes'"), "stale job recovery must use the 15-minute inactivity threshold");
 assert.ok(memoryPhotoBilling.includes("diamonds=diamonds-20"));
