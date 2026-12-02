@@ -142,7 +142,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   const explicitSend = hasExplicitPhoneSendAction(options.currentUserMessage ?? "");
   const playerName = boundedText(options.playerName, 80) || "玩家";
   if (configuredPrompts.length === 0) {
-    phoneEvents = phoneEvents.filter((event) => explicitSend || (event.event_type !== "message" && !isLikelyPlayerOriginMessage(event, playerName)));
+    phoneEvents = phoneEvents.filter((event) => explicitSend || !options.currentUserMessage?.trim() || (event.event_type !== "message" && !isLikelyPlayerOriginMessage(event, playerName)));
   } else {
     phoneEvents = configuredPrompts.map((prompt, index) => {
       const label = promptLabel(prompt, boundedText(options.characterName, 80) || "角色", playerName);
