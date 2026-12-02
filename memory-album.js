@@ -289,10 +289,16 @@ document.addEventListener('click',event=>{
       let requestId=dialog.dataset.generationRequestId||'';
       if(!requestId){
         requestId=crypto.randomUUID();
-        const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:requestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
-        if(startError)throw startError;
-        if(!startData?.request_id)throw new Error(startData?.error||'無法建立圖片生成工作。');
         dialog.dataset.generationRequestId=requestId;
+        const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:requestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
+        if(startError){
+          if(startError.context?.status)dialog.dataset.generationRequestId='';
+          throw startError;
+        }
+        if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){
+          dialog.dataset.generationRequestId='';
+          throw new Error(startData?.error||'無法建立圖片生成工作。');
+        }
         try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError);}
       }
       let completedPhoto=null,failedStatus=null,transientErrors=0;
@@ -357,7 +363,7 @@ document.addEventListener('click',event=>{
       try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照成功，但錢包畫面稍後才會更新',walletRefreshError);}
       toast('回憶相片已生成，已扣除 20 鑽石。');dialog.close();
       await loadAlbum(type,chatId);
-    }finally{if(button.isConnected){button.disabled=false;button.textContent='生成　💎 20';}}
+    }finally{if(button.isConnected){button.disabled=false;button.textContent=dialog.dataset.generationRequestId?'查詢生成狀態':'生成　💎 20';}}
   });
 
 })();
