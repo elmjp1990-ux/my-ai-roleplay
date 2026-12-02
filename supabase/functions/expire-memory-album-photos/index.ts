@@ -83,12 +83,8 @@ Deno.serve(async (req: Request) => {
         .eq("id", photo.id);
       if (markError) throw markError;
 
-      if (photo.generation_model) {
-        await deleteR2Object(photo.storage_path);
-      } else {
-        const { error: storageError } = await supabase.storage.from("personax-memory-photos").remove([photo.storage_path]);
-        if (storageError) throw storageError;
-      }
+      if (!photo.generation_model) throw new Error("legacy_photo_not_supported");
+      await deleteR2Object(photo.storage_path);
 
       const { error: deleteError } = await supabase.from("chat_memory_photos")
         .delete().eq("id", photo.id);
