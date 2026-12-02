@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const migration = fs.readFileSync("supabase/migrations/20261202130000_relationship_stage_and_status_memory.sql", "utf8");
+const initialRelationshipMigration = fs.readFileSync("supabase/migrations/20261202150000_initial_relationship_context_resolution.sql", "utf8");
 const sharedAffinityMigration = fs.readFileSync("supabase/migrations/20261120020000_encounter_per_turn_affinity.sql", "utf8");
 const frontend = fs.readFileSync("index.html", "utf8");
 const cityMap = fs.readFileSync("city-map.js", "utf8");
@@ -53,6 +54,11 @@ for (const token of [
 ]) assert.ok(migration.includes(token), `migration missing contract: ${token}`);
 
 assert.match(migration, /relationship_events[\s\S]*?ENABLE ROW LEVEL SECURITY/);
+assert.match(initialRelationshipMigration, /'initial_context'/);
+assert.match(initialRelationshipMigration, /CREATE OR REPLACE FUNCTION public\\.initialize_relationship_status/);
+assert.match(initialRelationshipMigration, /relationship_initialization_requires_settled_turn/);
+assert.match(initialRelationshipMigration, /Only a never-resolved default single state can be initialized/);
+assert.doesNotMatch(initialRelationshipMigration, /SET affinity\\s*=/i);
 assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.record_relationship_event\(uuid,uuid,text,text\)[\s\S]*TO service_role/);
 assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.get_relationship_status\(uuid\) TO authenticated/);
 assert.match(migration, /confession_accepted/);
@@ -105,6 +111,29 @@ assert.deepEqual(acceptedMilestone.relationshipEvent, {
   player_confirmation: "我願意和你交往。",
   character_confirmation: "我也願意和你正式交往。",
 });
+const initialContext = parseEncounterTurnOutput(JSON.stringify({
+  reply: "我記得我們已經結婚了。",
+  relationship_initialization: {
+    relationship_status: "married",
+    evidence: "玩家人設：我是他的妻子，已經結婚三年。",
+  },
+}));
+assert.deepEqual(initialContext.relationshipInitialization, {
+  relationship_status: "married",
+  evidence: "玩家人設：我是他的妻子，已經結婚三年。",
+});
+const invalidInitialContext = parseEncounterTurnOutput(JSON.stringify({
+  reply: "你好。",
+  relationship_initialization: { relationship_status: "married", evidence: "妻子" },
+}));
+assert.equal(invalidInitialContext.relationshipInitialization, undefined);
+assert.match(storyTurn, /relationship_initialization/);
+assert.match(storyTurn, /initialize_relationship_status/);
+assert.match(storyTurn, /關係待確認/);
+assert.match(encounterTurn, /relationship_initialization/);
+assert.match(encounterTurn, /initialize_relationship_status/);
+assert.match(encounterTurn, /關係待確認/);
+assert.match(relationshipUi, /unresolved/);
 const invalidMilestone = parseEncounterTurnOutput(JSON.stringify({
   reply: "回覆",
   relationship_event: {
