@@ -148,9 +148,9 @@ CREATE TABLE public.ai_model_usage (
 );
 
 CREATE OR REPLACE FUNCTION public.is_service_role_request()
-RETURNS boolean LANGUAGE sql STABLE AS $
+RETURNS boolean LANGUAGE sql STABLE AS $function$
   SELECT COALESCE(current_setting('request.jwt.claim.role', true), '') = 'service_role';
-$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.append_chat_group_mock_turn(uuid, uuid, text)
 RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$;
