@@ -118,6 +118,40 @@ CREATE TABLE public.wallet_transactions (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Minimal single-Story tables required to execute the shared memory-capacity migrations
+-- in this isolated group-transaction fixture.
+CREATE TABLE public.chat_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id),
+  chat_mode text NOT NULL DEFAULT 'story',
+  deleted_at timestamptz
+);
+
+CREATE TABLE public.chat_turn_charges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id uuid NOT NULL REFERENCES public.chat_sessions(id),
+  user_id uuid NOT NULL REFERENCES auth.users(id),
+  status text NOT NULL DEFAULT 'settled'
+);
+
+CREATE TABLE public.ai_model_usage (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id uuid REFERENCES public.chat_sessions(id),
+  user_id uuid REFERENCES auth.users(id),
+  generation_type text NOT NULL,
+  batch_number integer,
+  status text NOT NULL DEFAULT 'completed',
+  summary text,
+  important boolean NOT NULL DEFAULT false,
+  processed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE OR REPLACE FUNCTION public.is_service_role_request()
+RETURNS boolean LANGUAGE sql STABLE AS $
+  SELECT COALESCE(current_setting('request.jwt.claim.role', true), '') = 'service_role';
+$;
+
 CREATE OR REPLACE FUNCTION public.append_chat_group_mock_turn(uuid, uuid, text)
 RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$;
 
