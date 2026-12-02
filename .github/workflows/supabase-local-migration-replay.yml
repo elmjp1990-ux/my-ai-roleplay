@@ -778,6 +778,66 @@ jobs:
           $explore_leaderboard_contract$;
           SQL
 
+      - name: Apply and verify relationship stages and persistent status memory
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Apply only to the disposable local Supabase database; no hosted credentials are present.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202130000_relationship_stage_and_status_memory.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $relationship_stage_contract$
+          DECLARE
+            v_score integer;
+            v_expected text;
+            v_actual text;
+            v_case record;
+          BEGIN
+            FOR v_case IN
+              SELECT * FROM (VALUES
+                (-100,'hostile'),(-76,'hostile'),(-75,'dislike'),
+                (-46,'dislike'),(-45,'wary'),(-16,'wary'),
+                (-15,'first_meeting'),(0,'first_meeting'),(14,'first_meeting'),
+                (15,'acquaintance'),(39,'acquaintance'),(40,'close'),
+                (64,'close'),(65,'intimate'),(84,'intimate'),
+                (85,'special'),(100,'special')
+              ) AS cases(score,expected)
+            LOOP
+              v_actual := public.story_relationship_stage_for_affinity(v_case.score);
+              IF v_actual IS DISTINCT FROM v_case.expected THEN
+                RAISE EXCEPTION 'Affinity % expected stage %, got %',v_case.score,v_case.expected,v_actual;
+              END IF;
+            END LOOP;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_class c
+              JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public' AND c.relname='relationship_events' AND c.relrowsecurity
+            ) THEN RAISE EXCEPTION 'relationship_events must have RLS enabled'; END IF;
+            IF has_table_privilege('authenticated','public.relationship_events','SELECT')
+               OR has_table_privilege('authenticated','public.relationship_events','INSERT')
+               OR has_table_privilege('anon','public.relationship_events','SELECT') THEN
+              RAISE EXCEPTION 'client roles must not access relationship event rows directly';
+            END IF;
+            IF NOT has_function_privilege('service_role','public.record_relationship_event(uuid,uuid,text,text)','EXECUTE')
+               OR has_function_privilege('authenticated','public.record_relationship_event(uuid,uuid,text,text)','EXECUTE') THEN
+              RAISE EXCEPTION 'relationship event writer must be service-role only';
+            END IF;
+            IF NOT has_function_privilege('authenticated','public.get_relationship_status(uuid)','EXECUTE') THEN
+              RAISE EXCEPTION 'owner-checked relationship status read RPC missing';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public' AND table_name='story_relationship_states'
+                AND column_name='relationship_status'
+            ) OR NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public' AND table_name='encounter_character_state'
+                AND column_name='relationship_status'
+            ) THEN RAISE EXCEPTION 'Story/Encounter relationship status columns missing'; END IF;
+          END
+          $relationship_stage_contract$;
+          SQL
+          node scripts/test-relationship-stage-memory.mjs
+
       - name: Upload Encounter SQL replay diagnostics
         if: always()
         uses: actions/upload-artifact@v4

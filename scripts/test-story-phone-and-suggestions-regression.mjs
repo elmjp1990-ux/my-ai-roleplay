@@ -90,7 +90,7 @@ assert.match(html, /render\(\);\s*\/\/ render\(\) refreshes the Story relationsh
 assert.doesNotMatch(html, /await loadStoryRelationshipState\(s\)/,
   "settled Story turns must not issue a duplicate relationship RPC");
 assert.match(html, /function renderConversation\(\)[\s\S]*?if\s*\(s\.storyMode\)\s*void loadStoryRelationshipState\(s\)/);
-assert.match(html, /get_story_relationship_state/);
+assert.match(html, /get_relationship_status/);
 
 // World state is generated in the same Story call, persisted after settlement,
 // and read back through an owner-scoped RPC.

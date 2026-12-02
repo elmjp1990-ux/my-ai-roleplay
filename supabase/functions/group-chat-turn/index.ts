@@ -48,8 +48,8 @@ function extractGroupSuggestedReplies(output: string): string[] {
     return replies.every((reply: string) => Array.from(reply).length >= 30 && Array.from(reply).length <= 90 && reply.split("*").length >= 3) ? replies : [];
   } catch { return []; }
 }
-function scheduleGroupMemorySummary(admin: any, groupId: string, userId: string, apiKey: string) {
-  const task = processDueGroupMemorySummary(admin, groupId, userId, apiKey).catch((error) => {
+function scheduleGroupMemorySummary(admin: any, groupId: string, userId: string, apiKey: string, conversationModel: string, conversationProvider: string) {
+  const task = processDueGroupMemorySummary(admin, groupId, userId, apiKey, conversationModel, conversationProvider).catch((error) => {
     console.error("Group memory summary background task failed:", error instanceof Error ? error.message : "unknown_error");
   });
   const edgeRuntime = (globalThis as typeof globalThis & {
@@ -113,7 +113,14 @@ Deno.serve(async (request) => {
   if (!reservation?.turn_id) return json({ error: "group_reservation_state_missing" }, 503);
   const turnId = String(reservation.turn_id);
   if (reservation.turn_status === "completed" && reservation.charge_status === "settled") {
-    scheduleGroupMemorySummary(admin, groupId, user.id, apiKey);
+    const { data: priorUsage } = await admin.from("chat_group_ai_usage")
+      .select("returned_model,upstream_provider")
+      .eq("group_turn_id", turnId).eq("user_id", user.id).maybeSingle();
+    scheduleGroupMemorySummary(
+      admin, groupId, user.id, apiKey,
+      asText(priorUsage?.returned_model) || MODEL,
+      asText(priorUsage?.upstream_provider) || "deepinfra",
+    );
     const [{ data: saved, error: savedError }, { data: phoneRows, error: phoneError }, { data: suggestionRow }, { data: worldStateRow }] = await Promise.all([
       admin.from("chat_group_messages")
         .select("id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at")
@@ -545,7 +552,7 @@ Deno.serve(async (request) => {
     .eq("group_id", groupId).eq("turn_id", turnId).is("deleted_at", null)
     .order("sequence_no", { ascending: true });
   if (savedError || !saved?.length) return json({ status: "needs_reconciliation", error: "completed_turn_read_failed", retryAllowed: false }, 503);
-  scheduleGroupMemorySummary(admin, groupId, user.id, apiKey);
+  scheduleGroupMemorySummary(admin, groupId, user.id, apiKey, provider.model || MODEL, provider.provider || "deepinfra");
 
   return json({
     status: "completed",

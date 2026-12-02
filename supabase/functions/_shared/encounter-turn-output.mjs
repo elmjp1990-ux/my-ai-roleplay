@@ -106,6 +106,24 @@ export function parseEncounterTurnOutput(raw) {
   const affinityDelta = Number.isInteger(rawDelta) && rawDelta >= -3 && rawDelta <= 3 ? rawDelta : 0;
   const illustrationId = optionalUuid(value.illustration_id ?? value.illustrationId);
   const sceneBackgroundId = optionalUuid(value.scene_background_id ?? value.sceneBackgroundId);
+  const rawRelationshipEvent = value.relationship_event && typeof value.relationship_event === "object" && !Array.isArray(value.relationship_event)
+    ? value.relationship_event : null;
+  const eventType = typeof rawRelationshipEvent?.event_type === "string" ? rawRelationshipEvent.event_type.trim() : "";
+  const allowedRelationshipEvents = new Set(["confession_accepted","engagement","marriage","divorce","breakup"]);
+  const playerConfirmation = typeof rawRelationshipEvent?.player_confirmation === "string" ? rawRelationshipEvent.player_confirmation.trim().slice(0,180) : "";
+  const characterConfirmation = typeof rawRelationshipEvent?.character_confirmation === "string" ? rawRelationshipEvent.character_confirmation.trim().slice(0,180) : "";
+  const relationshipEvent = allowedRelationshipEvents.has(eventType) && playerConfirmation.length >= 4 && characterConfirmation.length >= 4
+    ? { event_type: eventType, player_confirmation: playerConfirmation, character_confirmation: characterConfirmation }
+    : null;
+  const rawRelationshipInitialization = value.relationship_initialization && typeof value.relationship_initialization === "object" && !Array.isArray(value.relationship_initialization)
+    ? value.relationship_initialization : null;
+  const initialStatus = typeof rawRelationshipInitialization?.relationship_status === "string"
+    ? rawRelationshipInitialization.relationship_status.trim() : "";
+  const initialEvidence = typeof rawRelationshipInitialization?.evidence === "string"
+    ? rawRelationshipInitialization.evidence.trim().slice(0, 500) : "";
+  const relationshipInitialization = ["single","dating","engaged","married","divorced"].includes(initialStatus) && initialEvidence.length >= 6
+    ? { relationship_status: initialStatus, evidence: initialEvidence }
+    : null;
 
   return {
     reply,
@@ -113,5 +131,7 @@ export function parseEncounterTurnOutput(raw) {
     affinityDelta,
     illustrationId,
     sceneBackgroundId,
+    ...(relationshipEvent ? { relationshipEvent } : {}),
+    ...(relationshipInitialization ? { relationshipInitialization } : {}),
   };
 }

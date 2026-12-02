@@ -19,6 +19,6 @@ export function detectPlayerSummaryLanguage(userTexts: string[]): string {
   const latestSimplified = countChars(latest, simplifiedMarkers);
   if (latestTraditional > latestSimplified) return "繁體中文（使用繁體字，不得轉為簡體中文）";
   if (latestSimplified > latestTraditional) return "簡體中文（使用簡體字）";
-  if (/[\u3400-\u9fff]/.test(latest)) return "沿用玩家最新輸入中的中文書寫方式，若為繁體則用繁體，若為簡體則用簡體";
+  if (/[\u3400-\u9fff]/.test(latest)) return "繁體中文（使用繁體字，不得轉為簡體中文；玩家輸入不足以區分字體時，沿用 POYOZZ 繁體中文介面語系）";
   return "沿用玩家主要使用的語言";
 }

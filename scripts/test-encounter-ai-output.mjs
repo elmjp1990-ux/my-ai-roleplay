@@ -12,6 +12,25 @@ assert.deepEqual(
   parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: validSuggestions, affinity_delta: 2, illustration_id: illustrationId, scene_background_id: sceneBackgroundId })),
   { reply: text, suggestedReplies: validSuggestions, affinityDelta: 2, illustrationId, sceneBackgroundId },
 );
+const initialRelationship = parseEncounterTurnOutput(JSON.stringify({
+  reply: text,
+  relationship_initialization: {
+    relationship_status: "married",
+    evidence: "玩家人設：我是這個角色的妻子，已經結婚三年。",
+  },
+}));
+assert.deepEqual(initialRelationship.relationshipInitialization, {
+  relationship_status: "married",
+  evidence: "玩家人設：我是這個角色的妻子，已經結婚三年。",
+});
+assert.equal(parseEncounterTurnOutput(JSON.stringify({
+  reply: text,
+  relationship_initialization: { relationship_status: "married", evidence: "妻子" },
+})).relationshipInitialization, undefined);
+const initialRelationshipMigration = fs.readFileSync("supabase/migrations/20261202150000_initial_relationship_context_resolution.sql", "utf8");
+assert.match(initialRelationshipMigration, /CREATE OR REPLACE FUNCTION public\.initialize_relationship_status/);
+assert.match(initialRelationshipMigration, /'initial_context'/);
+assert.match(initialRelationshipMigration, /Only a never-resolved default single state can be initialized/);
 assert.equal(parseEncounterTurnOutput(JSON.stringify({ reply: "太短了" })).reply, "太短了", "Short but usable replies must be retained");
 assert.equal(parseEncounterTurnOutput(JSON.stringify({ reply: "" })), null, "Empty reply remains invalid");
 const shortValid = "相遇內容。".repeat(15);
@@ -109,7 +128,7 @@ assert.match(frontend, /s\.cloudUpdatedAt=encounterSessionUpdatedAt/,
 const scene = fs.readFileSync("encounter-scene.js", "utf8");
 const sharedRelationshipLabels = "hostile:'敵對',dislike:'反感',wary:'戒備',first_meeting:'初次見面',acquaintance:'熟識',close:'親近',intimate:'親密',special:'特殊羈絆'";
 assert.ok(frontend.includes(sharedRelationshipLabels), "All UI surfaces must use the canonical eight relationship labels");
-assert.match(frontend, /target\.innerHTML = window\.PoyozzAffinityUI\.render\(affinity,row\.relationship_stage,'story'\)/);
+assert.ok(frontend.includes("target.innerHTML = window.PoyozzAffinityUI.render(affinity,row.relationship_stage,'story',session.storyRelationshipStatus);"), "Story chat affinity must render the persistent relationship status");
 assert.doesNotMatch(frontend, /好感度進度|poyozz-affinity-meter/, "Relationship chips must not expose numeric progress or a meter");
 assert.match(linkedCss, /poyozz-affinity-heart/ , "Relationship chips must include a recognizable heart cue");
 assert.match(linkedCss, /is-negative/ , "Negative affinity must use its own dark violet tone");
@@ -119,8 +138,8 @@ assert.match(frontend, /Number\.isFinite\(score\)&&score<0/ , "Negative affinity
 assert.match(frontend, /Number\.isFinite\(score\)&&score>0/ , "Positive affinity tone must follow the signed affinity value");
 assert.doesNotMatch(frontend, /progress\+'%'/, "Story relationship rendering must not reference a missing progress variable");
 assert.match(frontend, /encounterAffinity=affinityResult\.affinity/);
-assert.match(scene, /目前關係：/);
-assert.match(scene, /PoyozzAffinityUI\?\.render\(session\.encounterAffinity,session\.encounterRelationshipStage\|\|'stranger','encounter'\)/, 'Encounter affinity must show stranger before a player turn.');
+assert.match(endpoint, /目前關係狀態：/);
+assert.ok(scene.includes("PoyozzRelationshipStatusUI?.hydrateEncounterChip(session,affinityChip)"), 'Encounter affinity chip must hydrate persistent relationship status.');
 const emptyEncounterMigration = fs.readFileSync("supabase/migrations/20261123140000_encounter_empty_session_no_relationship.sql", "utf8");
 assert.match(emptyEncounterMigration, /v_relationship_stage:='stranger'/);
 assert.match(emptyEncounterMigration, /v_stage := 'stranger'/);
