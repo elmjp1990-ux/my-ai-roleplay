@@ -95,20 +95,10 @@ No TEST migration, Edge Function deployment, Cron activation, PR merge, or produ
 - Keep this PR in Draft until the migration replay, static checks, Edge Function type-check, and TEST environment end-to-end generation/refund checks pass.
 
 
-## Durable asynchronous generation — implementation in progress
-
-- New migration `20261202120000_memory_photo_async_jobs.sql` adds a private job table and service-role-only RPCs to enqueue, claim, record model attempts, complete, and query a generation job.
-- The job record persists the selected character IDs, custom scene, temporary avatar reference key, current model index, per-model attempt diagnostics, and final photo ID. It does not expose job rows to authenticated browser roles.
-- The intended worker cadence is one provider attempt per invocation. GPT Image 2.5 Sunburst runs first; only after its failure is GPT Image 2.6 Flare queued as the next attempt. The client should receive a request ID immediately and poll only the authenticated owner's job status.
-- The provider attempt timeout will be bounded below Supabase's 150-second request-idle ceiling, leaving time for R2/database writes. This is a platform safety ceiling, not a user-facing short retry window: the overall job can continue across separate scheduled invocations.
-- The 20-diamond charge remains reserved while the job is queued or processing. Only the successful completion RPC settles it; final model/storage failure refunds it idempotently. A stale worker lease can be reclaimed without creating a second charge.
-- Before enabling this flow, the remaining worker, scheduler, client polling, temporary-reference cleanup, and tests must be completed. Do not apply this migration or deploy any function yet.
-
-
 ## Async job scheduling and status
 
 - The new job migration is `20261202120000_memory_photo_async_jobs.sql`. It adds the RLS-protected job table and service-role-only enqueue, claim, attempt-record, completion and status RPCs.
 - `memory-album-worker` processes one job/model attempt per invocation. The cron job name is `personax-memory-album-generation-worker`; cadence is every two minutes.
 - The scheduler reuses Vault secrets `personax_project_url` and `personax_service_role_key` created by the expiry scheduler. Never add real secrets to this SQL file or commit them.
-- The client retains the request ID in the open capture dialog and polls for up to 15 minutes per click. If still processing, the user can press the same button again to resume polling that same request ID.
-- Verify that primary failure is persisted and fallback runs on a later schedule, that final failure refunds exactly once, and that a repeated status request never charges again.
+- The client retains the request ID in the open capture dialog and polls for up to 15 minutes per click. If still processing, the user can press the same button again to resume polling that same request ID. The request ID is stored before the start call so a lost start response does not create a second charge.
+- Verify that primary failure is persisted and fallback runs on a later schedule, that final failure refunds exactly once, and that a repeated status request never charges again. Terminal job records clear custom scene, selected character IDs and temporary reference paths; old terminal records are pruned after 30 days.
