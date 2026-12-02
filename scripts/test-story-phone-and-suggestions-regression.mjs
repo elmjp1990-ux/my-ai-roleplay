@@ -55,7 +55,7 @@ assert.match(html, /const storyEventHTML=''/);
 assert.doesNotMatch(html, /storyPhoneEvents\.filter/);
 assert.match(html, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML\]/,
   'Story Phone renders configured latest-state rows only');
-assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,5\)/);
+assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,configuredFieldLimit\)/);
 
 // Per-message persisted suggestions override stale session metadata on reload.
 assert.match(html, /s\.suggestions=savedData\.suggestions!==false/,
