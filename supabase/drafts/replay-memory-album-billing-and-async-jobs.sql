@@ -24,6 +24,10 @@ BEGIN
     (v_other_user,'memory-album-replay-2@example.invalid',now(),now())
   ON CONFLICT (id) DO NOTHING;
 
+  INSERT INTO public.profiles(id,handle,nickname)
+  VALUES (v_user,'memory-replay-one','Replay One'),(v_other_user,'memory-replay-two','Replay Two')
+  ON CONFLICT (id) DO UPDATE SET handle=EXCLUDED.handle,nickname=EXCLUDED.nickname;
+
   INSERT INTO public.wallet_accounts(user_id,diamonds)
   VALUES (v_user,100),(v_other_user,100)
   ON CONFLICT (user_id) DO UPDATE SET diamonds=EXCLUDED.diamonds;
