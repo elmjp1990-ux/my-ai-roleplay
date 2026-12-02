@@ -132,6 +132,20 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.memory_photo_generation_jobs WHERE request_id=v_req4 AND chat_type='group' AND chat_id=v_group) THEN
     RAISE EXCEPTION 'group job chat scope was not preserved';
   END IF;
+
+  -- Status polling also expires a stalled job if the scheduled worker is offline.
+  UPDATE public.memory_photo_generation_jobs SET updated_at=now()-interval '16 minutes'
+  WHERE request_id=v_req4;
+  UPDATE public.memory_photo_generation_charges SET created_at=now()-interval '16 minutes'
+  WHERE owner_id=v_user AND request_id=v_req4;
+  v_result := public.get_memory_photo_generation_job(v_user,v_req4);
+  SELECT diamonds INTO v_balance FROM public.wallet_accounts WHERE user_id=v_user;
+  SELECT status INTO v_job_status FROM public.memory_photo_generation_jobs WHERE request_id=v_req4;
+  SELECT status INTO v_charge_status FROM public.memory_photo_generation_charges WHERE owner_id=v_user AND request_id=v_req4;
+  IF v_result->>'status' <> 'failed' OR v_job_status <> 'failed' OR v_charge_status <> 'refunded' OR v_balance <> 80 THEN
+    RAISE EXCEPTION 'status poll did not recover stalled group job: result=%, job=%, charge=%, balance=%',
+      v_result,v_job_status,v_charge_status,v_balance;
+  END IF;
 END
 $memory_album_replay$;
 
