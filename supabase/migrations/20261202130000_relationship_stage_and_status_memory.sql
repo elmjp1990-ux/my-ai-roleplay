@@ -74,6 +74,8 @@ CREATE INDEX IF NOT EXISTS relationship_events_owner_character_time_idx
   ON public.relationship_events(user_id, character_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS relationship_events_session_time_idx
   ON public.relationship_events(session_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS relationship_events_scope_character_time_idx
+  ON public.relationship_events(user_id, character_id, relationship_scope_key, created_at DESC);
 
 ALTER TABLE public.relationship_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.relationship_events FROM PUBLIC, anon, authenticated;
