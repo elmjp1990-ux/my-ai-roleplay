@@ -74,3 +74,13 @@ Deno.test("missing live row falls back to the existing session snapshot", () => 
   assertEquals(result.usingSnapshot, true);
   assertEquals(result.character, snapshot);
 });
+
+Deno.test("a detached character row never grants author live-data access from stale snapshot attribution", () => {
+  const result = resolveStoryCharacterSource({
+    id: "character-1", author_id: null, visibility: "private", deleted_at: "2026-12-02T00:00:00Z",
+    name: "detached row",
+  }, snapshot, "author-1");
+  assertEquals(result.isAuthor, false);
+  assertEquals(result.usingSnapshot, true);
+  assertEquals(result.character.name, "建立聊天時的舊名稱");
+});
