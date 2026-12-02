@@ -210,70 +210,7 @@ async function getMemoryPhotoGenerationStatus(admin:any,userId:string,requestId:
   }
   return job;
 }
-async function generateMemoryPhoto(admin: any, userId: string, chatType: string, chatId: string, options: Record<string, unknown> = {}) {
-  const apiKey=Deno.env.get("OPENROUTER_API_KEY");if(!apiKey)throw new Error("openrouter_key_missing");
-  const requestId=options.request_id;
-  if(!isUuid(requestId))throw new Error("invalid_generation_request_id");
-  const reference=asText(options.user_reference,7*1024*1024);
-  if(reference && !(/^data:image\/(?:png|jpeg|webp);base64,/i.test(reference) || /^https:\/\//i.test(reference)))throw new Error("invalid_user_reference");
-  const {data:charge,error:chargeError}=await admin.rpc("begin_memory_photo_generation",{
-    p_user_id:userId,p_request_id:requestId,p_chat_type:chatType,p_chat_id:chatId
-  });
-  if(chargeError)throw new Error("wallet_charge_failed:"+asText(chargeError.message,160));
-  if(charge?.status==="generated"){
-    if(!charge.photo_id)throw new Error("generation_already_settled_photo_missing");
-    const {data:existing}=await admin.from("chat_memory_photos").select("id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at,status")
-      .eq("id",charge.photo_id).eq("owner_id",userId).maybeSingle();
-    if(existing)return {photo:existing,replayed:true};
-    throw new Error("generation_already_settled_photo_missing");
-  }
-  if(charge?.status==="refunded")throw new Error("generation_request_already_refunded");
-  if(charge?.replayed && charge?.status==="charged")throw new Error("generation_request_in_progress");
-  let storedPath:string|null=null;
-  try {
-    const prompt=await buildGenerationPrompt(admin,userId,chatType,chatId,{
-      custom_scene:options.custom_scene,selected_character_ids:options.selected_character_ids,has_user_reference:!!reference
-    });
-    const models=["openai/gpt-image-2.5-sunburst","openai/gpt-image-2.6-flare"];
-    const attempts:Array<{model:string;error:string}>=[];
-    let model=models[0],imageBytes:Uint8Array|null=null,contentType="image/png",cost:number|null=null;
-    for (const candidate of models) {
-      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),240_000);
-      try{
-        const body:Record<string,unknown>={model:candidate,prompt,resolution:"1K",aspect_ratio:"3:4",n:1};
-        if(reference)body.input_references=[{type:"image_url",image_url:{url:reference}}];
-        const response=await fetch("https://openrouter.ai/api/v1/images",{
-          method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","X-Title":"POYOZZ"},
-          body:JSON.stringify(body),signal:controller.signal
-        });
-        const payload=asRow(await response.json().catch(()=>({})));
-        if(!response.ok){const providerError=asRow(payload.error);throw new Error("image_provider_error:"+response.status+":"+asText(providerError.message||providerError.code,180));}
-        const data=Array.isArray(payload.data)?asRow(payload.data[0]):{};
-        if(typeof data.b64_json!=="string"||!data.b64_json)throw new Error("image_provider_returned_no_base64_data");
-        imageBytes=decodeBase64(data.b64_json);contentType=asText(data.media_type,80)||"image/png";
-        const reported=Number(asRow(payload.usage).cost);cost=Number.isFinite(reported)?reported:null;model=candidate;break;
-      }catch(error){attempts.push({model:candidate,error:(error instanceof Error?error.message:"unknown_provider_error").slice(0,240)});}
-      finally{clearTimeout(timeout);}
-    }
-    if(!imageBytes)throw new Error("image_models_exhausted:"+JSON.stringify(attempts));
-    if(!imageBytes.byteLength||imageBytes.byteLength>10*1024*1024)throw new Error("image_size_out_of_range");
-    const extension=imageExtension(contentType),photoId=crypto.randomUUID();
-    storedPath=userId+"/"+chatType+"/"+chatId+"/"+photoId+"."+extension;
-    await putR2Object(storedPath,imageBytes,contentType);
-    const {data:photo,error:insertError}=await admin.from("chat_memory_photos").insert({
-      id:photoId,owner_id:userId,chat_type:chatType,storage_path:storedPath,caption:"回憶快照",
-      generation_model:model,generation_cost_usd:cost,session_id:chatType==="single"?chatId:null,group_id:chatType==="group"?chatId:null
-    }).select("id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at,status").single();
-    if(insertError||!photo)throw new Error("memory_photo_record_create_failed");
-    const {error:finishError}=await admin.rpc("finish_memory_photo_generation",{p_user_id:userId,p_request_id:requestId,p_photo_id:photo.id});
-    if(finishError){await admin.from("chat_memory_photos").delete().eq("id",photo.id).eq("owner_id",userId);throw new Error("memory_photo_charge_settlement_failed");}
-    return {photo,model,cost_usd:cost,image_bytes:imageBytes.byteLength,diamonds_charged:20};
-  } catch(error) {
-    if(storedPath)await deleteR2Object(storedPath).catch(()=>undefined);
-    await admin.rpc("refund_memory_photo_generation",{p_user_id:userId,p_request_id:requestId}).catch(()=>undefined);
-    throw error;
-  }
-}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -291,13 +228,6 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "status") {
       return json(await getMemoryPhotoGenerationStatus(admin,user.id,body.request_id));
-    }
-    if (action === "generate") {
-      const chatType = asText(body.chat_type, 12);
-      const chatId = body.chat_id;
-      if (!isUuid(chatId) || !["single", "group"].includes(chatType)) return json({ error: "invalid_chat_scope" }, 400);
-      const result = await generateMemoryPhoto(admin, user.id, chatType, chatId, { request_id: body.request_id, custom_scene: body.custom_scene, selected_character_ids: body.selected_character_ids, user_reference: body.user_reference });
-      return json(result, 201);
     }
     if (action === "delete") {
       const photoId = body.photo_id;
