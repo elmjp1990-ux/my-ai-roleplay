@@ -198,6 +198,58 @@ Deno.serve(async (request: Request) => {
   const scheduleRow = Array.isArray(resolvedSchedule) ? resolvedSchedule[0] : resolvedSchedule;
   if (!scheduleRow?.schedule_id) return json({ error: "character_not_at_this_location_now" }, 409);
 
+  // Reuse the same user's unfinished scene for one hour while the character
+  // remains at this location. The lifecycle row is authoritative for location/status.
+  const continuationCutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { data: recentSessions, error: recentSessionsError } = await admin
+    .from("chat_sessions")
+    .select("id,user_id,character_id,character_name,character_snapshot,session_data,chat_mode,deleted_at,created_at,updated_at")
+    .eq("user_id", user.id)
+    .eq("character_id", characterId)
+    .eq("chat_mode", "encounter")
+    .is("deleted_at", null)
+    .gte("created_at", continuationCutoff)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  if (recentSessionsError) return json({ error: "encounter_continuation_lookup_failed" }, 503);
+
+  const eligibleSessions = (recentSessions || []).filter((row) =>
+    row.session_data?.archived !== true &&
+    !(Number(row.session_data?.encounterEndedAt) > 0)
+  );
+  if (eligibleSessions.length) {
+    const { data: lifecycles, error: lifecycleLookupError } = await admin
+      .from("encounter_session_lifecycle")
+      .select("session_id,user_id,character_id,location_key,status,scheduled_end_at")
+      .eq("user_id", user.id)
+      .eq("character_id", characterId)
+      .in("session_id", eligibleSessions.map((row) => row.id));
+    if (lifecycleLookupError) return json({ error: "encounter_continuation_lifecycle_lookup_failed" }, 503);
+
+    const now = Date.now();
+    const lifecycleById = new Map((lifecycles || []).map((row) => [row.session_id, row]));
+    const reusable = eligibleSessions.find((row) => {
+      const lifecycle = lifecycleById.get(row.id);
+      return lifecycle?.location_key === locationKey &&
+        ["active", "paused"].includes(lifecycle.status) &&
+        new Date(lifecycle.scheduled_end_at).getTime() > now;
+    });
+    if (reusable) {
+      const lifecycle = lifecycleById.get(reusable.id);
+      if (lifecycle.status === "paused") {
+        const { error: resumeError } = await admin.rpc("set_encounter_session_lifecycle_state", {
+          p_session_id: reusable.id, p_user_id: user.id, p_action: "resume",
+        });
+        if (resumeError) return json({ error: "encounter_continuation_resume_failed" }, 503);
+        const { error: metadataError } = await admin.rpc("persist_encounter_session_pause_resume_metadata", {
+          p_session_id: reusable.id, p_user_id: user.id, p_action: "resume",
+        });
+        if (metadataError) return json({ error: "encounter_continuation_metadata_failed" }, 503);
+      }
+      return json({ session: reusable, idempotent: true, reused: true });
+    }
+  }
+
   if (resolveEncounterScheduleAvailability(scheduleRow.activity, scheduleRow.scene_description) === "sleeping") {
     return json({ error: "character_sleeping_unavailable_for_encounter" }, 409);
   }
