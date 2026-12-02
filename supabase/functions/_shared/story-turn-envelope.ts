@@ -85,7 +85,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     affinity_delta: 0,
     affinity_reason: "",
     phone_events: [],
-    suggested_replies: fallbackSuggestedReplies(),
+    suggested_replies: ["", "", ""],
     story_world_state: options.currentStoryWorldState?.story_time && options.currentStoryWorldState?.story_location
       ? { story_time: boundedText(options.currentStoryWorldState.story_time, 80), story_location: boundedText(options.currentStoryWorldState.story_location, 120) }
       : null,
