@@ -186,6 +186,7 @@ assert.ok(memoryPhotoBilling.includes("REVOKE ALL ON FUNCTION public.begin_memor
 
 assert.ok(memoryAlbum.includes("data-fixed=\"true\""), "single-chat capture character must stay locked");
 assert.ok(memoryAlbum.includes("loadAllMemoryPhotos({loadMore:true})"), "unified album must support pagination");
+assert.ok(memoryAlbum.includes("const pageSize=20;"), "unified album page size must match the signed URL batch limit");
 assert.ok(memoryAlbum.includes("data-action=\\"memory-photo-open-all\\""), "unified album image cards must expose an open action");
 assert.ok(memoryAlbum.includes("data-action=\\"memory-photo-download-all\\""), "unified album image cards must expose a download action");
 assert.ok(memoryAlbum.includes("rawAction==='memory-photo-open-all'?'memory-photo-open'"), "unified album open action must use the shared image viewer");
