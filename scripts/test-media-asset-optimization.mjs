@@ -60,6 +60,8 @@ assert.ok(generationSchedule.includes("personax_service_role_key"));
 assert.ok(memoryPhotoWorker.includes('https://openrouter.ai/api/v1/images'));
 assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.5-sunburst"));
 assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.6-flare"));
+assert.ok(memoryPhotoWorker.includes("image_provider_transport_error:"),
+  "primary network failures must be recorded and sent through the fallback model");
 assert.ok(memoryPhotoWorker.includes("韓系精緻厚塗"));
 assert.ok(memoryPhotoWorker.includes("input_references"));
 assert.ok(memoryPhotoWorker.includes('response_format: "b64_json"'),
