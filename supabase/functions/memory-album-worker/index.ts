@@ -160,9 +160,12 @@ async function runOne(admin: any) {
     }
     const { error: completeError } = await admin.rpc("complete_memory_photo_generation_job", { p_request_id: requestId, p_photo_id: photo.id });
     if (completeError) {
-      const { data: recoveredJob } = await admin.from("memory_photo_generation_jobs")
+      const { data: recoveredJob, error: recoveryError } = await admin.from("memory_photo_generation_jobs")
         .select("status,photo_id").eq("request_id", requestId).eq("owner_id", job.owner_id).maybeSingle();
       if (recoveredJob?.status !== "succeeded" || recoveredJob.photo_id !== photo.id) {
+        // If the read itself failed, the settlement outcome is unknown. Keep
+        // the image and metadata intact; a later lease recovery can reconcile it.
+        if (recoveryError) throw new Error("memory_photo_charge_settlement_outcome_unknown:" + recoveryError.message);
         await admin.from("chat_memory_photos").delete().eq("id", photo.id).eq("owner_id", job.owner_id);
         await deleteR2Object(path).catch(() => undefined);
         throw new Error("memory_photo_charge_settlement_failed");
@@ -184,7 +187,7 @@ async function runOne(admin: any) {
       p_retry: retry, p_error_code: retry ? null : message,
     });
     if (recordError) throw new Error("job_failure_record_failed:" + recordError.message);
-    if (final && job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
+    if (!retry && job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
     return { processed: true, status: retry ? "queued" : "failed", request_id: requestId, model, error: message };
   }
 }
