@@ -19,7 +19,7 @@ export function resolveStoryCharacterSource(
 ): StoryCharacterSource {
   const snapshotAuthorId = typeof snapshot.authorId === "string" ? snapshot.authorId : "";
   const liveAuthorId = typeof liveCharacter?.author_id === "string" ? liveCharacter.author_id : "";
-  const isAuthor = (liveAuthorId || snapshotAuthorId) === userId;
+  const isAuthor = liveCharacter ? liveAuthorId === userId : snapshotAuthorId === userId;
   const isPrivateOrDeleted = Boolean(liveCharacter) && (
     liveCharacter!.deleted_at !== null && liveCharacter!.deleted_at !== undefined
     || liveCharacter!.visibility !== "public"
