@@ -163,29 +163,10 @@ document.addEventListener('click',event=>{
     void loadAlbum(more.dataset.albumType,more.dataset.albumId,{loadMore:true});
   });
   document.addEventListener('click',async event=>{
-    const button=event.target.closest('[data-action="memory-photo-generate"],[data-action="memory-photo-open"],[data-action="memory-photo-download"],[data-action="memory-photo-background"],[data-action="memory-photo-edit"],[data-action="memory-photo-delete"],[data-action="memory-photo-save-title"],[data-action="memory-photo-cancel-title"]');
+    const button=event.target.closest('[data-action="memory-photo-open"],[data-action="memory-photo-open-all"],[data-action="memory-photo-download"],[data-action="memory-photo-download-all"],[data-action="memory-photo-background"],[data-action="memory-photo-edit"],[data-action="memory-photo-delete"],[data-action="memory-photo-save-title"],[data-action="memory-photo-cancel-title"]');
     if(!button)return;
-    const action=button.dataset.action;
-    if(action==='memory-photo-generate'){
-      const type=button.dataset.chatType,chatId=button.dataset.chatId,client=window.mySupabase;
-      if(!client||!currentUser()?.uid||!chatId){toast('請先登入並開啟有效的聊天。');return;}
-      if(button.disabled)return;
-      button.disabled=true;const original=button.textContent;button.textContent='正在生成回憶相片…';
-      try{
-        const {data,error}=await client.functions.invoke('memory-album-r2',{body:{action:'generate',chat_type:type,chat_id:chatId}});
-        if(error)throw error;
-        if(!data?.photo?.id)throw new Error(data?.error||'圖片尚未成功保存。');
-        const cost=Number(data.cost_usd);
-        toast('回憶相片已生成並保存'+(Number.isFinite(cost)&&cost>0?'（本次模型成本約 US$'+cost.toFixed(4)+'）':'')+'。');
-        await loadAlbum(type,chatId);
-      }catch(error){
-        console.error('AI 回憶相片生成失敗',error);
-        toast('生成失敗：'+(error?.message||'請稍後再試。'));
-      }finally{
-        if(button.isConnected){button.disabled=false;button.textContent=original;}
-      }
-      return;
-    }
+    const rawAction=button.dataset.action;
+    const action=rawAction==='memory-photo-open-all'?'memory-photo-open':rawAction==='memory-photo-download-all'?'memory-photo-download':rawAction;
     const row=button.closest('.memory-photo-row');
     const cached=row&&urlCache.get(row);
     if(!cached){toast('相簿資料已更新，請重新開啟相簿後再試。');return;}
