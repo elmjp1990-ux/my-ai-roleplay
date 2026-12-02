@@ -63,6 +63,11 @@ assert.ok(memoryPhotoWorker.includes("input_references"));
 assert.ok(memoryPhotoWorker.includes('response_format: "b64_json"'),
   "image output must be returned inline and copied directly to private R2");
 assert.ok(memoryPhotoWorker.includes("const photoId = requestId"), "worker retries must reuse a deterministic photo ID");
+assert.ok(memoryPhotoWorker.includes("recovered_existing_photo"),
+  "a worker reclaimed after metadata insertion must settle the existing photo instead of generating again");
+assert.ok(memoryPhotoWorker.includes("memory_photo_recovery_lookup_failed"));
+assert.ok(memoryPhotoWorker.includes('for (const extension of ["png", "jpg", "webp"])'),
+  "crash-retried uploads must clean alternate-extension orphan objects");
 assert.ok(memoryPhotoWorker.includes("if (!retry && job.user_reference_path"), "temporary avatar references must be deleted only after terminal failure");
 assert.doesNotMatch(memoryPhotoWorker,/if \(final &&/, "worker cleanup must not reference removed final state");
 assert.ok(memoryPhotoWorker.includes("memory_photo_charge_settlement_outcome_unknown"), "unknown settlement outcomes must not delete potentially committed photos");
