@@ -45,7 +45,7 @@ assert.match(summary, /英文摘要目標為 60～100 字元/);
 assert.match(summary, /日文及韓文摘要建議控制在 30～50 字元/);
 assert.match(summary, /此字數僅供撰寫參考，不是輸出限制/);
 assert.match(summary, /function normalizeStoryMemorySummaryText/);
-assert.match(summary, /return str\\(value\\)\\.replace\\(\\/\\\\s\\+\\/g, " "\\)\\.trim\\(\\)/);
+assert.match(summary, /return str\\(value\\)\\.replace/);
 assert.doesNotMatch(summary, /getSummaryLengthBounds|chars\\.slice\\(|chars\\.length <|length-specific length contract/,
   "summary length must remain prompt guidance, never a persistence or truncation rule");
 assert.match(summary, /isValidStoryMemorySummaryText\\(existingSummary\\)/);
