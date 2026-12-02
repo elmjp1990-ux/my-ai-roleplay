@@ -69,6 +69,12 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
   IF v_count<>1 THEN RAISE EXCEPTION 'oldest ordinary summaries were not evicted: %',v_count; END IF;
+  SELECT count(*) INTO v_count
+  FROM public.chat_group_memory_summaries
+  WHERE group_id='20000000-0000-4000-8000-000000000009'
+    AND batch_number IN (1,2) AND status='completed'
+    AND memory_state='evicted' AND summary='';
+  IF v_count<>2 THEN RAISE EXCEPTION 'eviction must retain completed usage rows and clear only summary text: %',v_count; END IF;
   IF public.update_group_memory_summary(
     '20000000-0000-4000-8000-000000000009',3,repeat('保',7000)
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary capacity release failed'; END IF;
