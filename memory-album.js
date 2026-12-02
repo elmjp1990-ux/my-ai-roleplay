@@ -284,7 +284,7 @@ document.addEventListener('click',event=>{
     try{reference=await readCaptureReference(dialog);}catch(error){toast(error.message);return;}
     const selectedIds=selected.map(index=>roles[index]?.id).filter(Boolean);
     if(selectedIds.length!==selected.length){toast('人物資料不完整，請重新開啟拍照視窗。');return;}
-    button.disabled=true;button.textContent='正在生成…';dialog.querySelector('[data-capture-status]').textContent='正在確認鑽石並生成圖片，請稍候。';
+    button.disabled=true;button.textContent='正在生成…';dialog.querySelector('[data-capture-status]').textContent='正在確認鑽石並建立生成工作。';
     try{
       let requestId=dialog.dataset.generationRequestId||'';
       if(!requestId){
@@ -292,7 +292,7 @@ document.addEventListener('click',event=>{
         dialog.dataset.generationRequestId=requestId;
         const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:requestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
         if(startError){
-          if(startError.context?.status)dialog.dataset.generationRequestId='';
+          if(startError.context?.status||startError.context?.json?.error)dialog.dataset.generationRequestId='';
           throw startError;
         }
         if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){
@@ -329,40 +329,11 @@ document.addEventListener('click',event=>{
       await loadAlbum(type,chatId);
     }catch(error){
       console.error('AI 回憶相片生成失敗',error);
-      let requestId=dialog.dataset.generationRequestId||'';
-      if(!requestId){
-        requestId=crypto.randomUUID();
-        const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:requestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
-        if(startError)throw startError;
-        if(!startData?.request_id)throw new Error(startData?.error||'無法建立圖片生成工作。');
-        dialog.dataset.generationRequestId=requestId;
-      }
-      let completedPhoto=null,failedStatus=null,transientErrors=0;
-      for(let poll=0;poll<225;poll++){
-        await new Promise(resolve=>setTimeout(resolve,4000));
-        const {data:statusData,error:statusError}=await client.functions.invoke('memory-album-r2',{body:{action:'status',request_id:requestId}});
-        if(statusError){
-          transientErrors++;
-          dialog.querySelector('[data-capture-status]').textContent='圖片仍在背景處理，正在重新確認狀態…（'+Math.min(transientErrors,225)+'）';
-          continue;
-        }
-        transientErrors=0;
-        if(statusData?.status==='succeeded'&&statusData?.photo?.id){completedPhoto=statusData.photo;break;}
-        if(statusData?.status==='failed'){failedStatus=statusData;break;}
-        const attemptCount=Array.isArray(statusData?.attempts)?statusData.attempts.length:0;
-        const stage=statusData?.model_index===1?'正在嘗試備援圖片模型…':'正在生成圖片…';
-        dialog.querySelector('[data-capture-status]').textContent=stage+' 已記錄 '+attemptCount+' 次模型結果，請稍候。';
-      }
-      if(failedStatus){
-        const details=Array.isArray(failedStatus.attempts)?failedStatus.attempts.map(item=>item.model+': '+item.error).join('；'):'';
-        dialog.dataset.generationRequestId='';
-        throw new Error((failedStatus.error_code||'image_generation_failed')+(details?' | '+details:''));
-      }
-      if(!completedPhoto)throw new Error('generation_still_processing');
-      dialog.dataset.generationRequestId='';
-      try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照成功，但錢包畫面稍後才會更新',walletRefreshError);}
-      toast('回憶相片已生成，已扣除 20 鑽石。');dialog.close();
-      await loadAlbum(type,chatId);
+      const rawMessage=error?.context?.json?.error||error?.message||'';
+      try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照後錢包餘額同步稍後重試',walletRefreshError);}
+      const message=rawMessage==='generation_still_processing'?'圖片仍在背景排隊或生成中，沒有再次扣款；可再次按下按鈕查詢同一筆工作。':rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage.includes('generation_job_not_found')?'找不到這筆生成工作，請重新開啟拍照視窗。':rawMessage||'請稍後再試。';
+      dialog.querySelector('[data-capture-status]').textContent='生成狀態：'+message+(rawMessage==='generation_still_processing'?'':' 若生成最終失敗，系統會自動退還鑽石。');
+      toast(message);
     }finally{if(button.isConnected){button.disabled=false;button.textContent=dialog.dataset.generationRequestId?'查詢生成狀態':'生成　💎 20';}}
   });
 
