@@ -492,7 +492,7 @@ Deno.serve(async (request) => {
       status: settled, assistantMessage: { id: reply.id, content: reply.content, role: "assistant" },
       ...(suggestedReplies.length > 0 ? { suggestedReplies } : {}),
       ...(idempotent ? { idempotent: true } : {}),
-      encounter: { evidence, sessionMetadataSynced, ...(sessionUpdatedAt ? { sessionUpdatedAt } : {}), ...(affinityResult ? { affinity: affinityResult } : { affinityLegacyTurn: true }), ...(relationshipMilestone ? { relationshipMilestone } : {}), ...(visuals ? { visuals } : {}) },
+      encounter: { evidence, sessionMetadataSynced, ...(sessionUpdatedAt ? { sessionUpdatedAt } : {}), ...(affinityResult ? { affinity: affinityResult } : { affinityLegacyTurn: true }), ...(relationshipMilestone ? { relationshipMilestone } : {}), ...(relationshipInitialization ? { relationshipInitialization } : {}), ...(visuals ? { visuals } : {}) },
     });
   };
   const findSavedReply = async () => await admin.from("chat_messages").select("id,content,role,affinity_delta,suggested_replies")
