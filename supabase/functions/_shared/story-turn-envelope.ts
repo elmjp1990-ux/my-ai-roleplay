@@ -21,6 +21,7 @@ export type StoryTurnEnvelopeOptions = {
   characterName?: string;
   currentStoryWorldState?: { story_time?: string; story_location?: string } | null;
   currentPhoneStates?: Array<{ field_index: number; title: string; body: string }>;
+  previousSuggestedReplies?: string[][];
 };
 
 // Never substitute generic replies: suggestions must be grounded in this turn's story context.
@@ -190,12 +191,19 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     : Array.isArray(value.suggestions)
     ? value.suggestions
     : [];
-  // Suggestions are optional UI helpers: keep any non-empty model text without
-  // imposing length, narration, dialogue, or exact-count validation.
-  const suggestedReplies = rawSuggestions
-    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
-    .map((item) => item.trim())
-    .slice(0, 3);
+  // Keep the model's three positions intact. Only an actually blank position
+  // may reuse that same position from the most recent prior turn that has one.
+  // Length, narration, dialogue, and formatting are guidance only, never validation.
+  const previousSuggestionSets = options.previousSuggestedReplies ?? [];
+  const suggestedReplies = Array.from({ length: 3 }, (_, index) => {
+    const current = rawSuggestions[index];
+    if (typeof current === "string" && current.trim()) return current.trim();
+    for (const previous of previousSuggestionSets) {
+      const candidate = previous[index];
+      if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    }
+    return "";
+  });
 
   const rawWorldState = asObject(value.story_world_state);
   const storyTime = boundedText(rawWorldState?.story_time, 80);
