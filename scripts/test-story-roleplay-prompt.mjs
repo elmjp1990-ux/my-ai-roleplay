@@ -71,9 +71,10 @@ assert.ok(
   uiSource.includes("Legacy single-asterisk *...* narration remains supported"),
   "The chat UI must preserve single-asterisk narration rendering",
 );
-assert.ok(
-  uiSource.includes("Array.from(value).length>=30&&Array.from(value).length<=90"),
-  "Persisted Story suggestions must use the same 30–80 character bound",
+assert.doesNotMatch(
+  uiSource,
+  /Array\.from\(value\)\.length\s*[<>]=?\s*(30|90)/,
+  "Story suggestion length is guidance only and must not be a frontend validation rule",
 );
 assert.ok(
   !uiSource.includes("Array.from(value).length<=80"),
