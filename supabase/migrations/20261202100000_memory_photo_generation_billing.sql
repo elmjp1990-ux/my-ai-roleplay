@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS public.memory_photo_generation_charges (
   photo_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(owner_id, request_id)
+  UNIQUE(request_id)
 );
 ALTER TABLE public.memory_photo_generation_charges ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.memory_photo_generation_charges FROM PUBLIC, anon, authenticated;
@@ -34,8 +34,15 @@ BEGIN
   END IF;
   -- Recover charges left in-flight by a terminated Edge Function. This runs
   -- only for the authenticated owner supplied by the trusted Edge Function.
-  FOR v_stale IN SELECT * FROM public.memory_photo_generation_charges
-    WHERE owner_id=p_user_id AND status='charged' AND created_at < now()-interval '15 minutes'
+  FOR v_stale IN SELECT * FROM public.memory_photo_generation_charges c
+    WHERE c.owner_id=p_user_id AND c.status='charged' AND c.created_at < now()-interval '15 minutes'
+      -- An async job still queued or processing owns this reservation. The worker
+      -- lease is responsible for recovery; never refund it just because it is old.
+      AND NOT EXISTS (
+        SELECT 1 FROM public.memory_photo_generation_jobs j
+        WHERE j.request_id=c.request_id AND j.owner_id=c.owner_id
+          AND j.status IN ('queued','processing')
+      )
     FOR UPDATE
   LOOP
     UPDATE public.wallet_accounts SET diamonds=diamonds+20,updated_at=now() WHERE user_id=p_user_id;
@@ -58,9 +65,10 @@ BEGIN
 
   INSERT INTO public.memory_photo_generation_charges(owner_id,request_id,chat_type,chat_id)
   VALUES(p_user_id,p_request_id,p_chat_type,p_chat_id)
-  ON CONFLICT(owner_id,request_id) DO NOTHING;
+  ON CONFLICT(request_id) DO NOTHING;
   SELECT * INTO v_charge FROM public.memory_photo_generation_charges
     WHERE owner_id=p_user_id AND request_id=p_request_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'memory_photo_request_key_conflict' USING ERRCODE='22023'; END IF;
   IF v_charge.chat_type<>p_chat_type OR v_charge.chat_id<>p_chat_id THEN
     RAISE EXCEPTION 'memory_photo_request_key_conflict' USING ERRCODE='22023';
   END IF;
