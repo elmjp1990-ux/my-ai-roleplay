@@ -88,6 +88,10 @@ assert.ok(asyncJobsMigration.includes("FOR UPDATE SKIP LOCKED"));
 assert.ok(asyncJobsMigration.includes("status='queued'"));
 assert.ok(asyncJobsMigration.includes("memory_photo_generation_jobs"));
 assert.ok(asyncJobsMigration.includes("get_memory_photo_generation_job"));
+assert.ok(asyncJobsMigration.includes("expire_stale_memory_photo_generation_jobs"),
+  "worker claims and status polling must expire stalled jobs and refund them");
+assert.ok(asyncJobsMigration.includes("PERFORM public.expire_stale_memory_photo_generation_jobs(p_user_id,p_request_id)"),
+  "a user status poll must recover a stalled job even when the cron worker is offline");
 assert.ok(asyncJobsMigration.includes("SELECT * INTO v_job FROM public.memory_photo_generation_jobs WHERE request_id=p_request_id;"),
   "idempotent job replay must resolve the durable job before billing");
 assert.ok(asyncJobsMigration.includes("v_job.owner_id<>p_user_id"),
