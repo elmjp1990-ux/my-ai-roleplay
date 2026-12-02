@@ -88,3 +88,13 @@ No TEST migration, Edge Function deployment, Cron activation, PR merge, or produ
 - Selected character IDs are checked against the single-chat character or the group's persisted member snapshots before generation.
 - Verify both the per-chat album overlay and the unified album page, including pagination, signed URLs, download, 90-day expiry, and the 20-diamond ledger entries.
 - Keep this PR in Draft until the migration replay, static checks, Edge Function type-check, and TEST environment end-to-end generation/refund checks pass.
+
+
+## Durable asynchronous generation — implementation in progress
+
+- New migration `20261202120000_memory_photo_async_jobs.sql` adds a private job table and service-role-only RPCs to enqueue, claim, record model attempts, complete, and query a generation job.
+- The job record persists the selected character IDs, custom scene, temporary avatar reference key, current model index, per-model attempt diagnostics, and final photo ID. It does not expose job rows to authenticated browser roles.
+- The intended worker cadence is one provider attempt per invocation. GPT Image 2.5 Sunburst runs first; only after its failure is GPT Image 2.6 Flare queued as the next attempt. The client should receive a request ID immediately and poll only the authenticated owner's job status.
+- The provider attempt timeout will be bounded below Supabase's 150-second request-idle ceiling, leaving time for R2/database writes. This is a platform safety ceiling, not a user-facing short retry window: the overall job can continue across separate scheduled invocations.
+- The 20-diamond charge remains reserved while the job is queued or processing. Only the successful completion RPC settles it; final model/storage failure refunds it idempotently. A stale worker lease can be reclaimed without creating a second charge.
+- Before enabling this flow, the remaining worker, scheduler, client polling, temporary-reference cleanup, and tests must be completed. Do not apply this migration or deploy any function yet.
