@@ -188,7 +188,8 @@ Deno.serve(async (req: Request) => {
       message.includes("insufficient") ? 402 :
       message.includes("in_progress") ? 409 :
       message.startsWith("image_provider_error:") || message.startsWith("image_models_exhausted:") ? 502 :
-      message.includes("wallet_charge_failed") ? 503 :
+      message.includes("wallet_charge_failed") || message.includes("generation_enqueue_failed") ||
+      message.includes("generation_status_unavailable") || message.includes("generated_photo_unavailable") ? 503 :
       message.includes("not_found") ? 404 :
       message.includes("missing") ? 503 : 400;
     return json({ error: message.slice(0, 240) }, status);
