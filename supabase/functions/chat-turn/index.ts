@@ -936,6 +936,7 @@ Deno.serve(async (request) => {
     suggestedReplies: turnEnvelope.suggested_replies,
     relationship: storyEffects || null,
     relationshipMilestone,
+    relationshipInitialization,
     billing: { cost: 2, silver_reserved: charge.silver_reserved, diamonds_reserved: charge.diamonds_reserved },
     provider: {
       gateway: "openrouter", model: providerResponse.model || model,
