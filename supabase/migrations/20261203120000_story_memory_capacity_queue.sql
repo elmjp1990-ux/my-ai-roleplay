@@ -64,8 +64,7 @@ REVOKE ALL ON FUNCTION public.apply_group_memory_capacity(uuid,integer) FROM PUB
 GRANT EXECUTE ON FUNCTION public.apply_story_memory_capacity(uuid,integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.apply_group_memory_capacity(uuid,integer) TO service_role;
 
--- Preserve the 10,000-character hard cap for owner edits, while making the
--- generated-summary queue independent from the AI usage/cost ledger.
+-- Preserve the 10,000-character hard cap for owner edits and keep usage/cost ledger rows intact.
 CREATE OR REPLACE FUNCTION public.update_story_memory_summary(
   p_session_id uuid, p_batch_number integer, p_summary text
 )
@@ -102,8 +101,6 @@ BEGIN
     AND EXISTS (SELECT 1 FROM public.chat_sessions s WHERE s.id = u.session_id
       AND s.user_id = (SELECT auth.uid()) AND s.chat_mode = 'story' AND s.deleted_at IS NULL);
   GET DIAGNOSTICS v_updated = ROW_COUNT;
-  IF v_updated = 1 THEN
-  END IF;
   RETURN v_updated = 1;
 END;
 $$;
@@ -216,7 +213,7 @@ REVOKE ALL ON FUNCTION public.get_story_memory_summaries(uuid) FROM PUBLIC, anon
 GRANT EXECUTE ON FUNCTION public.get_story_memory_summaries(uuid) TO authenticated;
 
 -- Expose only included summaries to Story memory consumers. Pending rows remain
--- stored in the usage ledger but are not injected into the character context.
+-- permanently discarded summaries remain in the usage ledger but never enter the character context.
 CREATE OR REPLACE FUNCTION public.get_story_memory_summary(p_session_id uuid)
 RETURNS TABLE (
   summary text,
