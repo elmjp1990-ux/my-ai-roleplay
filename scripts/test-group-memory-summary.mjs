@@ -7,6 +7,7 @@ const helper=fs.readFileSync('supabase/functions/_shared/story-memory-summary.ts
 const memoryContext=fs.readFileSync('supabase/functions/_shared/group-memory-context.ts','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261116120000_group_memory_summaries.sql','utf8');
 const lengthGuidanceMigration=fs.readFileSync('supabase/migrations/20261203100000_memory_summary_length_is_advisory.sql','utf8');
+const capacityQueueMigration=fs.readFileSync('supabase/migrations/20261203120000_story_memory_capacity_queue.sql','utf8');
 const pagingMigration=fs.readFileSync('supabase/migrations/20261116130000_mark_chat_session_read_and_story_chat_paging.sql','utf8');
 const groupAiMigration=fs.readFileSync('supabase/migrations/20261114180000_group_ai_single_orchestrator.sql','utf8');
 
