@@ -77,6 +77,7 @@ assert.doesNotMatch(ui, /SWEET DIARY · LONG-TERM MEMORY/);
 assert.match(ui, /設為重大記憶/);
 assert.match(summaryReadMigration, /latest_completed/);
 assert.match(summary, /memory_state: "pending"/);
+assert.match(summary, /found\.memory_state === "evicted"/);
 assert.match(summary, /apply_story_memory_capacity/);
 assert.match(summary, /apply_group_memory_capacity/);
 assert.match(capacityQueueMigration, /memory_state text NOT NULL DEFAULT 'included'/);
