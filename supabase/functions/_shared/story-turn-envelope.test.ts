@@ -254,3 +254,40 @@ Deno.test("fixed Story Phone fields map by explicit index and reject only invali
   assertEquals(partial.phone_events.length, 5);
   assertEquals(partial.phone_events[1].body, "B 的上次有效內容");
 });
+
+
+Deno.test("relationship milestone candidates require both verbatim party confirmations", () => {
+  const accepted = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "我也想和你正式交往。",
+    relationship_event: {
+      event_type: "confession_accepted",
+      player_confirmation: "我願意和你交往。",
+      character_confirmation: "我想和你正式交往。",
+    },
+  }));
+  assertEquals(accepted.relationship_event, {
+    event_type: "confession_accepted",
+    player_confirmation: "我願意和你交往。",
+    character_confirmation: "我想和你正式交往。",
+  });
+
+  const oneSided = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "我想和你交往。",
+    relationship_event: {
+      event_type: "confession_accepted",
+      player_confirmation: "",
+      character_confirmation: "我想和你交往。",
+    },
+  }));
+  assertEquals(oneSided.relationship_event, undefined);
+
+  const unknownEvent = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "回覆",
+    relationship_event: {
+      event_type: "affinity_threshold_reached",
+      player_confirmation: "我們在一起。",
+      character_confirmation: "我也願意。",
+    },
+  }));
+  assertEquals(unknownEvent.relationship_event, undefined);
+});
