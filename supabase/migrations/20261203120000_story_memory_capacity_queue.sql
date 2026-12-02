@@ -30,8 +30,12 @@ DECLARE
   v_needed integer;
   v_oldest record;
 BEGIN
-  IF NOT public.is_service_role_request() THEN
-    RAISE EXCEPTION 'service_role_required' USING ERRCODE = '42501';
+  IF NOT public.is_service_role_request() AND NOT EXISTS (
+    SELECT 1 FROM public.chat_sessions s
+    WHERE s.id = p_session_id AND s.user_id = (SELECT auth.uid())
+      AND s.chat_mode = 'story' AND s.deleted_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'story_memory_owner_required' USING ERRCODE = '42501';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('story-memory:' || p_session_id::text, 0));
 
@@ -90,8 +94,11 @@ DECLARE
   v_needed integer;
   v_oldest record;
 BEGIN
-  IF NOT public.is_service_role_request() THEN
-    RAISE EXCEPTION 'service_role_required' USING ERRCODE = '42501';
+  IF NOT public.is_service_role_request() AND NOT EXISTS (
+    SELECT 1 FROM public.chat_groups g
+    WHERE g.id = p_group_id AND g.owner_id = (SELECT auth.uid()) AND g.deleted_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'group_memory_owner_required' USING ERRCODE = '42501';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('group-memory:' || p_group_id::text, 0));
 
@@ -252,7 +259,7 @@ CREATE OR REPLACE FUNCTION public.set_group_memory_summary_important(
 )
 RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $$
+AS $
 DECLARE v_updated integer;
 BEGIN
   IF auth.uid() IS NULL OR p_group_id IS NULL OR p_batch_number IS NULL OR p_important IS NULL THEN
@@ -269,7 +276,7 @@ BEGIN
   IF v_updated = 1 THEN PERFORM public.apply_group_memory_capacity(p_group_id); END IF;
   RETURN v_updated = 1;
 END;
-$$;
+$;
 
 REVOKE ALL ON FUNCTION public.set_story_memory_summary_important(uuid, integer, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_story_memory_summary_important(uuid, integer, boolean) TO authenticated;
