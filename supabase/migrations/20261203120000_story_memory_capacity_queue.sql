@@ -66,7 +66,7 @@ BEGIN
       LIMIT 1 FOR UPDATE;
       EXIT WHEN NOT FOUND;
       UPDATE public.ai_model_usage
-      SET memory_state = 'evicted', summary = NULL
+      SET memory_state = 'evicted', summary = ''
       WHERE id = v_oldest.id;
       v_total := GREATEST(0, v_total - v_oldest.chars);
     END LOOP;
