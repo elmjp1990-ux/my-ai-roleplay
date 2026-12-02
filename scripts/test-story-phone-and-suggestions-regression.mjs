@@ -106,7 +106,7 @@ assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/);
 
 // Story suggestions: word count and narration/dialogue are prompt guidance only;
 // preserve each position, and fill only blank positions from the same prior position.
-assert.match(edge, /suggested_replies 每回合請盡量提供 3 則[\s\S]*?每則建議約 30～90 個中文字[\s\S]*?一段旁白[\s\S]*?一段角色對話[\s\S]*?不做硬性限制/);
+assert.match(edge, /suggested_replies 每回合請盡量提供 3 則[\s\S]*?每則建議約 30～90 個中文字[\s\S]*?一段旁白[\s\S]*?一段角色對話[\s\S]*?不是硬性限制/);
 assert.match(edge, /previousSuggestedReplies: historyRows\.filter\(\(row: DbRow\) => row\.role === "assistant"\)[\s\S]*?\.slice\(\)\.reverse\(\)/);
 assert.match(edge, /\.select\("id,role,content,created_at,suggested_replies"\)/);
 assert.match(env, /Array\.from\(\{ length: 3 \}, \(_, index\) =>/);
