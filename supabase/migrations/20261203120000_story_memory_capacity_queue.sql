@@ -281,4 +281,96 @@ $;
 REVOKE ALL ON FUNCTION public.set_story_memory_summary_important(uuid, integer, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_story_memory_summary_important(uuid, integer, boolean) TO authenticated;
 
+
+-- Expose only included summaries to Story memory consumers. Pending rows remain
+-- stored in the usage ledger but are not injected into the character context.
+CREATE OR REPLACE FUNCTION public.get_story_memory_summary(p_session_id uuid)
+RETURNS TABLE (
+  summary text,
+  generation_status text,
+  batch_number integer,
+  settled_turn_count integer,
+  updated_at timestamptz
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $
+  WITH owned AS (
+    SELECT s.id, s.user_id
+    FROM public.chat_sessions s
+    WHERE s.id = p_session_id AND s.user_id = (SELECT auth.uid())
+      AND s.chat_mode = 'story' AND s.deleted_at IS NULL
+  ), counts AS (
+    SELECT count(*)::integer AS settled_count
+    FROM public.chat_turn_charges c
+    JOIN owned o ON o.id = c.session_id AND o.user_id = c.user_id
+    WHERE c.status = 'settled'
+  ), latest_attempt AS (
+    SELECT u.status, u.memory_state, u.batch_number, u.processed_at, u.created_at
+    FROM public.ai_model_usage u JOIN owned o ON o.id = u.session_id AND o.user_id = u.user_id
+    WHERE u.generation_type = 'memory_summary'
+    ORDER BY u.batch_number DESC LIMIT 1
+  ), latest_completed AS (
+    SELECT u.summary, u.batch_number, u.processed_at
+    FROM public.ai_model_usage u JOIN owned o ON o.id = u.session_id AND o.user_id = u.user_id
+    WHERE u.generation_type = 'memory_summary' AND u.status = 'completed'
+      AND u.memory_state = 'included' AND NULLIF(btrim(u.summary), '') IS NOT NULL
+    ORDER BY u.batch_number DESC LIMIT 1
+  )
+  SELECT
+    (SELECT l.summary FROM latest_completed l),
+    COALESCE((SELECT CASE WHEN l.status = 'completed' AND l.memory_state = 'pending'
+      THEN 'pending_capacity' ELSE l.status END FROM latest_attempt l),
+      CASE WHEN c.settled_count >= 5 THEN 'pending' ELSE 'collecting' END),
+    COALESCE((SELECT l.batch_number FROM latest_attempt l), (SELECT l.batch_number FROM latest_completed l)),
+    c.settled_count,
+    COALESCE((SELECT l.processed_at FROM latest_attempt l), (SELECT l.created_at FROM latest_attempt l), (SELECT l.processed_at FROM latest_completed l))
+  FROM counts c WHERE EXISTS (SELECT 1 FROM owned);
+$;
+REVOKE ALL ON FUNCTION public.get_story_memory_summary(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_story_memory_summary(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_group_memory_summaries(p_group_id uuid)
+RETURNS TABLE (
+  batch_number integer, summary text, important boolean, user_edited boolean,
+  memory_at timestamptz, generation_status text, completed_turn_count integer
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $function$
+  WITH owned AS (
+    SELECT g.id FROM public.chat_groups g
+    WHERE g.id = p_group_id AND g.owner_id = (SELECT auth.uid()) AND g.deleted_at IS NULL
+  ), counts AS (
+    SELECT count(*)::integer AS completed_count
+    FROM public.chat_group_turns t JOIN owned o ON o.id = t.group_id
+    WHERE t.status = 'completed'
+  ), latest AS (
+    SELECT s.status, s.memory_state
+    FROM public.chat_group_memory_summaries s JOIN owned o ON o.id = s.group_id
+    ORDER BY s.batch_number DESC LIMIT 1
+  ), completed AS (
+    SELECT s.batch_number, s.summary, s.important, s.user_edited,
+      COALESCE(s.processed_at, s.created_at) AS memory_at
+    FROM public.chat_group_memory_summaries s JOIN owned o ON o.id = s.group_id
+    WHERE s.status = 'completed' AND s.memory_state = 'included'
+      AND s.summary IS NOT NULL AND btrim(s.summary) <> ''
+  )
+  SELECT c.batch_number, c.summary, c.important, c.user_edited, c.memory_at,
+    COALESCE((SELECT CASE WHEN l.status = 'completed' AND l.memory_state = 'pending'
+      THEN 'pending_capacity' ELSE l.status END FROM latest l),
+      CASE WHEN n.completed_count >= 5 THEN 'pending' ELSE 'collecting' END),
+    n.completed_count
+  FROM completed c CROSS JOIN counts n
+  UNION ALL
+  SELECT NULL::integer, NULL::text, false, false, NULL::timestamptz,
+    COALESCE((SELECT CASE WHEN l.status = 'completed' AND l.memory_state = 'pending'
+      THEN 'pending_capacity' ELSE l.status END FROM latest l),
+      CASE WHEN n.completed_count >= 5 THEN 'pending' ELSE 'collecting' END),
+    n.completed_count
+  FROM owned CROSS JOIN counts n
+  WHERE NOT EXISTS (SELECT 1 FROM completed)
+  ORDER BY batch_number NULLS LAST;
+$function$;
+REVOKE ALL ON FUNCTION public.get_group_memory_summaries(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_group_memory_summaries(uuid) TO authenticated;
+
 COMMIT;
