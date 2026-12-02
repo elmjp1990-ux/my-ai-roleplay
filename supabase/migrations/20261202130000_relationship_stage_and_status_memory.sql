@@ -133,7 +133,7 @@ BEGIN
   IF NOT public.is_service_role_request() THEN
     RAISE EXCEPTION 'service_role_required' USING ERRCODE='42501';
   END IF;
-  IF p_session_id IS NULL OR p_idempotency_key IS NULL
+  IF p_session_id IS NULL OR p_idempotency_key IS NULL OR p_event_type IS NULL
      OR p_event_type NOT IN ('confession_accepted','engagement','marriage','divorce','breakup')
      OR char_length(COALESCE(p_event_note,'')) > 500 THEN
     RAISE EXCEPTION 'invalid_relationship_event_input' USING ERRCODE='22023';
