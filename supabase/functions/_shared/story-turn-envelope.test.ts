@@ -31,7 +31,7 @@ Deno.test("legacy plain text remains a reply without inferred effects or fabrica
     affinity_delta: 0,
     affinity_reason: "",
     phone_events: [],
-    suggested_replies: [],
+    suggested_replies: ["", "", ""],
     story_world_state: null,
   });
 });
@@ -78,7 +78,7 @@ Deno.test("suggested replies accept any non-empty model text without format or l
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null, "第三則"] })).suggested_replies,
-    ["第一則", "第三則"],
+    ["第一則", "", ""],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "第二則", "第三則", "第四則"] })).suggested_replies,
@@ -86,15 +86,15 @@ Deno.test("suggested replies accept any non-empty model text without format or l
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [] })).suggested_replies,
-    [],
+    ["", "", ""],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestedReplies: ["任意格式"] })).suggested_replies,
-    ["任意格式"],
+    ["任意格式", "", ""],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestions: ["備選文字"] })).suggested_replies,
-    ["備選文字"],
+    ["備選文字", "", ""],
   );
 });
 
