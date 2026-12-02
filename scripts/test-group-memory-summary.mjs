@@ -31,7 +31,7 @@ assert.match(edge,/admin\.rpc\("complete_group_chat_turn"/);
 assert.match(helper,/export async function processDueGroupMemorySummary/);
 assert.match(lengthGuidanceMigration,/DROP CONSTRAINT IF EXISTS chat_group_memory_summaries_summary_check/);
 assert.match(lengthGuidanceMigration,/CREATE OR REPLACE FUNCTION public.update_group_memory_summary/);
-assert.doesNotMatch(lengthGuidanceMigration,/char_length\\(v_summary\\)|50 AND 150|50_to_150/);
+assert.doesNotMatch(lengthGuidanceMigration,/char_length\(v_summary\)|50 AND 150|50_to_150/);
 assert.match(helper,/\.from\("chat_group_turns"\)/);
 assert.match(helper,/\.eq\("status", "completed"\)/);
 assert.match(helper,/normalizeStoryMemorySummaryText\(parsed\.summary\)/);
