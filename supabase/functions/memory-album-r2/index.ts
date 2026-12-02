@@ -153,7 +153,7 @@ async function generateMemoryPhoto(admin: any, userId: string, chatType: string,
   const requestId=options.request_id;
   if(!isUuid(requestId))throw new Error("invalid_generation_request_id");
   const reference=asText(options.user_reference,7*1024*1024);
-  if(reference && !(reference.startsWith("data:image/") || /^https:\/\//i.test(reference)))throw new Error("invalid_user_reference");
+  if(reference && !(/^data:image\/(?:png|jpeg|webp);base64,/i.test(reference) || /^https:\/\//i.test(reference)))throw new Error("invalid_user_reference");
   const {data:charge,error:chargeError}=await admin.rpc("begin_memory_photo_generation",{
     p_user_id:userId,p_request_id:requestId,p_chat_type:chatType,p_chat_id:chatId
   });

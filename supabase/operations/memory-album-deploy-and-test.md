@@ -70,3 +70,14 @@ No TEST migration, Edge Function deployment, Cron activation, PR merge, or produ
 - OpenRouter order: GPT Image 2.5 Sunburst primary, then GPT Image 2.6 Flare after a failed attempt. Each attempt has a 180-second timeout and retains model-specific failure diagnostics.
 - The 20-diamond submit remains disabled until server-side atomic wallet reservation/settlement is implemented. This prevents uncharged generation or browser-side balance mutation.
 - Player avatar upload is currently preview-only; sending it as an image reference to the provider remains a separate integration step. It does not update the account profile.
+
+
+## PR #293 — paid photo capture and unified album
+
+- Apply migration `20261202100000_memory_photo_generation_billing.sql` before enabling the photo generation button.
+- The Edge Function authenticates the caller, reserves exactly 20 diamonds through the service-role-only idempotent RPC, generates with GPT Image 2.5 Sunburst first and GPT Image 2.6 Flare as fallback, stores the image in private R2, then settles the charge.
+- Any caught generation/storage/metadata failure triggers an idempotent 20-diamond refund. A later request also refunds abandoned reservations older than 15 minutes before starting a new generation.
+- The player avatar is sent as an OpenRouter Image API `input_references` data URL or HTTPS URL; uploaded avatar files are capped at 4 MB so the base64 request stays within the Edge Function request budget.
+- Selected character IDs are checked against the single-chat character or the group's persisted member snapshots before generation.
+- Verify both the per-chat album overlay and the unified album page, including pagination, signed URLs, download, 90-day expiry, and the 20-diamond ledger entries.
+- Keep this PR in Draft until the migration replay, static checks, Edge Function type-check, and TEST environment end-to-end generation/refund checks pass.
