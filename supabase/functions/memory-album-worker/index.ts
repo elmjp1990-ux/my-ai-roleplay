@@ -106,7 +106,6 @@ async function runOne(admin: any) {
   if (!job) return { processed: false };
   const requestId = String(job.request_id), modelIndex = Number(job.model_index);
   const model = models[modelIndex];
-  let final = false;
   try {
     if (!model) throw new Error("image_model_index_invalid");
     const apiKey = Deno.env.get("OPENROUTER_API_KEY");
@@ -147,20 +146,28 @@ async function runOne(admin: any) {
     await putR2Object(path, bytes, contentType);
     const reportedCost = Number(asRow(payload.usage).cost);
     const cost = Number.isFinite(reportedCost) ? reportedCost : null;
-    const { data: photo, error: insertError } = await admin.from("chat_memory_photos").insert({
+    let { data: photo, error: insertError } = await admin.from("chat_memory_photos").insert({
       id: photoId, owner_id: job.owner_id, chat_type: job.chat_type, storage_path: path, caption: "回憶快照",
       generation_model: model, generation_cost_usd: cost,
       session_id: job.chat_type === "single" ? job.chat_id : null,
       group_id: job.chat_type === "group" ? job.chat_id : null,
     }).select("id").single();
-    if (insertError || !photo) { await deleteR2Object(path).catch(() => undefined); throw new Error("memory_photo_record_create_failed"); }
+    if (insertError || !photo) {
+      const { data: recoveredPhoto } = await admin.from("chat_memory_photos").select("id")
+        .eq("id", photoId).eq("owner_id", job.owner_id).maybeSingle();
+      if (!recoveredPhoto) { await deleteR2Object(path).catch(() => undefined); throw new Error("memory_photo_record_create_failed"); }
+      photo = recoveredPhoto;
+    }
     const { error: completeError } = await admin.rpc("complete_memory_photo_generation_job", { p_request_id: requestId, p_photo_id: photo.id });
     if (completeError) {
-      await admin.from("chat_memory_photos").delete().eq("id", photo.id).eq("owner_id", job.owner_id);
-      await deleteR2Object(path).catch(() => undefined);
-      throw new Error("memory_photo_charge_settlement_failed");
+      const { data: recoveredJob } = await admin.from("memory_photo_generation_jobs")
+        .select("status,photo_id").eq("request_id", requestId).eq("owner_id", job.owner_id).maybeSingle();
+      if (recoveredJob?.status !== "succeeded" || recoveredJob.photo_id !== photo.id) {
+        await admin.from("chat_memory_photos").delete().eq("id", photo.id).eq("owner_id", job.owner_id);
+        await deleteR2Object(path).catch(() => undefined);
+        throw new Error("memory_photo_charge_settlement_failed");
+      }
     }
-    final = true;
     if (job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
     return { processed: true, status: "succeeded", request_id: requestId, model, image_bytes: bytes.byteLength, cost_usd: cost };
   } catch (error) {
@@ -173,11 +180,8 @@ async function runOne(admin: any) {
       p_retry: retry, p_error_code: retry ? null : message,
     });
     if (recordError) throw new Error("job_failure_record_failed:" + recordError.message);
-    final = !retry;
     if (final && job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
-    return { processed: true, status: retry ? "queued" : "failed", request_id: requestId, model, error: message, response_status: 0 };
-  } finally {
-    if (!final) { /* The next model attempt still needs the temporary avatar reference. */ }
+    return { processed: true, status: retry ? "queued" : "failed", request_id: requestId, model, error: message };
   }
 }
 
