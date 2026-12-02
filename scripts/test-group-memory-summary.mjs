@@ -58,6 +58,7 @@ assert.match(migration,/CREATE OR REPLACE FUNCTION public\.get_group_memory_summ
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.set_group_memory_summary_important/);
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_group_memory_summary/);
 assert.match(helper,/memory_state: "pending"/);
+assert.match(helper,/found\.memory_state === "evicted"/);
 assert.match(helper,/apply_group_memory_capacity/);
 assert.match(capacityQueueMigration,/memory_state = 'pending'/);
 assert.match(capacityQueueMigration,/memory_state = 'evicted', summary = ''/);
