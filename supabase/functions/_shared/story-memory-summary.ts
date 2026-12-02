@@ -159,7 +159,7 @@ export async function processDueStoryMemorySummary(
 
   const { data: existingRows, error: existingError } = await admin
     .from("ai_model_usage")
-    .select("id,batch_number,status,summary,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
+    .select("id,batch_number,status,summary,memory_state,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
     .eq("session_id", sessionId)
     .eq("generation_type", "memory_summary")
     .order("batch_number", { ascending: true });
@@ -284,6 +284,7 @@ export async function processDueStoryMemorySummary(
     .filter((item: DbRow) =>
       Number(item.batch_number) < batchNumber &&
       item.status === "completed" &&
+      item.memory_state === "included" &&
       Boolean(str(item.summary))
     )
     .sort((left: DbRow, right: DbRow) => Number(right.batch_number) - Number(left.batch_number))[0] || null;
@@ -385,6 +386,7 @@ export async function processDueStoryMemorySummary(
 
   const { error: completeError } = await admin.from("ai_model_usage").update({
     status: "completed",
+    memory_state: "pending",
     summary,
     ...summaryUsageMetadata(generated),
     processed_at: new Date().toISOString(),
@@ -392,6 +394,11 @@ export async function processDueStoryMemorySummary(
   if (completeError) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "summary_persistence", failureCode: "memory_summary_result_persist_failed" });
     throw new Error("memory_summary_result_persist_failed");
+  }
+  const { error: capacityError } = await admin.rpc("apply_story_memory_capacity", { p_session_id: sessionId });
+  if (capacityError) {
+    console.warn("story_memory_capacity_apply_failed", { code: capacityError.code || "unknown" });
+    throw new Error("story_memory_capacity_apply_failed");
   }
   await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
 }
@@ -421,7 +428,7 @@ export async function processDueGroupMemorySummary(
 
   const { data: existingRows, error: existingError } = await admin
     .from("chat_group_memory_summaries")
-    .select("id,batch_number,status,summary,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
+    .select("id,batch_number,status,summary,memory_state,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
     .eq("group_id", groupId)
     .eq("user_id", userId)
     .order("batch_number", { ascending: true });
@@ -543,6 +550,7 @@ export async function processDueGroupMemorySummary(
     .filter((item: DbRow) =>
       Number(item.batch_number) < batchNumber &&
       item.status === "completed" &&
+      item.memory_state === "included" &&
       Boolean(str(item.summary))
     )
     .sort((left: DbRow, right: DbRow) => Number(right.batch_number) - Number(left.batch_number))[0] || null;
@@ -618,6 +626,7 @@ export async function processDueGroupMemorySummary(
 
   const { data: completed, error: completeError } = await admin.from("chat_group_memory_summaries").update({
     status: "completed",
+    memory_state: "pending",
     summary,
     ...summaryUsageMetadata(generated),
     processed_at: new Date().toISOString(),
@@ -625,6 +634,11 @@ export async function processDueGroupMemorySummary(
   if (completeError || !completed) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "group_summary_persistence", failureCode: "group_memory_summary_result_persist_failed" });
     throw new Error("group_memory_summary_result_persist_failed");
+  }
+  const { error: capacityError } = await admin.rpc("apply_group_memory_capacity", { p_group_id: groupId });
+  if (capacityError) {
+    console.warn("group_memory_capacity_apply_failed", { code: capacityError.code || "unknown" });
+    throw new Error("group_memory_capacity_apply_failed");
   }
   await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
 }
