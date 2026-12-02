@@ -884,7 +884,7 @@ Deno.serve(async (request) => {
   const edgeRuntime = (globalThis as typeof globalThis & {
     EdgeRuntime?: { waitUntil: (task: Promise<unknown>) => void };
   }).EdgeRuntime;
-  const summaryTask = processDueStoryMemorySummary(admin, session, user.id, openRouterKey).catch((error) => {
+  const summaryTask = processDueStoryMemorySummary(admin, session, user.id, openRouterKey, providerResponse.model || model, providerResponse.provider).catch((error) => {
     console.error("Story memory summary background task failed:", error instanceof Error ? error.message : "unknown_error");
   });
   if (edgeRuntime?.waitUntil) {
