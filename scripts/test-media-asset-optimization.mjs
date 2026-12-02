@@ -52,6 +52,7 @@ assert.ok(memoryAlbum.includes("if([401,403].includes(Number(statusError.context
 assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
 const memoryPhotoWorker=fs.readFileSync("supabase/functions/memory-album-worker/index.ts","utf8");
 const asyncJobsMigration=fs.readFileSync("supabase/migrations/20261202120000_memory_photo_async_jobs.sql","utf8");
+const memoryPhotoReplay=fs.readFileSync("supabase/drafts/replay-memory-album-billing-and-async-jobs.sql","utf8");
 const generationSchedule=fs.readFileSync("supabase/operations/schedule-memory-album-generation.sql","utf8");
 assert.ok(generationSchedule.includes("personax-memory-album-generation-worker"));
 assert.ok(generationSchedule.includes("'*/2 * * * *'"));
@@ -245,6 +246,8 @@ assert.ok(asyncJobsMigration.includes("worker_claim_count integer NOT NULL DEFAU
 assert.ok(asyncJobsMigration.includes("worker_claim_count=worker_claim_count+1"), "each worker lease must increment its claim count");
 assert.ok(asyncJobsMigration.includes("worker_claim_count >= 3"), "repeated crashed worker leases must reach a terminal guard");
 assert.ok(asyncJobsMigration.includes("generation_worker_crash_limit"), "crash-limit refunds must preserve a diagnostic");
+assert.ok(memoryPhotoReplay.includes("Repeated worker crashes must not refresh the lease forever"), "SQL replay must cover repeated worker crashes");
+assert.ok(memoryPhotoReplay.includes("generation_worker_crash_limit"), "SQL replay must verify crash-limit diagnostics");
 assert.ok(asyncJobsMigration.includes("updated_at < now()-interval '15 minutes'"), "stale job recovery must use the 15-minute inactivity threshold");
 assert.ok(memoryPhotoBilling.includes("diamonds=diamonds-20"));
 assert.ok(memoryPhotoBilling.includes("memory_photo_generation_refund"));
