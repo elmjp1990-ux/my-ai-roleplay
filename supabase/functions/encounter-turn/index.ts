@@ -406,7 +406,10 @@ Deno.serve(async (request) => {
           p_session_id: sessionId, p_idempotency_key: turnId,
           p_event_type: candidateType, p_event_note: "已核對玩家與角色雙方原始訊息證據。",
         });
-        if (!milestoneError && milestone) relationshipMilestone = asRow(milestone);
+        if (!milestoneError && milestone) {
+          relationshipMilestone = asRow(milestone);
+          affinityResult.relationship_status = asText(relationshipMilestone.relationship_status) || affinityResult.relationship_status;
+        }
         else console.warn("encounter_relationship_milestone_rejected", milestoneError?.code || "milestone_write_failed");
       } else if (milestoneEvidenceError) {
         console.warn("encounter_relationship_milestone_evidence_unavailable", milestoneEvidenceError.code || "evidence_read_failed");
