@@ -152,6 +152,64 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
     "Conversation context (use as visual context only; do not render this text):\n"+contextLines.join("\n").slice(-5200)
   ].join("\n\n");
 }
+
+async function startMemoryPhotoGeneration(admin: any, userId: string, body: Record<string, unknown>) {
+  const requestId=body.request_id;
+  if(!isUuid(requestId))throw new Error("invalid_generation_request_id");
+  const chatType=asText(body.chat_type,12),chatId=body.chat_id;
+  if(!isUuid(chatId)||!["single","group"].includes(chatType))throw new Error("invalid_chat_scope");
+  const selected=Array.isArray(body.selected_character_ids)?body.selected_character_ids.filter(isUuid).slice(0,4) as string[]:[];
+  if(!selected.length)throw new Error("selected_character_required");
+  const customScene=asText(body.custom_scene,1200);
+  const reference=asText(body.user_reference,7*1024*1024);
+  let referencePath:string|null=null;
+  if(reference){
+    let bytes:Uint8Array,contentType="";
+    const dataMatch=reference.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
+    if(dataMatch){contentType=dataMatch[1].toLowerCase();bytes=decodeBase64(dataMatch[2]);}
+    else if(/^https:\/\//i.test(reference)){
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+      try{
+        const response=await fetch(reference,{signal:controller.signal,redirect:"error"});
+        if(!response.ok)throw new Error("user_reference_fetch_failed");
+        contentType=(response.headers.get("content-type")||"").split(";")[0].toLowerCase();
+        if(!["image/png","image/jpeg","image/webp"].includes(contentType))throw new Error("invalid_user_reference_type");
+        const declared=Number(response.headers.get("content-length")||0);
+        if(declared>4*1024*1024)throw new Error("user_reference_too_large");
+        bytes=new Uint8Array(await response.arrayBuffer());
+      }finally{clearTimeout(timeout);}
+    }else throw new Error("invalid_user_reference");
+    if(!bytes!.byteLength||bytes!.byteLength>4*1024*1024)throw new Error("user_reference_too_large");
+    const ext=contentType==="image/png"?"png":contentType==="image/webp"?"webp":"jpg";
+    referencePath=userId+"/tmp/"+requestId+"."+ext;
+    await putR2Object(referencePath,bytes!,contentType);
+  }
+  const {data:queued,error}=await admin.rpc("enqueue_memory_photo_generation",{
+    p_user_id:userId,p_request_id:requestId,p_chat_type:chatType,p_chat_id:chatId,
+    p_selected_character_ids:selected,p_custom_scene:customScene,p_user_reference_path:referencePath
+  });
+  if(error){if(referencePath)await deleteR2Object(referencePath).catch(()=>undefined);throw new Error("generation_enqueue_failed:"+asText(error.message,160));}
+  if(queued?.status==="generated"||queued?.status==="succeeded"){
+    if(referencePath)await deleteR2Object(referencePath).catch(()=>undefined);
+  }
+  return {request_id:requestId,status:queued?.status||"queued",replayed:!!queued?.replayed,cost:20};
+}
+
+async function getMemoryPhotoGenerationStatus(admin:any,userId:string,requestId:unknown){
+  if(!isUuid(requestId))throw new Error("invalid_generation_request_id");
+  const {data:job,error}=await admin.rpc("get_memory_photo_generation_job",{p_user_id:userId,p_request_id:requestId});
+  if(error)throw new Error("generation_status_unavailable");
+  if(!job)throw new Error("generation_job_not_found");
+  if(job.status==="succeeded"&&job.photo_id){
+    const {data:photo,error:photoError}=await admin.from("chat_memory_photos")
+      .select("id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at,status")
+      .eq("id",job.photo_id).eq("owner_id",userId).maybeSingle();
+    if(photoError||!photo)throw new Error("generated_photo_unavailable");
+    const urls=await signPhotoUrls(admin,userId,[photo.storage_path]);
+    return { ...job, photo:{...photo,image_url:urls[photo.storage_path]||null} };
+  }
+  return job;
+}
 async function generateMemoryPhoto(admin: any, userId: string, chatType: string, chatId: string, options: Record<string, unknown> = {}) {
   const apiKey=Deno.env.get("OPENROUTER_API_KEY");if(!apiKey)throw new Error("openrouter_key_missing");
   const requestId=options.request_id;
@@ -227,6 +285,12 @@ Deno.serve(async (req: Request) => {
       const paths = Array.isArray(body.storage_paths) ? body.storage_paths.filter((value) => typeof value === "string") as string[] : [];
       if (paths.length > 20) return json({ error: "too_many_paths" }, 400);
       return json({ urls: await signPhotoUrls(admin, user.id, paths) });
+    }
+    if (action === "start") {
+      return json(await startMemoryPhotoGeneration(admin,user.id,body),202);
+    }
+    if (action === "status") {
+      return json(await getMemoryPhotoGenerationStatus(admin,user.id,body.request_id));
     }
     if (action === "generate") {
       const chatType = asText(body.chat_type, 12);
