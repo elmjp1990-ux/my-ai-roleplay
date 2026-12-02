@@ -6,35 +6,20 @@ import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "./ai
 type DbRow = Record<string, unknown>;
 const SUMMARY_INTERVAL = 5;
 
-function getSummaryLengthBounds(value: string): { min: number; max: number } {
-  const latin = (value.match(/[A-Za-z]/g) || []).length;
-  const cjk = (value.match(/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/g) || []).length;
-  // English gets roughly twice the character budget; Chinese, Japanese and
-  // Korean stay in the same compact range.
-  return latin > cjk ? { min: 60, max: 100 } : { min: 30, max: 50 };
-}
-
 function summaryLengthInstruction(language: string): string {
   return language.includes("英文")
-    ? "英文摘要目標為 60～100 字元，約為中文篇幅的兩倍；只在完整表達必要重點時使用較長篇幅，不要冗長。"
-    : "繁體中文、簡體中文、日文及韓文摘要目標為 30～50 字元，篇幅精簡；只保留必要重點，不要冗長。";
+    ? "英文摘要建議控制在 60～100 字元，約為中文篇幅的兩倍；只在完整表達必要重點時使用較長篇幅，不要冗長。此字數僅供撰寫參考，不是輸出限制。"
+    : "繁體中文、簡體中文、日文及韓文摘要建議控制在 30～50 字元，篇幅精簡；只保留必要重點，不要冗長。至少保留一個完整事件或明確約定，不要為湊字數重複背景。此字數僅供撰寫參考，不是輸出限制。";
 }
 
 function normalizeStoryMemorySummaryText(value: unknown): string {
-  const compact = str(value).replace(/\s+/g, " ").trim();
-  const chars = Array.from(compact);
-  const bounds = getSummaryLengthBounds(compact);
-  if (chars.length < bounds.min) return "";
-  if (chars.length <= bounds.max) return compact;
-  const clipped = chars.slice(0, bounds.max).join("");
-  const sentenceEnd = Math.max(...["。", "！", "？", "!", "?"].map(mark => clipped.lastIndexOf(mark)));
-  return (sentenceEnd >= bounds.min - 1 ? clipped.slice(0, sentenceEnd + 1) : clipped).trim();
+  // Length ranges are prompt guidance only. Never reject or truncate a
+  // non-empty model summary because it is shorter or longer than suggested.
+  return str(value).replace(/\s+/g, " ").trim();
 }
 
 function isValidStoryMemorySummaryText(value: string): boolean {
-  const length = Array.from(value).length;
-  const bounds = getSummaryLengthBounds(value);
-  return length >= bounds.min && length <= bounds.max && Boolean(normalizeStoryMemorySummaryText(value));
+  return Boolean(normalizeStoryMemorySummaryText(value));
 }
 
 const usageSnapshot = (usage: DbRow) => {
@@ -174,7 +159,7 @@ export async function processDueStoryMemorySummary(
 
   const { data: existingRows, error: existingError } = await admin
     .from("ai_model_usage")
-    .select("id,batch_number,status,summary,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
+    .select("id,batch_number,status,summary,memory_state,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
     .eq("session_id", sessionId)
     .eq("generation_type", "memory_summary")
     .order("batch_number", { ascending: true });
@@ -187,10 +172,12 @@ export async function processDueStoryMemorySummary(
   for (let candidate = 1; candidate <= eligibleBatchCount; candidate++) {
     const found = rows.find((item: DbRow) => Number(item.batch_number) === candidate) || null;
     if (found?.status === "completed") {
+      // Evicted batches are intentionally retired, not failed generations.
+      if (found.memory_state === "evicted") continue;
       const existingSummary = str(found.summary);
       if (isValidStoryMemorySummaryText(existingSummary)) continue;
-      // Reclaim completed summaries outside the language-specific length contract.
-      // The next turn regenerates this exact five-turn batch using the current prompt.
+      // A completed non-empty summary is valid regardless of its character count.
+      // Do not rewrite historical batches just because their length differs from prompt guidance.
       const { data: released, error: releaseError } = await admin
         .from("ai_model_usage")
         .update({ status: "failed", processed_at: new Date().toISOString() })
@@ -299,6 +286,7 @@ export async function processDueStoryMemorySummary(
     .filter((item: DbRow) =>
       Number(item.batch_number) < batchNumber &&
       item.status === "completed" &&
+      item.memory_state === "included" &&
       Boolean(str(item.summary))
     )
     .sort((left: DbRow, right: DbRow) => Number(right.batch_number) - Number(left.batch_number))[0] || null;
@@ -400,6 +388,7 @@ export async function processDueStoryMemorySummary(
 
   const { error: completeError } = await admin.from("ai_model_usage").update({
     status: "completed",
+    memory_state: "included",
     summary,
     ...summaryUsageMetadata(generated),
     processed_at: new Date().toISOString(),
@@ -407,6 +396,11 @@ export async function processDueStoryMemorySummary(
   if (completeError) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "summary_persistence", failureCode: "memory_summary_result_persist_failed" });
     throw new Error("memory_summary_result_persist_failed");
+  }
+  const { error: capacityError } = await admin.rpc("apply_story_memory_capacity", { p_session_id: sessionId, p_batch_number: batchNumber });
+  if (capacityError) {
+    console.warn("story_memory_capacity_apply_failed", { code: capacityError.code || "unknown" });
+    throw new Error("story_memory_capacity_apply_failed");
   }
   await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
 }
@@ -436,7 +430,7 @@ export async function processDueGroupMemorySummary(
 
   const { data: existingRows, error: existingError } = await admin
     .from("chat_group_memory_summaries")
-    .select("id,batch_number,status,summary,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
+    .select("id,batch_number,status,summary,memory_state,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
     .eq("group_id", groupId)
     .eq("user_id", userId)
     .order("batch_number", { ascending: true });
@@ -448,9 +442,11 @@ export async function processDueGroupMemorySummary(
   for (let candidate = 1; candidate <= eligibleBatchCount; candidate++) {
     const found = rows.find((item: DbRow) => Number(item.batch_number) === candidate) || null;
     if (found?.status === "completed") {
+      // Evicted batches are intentionally retired, not failed generations.
+      if (found.memory_state === "evicted") continue;
       const existingSummary = str(found.summary);
       if (isValidStoryMemorySummaryText(existingSummary)) continue;
-      // Reclaim older completed summaries outside the language-specific length contract.
+      // A completed non-empty summary is valid regardless of its character count.
       const { data: released, error: releaseError } = await admin
         .from("chat_group_memory_summaries")
         .update({ status: "failed", processed_at: new Date().toISOString() })
@@ -558,6 +554,7 @@ export async function processDueGroupMemorySummary(
     .filter((item: DbRow) =>
       Number(item.batch_number) < batchNumber &&
       item.status === "completed" &&
+      item.memory_state === "included" &&
       Boolean(str(item.summary))
     )
     .sort((left: DbRow, right: DbRow) => Number(right.batch_number) - Number(left.batch_number))[0] || null;
@@ -633,6 +630,7 @@ export async function processDueGroupMemorySummary(
 
   const { data: completed, error: completeError } = await admin.from("chat_group_memory_summaries").update({
     status: "completed",
+    memory_state: "included",
     summary,
     ...summaryUsageMetadata(generated),
     processed_at: new Date().toISOString(),
@@ -640,6 +638,11 @@ export async function processDueGroupMemorySummary(
   if (completeError || !completed) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "group_summary_persistence", failureCode: "group_memory_summary_result_persist_failed" });
     throw new Error("group_memory_summary_result_persist_failed");
+  }
+  const { error: capacityError } = await admin.rpc("apply_group_memory_capacity", { p_group_id: groupId, p_batch_number: batchNumber });
+  if (capacityError) {
+    console.warn("group_memory_capacity_apply_failed", { code: capacityError.code || "unknown" });
+    throw new Error("group_memory_capacity_apply_failed");
   }
   await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
 }

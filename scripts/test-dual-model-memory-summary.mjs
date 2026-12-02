@@ -6,6 +6,8 @@ const groupSource = readFileSync("supabase/functions/group-chat-turn/index.ts", 
 const openRouterShared = readFileSync("supabase/functions/_shared/openrouter-chat-completions.ts", "utf8");
 const summary = readFileSync("supabase/functions/_shared/story-memory-summary.ts", "utf8");
 const migration = readFileSync("supabase/migrations/20261105223613_ai_model_usage_and_memory_summaries.sql", "utf8");
+const lengthGuidanceMigration = readFileSync("supabase/migrations/20261203100000_memory_summary_length_is_advisory.sql", "utf8");
+const capacityQueueMigration = readFileSync("supabase/migrations/20261203120000_story_memory_capacity_queue.sql", "utf8");
 const summaryReadMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
 const ui = readFileSync("index.html", "utf8");
 const storyEnvelope = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
@@ -22,6 +24,8 @@ assert.match(openRouterShared, /POYOZZ_DEFAULT_CHAT_MODEL = "deepseek\/deepseek-
 assert.doesNotMatch(source, /Deno\.env\.get\("OPENROUTER_MODEL"\)/);
 assert.match(openRouterShared, /provider: buildOpenRouterProviderOptions\(/);
 assert.match(source, /processDueStoryMemorySummary\(admin, session, user\.id, openRouterKey, providerResponse\.model \|\| model, providerResponse\.provider\)/);
+assert.match(source, /eq\("memory_state", "included"\)/);
+assert.match(groupSource, /eq\("memory_state", "included"\)/);
 assert.match(source, /recordChatModelUsage\(admin/);
 assert.match(source, /storedSummary/);
 assert.match(source, /edgeRuntime\?\.waitUntil/);
@@ -41,13 +45,18 @@ assert.match(ui, /把重要的瞬間，好好收藏/);
 assert.match(summary, /依語言長度規格撰寫的本批摘要/);
 assert.match(summary, /不要重述既有摘要/);
 assert.match(summary, /function normalizeStoryMemorySummaryText/);
-assert.match(summary, /return latin > cjk \? \{ min: 60, max: 100 \} : \{ min: 30, max: 50 \}/);
-assert.match(summary, /英文摘要目標為 60～100 字元/);
-assert.match(summary, /日文及韓文摘要目標為 30～50 字元/);
-assert.match(summary, /chars\.length < bounds\.min/);
-assert.match(summary, /chars\.slice\(0, bounds\.max\)/);
+assert.match(lengthGuidanceMigration, /DROP CONSTRAINT IF EXISTS ai_model_usage_summary_check/);
+assert.match(lengthGuidanceMigration, /CREATE OR REPLACE FUNCTION public.update_story_memory_summary/);
+assert.doesNotMatch(lengthGuidanceMigration, /char_length\(v_summary\)|v_other_chars|10000/);
+assert.match(summary, /英文摘要建議控制在 60～100 字元/);
+assert.match(summary, /日文及韓文摘要建議控制在 30～50 字元/);
+assert.match(summary, /此字數僅供撰寫參考，不是輸出限制/);
+assert.match(summary, /function normalizeStoryMemorySummaryText/);
+assert.match(summary, /return str\(value\)\.replace/);
+assert.doesNotMatch(summary, /getSummaryLengthBounds|chars\.slice\(|chars\.length <|length-specific length contract/,
+  "summary length must remain prompt guidance, never a persistence or truncation rule");
 assert.match(summary, /isValidStoryMemorySummaryText\(existingSummary\)/);
-assert.match(summary, /Reclaim completed summaries outside the language-specific length contract/);
+assert.match(summary, /A completed non-empty summary is valid regardless of its character count/);
 assert.match(summary, /summary = normalizeStoryMemorySummaryText\(parsed\.summary\)/);
 assert.match(summary, /generation_type: "memory_summary"/);
 assert.match(summary, /generation_type: "chat_response"/);
@@ -69,6 +78,16 @@ assert.doesNotMatch(ui, /AI 劇情回憶摘要 · 第 /);
 assert.doesNotMatch(ui, /SWEET DIARY · LONG-TERM MEMORY/);
 assert.match(ui, /設為重大記憶/);
 assert.match(summaryReadMigration, /latest_completed/);
+assert.match(summary, /found\.memory_state === "evicted"/);
+assert.match(summary, /apply_story_memory_capacity/);
+assert.match(capacityQueueMigration, /batch_number < p_batch_number/);
+assert.match(capacityQueueMigration, /important=false/);
+assert.match(summary, /apply_group_memory_capacity/);
+assert.match(capacityQueueMigration, /memory_state text NOT NULL DEFAULT 'included'/);
+assert.match(capacityQueueMigration, /char_length\(summary\)/);
+assert.match(capacityQueueMigration, /v_total \+ v_needed <= 10000/);
+assert.match(capacityQueueMigration, /get_story_memory_summaries/);
+assert.match(capacityQueueMigration, /get_group_memory_summaries/);
 
 // Usage rows with a persisted assistant reply must be written only after that
 // message exists; failed or blocked generations intentionally store a null FK.

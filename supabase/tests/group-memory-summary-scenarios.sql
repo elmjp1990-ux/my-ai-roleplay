@@ -1,11 +1,11 @@
 
--- Group Story AI summaries are owner-scoped, editable, and retained as 50–150 characters.
+-- Group Story AI summaries are owner-scoped and editable regardless of suggested length.
 INSERT INTO auth.users(id) VALUES
  ('10000000-0000-4000-8000-000000000009'),
  ('10000000-0000-4000-8000-000000000010')
 ON CONFLICT (id) DO NOTHING;
-INSERT INTO public.chat_groups(id,owner_id,name) VALUES
- ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000009','memory-summary');
+INSERT INTO public.chat_groups(id,owner_id,name,scene_mode) VALUES
+ ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000009','memory-summary','shared');
 INSERT INTO public.chat_group_turns(id,group_id,user_id,request_key,request_content,status,created_at)
 SELECT
  ('51000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,
@@ -15,7 +15,7 @@ SELECT
  'group summary test turn '||n,
  'completed',
  now() + (n||' seconds')::interval
-FROM generate_series(1,5) n;
+FROM generate_series(1,20) n;
 
 INSERT INTO public.chat_group_messages(group_id,turn_id,sequence_no,speaker_type,content,speaker_snapshot)
 SELECT
@@ -31,18 +31,50 @@ FROM public.chat_group_turns t
 WHERE t.group_id='20000000-0000-4000-8000-000000000009';
 
 SET ROLE service_role;
+SELECT set_config('request.jwt.claim.role','service_role',false);
 INSERT INTO public.chat_group_memory_summaries(
-  group_id,user_id,batch_number,source_turn_ids,summary,status,model,processed_at
+  group_id,user_id,batch_number,source_turn_ids,summary,status,model,processed_at,memory_state
 )
 SELECT
  '20000000-0000-4000-8000-000000000009',
  '10000000-0000-4000-8000-000000000009',
- 1,array_agg(id ORDER BY created_at),
- '玩家與角色A共同完成首次調查，確認彼此的分工與信任，並約定隔天前往車站追查失竊物品的線索，同時保留尚未解開的疑點與後續待辦。',
- 'completed','openai/gpt-oss-20b',now()
-FROM public.chat_group_turns
-WHERE group_id='20000000-0000-4000-8000-000000000009';
+ batch_number,array_agg(id ORDER BY created_at),
+ CASE batch_number
+   WHEN 1 THEN repeat('普',1000)
+   WHEN 2 THEN repeat('普',1000)
+   WHEN 3 THEN repeat('重',9000)
+   ELSE ''
+ END,
+ 'completed','openai/gpt-oss-20b',now(),
+ CASE WHEN batch_number=4 THEN 'evicted' ELSE 'included' END
+FROM (
+ SELECT id,created_at,((row_number() OVER (ORDER BY created_at)-1)/5+1)::integer AS batch_number
+ FROM public.chat_group_turns
+ WHERE group_id='20000000-0000-4000-8000-000000000009'
+) batches
+GROUP BY batch_number;
+UPDATE public.chat_group_memory_summaries SET important=true WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=3;
+SELECT public.apply_group_memory_capacity('20000000-0000-4000-8000-000000000009',3);
+UPDATE public.chat_group_memory_summaries SET summary=repeat('新',2000),memory_state='included' WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=4;
+SELECT public.apply_group_memory_capacity('20000000-0000-4000-8000-000000000009',4);
+DO $test$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
+  WHERE group_id='20000000-0000-4000-8000-000000000009'
+    AND batch_number IN (1,2,4) AND status='completed'
+    AND memory_state='evicted' AND summary='';
+  IF v_count<>3 THEN RAISE EXCEPTION 'eviction/discard must retain completed usage rows and clear only summary text: %',v_count; END IF;
+  SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
+  WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=3 AND memory_state='included' AND important=true;
+  IF v_count<>1 THEN RAISE EXCEPTION 'important summary should be protected from eviction'; END IF;
+  SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
+  WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=4 AND memory_state='evicted' AND summary='';
+  IF v_count<>1 THEN RAISE EXCEPTION 'discarded summary must remain discarded after capacity is freed'; END IF;
+END $test$;
+
 RESET ROLE;
+RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
 SET ROLE authenticated;
@@ -50,17 +82,28 @@ SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000009'
 DO $$
 DECLARE v_count integer; v_important boolean; v_edited boolean;
 BEGIN
-  SELECT count(*),bool_or(important),bool_or(user_edited)
-  INTO v_count,v_important,v_edited
+  SELECT count(*) INTO v_count
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
-  IF v_count<>1 THEN RAISE EXCEPTION 'group memory summary owner read failed: %',v_count; END IF;
-  IF public.set_group_memory_summary_important(
-    '20000000-0000-4000-8000-000000000009',1,true
-  ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary important update failed'; END IF;
+  IF v_count<>1 THEN RAISE EXCEPTION 'only the important summary should remain after capacity eviction: %',v_count; END IF;
+  SELECT count(*) INTO v_count
+  FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
+  IF v_count<>1 THEN RAISE EXCEPTION 'only the important summary should remain visible: %',v_count; END IF;
   IF public.update_group_memory_summary(
-    '20000000-0000-4000-8000-000000000009',1,
+    '20000000-0000-4000-8000-000000000009',3,repeat('保',7000)
+  ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary capacity release failed'; END IF;
+  SELECT count(*) INTO v_count
+  FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
+  IF v_count<>1 THEN RAISE EXCEPTION 'discarded summary must not be auto-inserted after owner edit: %',v_count; END IF;
+  IF public.update_group_memory_summary(
+    '20000000-0000-4000-8000-000000000009',3,
     '玩家與角色A完成首次調查，建立明確分工並確認互相信任，雙方約定隔天前往車站追查失竊物品，並保留尚未解開的線索作為下一段故事的起點。'
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary edit failed'; END IF;
+  IF public.update_group_memory_summary(
+    '20000000-0000-4000-8000-000000000009',3,'週六一起去泡湯。'
+  ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'short group summary was rejected'; END IF;
+  IF public.update_group_memory_summary(
+    '20000000-0000-4000-8000-000000000009',3,repeat('長摘要測試內容',30)
+  ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'long group summary was rejected'; END IF;
   SELECT bool_or(important),bool_or(user_edited)
   INTO v_important,v_edited
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');

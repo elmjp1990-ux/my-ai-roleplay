@@ -6,6 +6,8 @@ const edge=fs.readFileSync('supabase/functions/group-chat-turn/index.ts','utf8')
 const helper=fs.readFileSync('supabase/functions/_shared/story-memory-summary.ts','utf8');
 const memoryContext=fs.readFileSync('supabase/functions/_shared/group-memory-context.ts','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261116120000_group_memory_summaries.sql','utf8');
+const lengthGuidanceMigration=fs.readFileSync('supabase/migrations/20261203100000_memory_summary_length_is_advisory.sql','utf8');
+const capacityQueueMigration=fs.readFileSync('supabase/migrations/20261203120000_story_memory_capacity_queue.sql','utf8');
 const pagingMigration=fs.readFileSync('supabase/migrations/20261116130000_mark_chat_session_read_and_story_chat_paging.sql','utf8');
 const groupAiMigration=fs.readFileSync('supabase/migrations/20261114180000_group_ai_single_orchestrator.sql','utf8');
 
@@ -28,14 +30,19 @@ assert.ok(memoryContext.includes('if (sceneMode !== "shared") return "";'));
 assert.ok(memoryContext.includes("return sceneMode === \"shared\" && hasCurrentSummary && !lookupFailed ? 24 : 40;"));
 assert.match(edge,/admin\.rpc\("complete_group_chat_turn"/);
 assert.match(helper,/export async function processDueGroupMemorySummary/);
+assert.match(lengthGuidanceMigration,/DROP CONSTRAINT IF EXISTS chat_group_memory_summaries_summary_check/);
+assert.match(lengthGuidanceMigration,/CREATE OR REPLACE FUNCTION public.update_group_memory_summary/);
+assert.doesNotMatch(lengthGuidanceMigration,/char_length\(v_summary\)|50 AND 150|50_to_150/);
 assert.match(helper,/\.from\("chat_group_turns"\)/);
 assert.match(helper,/\.eq\("status", "completed"\)/);
 assert.match(helper,/normalizeStoryMemorySummaryText\(parsed\.summary\)/);
-assert.match(helper,/return latin > cjk \? \{ min: 60, max: 100 \} : \{ min: 30, max: 50 \}/);
 assert.match(helper,/summaryLengthInstruction\(summaryLanguage\)/);
-assert.match(helper,/const SUMMARY_INTERVAL = 5/);
+assert.match(helper,/日文及韓文摘要建議控制在 30～50 字元/);
+assert.match(helper,/此字數僅供撰寫參考，不是輸出限制/);
 assert.match(helper,/isValidStoryMemorySummaryText\(existingSummary\)/);
-assert.match(helper,/Reclaim older completed summaries outside the language-specific length contract/);
+assert.match(helper,/A completed non-empty summary is valid regardless of its character count/);
+assert.doesNotMatch(helper,/getSummaryLengthBounds|chars\.slice\(|chars\.length <|length-specific length contract/,
+  "group summaries must not be rejected or truncated based on suggested length");
 assert.doesNotMatch(helper,/GROUP_SUMMARY_MODEL|openai\/gpt-oss-20b/);
 assert.match(helper,/conversationModel: string/);
 assert.match(helper,/conversationProvider: string/);
@@ -50,6 +57,11 @@ assert.match(migration,/UPDATE public\.chat_group_members[\s\S]*phone_notificati
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.get_group_memory_summaries/);
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.set_group_memory_summary_important/);
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_group_memory_summary/);
+assert.match(helper,/found\.memory_state === "evicted"/);
+assert.match(helper,/apply_group_memory_capacity/);
+assert.match(capacityQueueMigration,/batch_number<p_batch_number/);
+assert.match(capacityQueueMigration,/important=false/);
+assert.match(capacityQueueMigration,/v_total \\+ v_needed <= 10000/);
 assert.match(pagingMigration,/CREATE OR REPLACE FUNCTION public\.mark_chat_session_read/);
 assert.match(pagingMigration,/CREATE OR REPLACE FUNCTION public\.get_story_chat_sessions_page/);
 assert.match(pagingMigration,/DISTINCT ON \(character_key\)/);
