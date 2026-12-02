@@ -11,6 +11,11 @@ export type StoryRelationshipEventCandidate = {
   character_confirmation: string;
 };
 
+export type StoryRelationshipInitializationCandidate = {
+  relationship_status: "single" | "dating" | "engaged" | "married" | "divorced";
+  evidence: string;
+};
+
 export type StoryTurnEnvelope = {
   reply: string;
   relationship_event?: StoryRelationshipEventCandidate;
