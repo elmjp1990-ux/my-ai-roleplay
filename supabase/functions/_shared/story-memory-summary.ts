@@ -223,7 +223,14 @@ export async function processDueStoryMemorySummary(
   if (existingBatch?.status === "failed") {
     const { data: claimed, error: claimError } = await admin
       .from("ai_model_usage")
-      .update({ status: "processing", summary: null, processed_at: null, source_turn_ids: sourceTurnIds })
+      .update({
+        status: "processing",
+        summary: null,
+        processed_at: null,
+        source_turn_ids: sourceTurnIds,
+        model: conversationModel,
+        provider: conversationProvider,
+      })
       .eq("id", batchRowId)
       .eq("status", "failed")
       .select("id")
@@ -240,6 +247,7 @@ export async function processDueStoryMemorySummary(
         batch_number: batchNumber,
         source_turn_ids: sourceTurnIds,
         model: conversationModel,
+        provider: conversationProvider,
         status: "processing",
       })
       .select("id")
