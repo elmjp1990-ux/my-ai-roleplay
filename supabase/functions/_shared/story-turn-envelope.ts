@@ -1,3 +1,5 @@
+import { buildStoryPhonePrompts } from "./story-phone-fields.ts";
+
 export type StoryPhoneEvent = {
   event_type: "message" | "social_post" | "missed_call" | "voice_message" | "notification";
   title: string;
@@ -115,7 +117,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   const parsedPhoneEvents: Array<StoryPhoneEvent | null> = [];
   if (Array.isArray(value.phone_events)) {
-    for (const item of value.phone_events.slice(0, 8)) {
+    for (const item of value.phone_events.slice(0, 5)) {
       const event = asObject(item);
       if (!event || typeof event.event_type !== "string" || !allowedPhoneEventTypes.has(event.event_type)) {
         parsedPhoneEvents.push(null);
@@ -128,7 +130,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
         continue;
       }
       const explicitFieldIndex = typeof event.field_index === "number" && Number.isInteger(event.field_index)
-        && event.field_index >= 0 && event.field_index < 8
+        && event.field_index >= 0 && event.field_index < 5
         ? event.field_index
         : null;
       parsedPhoneEvents.push({
@@ -141,7 +143,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   }
 
   let phoneEvents = parsedPhoneEvents.filter((event): event is StoryPhoneEvent => event !== null);
-  const configuredPrompts = (options.configuredPrompts ?? []).map((item) => boundedText(item, 500)).filter(Boolean).slice(0, 8);
+  const configuredPrompts = buildStoryPhonePrompts(options.configuredPrompts);
   const explicitSend = hasExplicitPhoneSendAction(options.currentUserMessage ?? "");
   const playerName = boundedText(options.playerName, 80) || "玩家";
   if (configuredPrompts.length === 0) {
@@ -174,14 +176,11 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       }
       const candidateBody = candidate.body || fallbackBodyForLabel(label);
       return {
-        // Preserve true event types only when the model identifies a new event
-        // in this turn. "notification" remains a replaceable configured-field snapshot.
-        event_type: candidate.event_type,
+        // Story Phone stores only the latest value for each of its five fixed
+        // fields. Never create a separate message/call/social history timeline.
+        event_type: "notification",
         title: label,
-        // Status fields are rendered as one concise line; multiple todo items use separators.
-        body: candidate.event_type === "notification"
-          ? candidateBody.replace(/\s*[\r\n]+\s*/g, "；").slice(0, 600)
-          : candidateBody,
+        body: candidateBody.replace(/\\s*[\\r\\n]+\\s*/g, "；").slice(0, 600),
       };
     });
   }
