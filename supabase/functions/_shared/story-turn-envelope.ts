@@ -45,7 +45,7 @@ const asObject = (value: unknown): Record<string, unknown> | null =>
 const boundedText = (value: unknown, max: number): string =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 const normalizePhoneFieldTitle = (value: unknown): string =>
-  boundedText(value, 200).normalize("NFKC").replace(/\\s+/g, "").toLocaleLowerCase();
+  boundedText(value, 200).normalize("NFKC").replace(/\s+/g, "").toLocaleLowerCase();
 
 const hasExplicitPhoneSendAction = (message: string): boolean =>
   /(?:我|玩家).{0,24}(?:傳|發|傳送)\s*(?:一則|一封)?\s*(?:訊息|簡訊|LINE|line).{0,12}(?:給|給了)|(?:我|玩家).{0,24}(?:撥打|打電話).{0,12}給/i.test(message);
