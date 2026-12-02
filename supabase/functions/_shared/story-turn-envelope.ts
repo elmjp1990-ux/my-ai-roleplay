@@ -160,9 +160,8 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       const candidate = indexedCandidate ?? (positionalCandidate && typeof (positionalCandidate as StoryPhoneEvent & { field_index?: number }).field_index !== "number"
         ? positionalCandidate
         : undefined);
-      const indexedCandidateHasWrongTitle = indexedCandidate
-        && indexedCandidate.title.trim() !== label.trim();
-      if (!candidate || indexedCandidateHasWrongTitle || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
+      const candidateHasWrongTitle = candidate && candidate.title.trim() !== label.trim();
+      if (!candidate || candidateHasWrongTitle || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
         // Keep the last snapshot only when the configured field identity still matches;
         // a renamed/re-purposed author field must not inherit unrelated old content.
         const priorState = (options.currentPhoneStates ?? []).find((state) =>
