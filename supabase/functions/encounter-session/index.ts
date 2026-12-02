@@ -289,7 +289,9 @@ Deno.serve(async (request: Request) => {
       p_schedule_snapshot: scheduleSnapshot,
       p_location_key: locationKey,
       p_scheduled_start_at: scheduledStartAt,
-      p_scheduled_end_at: scheduledEndAt,
+      // Keep the Encounter entry alive for one hour; the schedule snapshot still
+      // records the character's original timetable, while re-entry validates location.
+      p_scheduled_end_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     },
   );
   if (insertError || !session?.id || session.id !== sessionId) {
