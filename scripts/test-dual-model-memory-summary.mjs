@@ -12,11 +12,14 @@ assert.match(source, /const DEFAULT_OPENROUTER_MODEL = POYOZZ_DEFAULT_CHAT_MODEL
 assert.match(openRouterShared, /POYOZZ_DEFAULT_CHAT_MODEL = "deepseek\/deepseek-v4-flash-20260423"/);
 assert.doesNotMatch(source, /Deno\.env\.get\("OPENROUTER_MODEL"\)/);
 assert.match(openRouterShared, /provider: buildOpenRouterProviderOptions\(/);
-assert.match(source, /processDueStoryMemorySummary\(admin, session, user\.id, openRouterKey\)/);
+assert.match(source, /processDueStoryMemorySummary\(admin, session, user\.id, openRouterKey, providerResponse\.model \|\| model, providerResponse\.provider\)/);
 assert.match(source, /recordChatModelUsage\(admin/);
 assert.match(source, /storedSummary/);
 assert.match(source, /edgeRuntime\?\.waitUntil/);
-assert.match(summary, /const SUMMARY_MODEL = "openai\/gpt-oss-20b"/);
+assert.doesNotMatch(summary, /const SUMMARY_MODEL/);
+assert.match(summary, /conversationModel: string/);
+assert.match(summary, /conversationProvider: string/);
+assert.match(summary, /model: conversationModel/);
 assert.match(summary, /const SUMMARY_INTERVAL = 5/);
 assert.match(summary, /30～100 個中文字的本批摘要/);
 assert.match(summary, /不要重述既有摘要/);
@@ -65,14 +68,19 @@ assert.match(migration, /turn_id uuid references public\.chat_turn_charges\(turn
 assert.doesNotMatch(migration, /generation_type = 'chat_response' and turn_id is not null and assistant_message_id is not null/,
   "chat usage rows must allow null assistant IDs for failed or blocked generations");
 assert.match(openRouterShared, /buildOpenRouterProviderOptions/);
+const language = readFileSync("supabase/functions/_shared/story-summary-language.ts", "utf8");
+assert.match(language, /繁體中文（使用繁體字，不得轉為簡體中文；玩家輸入不足以區分字體時/);
+assert.match(summary, /摘要必須使用玩家本批對話主要輸入語言及文字系統/);
+assert.match(summary, /嚴禁將玩家使用的繁體中文轉成簡體中文/);
 
 const summaryStart = summary.indexOf("async function generateMemorySummary");
 const summaryEnd = summary.indexOf("export async function processDueStoryMemorySummary", summaryStart);
 assert.ok(summaryStart >= 0 && summaryEnd > summaryStart, "shared summary generation core must exist");
 const summaryRequest = summary.slice(summaryStart, summaryEnd);
 assert.doesNotMatch(summaryRequest, /max_tokens\s*:/, "summary request must not set a client-side token cap");
-assert.match(summaryRequest, /model: SUMMARY_MODEL/);
-assert.match(summaryRequest, /provider: "deepinfra"/);
+assert.match(summaryRequest, /model,/);
+assert.match(summaryRequest, /provider,/);
+assert.match(summaryRequest, /normalizedProvider\.includes\("inference"\)/);
 assert.match(summaryRequest, /disableProviderFallback: true/);
 assert.match(summaryRequest, /retrySameProviderOnRateLimit: true/);
 assert.match(openRouterShared, /disableProviderFallback\?: boolean/);
