@@ -306,6 +306,10 @@ document.addEventListener('click',event=>{
         await new Promise(resolve=>setTimeout(resolve,4000));
         const {data:statusData,error:statusError}=await client.functions.invoke('memory-album-r2',{body:{action:'status',request_id:requestId}});
         if(statusError){
+          if([401,403,404].includes(Number(statusError.context?.status))){
+            dialog.dataset.generationRequestId='';
+            throw statusError;
+          }
           transientErrors++;
           dialog.querySelector('[data-capture-status]').textContent='圖片仍在背景處理，正在重新確認狀態…（'+Math.min(transientErrors,225)+'）';
           continue;
