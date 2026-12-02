@@ -114,9 +114,10 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
       .eq("session_id",chatId).is("deleted_at",null).order("created_at",{ascending:false}).limit(12);
     if(messageError)throw new Error("chat_history_unavailable");
     contextLines=(messages||[]).reverse().map((m:any)=>(m.role==="user"?"玩家":characterNames[0])+"："+asText(m.content,700)).filter((x:string)=>!x.endsWith("："));
-    const scene=asText(sessionData.scene||sessionData.story_location,180);if(scene)contextLines.unshift("場景線索："+scene);
+    const scene=asText(sessionData.scene||sessionData.story_location,180);if(scene)contextLines.unshift("故事地點："+scene);
+    const storyTime=asText(sessionData.story_time,120);if(storyTime)contextLines.unshift("故事時間："+storyTime);
   } else if(chatType==="group") {
-    const {data:group,error:groupError}=await admin.from("chat_groups").select("id,owner_id,name,archived_at,deleted_at")
+    const {data:group,error:groupError}=await admin.from("chat_groups").select("id,owner_id,name,world_background,scene_mode,story_time,story_location,archived_at,deleted_at")
       .eq("id",chatId).eq("owner_id",userId).is("archived_at",null).is("deleted_at",null).maybeSingle();
     if(groupError||!group)throw new Error("chat_group_not_found");
     const {data:members,error:memberError}=await admin.from("chat_group_members")
@@ -134,6 +135,11 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
       const speaker=asRow(m.speaker_snapshot),name=m.speaker_type==="user"?"玩家":asText(speaker.name,80)||"角色";
       return name+"："+asText(m.content,650);
     }).filter((x:string)=>!x.endsWith("："));
+    const groupContext=[
+      ["世界觀",group.world_background],["故事時間",group.story_time],
+      ["故事地點",group.story_location],["場景模式",group.scene_mode],
+    ].map(([label,value])=>label+"："+asText(value,220)).filter((line)=>!line.endsWith("："));
+    contextLines=[...groupContext,...contextLines];
   } else throw new Error("invalid_chat_type");
   if(!contextLines.length)throw new Error("not_enough_story_context");
   const customScene=asText(options.custom_scene,1200);
