@@ -27,3 +27,7 @@ verify_jwt = false
 [functions.character-profile-organization-worker]
 # The worker verifies user JWTs for manual TEST actions and named secret keys for future internal scheduling.
 verify_jwt = false
+
+[functions.memory-album-r2]
+# User JWT is required; the handler additionally verifies the caller and chat ownership.
+verify_jwt = true

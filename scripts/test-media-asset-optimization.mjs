@@ -32,17 +32,33 @@ const profileCompressor=block("async function compressProfileImage","// IMG-01:"
 assert.ok(profileCompressor.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,preserveAlpha:true})"));
 assert.ok(profileCompressor.includes("return compressed.dataUrl"));
 
-const memoryCompressor=memoryAlbum.slice(memoryAlbum.indexOf("async function compressMemoryImage"),memoryAlbum.indexOf("// Future AI-generated memory images"));
-assert.ok(memoryCompressor.length>0);
-assert.ok(memoryCompressor.includes("window.PoyozzImageCompression.compress(file"));
-assert.ok(memoryCompressor.includes("decoder:'bitmap'"));
-assert.ok(memoryCompressor.includes("maxEdge:1200"));
-assert.ok(memoryCompressor.includes("targetBytes:450*1024"));
-assert.ok(memoryCompressor.includes("minScale:.25"));
-assert.ok(memoryCompressor.includes("contextAttributes:{alpha:false}"));
-assert.ok(memoryCompressor.includes("background:'#fff'"));
-assert.ok(memoryCompressor.includes("qualities:[.80,.72,.64,.56,.48]"));
-assert.ok(memoryAlbum.includes("upload(path,compressed,{contentType:'image/webp',upsert:false,cacheControl:'3600'})"));
+const memoryAlbumEdge=fs.readFileSync("supabase/functions/memory-album-r2/index.ts","utf8");
+const r2Adapter=fs.readFileSync("supabase/functions/_shared/r2-memory-storage.ts","utf8");
+const retentionMigration=fs.readFileSync("supabase/migrations/20261201180000_memory_album_r2_and_90_day_retention.sql","utf8");
+assert.ok(memoryAlbum.includes('data-action="memory-photo-capture"'));
+assert.ok(memoryAlbum.includes("action:'generate',chat_type:type,chat_id:chatId"));
+assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
+assert.ok(memoryAlbumEdge.includes('https://openrouter.ai/api/v1/images'));
+assert.ok(memoryAlbumEdge.includes("openai/gpt-image-2.5-sunburst"));
+assert.ok(memoryAlbumEdge.includes("openai/gpt-image-2.6-flare"));
+assert.ok(memoryAlbumEdge.includes("韓系精緻厚塗"));
+assert.ok(memoryAlbumEdge.includes("openai/gpt-image-2.5-sunburst"));
+assert.ok(memoryAlbumEdge.includes("openai/gpt-image-2.6-flare"));
+assert.ok(memoryAlbumEdge.includes("for (const candidate of models)"));
+assert.ok(memoryAlbumEdge.includes("image_models_exhausted:"));
+assert.ok(memoryAlbumEdge.includes('aspect_ratio: "3:4"'));
+assert.ok(memoryAlbumEdge.includes("generation_cost_usd: cost"));
+assert.ok(memoryAlbumEdge.includes("putR2Object(storagePath"));
+assert.ok(r2Adapter.includes("R2_ACCOUNT_ID"));
+assert.ok(r2Adapter.includes("PutObjectCommand"));
+assert.ok(r2Adapter.includes("GetObjectCommand"));
+assert.ok(r2Adapter.includes("DeleteObjectCommand"));
+assert.ok(retentionMigration.includes("interval '90 days'"));
+assert.ok(retentionMigration.includes("generation_cost_usd"));
+
+const chatDeleteWorker=fs.readFileSync("supabase/functions/purge-chat-deletions/index.ts","utf8");
+assert.ok(chatDeleteWorker.includes("deleteR2Object(objectPath)"));
+assert.ok(chatDeleteWorker.includes("r2_delete_failed"));
 
 const videoCompressor=block("async function compressCharacterAvatarVideo","async function uploadCharacterAvatarVideo");
 assert.match(videoCompressor,/maxEdge<=960/);
@@ -108,8 +124,9 @@ assert.ok(memoryUrlAdapter.includes("cacheTtlMs:240000"));
 assert.ok(memoryUrlAdapter.includes("refreshSkewMs:15000"));
 assert.ok(memoryUrlAdapter.includes("maxEntries:250"));
 assert.ok(memoryUrlAdapter.includes("isCurrent:context=>(currentUser()?.uid||null)===(context?.uid||null)"));
-assert.ok(memoryUrlAdapter.includes("from('personax-memory-photos').createSignedUrl(path,300)"));
-assert.ok(memoryUrlAdapter.includes("from('personax-memory-photos').createSignedUrls(paths,300)"));
+assert.ok(memoryUrlAdapter.includes("functions.invoke('memory-album-r2'"));
+assert.ok(memoryUrlAdapter.includes("action:'sign'"));
+assert.ok(memoryUrlAdapter.includes("storage_paths:paths"));
 assert.ok(memoryUrlAdapter.includes("uid+':'+storagePath"));
 assert.ok(memoryUrlAdapter.includes("memoryPhotoSignedUrlManager.invalidate(uid+':'+storagePath)"));
 
@@ -118,11 +135,13 @@ function albumBlock(start,end){
   assert.ok(a>=0&&b>a,"missing memory album source block: "+start);
   return memoryAlbum.slice(a,b);
 }
-const albumLoader=albumBlock("async function loadAlbum(type,chatId,options={})","async function compressMemoryImage");
+const albumLoader=albumBlock("async function loadAlbum(type,chatId,options={})","async function applySingleMemoryPhotoBackground");
 assert.ok(albumLoader.includes("memoryPhotoSignedUrlManager.getMany"));
 assert.doesNotMatch(albumLoader,/if\(!imageUrl\)[^\n]*signedError/);
 const photoDelete=albumBlock("if(button.dataset.action==='memory-photo-delete')","if(button.dataset.action==='memory-photo-background')");
 assert.ok(photoDelete.includes("invalidateMemoryPhotoSignedUrl(photo.storage_path,uid)"));
+assert.ok(photoDelete.includes("functions.invoke('memory-album-r2'"));
+assert.ok(photoDelete.includes("action:'delete'"));
 const photoDownload=albumBlock("async function downloadCompressedMemoryPhoto","document.addEventListener");
 assert.ok(photoDownload.includes("getMemoryPhotoSignedUrl(cached.photo.storage_path)"));
 
@@ -131,11 +150,10 @@ assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:2
 
 const illustrationUploader=block("async function uploadCharacterIllustrationDataUrl","async function syncCharacterIllustrations");
 assert.match(illustrationUploader,/blob\.size>10\*1024\*1024/);
-assert.match(memoryAlbum,/window\.compressMemoryImageForStorage=compressMemoryImage/);
 assert.equal([...html.matchAll(/\.upload\(/g)].length,2,
   "main application upload paths must stay covered by the image/video compression checks");
-assert.equal([...memoryAlbum.matchAll(/\.upload\(/g)].length,1,
-  "the extracted memory album upload path must stay covered by the image compression checks");
+assert.equal([...memoryAlbum.matchAll(/\.upload\(/g)].length,0,
+  "memory photos must be AI-generated server-side and stored directly in private R2");
 
 const wordmarkBytes=fs.statSync("LOGO_WEBLOGO.webp").size;
 const iconBytes=fs.statSync("LOGO_WEBICON.webp").size;

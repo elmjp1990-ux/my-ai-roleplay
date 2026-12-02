@@ -1,25 +1,72 @@
-# MEMORY-ALBUM-01 — deploy and test checklist
+# PR #293 — AI memory album on private Cloudflare R2
 
-This feature is staged in Draft PR #99. The migration has **not** been applied to the test database and the Edge Function has **not** been deployed.
+This change routes newly generated memory photos to the private Cloudflare R2 bucket `poyozz-ai-memories`. Supabase continues to store ownership, chat scope, captions, model/cost metadata and expiry timestamps. The bucket is not public; the Edge Function signs short-lived read URLs.
 
-## Before browser testing
+## Required TEST secrets
 
-1. Review and merge/deploy the PR only when ready for the test environment.
-2. Apply `supabase/migrations/20261020120000_unified_memory_album.sql` to the test project.
-3. Deploy `supabase/functions/expire-memory-album-photos/index.ts`.
-4. Run `supabase/operations/schedule-memory-album-expiry.sql` only after replacing the service-role placeholder with the server-side key. It stores the project URL and service-role key in Supabase Vault, then schedules the cleanup worker daily at 03:17 UTC.
-5. Confirm `pg_cron`, `pg_net`, and Vault are available in the project before running the schedule SQL. Never put a real service-role key in this repository or browser code.
+The TEST project must contain these Edge Function secrets (values stay in Supabase, never in GitHub or browser code):
 
-## Minimum acceptance tests
+- `R2_ACCOUNT_ID`
+- `R2_BUCKET_NAME` = `poyozz-ai-memories`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_ENDPOINT` = `https://<AccountID>.r2.cloudflarestorage.com`
+- `OPENROUTER_API_KEY` (existing OpenRouter credential used by POYOZZ AI)
+- Optional: `POYOZZ_MEMORY_IMAGE_MODEL`; default is `bytedance-seed/seedream-5-0-flash` (currently listed at US$0.018 per output image on OpenRouter).
 
-- Upload one JPEG, PNG, and WebP in a single chat; reload and confirm all persist.
-- Upload a separate photo in a group; confirm it appears only in that group and not in the single chat or another group.
-- Confirm the caption and created date are shown, tapping the thumbnail opens the full image, and download returns the original uploaded file.
-- Confirm unsupported MIME types and files over 10 MiB are rejected.
-- Confirm signed URLs expire and a fresh album load creates a new URL.
-- With a dedicated test record whose `expires_at` is set to the past by an authorized test-only setup, invoke the Edge Function and confirm it clears only that photo's background reference, does not select another image, removes the Storage object and metadata, and safely retries failures.
-- Test with another authenticated account and confirm it cannot list or sign URLs for photos belonging to someone else's session/group.
+The Edge Function checks that the endpoint account ID matches `R2_ACCOUNT_ID`. Do not enable public bucket access or expose R2 credentials to the browser. Image uploads are server-to-server, but the browser downloads signed R2 URLs with `fetch`, so configure bucket CORS for read access only:
 
-## Important current limitation
+```json
+[
+  {
+    "AllowedOrigins": ["*"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["Content-Length", "Content-Type", "ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
 
-The album UI now includes a “設為聊天背景” action for single and group chats. Single-chat references use `memory-photo:<photo UUID>`; group chats store the photo UUID in `background_memory_photo_id`. The expiry worker clears matching references and switches to no background without choosing a replacement. This wiring is not browser-tested yet. Do not describe one-year deletion as active until the migration is applied, worker deployed, schedule configured, and expiry/retry behavior verified.
+CORS does not make the bucket public; every object read still requires a valid five-minute signed URL. No browser PUT/POST CORS permission is needed. The wildcard origin is convenient for TEST previews; before production, replace it with the exact POYOZZ production origin and approved preview origins.
+
+## Deployment order — TEST only
+
+1. Apply `supabase/migrations/20261201180000_memory_album_r2_and_90_day_retention.sql`.
+2. Deploy `memory-album-r2` with `index.ts` and the shared `_shared/r2-memory-storage.ts` file.
+3. Deploy the updated `expire-memory-album-photos` worker with the same shared R2 helper.
+4. Deploy the updated `purge-chat-deletions` worker with the same shared R2 helper. It removes legacy objects from Supabase Storage and new AI images from R2 through the existing durable chat-deletion queue.
+5. Run `supabase/operations/schedule-memory-album-expiry.sql` only after confirming Vault, pg_cron and pg_net are available. The schedule invokes the expiry worker daily at 03:17 UTC. Never place the service-role key in the repository or client.
+
+## AI image behavior
+
+- A player explicitly presses **生成回憶相片** from a single-chat or group-chat album.
+- The server verifies ownership and active chat state, reads a bounded recent transcript, and asks OpenRouter for exactly one 1K portrait image.
+- The image is stored directly in private R2; only the object key and metadata are written to Supabase.
+- The provider-reported USD cost and model slug are recorded when returned. No transcript or raw prompt is persisted in the photo row.
+- Read URLs are signed for five minutes. Album listing, download and background selection continue to use the same short-lived URL cache.
+- The database trigger enforces 90 days from creation; the expiry worker clears matching chat-background references, deletes the R2 object, and then deletes metadata. Failures remain retryable.
+- The chat deletion queue is also R2-aware, so deleting a chat does not strand its private image objects.
+
+## TEST acceptance
+
+- Generate one image in a single chat and one in a group chat; confirm each appears only in its owning album.
+- Confirm the image opens, downloads, can be renamed, and can be selected as the chat background.
+- Confirm a fresh album load can obtain a new signed URL after the previous URL expires.
+- Confirm the R2 bucket remains private and that the browser never receives R2 credentials.
+- Confirm the Supabase row has the correct owner/chat scope, model, provider-reported cost (when available), and an expiry exactly 90 days after creation.
+- Use a dedicated test row with an expired timestamp and invoke the expiry worker; verify it clears only the matching background, deletes the R2 object and metadata, and retries safely after a simulated failure.
+- Soft-delete a disposable single/group chat and verify the existing chat-deletion queue deletes the R2 image after the chat retention period.
+- Test with a second authenticated account and confirm it cannot sign or read another account's image.
+- Confirm manual file-upload controls are absent; memory photos are AI-generated only.
+
+No TEST migration, Edge Function deployment, Cron activation, PR merge, or production change is implied by this source update.
+
+## Chat capture entry and image-model routing — in progress
+
+- Single/group composer plus menus now label the entry **拍照** and open the capture dialog.
+- The dialog supports character inclusion toggles, account-avatar default/removal/upload preview, story-context mode and custom-scene mode.
+- The image prompt hard-requires Korean polished semi-realistic thick-painting art direction (韓系精緻厚塗).
+- OpenRouter order: GPT Image 2.5 Sunburst primary, then GPT Image 2.6 Flare after a failed attempt. Each attempt has a 180-second timeout and retains model-specific failure diagnostics.
+- The 20-diamond submit remains disabled until server-side atomic wallet reservation/settlement is implemented. This prevents uncharged generation or browser-side balance mutation.
+- Player avatar upload is currently preview-only; sending it as an image reference to the provider remains a separate integration step. It does not update the account profile.
