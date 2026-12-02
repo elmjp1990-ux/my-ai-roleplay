@@ -33,7 +33,7 @@ BEGIN
   IF NOT public.is_service_role_request() THEN
     RAISE EXCEPTION 'service_role_required' USING ERRCODE='42501';
   END IF;
-  IF p_session_id IS NULL OR p_idempotency_key IS NULL
+  IF p_session_id IS NULL OR p_idempotency_key IS NULL OR p_relationship_status IS NULL
      OR p_relationship_status NOT IN ('single','dating','engaged','married','divorced')
      OR char_length(COALESCE(p_evidence,'')) < 6
      OR char_length(COALESCE(p_evidence,'')) > 500 THEN
@@ -58,7 +58,8 @@ BEGIN
   WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_existing.session_id IS DISTINCT FROM p_session_id
-       OR v_existing.event_type IS DISTINCT FROM 'initial_context' THEN
+       OR v_existing.event_type IS DISTINCT FROM 'initial_context'
+       OR v_existing.relationship_status_after IS DISTINCT FROM p_relationship_status THEN
       RAISE EXCEPTION 'relationship_initialization_idempotency_conflict' USING ERRCODE='23505';
     END IF;
     RETURN jsonb_build_object(
