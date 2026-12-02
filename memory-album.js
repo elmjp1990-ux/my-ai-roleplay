@@ -293,6 +293,7 @@ document.addEventListener('click',event=>{
         if(startError)throw startError;
         if(!startData?.request_id)throw new Error(startData?.error||'無法建立圖片生成工作。');
         dialog.dataset.generationRequestId=requestId;
+        try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError);}
       }
       let completedPhoto=null,failedStatus=null,transientErrors=0;
       for(let poll=0;poll<225;poll++){
