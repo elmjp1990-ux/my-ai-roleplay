@@ -31,7 +31,7 @@ assert.match(helper,/export async function processDueGroupMemorySummary/);
 assert.match(helper,/\.from\("chat_group_turns"\)/);
 assert.match(helper,/\.eq\("status", "completed"\)/);
 assert.match(helper,/normalizeStoryMemorySummaryText\(parsed\.summary\)/);
-assert.match(helper,/return latin > cjk \? \{ min: 60, max: 100 \} : \{ min: 30, max: 50 \}/);
+assert.match(helper,/return latin > cjk \? \{ min: 60, max: 100 \} : \{ min: 20, max: 50 \}/);
 assert.match(helper,/summaryLengthInstruction\(summaryLanguage\)/);
 assert.match(helper,/const SUMMARY_INTERVAL = 5/);
 assert.match(helper,/isValidStoryMemorySummaryText\(existingSummary\)/);
