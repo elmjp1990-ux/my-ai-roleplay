@@ -9606,6 +9606,7 @@ async function renderPhoneModal() {
   const configuredPhonePrompts=!isGroup&&session?.storyMode
     ?storyPhoneFieldTitles
     :(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]);
+  const configuredFieldLimit=!isGroup&&session?.storyMode?5:8;
   // Story phone events are fetched through the owner-checked RPC; never read the event table directly.
   let storyPhoneEvents=[];
   let storyPhoneStates=[];
@@ -9703,7 +9704,7 @@ async function renderPhoneModal() {
   const title=(character.name||group?.name||'角色')+' 的手機';
   const stateByIndex=new Map(storyPhoneStates.map(item=>[Number(item.field_index),item]));
   const configuredTitleKeys=new Set();
-  const configuredRows=configuredPhonePrompts.slice(0,5).map((row,index)=>{
+  const configuredRows=configuredPhonePrompts.slice(0,configuredFieldLimit).map((row,index)=>{
     const title=resolvePhoneFieldTitle(row);
     const titleKey=phoneTitleKey(title);
     if(!title||configuredTitleKeys.has(titleKey))return null;
@@ -9715,7 +9716,7 @@ async function renderPhoneModal() {
   }).filter(Boolean);
   const configuredTitles=new Set(configuredRows.map(item=>phoneTitleKey(item.title)));
   const extraGeneratedNotices=!isGroup&&session?.storyMode?[]:savedNotices.filter(item=>typeof item==='string'||!configuredTitles.has(phoneTitleKey(resolvePhoneFieldTitle(item?.title||''))));
-  const configuredFieldIndexes=new Set(configuredPhonePrompts.slice(0,5).map((row,index)=>String(row||'').split('|')[0].trim()?index:null).filter(index=>index!==null));
+  const configuredFieldIndexes=new Set(configuredPhonePrompts.slice(0,configuredFieldLimit).map((row,index)=>String(row||'').split('|')[0].trim()?index:null).filter(index=>index!==null));
   // Normalize once and suppress duplicate information across configured notices,
   // generated notices, state snapshots, and event history. Generic empty-state text
   // is keyed with its title so unrelated fields remain visible.
@@ -9780,7 +9781,7 @@ async function renderPhoneModal() {
     phoneHeader+
     '<div class="phone-content"><div class="phone-lockscreen"><div class="phone-lockscreen-date">'+e(storyDateDisplay||'故事時間')+'</div><div class="phone-lockscreen-clock">'+e(phoneClock)+'</div><div class="phone-lockscreen-location">⌖　'+e(storyLocationLabel)+'</div></div>'+
     '<section class="phone-notices '+(warning?'phone-warning':'')+'">'+(warning?'<div class="phone-memory-warning">回憶空間即將用盡，整理甜蜜日記可釋放容量</div>':'')+
-    '<div class="phone-notice-heading"><strong>通知</strong><span>'+(noticeContentHTML?String(Math.min(5,notices.length+extraStoryStates.length))+' 項':'通知中心')+'</span></div><div class="phone-notice-list">'+noticeHTML+'</div></section>'+
+    '<div class="phone-notice-heading"><strong>通知</strong><span>'+(noticeContentHTML?String(Math.min(!isGroup&&session?.storyMode?5:8,notices.length+extraStoryStates.length))+' 項':'通知中心')+'</span></div><div class="phone-notice-list">'+noticeHTML+'</div></section>'+
     '<p class="phone-memory-caption">'+(diaryChars===null?'甜蜜日記容量暫時無法同步':('甜蜜日記　'+Math.min(diaryChars,capacity).toLocaleString()+' / '+capacity.toLocaleString()+' 字 · 剩餘 '+(battery===null?'--':battery+'%')) )+'</p></div>'+
     '<div class="phone-home-indicator"></div><div class="phone-close-row"><button type="button" data-phone-action="close">關閉</button></div></div></section>';
   modal.addEventListener('click',event=>{
