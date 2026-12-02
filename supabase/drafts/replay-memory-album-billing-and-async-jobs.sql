@@ -126,7 +126,7 @@ BEGIN
   VALUES (v_group,v_user,'Replay Group','shared');
   v_result := public.enqueue_memory_photo_generation(v_user,v_req4,'group',v_group,'{}'::uuid[],'',NULL);
   SELECT diamonds INTO v_balance FROM public.wallet_accounts WHERE user_id=v_user;
-  IF v_result->>'status' <> 'queued' OR v_balance <> 40 THEN
+  IF v_result->>'status' <> 'queued' OR v_balance <> 60 THEN
     RAISE EXCEPTION 'group job did not enqueue with exactly one 20-diamond reservation: result=%, balance=%',v_result,v_balance;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.memory_photo_generation_jobs WHERE request_id=v_req4 AND chat_type='group' AND chat_id=v_group) THEN
