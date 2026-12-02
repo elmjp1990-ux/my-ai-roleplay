@@ -4674,6 +4674,7 @@ async function executePendingChatTurn(s) {
     const affinityResult=result.encounter.affinity;
     if(Number.isInteger(affinityResult.affinity)&&affinityResult.affinity>=-100&&affinityResult.affinity<=100)s.encounterAffinity=affinityResult.affinity;
     if(typeof affinityResult.relationship_stage==='string')s.encounterRelationshipStage=affinityResult.relationship_stage;
+    if(typeof affinityResult.relationship_status==='string')s.encounterRelationshipStatus=affinityResult.relationship_status;
   }
   const replyWasAdded = !s.messages.some(message => message.id === reply.id);
   const responseSuggestions=Array.isArray(result.suggestedReplies)?result.suggestedReplies:Array.isArray(result.suggested_replies)?result.suggested_replies:[];
