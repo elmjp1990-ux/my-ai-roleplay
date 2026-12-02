@@ -69,6 +69,10 @@ assert.ok(asyncJobsMigration.includes("FOR UPDATE SKIP LOCKED"));
 assert.ok(asyncJobsMigration.includes("status='queued'"));
 assert.ok(asyncJobsMigration.includes("memory_photo_generation_jobs"));
 assert.ok(asyncJobsMigration.includes("get_memory_photo_generation_job"));
+assert.ok(asyncJobsMigration.includes("SELECT * INTO v_job FROM public.memory_photo_generation_jobs WHERE request_id=p_request_id;"),
+  "idempotent job replay must resolve the durable job before billing");
+assert.ok(asyncJobsMigration.includes("v_job.owner_id<>p_user_id"),
+  "a request ID cannot be replayed by another owner");
 assert.ok(r2Adapter.includes("R2_ACCOUNT_ID"));
 assert.ok(r2Adapter.includes("PutObjectCommand"));
 assert.ok(r2Adapter.includes("GetObjectCommand"));
