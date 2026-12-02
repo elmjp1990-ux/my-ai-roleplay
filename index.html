@@ -8966,6 +8966,7 @@ async function loadStoryRelationshipState(session) {
     session.storyAffinity = affinity;
     session.storyRelationshipStage = row.relationship_stage;
     session.storyRelationshipStatus = row.relationship_status || 'single';
+    session.storyRelationshipEvents = Array.isArray(row.events) ? row.events : [];
     persist();
     target.innerHTML = window.PoyozzAffinityUI.render(affinity,row.relationship_stage,'story',session.storyRelationshipStatus);
   } catch (error) {
