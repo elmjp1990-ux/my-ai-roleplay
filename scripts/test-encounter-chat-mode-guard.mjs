@@ -465,7 +465,7 @@ assert.match(cityMap, /你們還不認識/);
 assert.match(cityMap, /登入後查看與角色的好感度/);
 assert.match(cityMap, /loadCityCharacterAffinity\(person.id\)/);
 assert.match(linkedCss, /\.city-character-affinity\{[^}]*display:flex/);
-assert.match(cityMap, /PoyozzAffinityUI\\?\\.render\\(row\\?\\.affinity,row\\?\\.relationship_stage,'compact',row\\?\\.relationship_status\\)/, 'City character affinity must render persistent relationship status.');
+assert.ok(cityMap.includes("window.PoyozzAffinityUI?.render(row?.affinity,row?.relationship_stage,'compact',row?.relationship_status)"), 'City character affinity must render persistent relationship status.');
 assert.match(affinityMigration, /FUNCTION public\.create_story_session_with_relationship/);
 assert.match(affinityMigration, /GRANT EXECUTE ON FUNCTION public\.create_story_session_with_relationship/);
 assert.match(affinityMigration, /FUNCTION public\.create_encounter_session_with_lifecycle/);
