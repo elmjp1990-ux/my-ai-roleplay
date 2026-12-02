@@ -31,7 +31,7 @@ assert.match(helper,/export async function processDueGroupMemorySummary/);
 assert.match(helper,/\.from\("chat_group_turns"\)/);
 assert.match(helper,/\.eq\("status", "completed"\)/);
 assert.match(helper,/normalizeStoryMemorySummaryText\(parsed\.summary\)/);
-assert.match(helper,/summaryLengthInstruction\\(summaryLanguage\\)/);
+assert.match(helper,/summaryLengthInstruction\(summaryLanguage\)/);
 assert.match(helper,/日文及韓文摘要建議控制在 30～50 字元/);
 assert.match(helper,/此字數僅供撰寫參考，不是輸出限制/);
 assert.match(helper,/isValidStoryMemorySummaryText\\(existingSummary\\)/);
