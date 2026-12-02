@@ -313,8 +313,9 @@ document.addEventListener('click',event=>{
       await loadAlbum(type,chatId);
     }catch(error){
       console.error('AI 回憶相片生成失敗',error);
-      const message=error?.context?.json?.error||error?.message||'請稍後再試。';
-      dialog.querySelector('[data-capture-status]').textContent='生成失敗：'+message+'。若已扣款，系統會自動退還。';
+      const rawMessage=error?.context?.json?.error||error?.message||'';
+      const message=rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('in_progress')?'這張照片正在處理中，請稍後到相簿查看。':rawMessage.includes('image_models_exhausted')?'圖片模型暫時無法完成，系統會自動退還本次扣款。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage||'請稍後再試。';
+      dialog.querySelector('[data-capture-status]').textContent='生成失敗：'+message+(rawMessage.includes('insufficient')?'':' 若已扣款，系統會自動退還。');
       toast('生成失敗：'+message);
     }finally{if(button.isConnected){button.disabled=false;button.textContent='生成　💎 20';}}
   });
