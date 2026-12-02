@@ -20,10 +20,10 @@ DECLARE
   v_claimed uuid;
   v_refunds integer;
 BEGIN
-  INSERT INTO auth.users(id,email,created_at,updated_at)
+  INSERT INTO auth.users(id,aud,role,email,created_at,updated_at)
   VALUES
-    (v_user,'memory-album-replay-1@example.invalid',now(),now()),
-    (v_other_user,'memory-album-replay-2@example.invalid',now(),now())
+    (v_user,'authenticated','authenticated','memory-album-replay-1@example.invalid',now(),now()),
+    (v_other_user,'authenticated','authenticated','memory-album-replay-2@example.invalid',now(),now())
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.profiles(id,handle,nickname)
