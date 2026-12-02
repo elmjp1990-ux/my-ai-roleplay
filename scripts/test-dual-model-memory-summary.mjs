@@ -41,7 +41,8 @@ assert.match(ui, /把重要的瞬間，好好收藏/);
 assert.match(summary, /依語言長度規格撰寫的本批摘要/);
 assert.match(summary, /不要重述既有摘要/);
 assert.match(summary, /function normalizeStoryMemorySummaryText/);
-assert.match(summary, /return latin > cjk \? \{ min: 60, max: 100 \} : \{ min: 20, max: 50 \}/,\n  "concise but complete CJK summaries must pass validation instead of being discarded");
+assert.match(summary, /return latin > cjk \? \{ min: 60, max: 100 \} : \{ min: 20, max: 50 \}/,
+  "concise but complete CJK summaries must pass validation instead of being discarded");
 assert.match(summary, /英文摘要目標為 60～100 字元/);
 assert.match(summary, /日文及韓文摘要目標為 20～50 字元/);
 assert.match(summary, /chars\.length < bounds\.min/);
