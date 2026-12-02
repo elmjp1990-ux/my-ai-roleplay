@@ -24,6 +24,8 @@ assert.match(openRouterShared, /POYOZZ_DEFAULT_CHAT_MODEL = "deepseek\/deepseek-
 assert.doesNotMatch(source, /Deno\.env\.get\("OPENROUTER_MODEL"\)/);
 assert.match(openRouterShared, /provider: buildOpenRouterProviderOptions\(/);
 assert.match(source, /processDueStoryMemorySummary\(admin, session, user\.id, openRouterKey, providerResponse\.model \|\| model, providerResponse\.provider\)/);
+assert.match(source, /eq\("memory_state", "included"\)/);
+assert.match(groupSource, /eq\("memory_state", "included"\)/);
 assert.match(source, /recordChatModelUsage\(admin/);
 assert.match(source, /storedSummary/);
 assert.match(source, /edgeRuntime\?\.waitUntil/);
