@@ -109,7 +109,7 @@ assert.match(frontend, /s\.cloudUpdatedAt=encounterSessionUpdatedAt/,
 const scene = fs.readFileSync("encounter-scene.js", "utf8");
 const sharedRelationshipLabels = "hostile:'敵對',dislike:'反感',wary:'戒備',first_meeting:'初次見面',acquaintance:'熟識',close:'親近',intimate:'親密',special:'特殊羈絆'";
 assert.ok(frontend.includes(sharedRelationshipLabels), "All UI surfaces must use the canonical eight relationship labels");
-assert.match(frontend, /target\.innerHTML = window\.PoyozzAffinityUI\.render\(affinity,row\.relationship_stage,'story'\)/);
+assert.match(frontend, /target\\.innerHTML = window\\.PoyozzAffinityUI\\.render\\(affinity,row\\.relationship_stage,'story',session\\.storyRelationshipStatus\\)/);
 assert.doesNotMatch(frontend, /好感度進度|poyozz-affinity-meter/, "Relationship chips must not expose numeric progress or a meter");
 assert.match(linkedCss, /poyozz-affinity-heart/ , "Relationship chips must include a recognizable heart cue");
 assert.match(linkedCss, /is-negative/ , "Negative affinity must use its own dark violet tone");
