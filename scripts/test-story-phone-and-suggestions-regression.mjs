@@ -67,7 +67,7 @@ assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts
 // session_data phoneNotifications that can make the same field appear to jump backwards.
 assert.match(html,/session\?\.storyMode&&session\?\.cloudOwned\s*\?\[\]/,
   'cloud Story phones must not mix legacy session phone snapshots into current state');
-assert.match(html,/body:String\(state\?\.body\|\|generatedNotice\?\.body\|\|/s,
+assert.match(html,/body:String\(validState\?\.body\|\|generatedNotice\?\.body\|\|/s,
   'the current field-indexed phone state must take precedence over legacy notice snapshots');
 // A settled assistant row is authoritative proof that the pending turn completed.
 assert.match(html,/hasSettledPendingAssistant[\s\S]*?clearedOrphanedPendingTurn=!!session\.pendingTurn&&\(!hasPendingUserMessage\|\|hasSettledPendingAssistant\)/,
