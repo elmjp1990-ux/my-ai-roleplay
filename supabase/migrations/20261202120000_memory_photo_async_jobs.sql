@@ -64,7 +64,7 @@ BEGIN
     COALESCE(p_selected_character_ids,'{}'::uuid[]),
     left(COALESCE(p_custom_scene,''),1200),
     CASE WHEN p_user_reference_path IS NULL OR p_user_reference_path='' THEN NULL ELSE p_user_reference_path END
-  );
+  ) ON CONFLICT(request_id) DO NOTHING;
   RETURN jsonb_build_object('request_id',p_request_id,'status','queued','replayed',false,'cost',20);
 END;
 $$;
