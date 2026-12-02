@@ -140,7 +140,7 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
   return [
     "Create one highly detailed Korean-style polished semi-realistic digital painting (韓系精緻厚塗), with refined facial features, delicate layered brushwork, luminous skin shading, richly rendered hair and fabric, cinematic romantic lighting, sophisticated color grading, and emotionally expressive eyes. This art direction is mandatory.",
     customScene ? "Follow this player-requested scene and composition as the primary direction: "+customScene+". Keep selected characters recognizable." : "Choose the most visually meaningful moment supported by the conversation below. Preserve character identity and relationships without inventing a different event.",
-    "Characters: "+characterNames.join("、")+".",
+    "Characters: "+characterNames.join("、")+". Only depict these selected characters; do not add other characters from the conversation transcript.",
     visualCues.length ? "Character appearance cues from saved snapshots: "+visualCues.join("；")+". Preserve these cues." : "",
     options.has_user_reference ? "Use the supplied player-avatar reference image only to preserve the player's facial identity and visual traits; depict the player naturally as part of the scene." : "",
     "Render a coherent scene with expressive faces, natural body language, atmospheric lighting and detailed environment.",
