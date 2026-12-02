@@ -12,7 +12,7 @@ The TEST project must contain these Edge Function secrets (values stay in Supaba
 - `R2_SECRET_ACCESS_KEY`
 - `R2_ENDPOINT` = `https://<AccountID>.r2.cloudflarestorage.com`
 - `OPENROUTER_API_KEY` (existing OpenRouter credential used by POYOZZ AI)
-- Optional: `POYOZZ_MEMORY_IMAGE_MODEL`; default is `bytedance-seed/seedream-5-0-flash` (currently listed at US$0.018 per output image on OpenRouter).
+- The image model route is fixed in the Edge Function: `openai/gpt-image-2.5-sunburst` first, then `openai/gpt-image-2.6-flare` after a failed attempt. No legacy Seedream model secret or client-side model override is used.
 
 The Edge Function checks that the endpoint account ID matches `R2_ACCOUNT_ID`. Do not enable public bucket access or expose R2 credentials to the browser. Image uploads are server-to-server, but the browser downloads signed R2 URLs with `fetch`, so configure bucket CORS for read access only:
 
@@ -78,6 +78,7 @@ No TEST migration, Edge Function deployment, Cron activation, PR merge, or produ
 - The Edge Function authenticates the caller, reserves exactly 20 diamonds through the service-role-only idempotent RPC, generates with GPT Image 2.5 Sunburst first and GPT Image 2.6 Flare as fallback, stores the image in private R2, then settles the charge.
 - Any caught generation/storage/metadata failure triggers an idempotent 20-diamond refund. A later request also refunds abandoned reservations older than 15 minutes before starting a new generation.
 - The player avatar is sent as an OpenRouter Image API `input_references` data URL or HTTPS URL; uploaded avatar files are capped at 4 MB so the base64 request stays within the Edge Function request budget.
+- Old test-only Supabase Storage album compatibility has been removed from the generation, signing, deletion and expiry paths. New memory photos are R2-only; old test photos are not migrated or retained.
 - Selected character IDs are checked against the single-chat character or the group's persisted member snapshots before generation.
 - Verify both the per-chat album overlay and the unified album page, including pagination, signed URLs, download, 90-day expiry, and the 20-diamond ledger entries.
 - Keep this PR in Draft until the migration replay, static checks, Edge Function type-check, and TEST environment end-to-end generation/refund checks pass.
