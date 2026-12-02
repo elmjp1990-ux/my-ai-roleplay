@@ -67,49 +67,36 @@ Deno.test("phone events support eight configured fields and text is bounded", ()
   assertEquals(parsed.phone_events.length, 8);
 });
 
-Deno.test("suggested replies require exactly three contextual 30–80 character action-plus-dialogue options; invalid sets are omitted", () => {
-  const parsed = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: validSuggestions }));
-  assertEquals(parsed.suggested_replies, validSuggestions);
-
+Deno.test("suggested replies accept any non-empty model text without format or length checks", () => {
   assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: validSuggestions.slice(0, 2) })).suggested_replies,
-    [],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["太短", validSuggestions[1], validSuggestions[2]] })).suggested_replies,
-    [],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({
-      reply: "回覆",
-      suggested_replies: [validSuggestions[0], validSuggestions[1], validSuggestions[2] + "補充超過字數上限的內容".repeat(8)],
-    })).suggested_replies,
-    [],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({
-      reply: "回覆",
-      suggested_replies: [validSuggestions[0], "這是一段沒有旁白動作、只有對白而且字數足夠的玩家建議回覆內容。", validSuggestions[2]],
-    })).suggested_replies,
-    [],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({
-      reply: "回覆",
-      suggested_replies: [validSuggestions[0], "*我看著你，稍微停頓了一下* ", validSuggestions[2]],
-    })).suggested_replies,
-    [],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestedReplies: validSuggestions })).suggested_replies,
+    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: validSuggestions })).suggested_replies,
     validSuggestions,
   );
   assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestions: [...validSuggestions, "第四個不顯示"] })).suggested_replies,
-    validSuggestions,
+    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["短句", "只有對白，沒有動作也可以。", "*只有動作也可以*"] })).suggested_replies,
+    ["短句", "只有對白，沒有動作也可以。", "*只有動作也可以*"],
+  );
+  assertEquals(
+    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null, "第三則"] })).suggested_replies,
+    ["第一則", "第三則"],
+  );
+  assertEquals(
+    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "第二則", "第三則", "第四則"] })).suggested_replies,
+    ["第一則", "第二則", "第三則"],
+  );
+  assertEquals(
+    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [] })).suggested_replies,
+    [],
+  );
+  assertEquals(
+    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestedReplies: ["任意格式"] })).suggested_replies,
+    ["任意格式"],
+  );
+  assertEquals(
+    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestions: ["備選文字"] })).suggested_replies,
+    ["備選文字"],
   );
 });
-
 
 Deno.test("configured phone fields are returned in exact order with safe empty-state fallbacks", () => {
   const prompts = [
