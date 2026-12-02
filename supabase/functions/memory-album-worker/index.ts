@@ -108,6 +108,28 @@ async function runOne(admin: any) {
   const model = models[modelIndex];
   try {
     if (!model) throw new Error("image_model_index_invalid");
+    // A previous invocation may have inserted the metadata row and then died
+    // before settling the charge. Recover that durable image instead of
+    // generating a second one under the same idempotency key.
+    const { data: existingPhoto, error: existingPhotoError } = await admin.from("chat_memory_photos")
+      .select("id,storage_path").eq("id", requestId).eq("owner_id", job.owner_id).maybeSingle();
+    if (existingPhotoError) throw new Error("memory_photo_recovery_lookup_failed:" + existingPhotoError.message);
+    if (existingPhoto) {
+      const { error: recoveredCompleteError } = await admin.rpc("complete_memory_photo_generation_job", {
+        p_request_id: requestId, p_photo_id: existingPhoto.id,
+      });
+      if (recoveredCompleteError) {
+        const { data: recoveredJob, error: recoveredJobError } = await admin.from("memory_photo_generation_jobs")
+          .select("status,photo_id").eq("request_id", requestId).eq("owner_id", job.owner_id).maybeSingle();
+        if (recoveredJobError || recoveredJob?.status !== "succeeded" || recoveredJob.photo_id !== existingPhoto.id) {
+          throw new Error("memory_photo_recovery_settlement_unknown");
+        }
+      }
+      if (job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) {
+        await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
+      }
+      return { processed: true, status: "succeeded", request_id: requestId, recovered_existing_photo: true };
+    }
     const apiKey = Deno.env.get("OPENROUTER_API_KEY");
     if (!apiKey) throw new Error("openrouter_key_missing");
     const prompt = await buildPrompt(admin, job);
@@ -145,7 +167,14 @@ async function runOne(admin: any) {
     // Derive the photo ID from the idempotency key. If a worker is terminated
     // after R2 upload or metadata insert, its lease retry reuses the same object
     // key and row instead of creating orphaned duplicate images.
-    const photoId = requestId, path = job.owner_id + "/" + job.chat_type + "/" + job.chat_id + "/" + photoId + "." + extensionFor(contentType);
+    const photoId = requestId, objectPrefix = job.owner_id + "/" + job.chat_type + "/" + job.chat_id + "/" + photoId;
+    const path = objectPrefix + "." + extensionFor(contentType);
+    // No metadata row exists for this request, so any alternate extension is
+    // an orphan from an interrupted earlier upload and can be safely removed.
+    for (const extension of ["png", "jpg", "webp"]) {
+      const oldPath = objectPrefix + "." + extension;
+      if (oldPath !== path) await deleteR2Object(oldPath).catch(() => undefined);
+    }
     await putR2Object(path, bytes, contentType);
     const reportedCost = Number(asRow(payload.usage).cost);
     const cost = Number.isFinite(reportedCost) ? reportedCost : null;
