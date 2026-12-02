@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const migration = fs.readFileSync("supabase/migrations/20261202130000_relationship_stage_and_status_memory.sql", "utf8");
+const sharedAffinityMigration = fs.readFileSync("supabase/migrations/20261120020000_encounter_per_turn_affinity.sql", "utf8");
 const frontend = fs.readFileSync("index.html", "utf8");
 const cityMap = fs.readFileSync("city-map.js", "utf8");
 const encounterScene = fs.readFileSync("encounter-scene.js", "utf8");
@@ -60,6 +61,21 @@ assert.match(migration, /affinity_at_event/);
 assert.match(migration, /relationship_stage_at_event/);
 assert.match(migration, /relationship_event_requires_settled_turn/);
 assert.match(migration, /create_story_session_with_relationship\([\s\S]*p_relationship_status text/);
+
+// A linked Story and Encounter must use the same canonical affinity/stage,
+// and relationship milestones must update both surfaces in either direction.
+assert.match(sharedAffinityMigration, /CREATE OR REPLACE FUNCTION public\\.sync_shared_affinity_from_story/);
+assert.match(sharedAffinityMigration, /CREATE OR REPLACE FUNCTION public\\.sync_shared_affinity_to_story/);
+assert.match(sharedAffinityMigration, /v_mode<>'shared'/);
+assert.match(sharedAffinityMigration, /UPDATE public\\.story_relationship_states r SET affinity=NEW\\.affinity,relationship_stage=NEW\\.relationship_stage/);
+assert.match(sharedAffinityMigration, /CREATE TRIGGER story_relationship_sync_shared_affinity/);
+assert.match(sharedAffinityMigration, /CREATE TRIGGER encounter_state_sync_shared_affinity/);
+assert.match(migration, /UPDATE public\\.encounter_character_state[\\s\\S]*?relationship_status=v_next_status/);
+assert.match(migration, /UPDATE public\\.story_relationship_states r[\\s\\S]*?relationship_status=v_next_status/);
+assert.match(migration, /COALESCE\\(s\\.session_data->>'affinityMode','independent'\\)='shared'/);
+assert.match(storySession, /if \\(affinityMode === "shared"\\)/);
+assert.match(storySession, /select\\("affinity,relationship_stage,relationship_status"\\)/);
+
 
 assert.match(frontend, /dating:'交往中',engaged:'未婚夫妻',married:'夫妻',divorced:'離異'/);
 assert.match(frontend, /render\(affinity,stage,variant='compact',relationshipStatus='single'\)/);
