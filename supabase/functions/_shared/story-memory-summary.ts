@@ -4,7 +4,6 @@ import { asRecord as row, asTrimmedString as str } from "./ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "./ai-generation-diagnostics.ts";
 
 type DbRow = Record<string, unknown>;
-const SUMMARY_MODEL = "openai/gpt-oss-20b";
 const SUMMARY_INTERVAL = 5;
 function normalizeStoryMemorySummaryText(value: unknown): string {
   const compact = str(value).replace(/\s+/g, " ").trim();
@@ -71,12 +70,16 @@ async function generateMemorySummary(
   messages: Array<{ role: "system" | "user"; content: string }>,
   apiKey: string,
   previousBatch: DbRow | null,
+  model: string,
+  providerName: string,
 ) {
+  const normalizedProvider = providerName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const provider = normalizedProvider.includes("inference") ? "inference-net" : "deepinfra";
   const response = await requestOpenRouterChatCompletion({
     messages,
     apiKey,
-    model: SUMMARY_MODEL,
-    provider: "deepinfra",
+    model,
+    provider,
     disableProviderFallback: true,
     retrySameProviderOnRateLimit: true,
     timeoutMs: 45_000,
@@ -133,6 +136,8 @@ export async function processDueStoryMemorySummary(
   session: DbRow,
   userId: string,
   apiKey: string,
+  conversationModel: string,
+  conversationProvider: string,
 ): Promise<void> {
   const sessionId = str(session.id);
   const { count: settledCount, error: countError } = await admin
@@ -234,7 +239,7 @@ export async function processDueStoryMemorySummary(
         generation_type: "memory_summary",
         batch_number: batchNumber,
         source_turn_ids: sourceTurnIds,
-        model: SUMMARY_MODEL,
+        model: conversationModel,
         status: "processing",
       })
       .select("id")
@@ -313,7 +318,7 @@ export async function processDueStoryMemorySummary(
           "\n\n【本次新增的五回合對話】\n" + transcript +
           "\n\n請依指定 JSON 格式輸出只涵蓋本批新增五回合的摘要，以及必要的好感度小幅校正；不要重述既有摘要。",
       },
-    ], apiKey, existingBatch);
+    ], apiKey, existingBatch, conversationModel, conversationProvider);
   } catch {
     await admin.from("ai_model_usage").update({
       status: "failed", processed_at: new Date().toISOString(),
@@ -487,7 +492,7 @@ export async function processDueGroupMemorySummary(
         user_id: userId,
         batch_number: batchNumber,
         source_turn_ids: sourceTurnIds,
-        model: SUMMARY_MODEL,
+        model: conversationModel,
         status: "processing",
       })
       .select("id")
