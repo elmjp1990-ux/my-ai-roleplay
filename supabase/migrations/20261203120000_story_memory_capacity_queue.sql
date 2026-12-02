@@ -294,8 +294,7 @@ AS $function$
   FROM completed c CROSS JOIN counts n
   UNION ALL
   SELECT NULL::integer, NULL::text, false, false, NULL::timestamptz,
-    COALESCE((SELECT CASE WHEN l.status = 'completed' AND l.memory_state = 'pending'
-      THEN 'pending_capacity' ELSE l.status END FROM latest l),
+    COALESCE((SELECT l.status FROM latest l),
       CASE WHEN n.completed_count >= 5 THEN 'pending' ELSE 'collecting' END),
     n.completed_count
   FROM owned CROSS JOIN counts n
