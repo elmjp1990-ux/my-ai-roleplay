@@ -23,11 +23,8 @@ export type StoryTurnEnvelopeOptions = {
   currentPhoneStates?: Array<{ field_index: number; title: string; body: string }>;
 };
 
-const fallbackSuggestedReplies = (): string[] => [
-  "*我稍微停下動作，認真看向你*你剛才提到的事，我還想再聽你多說一點，可以嗎？",
-  "*我輕輕點頭，語氣放緩一些*那我們先把眼前這件事處理好，之後再慢慢聊。",
-  "*我看了看四周，再把目光移回你身上*如果你願意，我想陪你一起確認接下來的安排。",
-];
+// Never substitute generic replies: suggestions must be grounded in this turn's story context.
+const fallbackSuggestedReplies = (): string[] => [];
 
 const allowedPhoneEventTypes = new Set([
   "message",
