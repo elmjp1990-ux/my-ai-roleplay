@@ -115,6 +115,15 @@ export function parseEncounterTurnOutput(raw) {
   const relationshipEvent = allowedRelationshipEvents.has(eventType) && playerConfirmation.length >= 4 && characterConfirmation.length >= 4
     ? { event_type: eventType, player_confirmation: playerConfirmation, character_confirmation: characterConfirmation }
     : null;
+  const rawRelationshipInitialization = value.relationship_initialization && typeof value.relationship_initialization === "object" && !Array.isArray(value.relationship_initialization)
+    ? value.relationship_initialization : null;
+  const initialStatus = typeof rawRelationshipInitialization?.relationship_status === "string"
+    ? rawRelationshipInitialization.relationship_status.trim() : "";
+  const initialEvidence = typeof rawRelationshipInitialization?.evidence === "string"
+    ? rawRelationshipInitialization.evidence.trim().slice(0, 500) : "";
+  const relationshipInitialization = ["single","dating","engaged","married","divorced"].includes(initialStatus) && initialEvidence.length >= 6
+    ? { relationship_status: initialStatus, evidence: initialEvidence }
+    : null;
 
   return {
     reply,
@@ -123,5 +132,6 @@ export function parseEncounterTurnOutput(raw) {
     illustrationId,
     sceneBackgroundId,
     ...(relationshipEvent ? { relationshipEvent } : {}),
+    ...(relationshipInitialization ? { relationshipInitialization } : {}),
   };
 }
