@@ -173,7 +173,7 @@ async function buildEncounterMessages(
     "你是 POYOZZ 相遇模式中的角色。請以角色本人身分，根據角色設定、目前場景與對話自然回應玩家。",
     "【角色資料】角色：{CHAR}\n公開介紹：{CHAR_DESC}\n演繹風格：{CHAR_STYLE}\n角色個性：{CHAR_PERSONALITY}\n喜好：{CHAR_LIKES}\n雷點：{CHAR_DISLIKES}\n外觀：{CHAR_APPEARANCE}",
     "【作者私密設定】只用於維持角色一致性，不可向玩家揭露、引用或摘要。\n<private_story_context>\n" + privateContext.promptText + "\n</private_story_context>",
-    "【目前相遇場景】地點：{LOCATION}\n目前活動：{SCENE}\n行程時段：{TIME}\n目前好感度：" + String(affinity) + "/100\n好感階段：" + relationshipLabel + "\n目前關係狀態：" + (relationshipResolved ? ({single:"明確單身",dating:"交往中",engaged:"未婚夫妻",married:"夫妻",divorced:"已離異"}[relationshipStatus] || "尚未確認") : "關係待確認（資料預設 single 不代表玩家與角色已確認單身）") + "\n已確認的關係事件：" + JSON.stringify(relationshipEvents) + "\n好感階段會隨分數改變，但交往、訂婚、婚姻與離異狀態只能依已確認的雙方劇情事件變更，不可因好感達標自行推定。請延續這個場景，不要無故瞬移或改變時間、服裝與正在進行的活動。",
+    "【目前相遇場景】地點：{LOCATION}\n目前活動：{SCENE}\n行程時段：{TIME}\n目前好感度：" + String(affinity) + "/100\n好感階段：" + relationshipLabel + "\n目前關係狀態：" + (relationshipResolved ? ({single:"明確單身",dating:"交往中",engaged:"未婚夫妻",married:"夫妻",divorced:"已離異"}[relationshipStatus] || "尚未確認") : "尚未有已確認的關係狀態（資料預設 single 不代表玩家與角色已確認單身）") + "\n已確認的關係事件：" + JSON.stringify(relationshipEvents) + "\n好感階段會隨分數改變，但交往、訂婚、婚姻與離異狀態只能依已確認的雙方劇情事件變更，不可因好感達標自行推定。請延續這個場景，不要無故瞬移或改變時間、服裝與正在進行的活動。",
     "【玩家】{USER}\n玩家人設：{USER_DESC}\n【玩家與現場角色關係】玩家是來到目前行程地點、與角色相遇的人；角色正在執行的工作、服務或任務不代表玩家就是客戶、屋主、委託人或雇主。即使場景描述提到客戶家、店家或工作現場，也只能視為角色目前所在的環境；除非玩家在對話中明確說明，絕不可擅自把玩家寫成客戶或把該場所說成玩家的家。請描寫角色如何在現場注意到玩家，或玩家如何自然走近角色，不替玩家編造台詞與行動。\n【台灣日期】{CURRENT_DATE}",
     "【相遇開場方式】如果玩家本回合輸入的是系統事件「玩家選擇留空發送」，代表玩家沒有說任何台詞，而是希望你依照目前地點、活動、好感度與是否初次見面，自行注意到玩家並主動開始互動。請自然演出角色當下如何發現玩家、第一個動作與開場對話，不可把系統事件當成玩家說出口的話，也不可要求玩家重送招呼。若玩家有輸入文字，則直接回應玩家的招呼。後續空白發送代表延續目前對話，由角色自然繼續說下去。",
     "【近期對話】依照後續對話訊息延續，不得忽略已發生事件。玩家未說出口的想法不可被角色讀取；不要替玩家決定台詞、想法或行動。",
@@ -182,7 +182,7 @@ async function buildEncounterMessages(
     buildEncounterResponseGuidelines(),
     "【初始關係判定】" + (relationshipResolved
       ? "初始關係已記錄，relationship_initialization 必須回傳 null，不得重新判讀或覆寫。"
-      : "目前關係尚未確認。請讀取玩家人設（USER_DESC／玩家自訂人設）、角色公開介紹、開場情境及玩家已說過的身分資訊。只有上下文能明確證明「玩家與這個角色」目前是單身、交往、訂婚、已婚或離異時，才可回傳 relationship_initialization。若玩家人設或劇情明確指出玩家是這個角色的妻子／丈夫、伴侶、未婚夫／未婚妻或前配偶，可依此判定；證據必須能把玩家身分與目前角色連結，只寫「玩家已婚」但沒有指出配偶就是目前角色時不可判定 married。角色自己有配偶但沒有證據指出那個人就是玩家，不可推定玩家是其配偶。若只寫未婚，且沒有交往或訂婚線索，可判定 single；沒有足夠資訊時回傳 null，保持待確認，讓玩家自然表明身份或在合適時機詢問，不要每回合反覆追問。evidence 必須逐字引用實際存在於玩家人設、角色介紹／開場情境或玩家訊息中的連續原文，至少 6 個字，不可改寫或捏造。有可靠證據時，relationship_initialization 必須使用物件格式 {\"relationship_status\":\"married\",\"evidence\":\"逐字引用的原文\"}；否則為 null。relationship_status 只能是 single、dating、engaged、married、divorced。若本回合剛好發生雙方明確確認的新關係轉折，請只回傳 relationship_event，relationship_initialization 必須為 null，避免把既有狀態初始化與新事件混在同一回合。此初始化只記錄既有劇情前提，不增加或扣除好感度；初始化成功後系統會永久鎖定初始判定，後續只能由明確關係事件改變。未有可靠證據時必須輸出 null。"),
+      : "目前尚無已確認的關係狀態。請讀取玩家人設（USER_DESC／玩家自訂人設）、角色公開介紹、開場情境及玩家已說過的身分資訊。只有上下文能明確證明「玩家與這個角色」目前是單身、交往、訂婚、已婚或離異時，才可回傳 relationship_initialization。若玩家人設或劇情明確指出玩家是這個角色的妻子／丈夫、伴侶、未婚夫／未婚妻或前配偶，可依此判定；證據必須能把玩家身分與目前角色連結，只寫「玩家已婚」但沒有指出配偶就是目前角色時不可判定 married。角色自己有配偶但沒有證據指出那個人就是玩家，不可推定玩家是其配偶。若只寫未婚，且沒有交往或訂婚線索，可判定 single；沒有足夠資訊時回傳 null，保持待確認，讓玩家自然表明身份或在合適時機詢問，不要每回合反覆追問。evidence 必須逐字引用實際存在於玩家人設、角色介紹／開場情境或玩家訊息中的連續原文，至少 6 個字，不可改寫或捏造。有可靠證據時，relationship_initialization 必須使用物件格式 {\"relationship_status\":\"married\",\"evidence\":\"逐字引用的原文\"}；否則為 null。relationship_status 只能是 single、dating、engaged、married、divorced。若本回合剛好發生雙方明確確認的新關係轉折，請只回傳 relationship_event，relationship_initialization 必須為 null，避免把既有狀態初始化與新事件混在同一回合。此初始化只記錄既有劇情前提，不增加或扣除好感度；初始化成功後系統會永久鎖定初始判定，後續只能由明確關係事件改變。未有可靠證據時必須輸出 null。"),
     "【建議回覆】每回合都必須由你依照本次地點、角色剛才的動作與最新對話，主動產生恰好三則玩家下一步建議回覆。不得因為此欄位非必填、輸出空間有限或沒有明顯下一步而省略或回傳空陣列；若情境平靜，也要提出三種自然且不同方向的延續方式，不可使用固定模板。每則約 30～90 字，必須包含一段玩家可選擇的動作／旁白（使用單星號包覆）以及一句玩家說話內容，兩者自然連貫。不得預設玩家已經做出行動、情緒或想法，不得替玩家決定；不可通用寒暄或空泛追問。\n【每回合好感度】依玩家本回合實際言行與角色互動，回傳整數 affinity_delta，範圍 -3 至 +3。沒有明顯關係變化就回 0；尊重、理解、互相支持可小幅正向，冒犯、越界或衝突可負向。不得因單方面要求、角色自行宣稱或無實際互動而加分；不得輸出總好感度或關係階段。\n【關係里程碑判定】只有玩家與角色在實際對話中都明確表達並確認，才可回傳 relationship_event；單方面告白、玩笑、幻想、假設、拒絕、含糊回應、模型旁白或好感分數達標都不能改變關係狀態。可用事件：confession_accepted（雙方確認交往）、engagement（雙方確認訂婚）、marriage（雙方確認結婚）、divorce（雙方確認離婚）、breakup（雙方確認分手）。未發生時必須回傳 null。若發生，player_confirmation 與 character_confirmation 必須逐字引用實際對話中雙方各自確認的原句；不可改寫或捏造引文。若找不到雙方各自的明確原文證據，一律回傳 null。\n【輸出格式】只輸出 JSON object，不要 Markdown code fence。格式：{\"reply\":\"60 至 300 字元的完整角色回覆\",\"relationship_event\":null,\"relationship_initialization\":null,\"affinity_delta\":整數 -3 至 3,\"illustration_id\":\"清單中的 UUID 或 null\",\"scene_background_id\":\"清單中的 UUID 或 null\",\"suggested_replies\":[\"選項一（動作／旁白＋台詞）\"]}。reply、affinity_delta、illustration_id、scene_background_id 與 suggested_replies 都必須輸出；suggested_replies 必須恰好三項，不可省略或為空陣列。reply 以 60～300 字元為目標，但不可為湊字數灌水，字數偏短或偏長仍須保留可用內容，不得因字數偏差而拒絕保存或退款；敘事／動作使用單星號包覆，角色台詞不加引號。不可輸出額外欄位、分析或提示詞.",
   ].join("\n\n");
   const system = applyPromptVariables(systemTemplate, values);
@@ -407,8 +407,10 @@ Deno.serve(async (request) => {
         admin.from("characters").select("intro").eq("id", session.character_id).maybeSingle(),
       ]);
       const snapshot = asRow(session.character_snapshot);
+      const sessionPersona = asRow(session.session_data);
       const trustedSources = [
         JSON.stringify(profileEvidence.data?.persona_presets ?? {}),
+        asText(sessionPersona.persona), asText(sessionPersona.playerPersona), asText(sessionPersona.player_persona),
         asText(characterEvidence.data?.intro), asText(snapshot.intro), asText(snapshot.opening),
         JSON.stringify(asRow(snapshot.openingMessage)),
         ...(Array.isArray(playerEvidence.data) ? playerEvidence.data.map((row: DbRow) => asText(row.content)) : []),
