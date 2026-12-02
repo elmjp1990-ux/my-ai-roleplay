@@ -173,7 +173,7 @@ async function generateMemoryPhoto(admin: any, userId: string, chatType: string,
     const models=["openai/gpt-image-2.5-sunburst","openai/gpt-image-2.6-flare"];
     const attempts:Array<{model:string;error:string}>=[];
     let model=models[0],imageBytes:Uint8Array|null=null,contentType="image/png",cost:number|null=null;
-    for(const candidate of models){
+    for (const candidate of models) {
       const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),240_000);
       try{
         const body:Record<string,unknown>={model:candidate,prompt,resolution:"1K",aspect_ratio:"3:4",n:1};
