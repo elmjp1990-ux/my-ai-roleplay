@@ -166,6 +166,7 @@ Deno.serve(async (request: Request) => {
 
   let affinity = 0;
   let relationshipStage = "first_meeting";
+  let relationshipStatus = "single";
   let importedMemories: unknown[] = [];
   if (originMode === "encounter_snapshot") {
     // Do not trust a client-supplied source session ID. Check the active parent
@@ -217,13 +218,18 @@ Deno.serve(async (request: Request) => {
     if (JSON.stringify(importedMemories).length > 20000) {
       return json({ error: "encounter_memories_too_large" }, 409);
     }
+    const { data: sourceRelationship, error: sourceRelationshipError } = await admin
+      .from("encounter_character_state").select("relationship_status")
+      .eq("user_id", user.id).eq("character_id", character.id).maybeSingle();
+    if (sourceRelationshipError) return json({ error: "encounter_relationship_status_lookup_failed" }, 503);
+    relationshipStatus = String(sourceRelationship?.relationship_status || "single");
   }
 
   if (affinityMode === "shared") {
     const { data: sharedState, error: sharedStateError } = await admin.from("encounter_character_state")
-      .select("affinity,relationship_stage").eq("user_id",user.id).eq("character_id",character.id).maybeSingle();
+      .select("affinity,relationship_stage,relationship_status").eq("user_id",user.id).eq("character_id",character.id).maybeSingle();
     if (sharedStateError) return json({ error: "shared_affinity_lookup_failed" }, 503);
-    if (sharedState) { affinity=Number(sharedState.affinity||0); relationshipStage=String(sharedState.relationship_stage||"first_meeting"); }
+    if (sharedState) { affinity=Number(sharedState.affinity||0); relationshipStage=String(sharedState.relationship_stage||"first_meeting"); relationshipStatus=String(sharedState.relationship_status||"single"); }
   }
 
   const { data: session, error: createError } = await admin.rpc(
@@ -239,6 +245,7 @@ Deno.serve(async (request: Request) => {
       p_affinity: affinity,
       p_relationship_stage: relationshipStage,
       p_imported_memories: importedMemories,
+      p_relationship_status: relationshipStatus,
     },
   );
   if (createError || !session?.id || session.id !== sessionId) {
