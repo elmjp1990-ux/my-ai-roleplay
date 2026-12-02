@@ -128,6 +128,7 @@ DECLARE
   v_status text;
   v_next_status text;
   v_existing public.relationship_events%ROWTYPE;
+  v_turn_session_id uuid;
   v_shared boolean := false;
 BEGIN
   IF NOT public.is_service_role_request() THEN
@@ -144,6 +145,13 @@ BEGIN
   IF NOT FOUND OR v_session.character_id IS NULL
      OR v_session.chat_mode NOT IN ('story','encounter') THEN
     RAISE EXCEPTION 'relationship_event_session_invalid' USING ERRCODE='23514';
+  END IF;
+
+  SELECT c.session_id INTO v_turn_session_id
+  FROM public.chat_turn_charges c
+  WHERE c.turn_id=p_idempotency_key AND c.user_id=v_session.user_id AND c.status='settled';
+  IF NOT FOUND OR v_turn_session_id IS DISTINCT FROM p_session_id THEN
+    RAISE EXCEPTION 'relationship_event_requires_settled_turn' USING ERRCODE='23514';
   END IF;
 
   SELECT * INTO v_existing FROM public.relationship_events
