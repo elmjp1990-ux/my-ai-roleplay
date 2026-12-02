@@ -57,6 +57,18 @@ assert.match(html, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTM
   'configured phone rows must be first, followed by extra states and historical events');
 assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,8\)/);
 
+// Cloud Story phone UI must use the authoritative per-field snapshots/events, not stale
+// session_data phoneNotifications that can make the same field appear to jump backwards.
+assert.match(html,/session\?\.storyMode&&session\?\.cloudOwned\s*\?\[\]/,
+  'cloud Story phones must not mix legacy session phone snapshots into current state');
+assert.match(html,/body:String\(state\?\.body\|\|generatedNotice\?\.body\|\|/s,
+  'the current field-indexed phone state must take precedence over legacy notice snapshots');
+// A settled assistant row is authoritative proof that the pending turn completed.
+assert.match(html,/hasSettledPendingAssistant[\s\S]*?clearedOrphanedPendingTurn=!!session\.pendingTurn&&\(!hasPendingUserMessage\|\|hasSettledPendingAssistant\)/,
+  'hydrating the settled assistant message must clear its stale pending-turn marker');
+assert.match(html,/setTimeout\(\(\)=>\{timedOut=true;resolve\(\);\},70000\)/,
+  'a stalled invoke must stop showing the active reply animation after the bounded wait');
+
 // Per-message persisted suggestions override stale session metadata on reload.
 assert.match(html, /s\.suggestions=savedData\.suggestions!==false/,
   'the persisted suggestion visibility toggle must be restored before rendering the composer');
