@@ -61,12 +61,3 @@ CORS does not make the bucket public; every object read still requires a valid f
 - Confirm manual file-upload controls are absent; memory photos are AI-generated only.
 
 No TEST migration, Edge Function deployment, Cron activation, PR merge, or production change is implied by this source update.
-
-## Chat capture entry and image-model routing — in progress
-
-- Single/group composer plus menus now label the entry **拍照** and open the capture dialog.
-- The dialog supports character inclusion toggles, account-avatar default/removal/upload preview, story-context mode and custom-scene mode.
-- The image prompt hard-requires Korean polished semi-realistic thick-painting art direction (韓系精緻厚塗).
-- OpenRouter order: GPT Image 2.5 Sunburst primary, then GPT Image 2.6 Flare after a failed attempt. Each attempt has a 180-second timeout and retains model-specific failure diagnostics.
-- The 20-diamond submit remains disabled until server-side atomic wallet reservation/settlement is implemented. This prevents uncharged generation or browser-side balance mutation.
-- Player avatar upload is currently preview-only; sending it as an image reference to the provider remains a separate integration step. It does not update the account profile.

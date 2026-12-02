@@ -7865,7 +7865,7 @@ function renderGroupConversation() {
             <div class="composer-bottom-left">
               <button type="button" class="composer-icon-button" data-action="toggle-chat-tools" aria-label="展開聊天功能" aria-expanded="false" title="更多功能">${ICON.plus}</button>
               <div class="chat-tools hidden" id="groupChatTools">
-                <button type="button" data-action="memory-photo-capture" data-chat-type="group" data-chat-id="${e(group.id)}" data-roles="${e(JSON.stringify((group.members||[]).map(member=>({id:member.characterId||member.id,name:member.name,image:member.avatar_url||member.image||"",appearance:member.appearance||member.intro||""}))))}" data-user-avatar="${e(state.account?.avatar||"")}">📷 拍照</button>
+                <button type="button" data-action="snapshot">📷 拍照／快照</button>
                 <button type="button" data-action="suggestions" aria-label="切換建議回覆" aria-pressed="${groupPrototype.active?.suggestions !== false ? 'true' : 'false'}"><span>建議回覆</span><span class="suggestion-toggle-track" aria-hidden="true"><span class="suggestion-toggle-thumb"></span></span><span class="suggestion-toggle-state">${groupPrototype.active?.suggestions !== false ? 'ON' : 'OFF'}</span></button>
               </div>
             </div>
@@ -9044,7 +9044,7 @@ function renderConversation() {
             <div class="composer-bottom-left">
               <button type="button" class="composer-icon-button" data-action="toggle-chat-tools" aria-label="展開聊天功能" aria-expanded="false" title="更多功能">${ICON.plus}</button>
               <div class="chat-tools hidden" id="chatTools">
-                <button type="button" data-action="memory-photo-capture" data-chat-type="single" data-chat-id="${e(s.id)}" data-roles="${e(JSON.stringify([{id:c.id,name:c.name,image:c.image||c.avatar_url||"",appearance:c.appearance||c.intro||""}]))}" data-user-avatar="${e(state.account?.avatar||"")}">📷 拍照</button>
+                <button type="button" data-action="snapshot">📷 拍照／快照</button>
                 <button type="button" data-action="suggestions" aria-label="切換建議回覆" aria-pressed="${s.suggestions ? 'true' : 'false'}"><span>建議回覆</span><span class="suggestion-toggle-track" aria-hidden="true"><span class="suggestion-toggle-thumb"></span></span><span class="suggestion-toggle-state">${s.suggestions ? 'ON' : 'OFF'}</span></button>
               </div>
             </div>
@@ -11154,7 +11154,7 @@ ${p.isDefault ? '<div class="small" style="color:var(--primary);font-weight:700;
         </form>`);
       break;
     case 'snapshot':
-      toast('請從聊天室「＋」選擇拍照。');
+      showDialog('角色快照','<p>圖片生成尚未開放，目前不會生成圖片或扣款。</p>');
       break;
     case 'translation':
       showDialog('評論翻譯','<p>翻譯服務尚未開放。</p>');

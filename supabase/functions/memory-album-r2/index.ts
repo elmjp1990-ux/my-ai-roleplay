@@ -94,7 +94,7 @@ async function signPhotoUrls(admin: any, userId: string, paths: string[]) {
   return urls;
 }
 
-async function buildGenerationPrompt(admin: any, userId: string, chatType: string, chatId: string, options: Record<string, unknown> = {}) {
+async function buildGenerationPrompt(admin: any, userId: string, chatType: string, chatId: string) {
   let characterNames: string[] = [];
   let visualCues: string[] = [];
   let contextLines: string[] = [];
@@ -140,12 +140,9 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
   }
   if (!contextLines.length) throw new Error("not_enough_story_context");
   const transcript = contextLines.join("\n").slice(-5200);
-  const customScene = asText(options.custom_scene, 1200);
-  const selectedNames = Array.isArray(options.selected_character_names) ? (options.selected_character_names as unknown[]).map((name) => asText(name, 80)).filter(Boolean).slice(0, 4) : [];
-  if (selectedNames.length) characterNames = selectedNames;
   return [
-    "Create one highly detailed Korean-style polished semi-realistic digital painting (韓系精緻厚塗), with refined facial features, delicate layered brushwork, luminous skin shading, richly rendered hair and fabric, cinematic romantic lighting, sophisticated color grading, and emotionally expressive eyes. This art direction is mandatory and must remain consistent across all model providers.",
-    customScene ? "Follow this player-requested scene and composition as the primary direction: " + customScene + ". Keep the characters recognizable." : "Choose the most visually meaningful moment supported by the conversation below. Preserve character identity and relationships without inventing a different event.",
+    "Create one polished cinematic illustration as a private keepsake from a romantic roleplay story.",
+    "Choose the most visually meaningful moment supported by the conversation below. Preserve character identity and relationships without inventing a different event.",
     "Characters: " + characterNames.join("、") + ".",
     visualCues.length ? "Character appearance cues from saved snapshots: " + visualCues.join("；") + ". Preserve these cues." : "",
     "Render a coherent scene with expressive faces, natural body language, atmospheric lighting and detailed environment.",
@@ -155,44 +152,39 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
   ].join("\n\n");
 }
 
-async function generateMemoryPhoto(admin: any, userId: string, chatType: string, chatId: string, options: Record<string, unknown> = {}) {
+async function generateMemoryPhoto(admin: any, userId: string, chatType: string, chatId: string) {
   const apiKey = Deno.env.get("OPENROUTER_API_KEY");
   if (!apiKey) throw new Error("openrouter_key_missing");
-  const prompt = await buildGenerationPrompt(admin, userId, chatType, chatId, options);
-  const models = ["openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.6-flare"];
-  const attempts: Array<{model:string;error:string}> = [];
-  let model = models[0], imageBytes: Uint8Array | null = null, contentType = "image/png", cost: number | null = null;
-  for (const candidate of models) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 180_000);
-    try {
-      const response = await fetch("https://openrouter.ai/api/v1/images", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "X-Title": "POYOZZ" },
-        body: JSON.stringify({ model: candidate, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1 }),
-        signal: controller.signal,
-      });
-      const payload = asRow(await response.json().catch(() => ({})));
-      if (!response.ok) {
-        const providerError = asRow(payload.error);
-        throw new Error("image_provider_error:" + response.status + ":" + asText(providerError.message || providerError.code, 180));
-      }
-      const data = Array.isArray(payload.data) ? asRow(payload.data[0]) : {};
-      if (typeof data.b64_json !== "string" || !data.b64_json) throw new Error("image_provider_returned_no_base64_data");
-      imageBytes = decodeBase64(data.b64_json);
-      contentType = asText(data.media_type, 80) || "image/png";
-      const reportedCost = Number(asRow(payload.usage).cost);
-      cost = Number.isFinite(reportedCost) ? reportedCost : null;
-      model = candidate;
-      break;
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "unknown_provider_error";
-      attempts.push({ model: candidate, error: reason.slice(0, 240) });
-    } finally {
-      clearTimeout(timeout);
+  const prompt = await buildGenerationPrompt(admin, userId, chatType, chatId);
+  const model = Deno.env.get("POYOZZ_MEMORY_IMAGE_MODEL")?.trim() || "bytedance-seed/seedream-5-0-flash";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 115_000);
+  let imageBytes: Uint8Array | null = null;
+  let contentType = "image/png";
+  let cost: number | null = null;
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/images", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "X-Title": "POYOZZ" },
+      body: JSON.stringify({ model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1 }),
+      signal: controller.signal,
+    });
+    const payload = asRow(await response.json().catch(() => ({})));
+    if (!response.ok) {
+      const providerError = asRow(payload.error);
+      throw new Error("image_provider_error:" + response.status + ":" + asText(providerError.message || providerError.code, 180));
     }
+    const data = Array.isArray(payload.data) ? asRow(payload.data[0]) : {};
+    cost = Number.isFinite(Number(asRow(payload.usage).cost)) ? Number(asRow(payload.usage).cost) : null;
+    contentType = asText(data.media_type, 80) || "image/png";
+    if (typeof data.b64_json === "string" && data.b64_json) {
+      imageBytes = decodeBase64(data.b64_json);
+    } else {
+      throw new Error("image_provider_returned_no_base64_data");
+    }
+  } finally {
+    clearTimeout(timeout);
   }
-  if (!imageBytes) throw new Error("image_models_exhausted:" + JSON.stringify(attempts));
 
   if (!imageBytes || imageBytes.byteLength === 0 || imageBytes.byteLength > 10 * 1024 * 1024) {
     throw new Error("image_size_out_of_range");
@@ -232,7 +224,7 @@ Deno.serve(async (req: Request) => {
       const chatType = asText(body.chat_type, 12);
       const chatId = body.chat_id;
       if (!isUuid(chatId) || !["single", "group"].includes(chatType)) return json({ error: "invalid_chat_scope" }, 400);
-      const result = await generateMemoryPhoto(admin, user.id, chatType, chatId, { custom_scene: body.custom_scene, selected_character_names: body.selected_character_names });
+      const result = await generateMemoryPhoto(admin, user.id, chatType, chatId);
       return json(result, 201);
     }
     if (action === "delete") {
