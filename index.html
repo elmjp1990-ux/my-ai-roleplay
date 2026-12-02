@@ -7583,7 +7583,7 @@ async function groupOpen(groupId) {
       return {...snapshot,id:displayId,characterId,characterSnapshotId:snapshotId,characterSnapshot:snapshot,displayId,
         avatar_url:snapshot.image||snapshot.avatar_url||snapshot.avatarUrl||snapshot.image_url||characterRow.avatar_url||'',
         primaryIllustrationPath:snapshot.imagePath||snapshot.primaryIllustrationPath||snapshot.primary_illustration_path||snapshot.image_path||'',
-        phoneNotifications,phoneSettings,position:m.position,sceneId:m.scene_id,
+        phoneNotifications,phoneSettings,useSnapshotForNonAuthor,position:m.position,sceneId:m.scene_id,
         sceneName:scenes.find(s=>s.id===m.scene_id)?.name||'目前場景'};
     });
     groupExpandedMemberId=null;
@@ -9561,13 +9561,14 @@ async function renderPhoneModal() {
   const members=isGroup?(Array.isArray(group.members)?group.members:[]).map(member=>{
     const characterId=member.characterId||member.character_id||member.id;
     const found=state.characters.find(item=>String(item.id)===String(characterId));
+    const visibleFound=member.useSnapshotForNonAuthor?null:found;
     const memberPhoneSettings=member.phoneSettings||member.phone_settings||{};
-    const foundPhoneSettings=found?.phoneSettings||found?.phone_settings||{};
+    const foundPhoneSettings=visibleFound?.phoneSettings||visibleFound?.phone_settings||{};
     const phoneSettings=Object.keys(memberPhoneSettings).length?memberPhoneSettings:foundPhoneSettings;
     const memberNotices=Array.isArray(member.phoneNotifications)?member.phoneNotifications:[];
-    const foundNotices=Array.isArray(found?.phoneNotifications)?found.phoneNotifications:[];
+    const foundNotices=Array.isArray(visibleFound?.phoneNotifications)?visibleFound.phoneNotifications:[];
     const phoneNotifications=memberNotices.length?memberNotices:foundNotices;
-    return {...member,...(found||{}),id:characterId,name:found?.name||member.name||'角色',phoneSettings,phoneNotifications};
+    return {...member,...(visibleFound||{}),id:characterId,name:visibleFound?.name||member.name||'角色',phoneSettings,phoneNotifications};
   }):[];
   let character;
   if(isGroup){
