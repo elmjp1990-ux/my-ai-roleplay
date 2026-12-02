@@ -120,7 +120,7 @@ assert.match(frontend, /Number\.isFinite\(score\)&&score>0/ , "Positive affinity
 assert.doesNotMatch(frontend, /progress\+'%'/, "Story relationship rendering must not reference a missing progress variable");
 assert.match(frontend, /encounterAffinity=affinityResult\.affinity/);
 assert.match(scene, /目前關係：/);
-assert.match(scene, /PoyozzAffinityUI\?\.render\(session\.encounterAffinity,session\.encounterRelationshipStage\|\|'stranger','encounter'\)/, 'Encounter affinity must show stranger before a player turn.');
+assert.match(scene, /PoyozzRelationshipStatusUI\\?\\.hydrateEncounterChip\\(session,affinityChip\\)/, 'Encounter affinity chip must hydrate persistent relationship status.');
 const emptyEncounterMigration = fs.readFileSync("supabase/migrations/20261123140000_encounter_empty_session_no_relationship.sql", "utf8");
 assert.match(emptyEncounterMigration, /v_relationship_stage:='stranger'/);
 assert.match(emptyEncounterMigration, /v_stage := 'stranger'/);
