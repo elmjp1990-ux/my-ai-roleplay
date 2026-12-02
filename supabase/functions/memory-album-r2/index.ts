@@ -168,21 +168,15 @@ async function startMemoryPhotoGeneration(admin: any, userId: string, body: Reco
     const dataMatch=reference.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
     if(dataMatch){contentType=dataMatch[1].toLowerCase();bytes=decodeBase64(dataMatch[2]);}
     else if(/^https:\/\//i.test(reference)){
-      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
-      try{
-        const response=await fetch(reference,{signal:controller.signal,redirect:"error"});
-        if(!response.ok)throw new Error("user_reference_fetch_failed");
-        contentType=(response.headers.get("content-type")||"").split(";")[0].toLowerCase();
-        if(!["image/png","image/jpeg","image/webp"].includes(contentType))throw new Error("invalid_user_reference_type");
-        const declared=Number(response.headers.get("content-length")||0);
-        if(declared>4*1024*1024)throw new Error("user_reference_too_large");
-        bytes=new Uint8Array(await response.arrayBuffer());
-      }finally{clearTimeout(timeout);}
+      // Keep remote account-avatar URLs as URLs; do not make the Edge Function fetch arbitrary hosts.
+      referencePath=reference;
     }else throw new Error("invalid_user_reference");
-    if(!bytes!.byteLength||bytes!.byteLength>4*1024*1024)throw new Error("user_reference_too_large");
-    const ext=contentType==="image/png"?"png":contentType==="image/webp"?"webp":"jpg";
-    referencePath=userId+"/tmp/"+requestId+"."+ext;
-    await putR2Object(referencePath,bytes!,contentType);
+    if(bytes){
+      if(!bytes.byteLength||bytes.byteLength>4*1024*1024)throw new Error("user_reference_too_large");
+      const ext=contentType==="image/png"?"png":contentType==="image/webp"?"webp":"jpg";
+      referencePath=userId+"/tmp/"+requestId+"."+ext;
+      await putR2Object(referencePath,bytes,contentType);
+    }
   }
   const {data:queued,error}=await admin.rpc("enqueue_memory_photo_generation",{
     p_user_id:userId,p_request_id:requestId,p_chat_type:chatType,p_chat_id:chatId,
