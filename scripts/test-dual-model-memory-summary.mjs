@@ -106,7 +106,7 @@ assert.match(groupSource, /scheduleGroupMemorySummary\(admin, groupId, user\.id,
 assert.match(groupSource, /priorUsage\?\.returned_model/);
 assert.match(summary, /conversationModel: string/);
 assert.match(summary, /conversationProvider: string/);
-assert.doesNotMatch(summary, /GROUP_SUMMARY_MODEL|openai\\/gpt-oss-20b/);
+assert.doesNotMatch(summary, /GROUP_SUMMARY_MODEL|openai\/gpt-oss-20b/);
 assert.doesNotMatch(source, /requestStoryGeneration/,
   "single Story must not keep a private provider wrapper beside the shared transport");
 assert.doesNotMatch(groupSource, /fetch\(/,
