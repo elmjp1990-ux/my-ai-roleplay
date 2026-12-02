@@ -332,3 +332,32 @@ GRANT EXECUTE ON FUNCTION public.get_relationship_status(uuid) TO authenticated;
 
 COMMENT ON TABLE public.relationship_events IS
   'Append-only trusted relationship milestones with affinity/stage snapshots. Relationship status is independent of affinity-derived stage; events survive later stage changes.';
+
+
+-- Extend the existing owner-scoped city-card RPC with the independent status label.
+DROP FUNCTION IF EXISTS public.get_encounter_character_affinity(uuid);
+CREATE FUNCTION public.get_encounter_character_affinity(p_character_id uuid)
+RETURNS TABLE(affinity integer, relationship_stage text, relationship_status text)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+BEGIN
+  IF p_character_id IS NULL THEN
+    RAISE EXCEPTION 'Character ID is required' USING ERRCODE='22023';
+  END IF;
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';
+  END IF;
+  RETURN QUERY
+  SELECT state.affinity,state.relationship_stage,state.relationship_status
+  FROM public.encounter_character_state state
+  WHERE state.user_id=v_user_id AND state.character_id=p_character_id
+  LIMIT 1;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.get_encounter_character_affinity(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_encounter_character_affinity(uuid) TO authenticated;
