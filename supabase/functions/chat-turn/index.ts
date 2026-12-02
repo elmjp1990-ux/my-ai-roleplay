@@ -32,7 +32,7 @@ async function buildStoryMessages(
   userId: string,
   userMessageId: string,
   currentUserMessage: DbRow,
-): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null }> {
+): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }> }> {
   const characterId = String(session.character_id);
   const [characterResult, profileResult, historyResult, summaryResult, importantMemoriesResult] = await Promise.all([
     admin.from("characters")
@@ -256,6 +256,9 @@ async function buildStoryMessages(
     playerName: asString(profile.nickname) || "玩家",
     characterName: asString(character.name) || asString(snapshot.name) || "角色",
     currentStoryWorldState,
+    currentPhoneStates: (Array.isArray(phoneStateResult.data) ? phoneStateResult.data : []).map((row: DbRow) => ({
+      field_index: Number(row.field_index), title: asString(row.title), body: asString(row.body),
+    })),
   };
 }
 
@@ -461,6 +464,7 @@ Deno.serve(async (request) => {
   let playerName = "玩家";
   let characterName = "角色";
   let currentStoryWorldState: { story_time: string; story_location: string } | null = null;
+  let currentPhoneStates: Array<{ field_index: number; title: string; body: string }> = [];
   try {
     const storyContext = await buildStoryMessages(admin, session, user.id, userMessageId, userMessage);
     messages = storyContext.messages;
@@ -471,6 +475,7 @@ Deno.serve(async (request) => {
     playerName = storyContext.playerName;
     characterName = storyContext.characterName;
     currentStoryWorldState = storyContext.currentStoryWorldState;
+    currentPhoneStates = storyContext.currentPhoneStates;
   } catch (error) {
     const code = String(error instanceof Error ? error.message : "story_context_failed").slice(0, 80);
     const released = await releaseGenerationClaim(admin, turnId, user.id);
@@ -694,11 +699,7 @@ Deno.serve(async (request) => {
     playerName,
     characterName,
     currentStoryWorldState,
-    currentPhoneStates: (Array.isArray(phoneStateResult.data) ? phoneStateResult.data : []).map((row: DbRow) => ({
-      field_index: Number(row.field_index),
-      title: asString(row.title),
-      body: asString(row.body),
-    })),
+    currentPhoneStates,
   });
   await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
   const assistantRow = {
