@@ -76,11 +76,16 @@ assert.match(html,/setTimeout\(\(\)=>\{timedOut=true;resolve\(\);\},70000\)/,
   'a stalled invoke must stop showing the active reply animation after the bounded wait');
 
 // Per-message persisted suggestions override stale session metadata on reload.
-assert.match(html, /s\.suggestions=savedData\.suggestions!==false/,
+assert.match(html, /s\\.suggestions=savedData\\.suggestions!==false/,
   'the persisted suggestion visibility toggle must be restored before rendering the composer');
-assert.match(html, /Object\.assign\(normalized,metadata\);[\s\S]{0,260}if\(persistedSuggestions\.length===3\)normalized\.suggestedReplies=persistedSuggestions/);
+assert.ok(html.includes("const persistedSuggestions=Array.isArray(message.suggested_replies)?Array.from({length:3},(_,index)=>String(message.suggested_replies[index]||'').trim()):[];"),
+  'cloud history hydration must preserve each suggestion slot, including blanks');
+assert.ok(html.includes("if(Array.isArray(message.suggested_replies))normalized.suggestedReplies=persistedSuggestions;"),
+  'the per-message suggestion column must remain authoritative without compacting slots');
+assert.ok(html.includes("const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());"),
+  'Story responses must preserve three positional slots rather than compacting later suggestions');
 
-// Refresh Story relationship state once through renderConversation after settlement.
+// // Refresh Story relationship state once through renderConversation after settlement.
 assert.match(html, /render\(\);\s*\/\/ render\(\) refreshes the Story relationship meter once through renderConversation\(\)\./);
 assert.doesNotMatch(html, /await loadStoryRelationshipState\(s\)/,
   "settled Story turns must not issue a duplicate relationship RPC");
