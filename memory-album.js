@@ -90,19 +90,22 @@
     $('view').innerHTML='<div class="stack form-width"><div class="row between" style="align-items:center;gap:12px"><h1 style="margin:4px 0 0">回憶相簿</h1><button type="button" data-action="nav" data-page="chat">返回聊天</button></div><p class="small muted">彙整所有單人與群組聊天室的回憶相片；每張圖片最多保存 90 天，請及時下載。</p><section class="memory-album-stack"><div id="memoryAlbumAllItems" class="memory-album-items"><div class="empty">正在讀取所有回憶相片…</div></div></section></div>';
     void loadAllMemoryPhotos();
   };
-  async function loadAllMemoryPhotos(){
-    const mount=$('memoryAlbumAllItems'),client=window.mySupabase,uid=currentUser()?.uid;if(!mount)return;
+  let memoryAllOffset=0,memoryAllLoading=false;
+  async function loadAllMemoryPhotos(options={}){
+    const mount=$('memoryAlbumAllItems'),client=window.mySupabase,uid=currentUser()?.uid;if(!mount||memoryAllLoading)return;
     if(!client||!uid){mount.innerHTML='<div class="empty">請先登入，才能查看回憶相簿。</div>';return;}
-    mount.innerHTML='<div class="empty">正在讀取所有回憶相片…</div>';
+    const loadMore=!!options.loadMore;if(!loadMore){memoryAllOffset=0;mount.innerHTML='<div class="empty">正在讀取所有回憶相片…</div>';}
+    memoryAllLoading=true;mount.querySelector('[data-memory-all-more]')?.remove();
     try{
       const {data:{user},error:authError}=await client.auth.getUser();if(authError||!user||user.id!==uid)throw new Error('登入狀態驗證失敗');
+      const pageSize=100;
       const {data:photos,error}=await client.from('chat_memory_photos').select('id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at')
         .eq('owner_id',uid).eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString())
-        .order('created_at',{ascending:false}).limit(100);
+        .order('created_at',{ascending:false}).order('id',{ascending:false}).range(memoryAllOffset,memoryAllOffset+pageSize-1);
       if(error)throw error;if(!mount.isConnected||currentUser()?.uid!==uid)return;
-      if(!photos?.length){mount.innerHTML='<div class="empty">目前還沒有任何回憶相片哦。</div>';return;}
-      const sessionIds=[...new Set(photos.filter(p=>p.chat_type==='single').map(p=>p.session_id).filter(Boolean))];
-      const groupIds=[...new Set(photos.filter(p=>p.chat_type==='group').map(p=>p.group_id).filter(Boolean))];
+      if(!loadMore&&!photos?.length){mount.innerHTML='<div class="empty">目前還沒有任何回憶相片哦。</div>';return;}
+      const sessionIds=[...new Set((photos||[]).filter(p=>p.chat_type==='single').map(p=>p.session_id).filter(Boolean))];
+      const groupIds=[...new Set((photos||[]).filter(p=>p.chat_type==='group').map(p=>p.group_id).filter(Boolean))];
       const [sessions,groups]=await Promise.all([
         sessionIds.length?client.from('chat_sessions').select('id,character_name,character_snapshot').eq('user_id',uid).in('id',sessionIds):Promise.resolve({data:[],error:null}),
         groupIds.length?client.from('chat_groups').select('id,name').eq('owner_id',uid).in('id',groupIds):Promise.resolve({data:[],error:null})
@@ -110,19 +113,31 @@
       if(sessions.error||groups.error)throw new Error('聊天室名稱讀取失敗');
       const sessionMap=new Map((sessions.data||[]).map(row=>[row.id,(String(row.character_name||'').trim().slice(0,80)||String(row.character_snapshot?.name||'').trim().slice(0,80)||'單人聊天室')]));
       const groupMap=new Map((groups.data||[]).map(row=>[row.id,String(row.name||'').trim().slice(0,80)||'群組聊天室']));
-      const signed=await memoryPhotoSignedUrlManager.getMany(photos.map(p=>uid+':'+p.storage_path),{context:{uid}});
+      const signed=await memoryPhotoSignedUrlManager.getMany((photos||[]).map(p=>uid+':'+p.storage_path),{context:{uid}});
       if(!mount.isConnected||currentUser()?.uid!==uid)return;
-      mount.innerHTML=photos.map((photo,index)=>{
+      const rows=(photos||[]).map((photo,index)=>{
         const url=signed[index]||'',chatName=photo.chat_type==='single'?sessionMap.get(photo.session_id)||'單人聊天室':groupMap.get(photo.group_id)||'群組聊天室';
-        const cached={url,photo};return '<article class="memory-photo-row" data-memory-all-photo="'+e(photo.id)+'">'+
+        return {photo,url,html:'<article class="memory-photo-row" data-memory-all-photo="'+e(photo.id)+'">'+
           (url?'<button type="button" class="memory-photo-thumb" data-action="memory-photo-open-all" aria-label="開啟相片"><img src="'+e(url)+'" alt="'+e(photo.caption||'回憶相片')+'" loading="lazy"></button>':'<div class="memory-photo-thumb">圖片暫時無法讀取</div>')+
           '<div class="memory-photo-details"><strong>'+e(photo.caption||'回憶快照')+'</strong><span class="small muted">'+e(chatName)+' · '+e(dateLabel(photo.created_at))+'</span><span class="memory-photo-expiry">到期日：'+e(dateLabel(photo.expires_at))+'</span></div>'+
-          '<div class="memory-photo-actions"><button type="button" class="ghost memory-photo-icon" data-action="memory-photo-download-all" aria-label="下載相片">⬇</button></div></article>';
-      }).join('');
-      mount.querySelectorAll('[data-memory-all-photo]').forEach((node,index)=>urlCache.set(node,{url:signed[index]||'',photo:photos[index]}));
-      if(photos.length===100)mount.insertAdjacentHTML('beforeend','<p class="small muted">目前顯示最近 100 張相片。請進入各聊天室相簿查看更早的紀錄。</p>');
-    }catch(error){console.error('讀取總回憶相簿失敗',error);mount.innerHTML='<div class="empty">相簿讀取失敗：'+e(error.message||'請稍後再試')+'</div>';}
+          '<div class="memory-photo-actions"><button type="button" class="ghost memory-photo-icon" data-action="memory-photo-download-all" aria-label="下載相片">⬇</button></div></article>'};
+      });
+      if(!loadMore)mount.innerHTML='';
+      mount.insertAdjacentHTML('beforeend',rows.map(row=>row.html).join(''));
+      const rendered=[...mount.querySelectorAll('[data-memory-all-photo]')].slice(-rows.length);
+      rows.forEach((row,index)=>urlCache.set(rendered[index],{url:row.url,photo:row.photo}));
+      memoryAllOffset+=(photos||[]).length;
+      if((photos||[]).length===pageSize)mount.insertAdjacentHTML('beforeend','<button type="button" class="button secondary" data-memory-all-more>載入更多相片</button>');
+      else if(!memoryAllOffset)mount.innerHTML='<div class="empty">目前還沒有任何回憶相片哦。</div>';
+    }catch(error){console.error('讀取總回憶相簿失敗',error);if(!loadMore)mount.innerHTML='<div class="empty">相簿讀取失敗：'+e(error.message||'請稍後再試')+'</div>';else mount.insertAdjacentHTML('beforeend','<div class="empty">載入更多相片失敗，請稍後再試。</div>');}
+    finally{memoryAllLoading=false;}
   }
+
+  document.addEventListener('click',event=>{
+    const more=event.target.closest('[data-memory-all-more]');if(!more)return;
+    more.disabled=true;void loadAllMemoryPhotos({loadMore:true});
+  });
+
   document.addEventListener('click',event=>{
     const button=event.target.closest('[data-action="memory-photo-open-all"],[data-action="memory-photo-download-all"]');if(!button)return;
     const row=button.closest('[data-memory-all-photo]'),cached=row&&urlCache.get(row);if(!cached?.url){toast('圖片目前無法讀取。');return;}
