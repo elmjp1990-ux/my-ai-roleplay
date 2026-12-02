@@ -69,7 +69,7 @@ const fallbackBodyForLabel = (label: string): string => {
   if (/(?:最近|最新|收到).*(?:手機)?(?:訊息|簡訊)|(?:手機)?(?:訊息|簡訊).*(?:最近|最新|收到)/.test(label)) {
     return "目前沒有新的手機訊息";
   }
-  if (/待辦|未完成事項/.test(label)) return "目前沒有待辦事項";
+  if (/代辦|待辦|未完成事項/.test(label)) return "目前沒有待辦事項";
   return "目前沒有足夠資訊";
 };
 
