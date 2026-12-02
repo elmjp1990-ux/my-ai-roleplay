@@ -44,6 +44,8 @@ const asObject = (value: unknown): Record<string, unknown> | null =>
 
 const boundedText = (value: unknown, max: number): string =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
+const normalizePhoneFieldTitle = (value: unknown): string =>
+  boundedText(value, 200).normalize("NFKC").replace(/\\s+/g, "").toLocaleLowerCase();
 
 const hasExplicitPhoneSendAction = (message: string): boolean =>
   /(?:我|玩家).{0,24}(?:傳|發|傳送)\s*(?:一則|一封)?\s*(?:訊息|簡訊|LINE|line).{0,12}(?:給|給了)|(?:我|玩家).{0,24}(?:撥打|打電話).{0,12}給/i.test(message);
@@ -158,12 +160,12 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       const candidate = indexedCandidate ?? (positionalCandidate && typeof (positionalCandidate as StoryPhoneEvent & { field_index?: number }).field_index !== "number"
         ? positionalCandidate
         : undefined);
-      const candidateHasWrongTitle = candidate && candidate.title.trim() !== label.trim();
+      const candidateHasWrongTitle = candidate && normalizePhoneFieldTitle(candidate.title) !== normalizePhoneFieldTitle(label);
       if (!candidate || candidateHasWrongTitle || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
         // Keep the last snapshot only when the configured field identity still matches;
         // a renamed/re-purposed author field must not inherit unrelated old content.
         const priorState = (options.currentPhoneStates ?? []).find((state) =>
-          state.field_index === index && state.title.trim() === label.trim() && boundedText(state.body, 600)
+          state.field_index === index && normalizePhoneFieldTitle(state.title) === normalizePhoneFieldTitle(label) && boundedText(state.body, 600)
         );
         return {
           event_type: "notification",
