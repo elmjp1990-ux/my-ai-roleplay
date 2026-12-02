@@ -66,7 +66,9 @@ assert.match(frontend, /render\(affinity,stage,variant='compact',relationshipSta
 assert.match(frontend, /rpc\('get_relationship_status'/);
 assert.match(frontend, /storyRelationshipStatus/);
 assert.match(cityMap, /row\?\.relationship_status/);
-assert.match(encounterScene, /session\.encounterRelationshipStatus/);
+assert.match(encounterScene, /PoyozzRelationshipStatusUI/);
+assert.match(relationshipUi, /session\\.encounterRelationshipStatus/);
+assert.match(relationshipUi, /get_relationship_status/);
 assert.match(storyTurn, /relationshipEvents/);
 assert.match(storyTurn, /relationshipStatus/);
 assert.match(encounterTurn, /relationshipEvents/);
