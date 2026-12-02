@@ -12,6 +12,25 @@ assert.deepEqual(
   parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: validSuggestions, affinity_delta: 2, illustration_id: illustrationId, scene_background_id: sceneBackgroundId })),
   { reply: text, suggestedReplies: validSuggestions, affinityDelta: 2, illustrationId, sceneBackgroundId },
 );
+const initialRelationship = parseEncounterTurnOutput(JSON.stringify({
+  reply: text,
+  relationship_initialization: {
+    relationship_status: "married",
+    evidence: "玩家人設：我是這個角色的妻子，已經結婚三年。",
+  },
+}));
+assert.deepEqual(initialRelationship.relationshipInitialization, {
+  relationship_status: "married",
+  evidence: "玩家人設：我是這個角色的妻子，已經結婚三年。",
+});
+assert.equal(parseEncounterTurnOutput(JSON.stringify({
+  reply: text,
+  relationship_initialization: { relationship_status: "married", evidence: "妻子" },
+})).relationshipInitialization, undefined);
+const initialRelationshipMigration = fs.readFileSync("supabase/migrations/20261202150000_initial_relationship_context_resolution.sql", "utf8");
+assert.match(initialRelationshipMigration, /CREATE OR REPLACE FUNCTION public\\.initialize_relationship_status/);
+assert.match(initialRelationshipMigration, /'initial_context'/);
+assert.match(initialRelationshipMigration, /Only a never-resolved default single state can be initialized/);
 assert.equal(parseEncounterTurnOutput(JSON.stringify({ reply: "太短了" })).reply, "太短了", "Short but usable replies must be retained");
 assert.equal(parseEncounterTurnOutput(JSON.stringify({ reply: "" })), null, "Empty reply remains invalid");
 const shortValid = "相遇內容。".repeat(15);
