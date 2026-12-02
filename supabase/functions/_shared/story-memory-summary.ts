@@ -172,6 +172,9 @@ export async function processDueStoryMemorySummary(
   for (let candidate = 1; candidate <= eligibleBatchCount; candidate++) {
     const found = rows.find((item: DbRow) => Number(item.batch_number) === candidate) || null;
     if (found?.status === "completed") {
+      // Evicted batches are intentionally retired, not failed generations.
+      // Pending batches are already generated and must wait for memory capacity.
+      if (found.memory_state === "evicted") continue;
       const existingSummary = str(found.summary);
       if (isValidStoryMemorySummaryText(existingSummary)) continue;
       // A completed non-empty summary is valid regardless of its character count.
@@ -440,6 +443,9 @@ export async function processDueGroupMemorySummary(
   for (let candidate = 1; candidate <= eligibleBatchCount; candidate++) {
     const found = rows.find((item: DbRow) => Number(item.batch_number) === candidate) || null;
     if (found?.status === "completed") {
+      // Evicted batches are intentionally retired, not failed generations.
+      // Pending batches are already generated and must wait for memory capacity.
+      if (found.memory_state === "evicted") continue;
       const existingSummary = str(found.summary);
       if (isValidStoryMemorySummaryText(existingSummary)) continue;
       // A completed non-empty summary is valid regardless of its character count.
