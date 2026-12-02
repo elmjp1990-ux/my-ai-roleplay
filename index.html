@@ -7566,14 +7566,18 @@ async function groupOpen(groupId) {
     let characterById={};
     const characterIds=memberRows.map(m=>m.character_id).filter(isUuid);
     if(characterIds.length) {
-      const characterRes=await window.mySupabase.from('characters').select('id,avatar_url,phone_settings').in('id',characterIds);
+      const characterRes=await window.mySupabase.from('characters').select('id,author_id,avatar_url,phone_settings,visibility,deleted_at').in('id',characterIds);
       if(!characterRes.error) characterById=Object.fromEntries((characterRes.data||[]).map(x=>[x.id,x]));
     }
     const members=memberRows.map(m=>{
       const snapshot=m.character_snapshot||{},characterId=m.character_id||null;
       const snapshotId=snapshot.id||characterId||null,displayId=characterId||snapshotId||m.id;
       const characterRow=characterById[characterId]||{};
-      const phoneSettings=characterRow.phone_settings||snapshot.phoneSettings||snapshot.phone_settings||{};
+      const isCharacterAuthor=characterRow.author_id===currentUser()?.uid;
+      const useSnapshotForNonAuthor=!isCharacterAuthor&&(!characterRow.id||characterRow.visibility!=='public'||Boolean(characterRow.deleted_at));
+      const phoneSettings=useSnapshotForNonAuthor
+        ?(snapshot.phoneSettings||snapshot.phone_settings||{})
+        :(characterRow.phone_settings||snapshot.phoneSettings||snapshot.phone_settings||{});
       const phoneNotifications=Array.isArray(m.phone_notifications)?m.phone_notifications:
         Array.isArray(snapshot.phoneNotifications)?snapshot.phoneNotifications:[];
       return {...snapshot,id:displayId,characterId,characterSnapshotId:snapshotId,characterSnapshot:snapshot,displayId,
@@ -9574,7 +9578,9 @@ async function renderPhoneModal() {
   }else{
     const sessionRole=sessionCharacter(session)||{};
     const savedRole=state.characters.find(item=>String(item.id)===String(session.characterId||sessionRole.id));
-    character={...savedRole,...sessionRole,phoneSettings:savedRole?.phoneSettings||savedRole?.phone_settings||sessionRole.phoneSettings||sessionRole.phone_settings||{}};
+    character={...savedRole,...sessionRole,phoneSettings:isGroup
+      ?(sessionRole.phoneSettings||sessionRole.phone_settings||{})
+      :(savedRole?.phoneSettings||savedRole?.phone_settings||sessionRole.phoneSettings||sessionRole.phone_settings||{})};
   }
   // Creator notice prompts guide AI generation only; never render raw instructions to players.
   // Resolve {CHAR}/{USER} before matching so the configured row and its AI snapshot
