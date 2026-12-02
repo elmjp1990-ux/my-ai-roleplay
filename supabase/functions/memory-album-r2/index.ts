@@ -158,10 +158,12 @@ async function generateMemoryPhoto(admin: any, userId: string, chatType: string,
     p_user_id:userId,p_request_id:requestId,p_chat_type:chatType,p_chat_id:chatId
   });
   if(chargeError)throw new Error("wallet_charge_failed:"+asText(chargeError.message,160));
-  if(charge?.status==="generated"&&charge.photo_id){
+  if(charge?.status==="generated"){
+    if(!charge.photo_id)throw new Error("generation_already_settled_photo_missing");
     const {data:existing}=await admin.from("chat_memory_photos").select("id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at,status")
       .eq("id",charge.photo_id).eq("owner_id",userId).maybeSingle();
     if(existing)return {photo:existing,replayed:true};
+    throw new Error("generation_already_settled_photo_missing");
   }
   if(charge?.status==="refunded")throw new Error("generation_request_already_refunded");
   if(charge?.replayed && charge?.status==="charged")throw new Error("generation_request_in_progress");
