@@ -14,7 +14,8 @@ assert.match(source, /const DEFAULT_OPENROUTER_MODEL = POYOZZ_DEFAULT_CHAT_MODEL
 assert.match(storyEnvelope, /StoryRelationshipInitializationCandidate/);
 assert.match(storyEnvelope, /rawRelationshipInitialization/);
 assert.match(source, /initialize_relationship_status/);
-assert.match(source, /關係待確認/);
+assert.doesNotMatch(source, /關係待確認/);
+assert.match(source, /sessionPersona\.persona/);
 assert.match(initialRelationshipMigration, /'initial_context'/);
 assert.match(initialRelationshipMigration, /Only a never-resolved default single state can be initialized/);
 assert.match(openRouterShared, /POYOZZ_DEFAULT_CHAT_MODEL = "deepseek\/deepseek-v4-flash-20260423"/);
