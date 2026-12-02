@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/*.sql"
+      - "supabase/drafts/replay-memory-album-billing-and-async-jobs.sql"
       - "supabase/drafts/encounter-schedule-pipeline.sql"
       - "supabase/drafts/replay-encounter-schedule-pipeline.sql"
       - "supabase/drafts/replay-encounter-schedule-output-repair.sql"
