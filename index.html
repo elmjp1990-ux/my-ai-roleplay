@@ -9599,7 +9599,16 @@ async function renderPhoneModal() {
     }
   });
   const savedNotices=[...noticeByTitle.values()].slice(0,8);
-  const configuredPhonePrompts=Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[];
+  const storyPhoneFieldTitles=[
+    "💭 {CHAR}目前的想法",
+    "📨 最近收到的訊息",
+    "👔 {CHAR}衣著/姿勢",
+    "👗 {USER}衣著/姿勢",
+    "🗒️ {CHAR}代辦事項"
+  ];
+  const configuredPhonePrompts=!isGroup&&session?.storyMode
+    ?storyPhoneFieldTitles
+    :(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]);
   // Story phone events are fetched through the owner-checked RPC; never read the event table directly.
   let storyPhoneEvents=[];
   let storyPhoneStates=[];
@@ -9631,8 +9640,7 @@ async function renderPhoneModal() {
           try{return await client.rpc(name,args);}
           catch(error){return {data:null,error};}
         };
-        const [eventsResult,stateResult,worldStateResult,summaryResult]=await Promise.all([
-          safePhoneRpc('get_story_phone_events',{p_session_id:session.id}),
+        const [stateResult,worldStateResult,summaryResult]=await Promise.all([
           safePhoneRpc('get_story_phone_state',{p_session_id:session.id}),
           safePhoneRpc('get_story_world_state',{p_session_id:session.id}),
           safePhoneRpc('get_story_memory_summaries',{p_session_id:session.id})
@@ -9641,8 +9649,6 @@ async function renderPhoneModal() {
         storyMemorySummaryError=summaryResult.error?String(summaryResult.error.message||'讀取 AI 回憶摘要失敗'):'';
         storyMemorySummaries=summaryResult.error?[]:(Array.isArray(summaryResult.data)?summaryResult.data:[]);
         const phoneReadErrors=[];
-        if(eventsResult.error)phoneReadErrors.push('通知事件：'+String(eventsResult.error.message||'讀取失敗'));
-        else storyPhoneEvents=Array.isArray(eventsResult.data)?eventsResult.data:[];
         if(stateResult.error)phoneReadErrors.push('手機狀態：'+String(stateResult.error.message||'讀取失敗'));
         else storyPhoneStates=Array.isArray(stateResult.data)?stateResult.data:[];
         if(worldStateResult.error)phoneReadErrors.push('故事時間地點：'+String(worldStateResult.error.message||'讀取失敗'));
@@ -9700,7 +9706,7 @@ async function renderPhoneModal() {
   const title=(character.name||group?.name||'角色')+' 的手機';
   const stateByIndex=new Map(storyPhoneStates.map(item=>[Number(item.field_index),item]));
   const configuredTitleKeys=new Set();
-  const configuredRows=configuredPhonePrompts.slice(0,8).map((row,index)=>{
+  const configuredRows=configuredPhonePrompts.slice(0,5).map((row,index)=>{
     const title=resolvePhoneFieldTitle(row);
     const titleKey=phoneTitleKey(title);
     if(!title||configuredTitleKeys.has(titleKey))return null;
@@ -9710,8 +9716,8 @@ async function renderPhoneModal() {
     return {title,body:String(generatedNotice?.body||state?.body||'目前尚未有更新')};
   }).filter(Boolean);
   const configuredTitles=new Set(configuredRows.map(item=>phoneTitleKey(item.title)));
-  const extraGeneratedNotices=savedNotices.filter(item=>typeof item==='string'||!configuredTitles.has(phoneTitleKey(resolvePhoneFieldTitle(item?.title||''))));
-  const configuredFieldIndexes=new Set(configuredPhonePrompts.slice(0,8).map((row,index)=>String(row||'').split('|')[0].trim()?index:null).filter(index=>index!==null));
+  const extraGeneratedNotices=!isGroup&&session?.storyMode?[]:savedNotices.filter(item=>typeof item==='string'||!configuredTitles.has(phoneTitleKey(resolvePhoneFieldTitle(item?.title||''))));
+  const configuredFieldIndexes=new Set(configuredPhonePrompts.slice(0,5).map((row,index)=>String(row||'').split('|')[0].trim()?index:null).filter(index=>index!==null));
   // Normalize once and suppress duplicate information across configured notices,
   // generated notices, state snapshots, and event history. Generic empty-state text
   // is keyed with its title so unrelated fields remain visible.
@@ -9738,17 +9744,12 @@ async function renderPhoneModal() {
   }
   const noticeLines=notices.map(item=>typeof item==='string'?item.trim():String(item?.body||'').trim()).filter(Boolean);
   const remainingAfterNotices=Math.max(0,8-notices.length);
-  const extraStoryStates=storyPhoneStates.filter(item=>!configuredFieldIndexes.has(Number(item.field_index))).filter(item=>{
+  const extraStoryStates=!isGroup&&session?.storyMode?[]:storyPhoneStates.filter(item=>!configuredFieldIndexes.has(Number(item.field_index))).filter(item=>{
     if(hasRenderedPhoneContent(item.title,item.body))return false;
     rememberPhoneContent(item.title,item.body);
     return true;
   }).slice(0,remainingAfterNotices);
-  const remainingAfterStates=Math.max(0,remainingAfterNotices-extraStoryStates.length);
-  const storyEventsToShow=storyPhoneEvents.filter(item=>{
-    if(hasRenderedPhoneContent(item.title||'新通知',item.body))return false;
-    rememberPhoneContent(item.title||'新通知',item.body);
-    return true;
-  }).slice(0,remainingAfterStates);
+  const storyEventsToShow=[];
   function phoneNoticeIconPresentation(value) {
     const raw=String(value||'').trim();
     const match=raw.match(/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\uFE0E|\u200D|\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier})*/u);
@@ -9766,13 +9767,9 @@ async function renderPhoneModal() {
   const storyStateHTML=extraStoryStates.map(item=>
     '<article class="phone-notification-card"><span class="phone-app-icon">📱</span><div class="phone-notification-copy"><div class="phone-notification-meta"><span>手機狀態</span><span>剛剛</span></div><strong>'+e(item.title||'')+'</strong><p>'+e(item.body||'')+'</p></div></article>'
   ).join('');
-  const storyEventTimeLabel=String(storyTimeLabel||'').split('　').at(-1)||'故事時間尚未確認';
-  const storyEventHTML=storyEventsToShow.map(item=>{
-    const typeLabels={message:'訊息',social_post:'社群動態',missed_call:'未接來電',voice_message:'語音留言',notification:'通知'};
-    const eventIcon=item.event_type==='missed_call'?'☎️':item.event_type==='voice_message'?'🎙️':item.event_type==='social_post'?'◎':'💬';
-    return '<article class="phone-notification-card"><span class="phone-app-icon">'+eventIcon+'</span><div class="phone-notification-copy"><div class="phone-notification-meta"><span>'+e(typeLabels[item.event_type]||'通知')+'</span><time>'+e(storyEventTimeLabel)+'</time></div><strong>'+e(item.title||'新通知')+'</strong><p>'+e(item.body||'')+'</p></div></article>';
-  }).join('');
-  const noticeContentHTML=[configuredNoticeHTML,storyStateHTML,storyEventHTML].filter(Boolean).join('');
+  // Story Phone is a five-row latest-state panel; historical event timelines are not rendered.
+  const storyEventHTML='';
+  const noticeContentHTML=[configuredNoticeHTML,storyStateHTML].filter(Boolean).join('');
   const noticeHTML=noticeContentHTML||(storyPhoneEventsError?'<div class="phone-notification-empty">目前無法載入手機通知，請稍後重新開啟手機。</div>':'<div class="phone-notification-empty">目前還沒有新的通知</div>');
   const phoneHeader=isGroup
     ? '<div class="phone-device-head phone-device-head--group"><div class="phone-member-switch"><button type="button" data-phone-action="prev" aria-label="上一位群組成員">‹</button><span class="phone-member-name">'+e(character.name)+'</span><button type="button" data-phone-action="next" aria-label="下一位群組成員">›</button><span class="phone-member-phone-label">的手機</span></div><span class="phone-device-caption">STORY PHONE</span></div>'
@@ -9785,7 +9782,7 @@ async function renderPhoneModal() {
     phoneHeader+
     '<div class="phone-content"><div class="phone-lockscreen"><div class="phone-lockscreen-date">'+e(storyDateDisplay||'故事時間')+'</div><div class="phone-lockscreen-clock">'+e(phoneClock)+'</div><div class="phone-lockscreen-location">⌖　'+e(storyLocationLabel)+'</div></div>'+
     '<section class="phone-notices '+(warning?'phone-warning':'')+'">'+(warning?'<div class="phone-memory-warning">回憶空間即將用盡，整理甜蜜日記可釋放容量</div>':'')+
-    '<div class="phone-notice-heading"><strong>通知</strong><span>'+(noticeContentHTML?String(Math.min(8,notices.length+extraStoryStates.length+storyEventsToShow.length))+' 則':'通知中心')+'</span></div><div class="phone-notice-list">'+noticeHTML+'</div></section>'+
+    '<div class="phone-notice-heading"><strong>通知</strong><span>'+(noticeContentHTML?String(Math.min(5,notices.length+extraStoryStates.length))+' 項':'通知中心')+'</span></div><div class="phone-notice-list">'+noticeHTML+'</div></section>'+
     '<p class="phone-memory-caption">'+(diaryChars===null?'甜蜜日記容量暫時無法同步':('甜蜜日記　'+Math.min(diaryChars,capacity).toLocaleString()+' / '+capacity.toLocaleString()+' 字 · 剩餘 '+(battery===null?'--':battery+'%')) )+'</p></div>'+
     '<div class="phone-home-indicator"></div><div class="phone-close-row"><button type="button" data-phone-action="close">關閉</button></div></div></section>';
   modal.addEventListener('click',event=>{
