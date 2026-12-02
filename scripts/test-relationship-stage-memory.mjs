@@ -59,7 +59,7 @@ assert.match(migration, /relationship_transition_not_allowed/);
 assert.match(migration, /affinity_at_event/);
 assert.match(migration, /relationship_stage_at_event/);
 assert.match(migration, /relationship_event_requires_settled_turn/);
-assert.match(migration, /create_story_session_with_relationship\\([\\s\\S]*p_relationship_status text/);
+assert.match(migration, /create_story_session_with_relationship\([\s\S]*p_relationship_status text/);
 
 assert.match(frontend, /dating:'交往中',engaged:'未婚夫妻',married:'夫妻',divorced:'離異'/);
 assert.match(frontend, /render\(affinity,stage,variant='compact',relationshipStatus='single'\)/);
