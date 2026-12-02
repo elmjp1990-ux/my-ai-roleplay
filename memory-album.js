@@ -333,7 +333,10 @@ document.addEventListener('click',event=>{
       await loadAlbum(type,chatId);
     }catch(error){
       console.error('AI 回憶相片生成失敗',error);
-      const rawMessage=error?.context?.json?.error||error?.message||'';
+      let rawMessage=error?.context?.json?.error||error?.message||'';
+      if(typeof error?.context?.json==='function'){
+        try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}
+      }
       try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照後錢包餘額同步稍後重試',walletRefreshError);}
       const message=rawMessage==='generation_still_processing'?'圖片仍在背景排隊或生成中，沒有再次扣款；可再次按下按鈕查詢同一筆工作。':rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage.includes('generation_job_not_found')?'找不到這筆生成工作，請重新開啟拍照視窗。':rawMessage||'請稍後再試。';
       dialog.querySelector('[data-capture-status]').textContent='生成狀態：'+message+(rawMessage==='generation_still_processing'?'':' 若生成最終失敗，系統會自動退還鑽石。');
