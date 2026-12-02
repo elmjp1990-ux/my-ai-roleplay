@@ -163,3 +163,19 @@ assert.ok(iconBytes<20*1024, "optimized icon should remain below 20 KB");
 assert.ok(encounterSceneBytes<300*1024, "optimized encounter scene should remain below 300 KB");
 
 console.log("Mobile image standards, video transcode, encounter-only media, and lazy memory-photo checks passed.");
+
+const memoryPhotoBilling=fs.readFileSync("supabase/migrations/20261202100000_memory_photo_generation_billing.sql","utf8");
+assert.ok(memoryAlbum.includes('data-action="memory-photo-generate-submit"'));
+assert.ok(memoryAlbum.includes("selected_character_ids:selectedIds"));
+assert.ok(memoryAlbum.includes("user_reference:reference"));
+assert.ok(memoryAlbum.includes("loadAllMemoryPhotos"));
+assert.ok(html.includes('data-page="album"'));
+assert.ok(memoryAlbumEdge.includes("input_references"));
+assert.ok(memoryAlbumEdge.includes("begin_memory_photo_generation"));
+assert.ok(memoryAlbumEdge.includes("finish_memory_photo_generation"));
+assert.ok(memoryAlbumEdge.includes("refund_memory_photo_generation"));
+assert.ok(memoryAlbumEdge.includes("selected_character_not_in_chat"));
+assert.ok(memoryPhotoBilling.includes("UNIQUE(owner_id, request_id)"));
+assert.ok(memoryPhotoBilling.includes("diamonds=diamonds-20"));
+assert.ok(memoryPhotoBilling.includes("memory_photo_generation_refund"));
+assert.ok(memoryPhotoBilling.includes("REVOKE ALL ON FUNCTION public.begin_memory_photo_generation"));

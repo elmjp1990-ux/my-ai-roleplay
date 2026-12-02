@@ -7055,6 +7055,11 @@ function chatListHTML() {
     <div class="chat-list-search ${chatSearchExpanded ? '' : 'collapsed'}">
       <input id="chatSearch" type="search" value="${e(chatSearch)}" placeholder="搜尋角色或對話…" aria-label="搜尋已聊過的角色或對話" autocomplete="off">
     </div>
+    <button type="button" class="chat-announcement" data-action="nav" data-page="album" aria-label="開啟總回憶相簿">
+      <span class="chat-announcement-mark" aria-hidden="true">▧</span>
+      <span class="chat-announcement-copy"><strong>回憶相簿</strong><span>收藏所有單人與群組聊天室的照片</span></span>
+      <span class="small muted" aria-hidden="true">›</span>
+    </button>
     <button class="chat-announcement" type="button" data-action="nav" data-page="notifications" aria-label="查看客服與系統公告">
       <span class="chat-announcement-mark" aria-hidden="true">▣</span>
       <span class="chat-announcement-copy"><strong>客服與系統公告</strong><span>查看平台通知與最新消息</span></span>
