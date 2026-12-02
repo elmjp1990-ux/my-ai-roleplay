@@ -148,11 +148,17 @@ async function runOne(admin: any) {
     const timeout = setTimeout(() => controller.abort(), 135_000);
     let payload: Record<string, unknown>;
     try {
-      const response = await fetch("https://openrouter.ai/api/v1/images", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "X-Title": "POYOZZ" },
-        body: JSON.stringify(body), signal: controller.signal,
-      });
+      let response: Response;
+      try {
+        response = await fetch("https://openrouter.ai/api/v1/images", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "X-Title": "POYOZZ" },
+          body: JSON.stringify(body), signal: controller.signal,
+        });
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") throw error;
+        throw new Error("image_provider_transport_error:" + (error instanceof Error ? error.message : "network_failure"));
+      }
       payload = asRow(await response.json().catch(() => ({})));
       if (!response.ok) {
         const providerError = asRow(payload.error);
@@ -209,7 +215,7 @@ async function runOne(admin: any) {
     const errorName = error instanceof Error ? error.name : "";
     const message = (error instanceof Error ? error.message : "unknown_worker_error").slice(0, 240);
     const retry = modelIndex === 0 && (
-      message.startsWith("image_provider_error:") || errorName === "AbortError" ||
+      message.startsWith("image_provider_error:") || message.startsWith("image_provider_transport_error:") || errorName === "AbortError" ||
       message.includes("image_provider_returned_no_base64_data") ||
       message.includes("image_output_type_unsupported") || message.includes("image_size_out_of_range")
     );
