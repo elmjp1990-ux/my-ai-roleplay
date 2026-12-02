@@ -592,7 +592,7 @@ body.city-map-mode .city-map-bottom .nav-btn:focus-visible{
   const rpc=await client.rpc('get_encounter_character_affinity',{p_character_id:characterId});
   if(rpc.error)throw rpc.error;
   let row=Array.isArray(rpc.data)?rpc.data[0]||null:rpc.data||null;
-  if(!row){const story=await client.from('story_relationship_states').select('affinity,relationship_stage,updated_at').eq('user_id',user.uid).eq('character_id',characterId).order('updated_at',{ascending:false}).limit(1);if(!story.error&&story.data?.[0])row=story.data[0];}
+  if(!row){const story=await client.from('story_relationship_states').select('affinity,relationship_stage,relationship_status,updated_at').eq('user_id',user.uid).eq('character_id',characterId).order('updated_at',{ascending:false}).limit(1);if(!story.error&&story.data?.[0])row=story.data[0];}
   cityCharacterAffinityCache.set(key,{row,at:Date.now()});return row;
  };
  const promise=load();cityCharacterAffinityPending.set(key,promise);
