@@ -56,6 +56,7 @@ async function buildStoryMessages(
       .eq("session_id", String(session.id))
       .eq("generation_type", "memory_summary")
       .eq("status", "completed")
+      .eq("memory_state", "included")
       .not("summary", "is", null)
       .neq("summary", "")
       .order("batch_number", { ascending: false }).limit(1).maybeSingle(),
@@ -63,6 +64,7 @@ async function buildStoryMessages(
       .eq("session_id", String(session.id))
       .eq("generation_type", "memory_summary")
       .eq("status", "completed")
+      .eq("memory_state", "included")
       .eq("important", true)
       .not("summary", "is", null)
       .neq("summary", "")
