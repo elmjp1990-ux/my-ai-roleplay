@@ -173,7 +173,6 @@ export async function processDueStoryMemorySummary(
     const found = rows.find((item: DbRow) => Number(item.batch_number) === candidate) || null;
     if (found?.status === "completed") {
       // Evicted batches are intentionally retired, not failed generations.
-      // Pending batches are already generated and must wait for memory capacity.
       if (found.memory_state === "evicted") continue;
       const existingSummary = str(found.summary);
       if (isValidStoryMemorySummaryText(existingSummary)) continue;
@@ -389,7 +388,7 @@ export async function processDueStoryMemorySummary(
 
   const { error: completeError } = await admin.from("ai_model_usage").update({
     status: "completed",
-    memory_state: "pending",
+    memory_state: "included",
     summary,
     ...summaryUsageMetadata(generated),
     processed_at: new Date().toISOString(),
@@ -398,7 +397,7 @@ export async function processDueStoryMemorySummary(
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "summary_persistence", failureCode: "memory_summary_result_persist_failed" });
     throw new Error("memory_summary_result_persist_failed");
   }
-  const { error: capacityError } = await admin.rpc("apply_story_memory_capacity", { p_session_id: sessionId });
+  const { error: capacityError } = await admin.rpc("apply_story_memory_capacity", { p_session_id: sessionId, p_batch_number: batchNumber });
   if (capacityError) {
     console.warn("story_memory_capacity_apply_failed", { code: capacityError.code || "unknown" });
     throw new Error("story_memory_capacity_apply_failed");
@@ -444,7 +443,6 @@ export async function processDueGroupMemorySummary(
     const found = rows.find((item: DbRow) => Number(item.batch_number) === candidate) || null;
     if (found?.status === "completed") {
       // Evicted batches are intentionally retired, not failed generations.
-      // Pending batches are already generated and must wait for memory capacity.
       if (found.memory_state === "evicted") continue;
       const existingSummary = str(found.summary);
       if (isValidStoryMemorySummaryText(existingSummary)) continue;
@@ -632,7 +630,7 @@ export async function processDueGroupMemorySummary(
 
   const { data: completed, error: completeError } = await admin.from("chat_group_memory_summaries").update({
     status: "completed",
-    memory_state: "pending",
+    memory_state: "included",
     summary,
     ...summaryUsageMetadata(generated),
     processed_at: new Date().toISOString(),
@@ -641,7 +639,7 @@ export async function processDueGroupMemorySummary(
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "group_summary_persistence", failureCode: "group_memory_summary_result_persist_failed" });
     throw new Error("group_memory_summary_result_persist_failed");
   }
-  const { error: capacityError } = await admin.rpc("apply_group_memory_capacity", { p_group_id: groupId });
+  const { error: capacityError } = await admin.rpc("apply_group_memory_capacity", { p_group_id: groupId, p_batch_number: batchNumber });
   if (capacityError) {
     console.warn("group_memory_capacity_apply_failed", { code: capacityError.code || "unknown" });
     throw new Error("group_memory_capacity_apply_failed");
