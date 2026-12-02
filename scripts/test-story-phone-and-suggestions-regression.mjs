@@ -76,7 +76,7 @@ assert.match(html,/setTimeout\(\(\)=>\{timedOut=true;resolve\(\);\},70000\)/,
   'a stalled invoke must stop showing the active reply animation after the bounded wait');
 
 // Per-message persisted suggestions override stale session metadata on reload.
-assert.match(html, /s\\.suggestions=savedData\\.suggestions!==false/,
+assert.match(html, /s\.suggestions=savedData\.suggestions!==false/,
   'the persisted suggestion visibility toggle must be restored before rendering the composer');
 assert.ok(html.includes("const persistedSuggestions=Array.isArray(message.suggested_replies)?Array.from({length:3},(_,index)=>String(message.suggested_replies[index]||'').trim()):[];"),
   'cloud history hydration must preserve each suggestion slot, including blanks');
