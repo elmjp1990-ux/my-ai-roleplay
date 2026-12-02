@@ -190,5 +190,6 @@ assert.ok(memoryAlbum.includes("const pageSize=20;"), "unified album page size m
 assert.ok(memoryAlbum.includes("data-action=\\"memory-photo-open-all\\""), "unified album image cards must expose an open action");
 assert.ok(memoryAlbum.includes("data-action=\\"memory-photo-download-all\\""), "unified album image cards must expose a download action");
 assert.ok(memoryAlbum.includes("rawAction==='memory-photo-open-all'?'memory-photo-open'"), "unified album open action must use the shared image viewer");
+assert.ok(memoryAlbum.includes("if(action==='memory-photo-open')"), "normalized unified album open action must enter the image viewer branch");
 assert.ok(memoryAlbum.includes("rawAction==='memory-photo-download-all'?'memory-photo-download'"), "unified album download action must use the shared downloader");
 assert.ok(memoryAlbum.includes("await refreshWalletBalance()"), "photo generation success and failure must refresh the visible wallet balance");
