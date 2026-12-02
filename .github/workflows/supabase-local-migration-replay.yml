@@ -170,6 +170,15 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/current-state-schema.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/verify-current-state-schema-fixture.sql
 
+      - name: Replay and behavior-test AI memory album billing and async jobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Isolated disposable Supabase Local DB only; no hosted credentials or OpenRouter calls.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202100000_memory_photo_generation_billing.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202120000_memory_photo_async_jobs.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-memory-album-billing-and-async-jobs.sql
+
       - name: Apply and behavior-test TEST diamond package purchase migration
         shell: bash
         run: |
