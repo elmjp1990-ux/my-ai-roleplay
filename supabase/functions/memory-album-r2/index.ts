@@ -183,8 +183,8 @@ async function startMemoryPhotoGeneration(admin: any, userId: string, body: Reco
     p_selected_character_ids:selected,p_custom_scene:customScene,p_user_reference_path:referencePath
   });
   if(error){if(referencePath)await deleteR2Object(referencePath).catch(()=>undefined);throw new Error("generation_enqueue_failed:"+asText(error.message,160));}
-  if(queued?.status==="generated"||queued?.status==="succeeded"){
-    if(referencePath)await deleteR2Object(referencePath).catch(()=>undefined);
+  if(!["queued","processing"].includes(String(queued?.status||""))){
+    if(referencePath&&referencePath.startsWith(userId+"/tmp/"))await deleteR2Object(referencePath).catch(()=>undefined);
   }
   return {request_id:requestId,status:queued?.status||"queued",replayed:!!queued?.replayed,cost:20};
 }
