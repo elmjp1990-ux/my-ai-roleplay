@@ -57,13 +57,11 @@ assert.match(migration,/UPDATE public\.chat_group_members[\s\S]*phone_notificati
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.get_group_memory_summaries/);
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.set_group_memory_summary_important/);
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_group_memory_summary/);
-assert.match(helper,/memory_state: "pending"/);
 assert.match(helper,/found\.memory_state === "evicted"/);
 assert.match(helper,/apply_group_memory_capacity/);
-assert.match(capacityQueueMigration,/memory_state = 'pending'/);
-assert.match(capacityQueueMigration,/memory_state = 'evicted', summary = ''/);
+assert.match(capacityQueueMigration,/batch_number<p_batch_number/);
+assert.match(capacityQueueMigration,/important=false/);
 assert.match(capacityQueueMigration,/v_total \\+ v_needed <= 10000/);
-assert.match(capacityQueueMigration,/pending_capacity/);
 assert.match(pagingMigration,/CREATE OR REPLACE FUNCTION public\.mark_chat_session_read/);
 assert.match(pagingMigration,/CREATE OR REPLACE FUNCTION public\.get_story_chat_sessions_page/);
 assert.match(pagingMigration,/DISTINCT ON \(character_key\)/);
