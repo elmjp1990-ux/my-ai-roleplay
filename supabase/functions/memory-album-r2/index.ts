@@ -102,7 +102,7 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
     ? (options.selected_character_ids as unknown[]).filter(isUuid).slice(0,4) as string[] : [];
   if (chatType === "single") {
     const { data: session, error } = await admin.from("chat_sessions")
-      .select("id,user_id,character_id,character_snapshot,session_data")
+      .select("id,user_id,character_id,character_name,character_snapshot,session_data")
       .eq("id",chatId).eq("user_id",userId).is("deleted_at",null).maybeSingle();
     if(error||!session) throw new Error("chat_session_not_found");
     const snapshot=asRow(session.character_snapshot), sessionData=asRow(session.session_data);
@@ -122,7 +122,7 @@ async function buildGenerationPrompt(admin: any, userId: string, chatType: strin
     const {data:members,error:memberError}=await admin.from("chat_group_members")
       .select("character_id,character_snapshot").eq("group_id",chatId).order("position",{ascending:true});
     if(memberError)throw new Error("group_members_unavailable");
-    const allowed=new Map((members||[]).map((m:any)=>[String(m.character_id),asRow(m.character_snapshot)]));
+    const allowed=new Map<string,Record<string,unknown>>((members||[]).map((m:any)=>[String(m.character_id),asRow(m.character_snapshot)] as [string,Record<string,unknown>]));
     const chosen=selectedIds.length?selectedIds:[...allowed.keys()];
     if(!chosen.length||chosen.some(id=>!allowed.has(id)))throw new Error("selected_character_not_in_chat");
     for(const id of chosen){const snap=allowed.get(id)||{};const name=asText(snap.name,80)||"角色";characterNames.push(name);const cue=characterVisualCue(snap);if(cue)visualCues.push(name+"："+cue);}
