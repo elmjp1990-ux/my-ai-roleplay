@@ -8,7 +8,15 @@ const summary = readFileSync("supabase/functions/_shared/story-memory-summary.ts
 const migration = readFileSync("supabase/migrations/20261105223613_ai_model_usage_and_memory_summaries.sql", "utf8");
 const summaryReadMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
 const ui = readFileSync("index.html", "utf8");
+const storyEnvelope = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
+const initialRelationshipMigration = readFileSync("supabase/migrations/20261202150000_initial_relationship_context_resolution.sql", "utf8");
 assert.match(source, /const DEFAULT_OPENROUTER_MODEL = POYOZZ_DEFAULT_CHAT_MODEL/);
+assert.match(storyEnvelope, /StoryRelationshipInitializationCandidate/);
+assert.match(storyEnvelope, /rawRelationshipInitialization/);
+assert.match(source, /initialize_relationship_status/);
+assert.match(source, /關係待確認/);
+assert.match(initialRelationshipMigration, /'initial_context'/);
+assert.match(initialRelationshipMigration, /Only a never-resolved default single state can be initialized/);
 assert.match(openRouterShared, /POYOZZ_DEFAULT_CHAT_MODEL = "deepseek\/deepseek-v4-flash-20260423"/);
 assert.doesNotMatch(source, /Deno\.env\.get\("OPENROUTER_MODEL"\)/);
 assert.match(openRouterShared, /provider: buildOpenRouterProviderOptions\(/);
