@@ -66,25 +66,25 @@ DECLARE v_count integer; v_important boolean; v_edited boolean;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
-  IF v_count<>2 THEN RAISE EXCEPTION 'only summaries within the active capacity should remain: %',v_count; END IF;
+  IF v_count<>1 THEN RAISE EXCEPTION 'only the important summary should remain after capacity eviction: %',v_count; END IF;
   SELECT count(*) INTO v_count
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
-  IF v_count<>2 THEN RAISE EXCEPTION 'oldest ordinary summary was not evicted while preserving capacity: %',v_count; END IF;
+  IF v_count<>1 THEN RAISE EXCEPTION 'only the important summary should remain visible: %',v_count; END IF;
   SELECT count(*) INTO v_count
   FROM public.chat_group_memory_summaries
   WHERE group_id='20000000-0000-4000-8000-000000000009'
-    AND batch_number IN (1,4) AND status='completed'
+    AND batch_number IN (1,2,4) AND status='completed'
     AND memory_state='evicted' AND summary='';
-  IF v_count<>2 THEN RAISE EXCEPTION 'eviction/discard must retain completed usage rows and clear only summary text: %',v_count; END IF;
+  IF v_count<>3 THEN RAISE EXCEPTION 'eviction/discard must retain completed usage rows and clear only summary text: %',v_count; END IF;
   SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
-  WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=2 AND memory_state='included';
-  IF v_count<>1 THEN RAISE EXCEPTION 'capacity logic should evict oldest eligible summaries first'; END IF;
+  WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=3 AND memory_state='included' AND important=true;
+  IF v_count<>1 THEN RAISE EXCEPTION 'important summary should be protected from eviction'; END IF;
   IF public.update_group_memory_summary(
     '20000000-0000-4000-8000-000000000009',3,repeat('保',7000)
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary capacity release failed'; END IF;
   SELECT count(*) INTO v_count
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
-  IF v_count<>2 THEN RAISE EXCEPTION 'discarded summary must not be auto-inserted after owner edit: %',v_count; END IF;
+  IF v_count<>1 THEN RAISE EXCEPTION 'discarded summary must not be auto-inserted after owner edit: %',v_count; END IF;
   SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
   WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=4 AND memory_state='evicted' AND summary='';
   IF v_count<>1 THEN RAISE EXCEPTION 'discarded summary must remain discarded after capacity is freed'; END IF;
