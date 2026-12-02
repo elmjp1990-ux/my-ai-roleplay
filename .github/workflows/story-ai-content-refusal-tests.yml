@@ -15,6 +15,11 @@ on:
       - "supabase/functions/_shared/chat-turn-claim.test.ts"
       - "supabase/functions/_shared/story-turn-envelope.ts"
       - "supabase/functions/_shared/story-turn-envelope.test.ts"
+      - "supabase/functions/_shared/story-character-source.ts"
+      - "supabase/functions/_shared/story-character-source.test.ts"
+      - "supabase/functions/_shared/story-phone-fields.ts"
+      - "supabase/functions/_shared/story-phone-fields.test.ts"
+      - "city-map.js"
       - "supabase/functions/_shared/story-memory-summary.ts"
       - "supabase/functions/_shared/story-summary-language.ts"
       - "supabase/functions/_shared/story-summary-language.test.ts"
@@ -269,6 +274,10 @@ jobs:
         run: deno test supabase/functions/_shared/story-summary-language.test.ts
       - name: Test structured Story turn evaluation parsing
         run: deno test supabase/functions/_shared/story-turn-envelope.test.ts
+      - name: Test author live-data and non-author snapshot access policy
+        run: deno test supabase/functions/_shared/story-character-source.test.ts
+      - name: Test fixed five-field Story Phone contract
+        run: deno test supabase/functions/_shared/story-phone-fields.test.ts
       - name: Run provider result normalization tests
         run: deno test supabase/functions/_shared/ai-provider-result.test.ts
       - name: Run provider failure safety policy tests
