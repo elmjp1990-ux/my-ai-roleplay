@@ -56,6 +56,8 @@ assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.5-sunburst"));
 assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.6-flare"));
 assert.ok(memoryPhotoWorker.includes("韓系精緻厚塗"));
 assert.ok(memoryPhotoWorker.includes("input_references"));
+assert.ok(memoryPhotoWorker.includes('response_format: "b64_json"'),
+  "image output must be returned inline and copied directly to private R2");
 assert.ok(memoryPhotoWorker.includes("const photoId = requestId"), "worker retries must reuse a deterministic photo ID");
 assert.ok(memoryPhotoWorker.includes("if (!retry && job.user_reference_path"), "temporary avatar references must be deleted only after terminal failure");
 assert.doesNotMatch(memoryPhotoWorker,/if \(final &&/, "worker cleanup must not reference removed final state");
