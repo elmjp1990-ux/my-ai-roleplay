@@ -142,7 +142,10 @@ async function runOne(admin: any) {
     const bytes = decodeBase64(data.b64_json);
     if (!bytes.byteLength || bytes.byteLength > 10 * 1024 * 1024) throw new Error("image_size_out_of_range");
     const contentType = asText(data.media_type, 80) || "image/png";
-    const photoId = crypto.randomUUID(), path = job.owner_id + "/" + job.chat_type + "/" + job.chat_id + "/" + photoId + "." + extensionFor(contentType);
+    // Derive the photo ID from the idempotency key. If a worker is terminated
+    // after R2 upload or metadata insert, its lease retry reuses the same object
+    // key and row instead of creating orphaned duplicate images.
+    const photoId = requestId, path = job.owner_id + "/" + job.chat_type + "/" + job.chat_id + "/" + photoId + "." + extensionFor(contentType);
     await putR2Object(path, bytes, contentType);
     const reportedCost = Number(asRow(payload.usage).cost);
     const cost = Number.isFinite(reportedCost) ? reportedCost : null;
