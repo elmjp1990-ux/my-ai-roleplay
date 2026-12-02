@@ -164,7 +164,7 @@ async function startMemoryPhotoGeneration(admin: any, userId: string, body: Reco
   const reference=asText(body.user_reference,7*1024*1024);
   let referencePath:string|null=null;
   if(reference){
-    let bytes:Uint8Array,contentType="";
+    let bytes:Uint8Array|undefined,contentType="";
     const dataMatch=reference.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
     if(dataMatch){contentType=dataMatch[1].toLowerCase();bytes=decodeBase64(dataMatch[2]);}
     else if(/^https:\/\//i.test(reference)){
