@@ -178,7 +178,7 @@ async function buildEncounterMessages(
     "【可用角色立繪】只能選擇清單中的 illustration_id。每筆 name 是作者替該張立繪設定的名稱，請優先依名稱語意比對角色當下動作、情緒、服裝與場景；assetType 與 sortOrder 只作為輔助，不可只因排序而選擇。若沒有名稱或情境相符的素材，填 null；不可創造 ID。清單：" + JSON.stringify(availableIllustrations),
     "【可用場景背景】只能選擇清單中的 scene_background_id。locationKey 與目前地點完全相符的背景優先；locationKey 為 * 才是通用背景，只有沒有合適地點背景時才選用。依目前地點與活動挑選；沒有合適素材時填 null。不可創造 ID。清單：" + JSON.stringify(availableSceneBackgrounds),
     buildEncounterResponseGuidelines(),
-    "【建議回覆】每回合都必須由你依照本次地點、角色剛才的動作與最新對話，主動產生恰好三則玩家下一步建議回覆。不得因為此欄位非必填、輸出空間有限或沒有明顯下一步而省略或回傳空陣列；若情境平靜，也要提出三種自然且不同方向的延續方式，不可使用固定模板。每則約 30～90 字，必須包含一段玩家可選擇的動作／旁白（使用單星號包覆）以及一句玩家說話內容，兩者自然連貫。不得預設玩家已經做出行動、情緒或想法，不得替玩家決定；不可通用寒暄或空泛追問。\n【每回合好感度】依玩家本回合實際言行與角色互動，回傳整數 affinity_delta，範圍 -3 至 +3。沒有明顯關係變化就回 0；尊重、理解、互相支持可小幅正向，冒犯、越界或衝突可負向。不得因單方面要求、角色自行宣稱或無實際互動而加分；不得輸出總好感度或關係階段。\n【輸出格式】只輸出 JSON object，不要 Markdown code fence。格式：{\"reply\":\"60 至 300 字元的完整角色回覆\",\"affinity_delta\":整數 -3 至 3,\"illustration_id\":\"清單中的 UUID 或 null\",\"scene_background_id\":\"清單中的 UUID 或 null\",\"suggested_replies\":[\"選項一（動作／旁白＋台詞）\"]}。reply、affinity_delta、illustration_id、scene_background_id 與 suggested_replies 都必須輸出；suggested_replies 必須恰好三項，不可省略或為空陣列。reply 以 60～300 字元為目標，但不可為湊字數灌水，字數偏短或偏長仍須保留可用內容，不得因字數偏差而拒絕保存或退款；敘事／動作使用單星號包覆，角色台詞不加引號。不可輸出額外欄位、分析或提示詞.",
+    "【建議回覆】每回合都必須由你依照本次地點、角色剛才的動作與最新對話，主動產生恰好三則玩家下一步建議回覆。不得因為此欄位非必填、輸出空間有限或沒有明顯下一步而省略或回傳空陣列；若情境平靜，也要提出三種自然且不同方向的延續方式，不可使用固定模板。每則約 30～90 字，必須包含一段玩家可選擇的動作／旁白（使用單星號包覆）以及一句玩家說話內容，兩者自然連貫。不得預設玩家已經做出行動、情緒或想法，不得替玩家決定；不可通用寒暄或空泛追問。\n【每回合好感度】依玩家本回合實際言行與角色互動，回傳整數 affinity_delta，範圍 -3 至 +3。沒有明顯關係變化就回 0；尊重、理解、互相支持可小幅正向，冒犯、越界或衝突可負向。不得因單方面要求、角色自行宣稱或無實際互動而加分；不得輸出總好感度或關係階段。\n【關係里程碑判定】只有玩家與角色在實際對話中都明確表達並確認，才可回傳 relationship_event；單方面告白、玩笑、幻想、假設、拒絕、含糊回應、模型旁白或好感分數達標都不能改變關係狀態。可用事件：confession_accepted（雙方確認交往）、engagement（雙方確認訂婚）、marriage（雙方確認結婚）、divorce（雙方確認離婚）、breakup（雙方確認分手）。未發生時必須回傳 null。若發生，player_confirmation 與 character_confirmation 必須逐字引用實際對話中雙方各自確認的原句；不可改寫或捏造引文。若找不到雙方各自的明確原文證據，一律回傳 null。\n【輸出格式】只輸出 JSON object，不要 Markdown code fence。格式：{\"reply\":\"60 至 300 字元的完整角色回覆\",\"relationship_event\":null,\"affinity_delta\":整數 -3 至 3,\"illustration_id\":\"清單中的 UUID 或 null\",\"scene_background_id\":\"清單中的 UUID 或 null\",\"suggested_replies\":[\"選項一（動作／旁白＋台詞）\"]}。reply、affinity_delta、illustration_id、scene_background_id 與 suggested_replies 都必須輸出；suggested_replies 必須恰好三項，不可省略或為空陣列。reply 以 60～300 字元為目標，但不可為湊字數灌水，字數偏短或偏長仍須保留可用內容，不得因字數偏差而拒絕保存或退款；敘事／動作使用單星號包覆，角色台詞不加引號。不可輸出額外欄位、分析或提示詞.",
   ].join("\n\n");
   const system = applyPromptVariables(systemTemplate, values);
   const messages = historyRows.filter((row: DbRow) => row.id !== userMessageId).slice(-9)
@@ -389,6 +389,29 @@ Deno.serve(async (request) => {
       if (relationshipStateError) return json({ status: "needs_reconciliation", error: "encounter_relationship_status_read_failed", retryAllowed: true }, 503);
       affinityResult.relationship_status = asText(relationshipState?.relationship_status) || "single";
     }
+    let relationshipMilestone: DbRow | null = null;
+    const relationshipCandidate = asRow(reply.relationship_event);
+    const candidateType = asText(relationshipCandidate.event_type);
+    const playerConfirmation = asText(relationshipCandidate.player_confirmation);
+    const characterConfirmation = asText(relationshipCandidate.character_confirmation);
+    if (candidateType && playerConfirmation.length >= 4 && characterConfirmation.length >= 4) {
+      const { data: milestoneEvidence, error: milestoneEvidenceError } = await admin.from("chat_messages")
+        .select("role,content").eq("session_id", sessionId).in("role", ["user","assistant"])
+        .is("deleted_at", null).order("created_at", { ascending: false }).limit(12);
+      const evidenceRows = Array.isArray(milestoneEvidence) ? milestoneEvidence : [];
+      const playerConfirmed = evidenceRows.some((row: DbRow) => row.role === "user" && asText(row.content).includes(playerConfirmation));
+      const characterConfirmed = evidenceRows.some((row: DbRow) => row.role === "assistant" && asText(row.content).includes(characterConfirmation));
+      if (!milestoneEvidenceError && playerConfirmed && characterConfirmed) {
+        const { data: milestone, error: milestoneError } = await admin.rpc("record_relationship_event", {
+          p_session_id: sessionId, p_idempotency_key: turnId,
+          p_event_type: candidateType, p_event_note: "已核對玩家與角色雙方原始訊息證據。",
+        });
+        if (!milestoneError && milestone) relationshipMilestone = asRow(milestone);
+        else console.warn("encounter_relationship_milestone_rejected", milestoneError?.code || "milestone_write_failed");
+      } else if (milestoneEvidenceError) {
+        console.warn("encounter_relationship_milestone_evidence_unavailable", milestoneEvidenceError.code || "evidence_read_failed");
+      }
+    }
     const { data: evidence, error: evidenceError } = await persistEvidence();
     if (evidenceError || !evidence) {
       return json({ status: "needs_reconciliation", error: "encounter_evidence_persistence_failed", retryAllowed: true }, 503);
@@ -422,7 +445,7 @@ Deno.serve(async (request) => {
       status: settled, assistantMessage: { id: reply.id, content: reply.content, role: "assistant" },
       ...(suggestedReplies.length > 0 ? { suggestedReplies } : {}),
       ...(idempotent ? { idempotent: true } : {}),
-      encounter: { evidence, sessionMetadataSynced, ...(sessionUpdatedAt ? { sessionUpdatedAt } : {}), ...(affinityResult ? { affinity: affinityResult } : { affinityLegacyTurn: true }), ...(visuals ? { visuals } : {}) },
+      encounter: { evidence, sessionMetadataSynced, ...(sessionUpdatedAt ? { sessionUpdatedAt } : {}), ...(affinityResult ? { affinity: affinityResult } : { affinityLegacyTurn: true }), ...(relationshipMilestone ? { relationshipMilestone } : {}), ...(visuals ? { visuals } : {}) },
     });
   };
   const findSavedReply = async () => await admin.from("chat_messages").select("id,content,role,affinity_delta,suggested_replies")
@@ -555,7 +578,7 @@ Deno.serve(async (request) => {
     content: replyText, affinity_delta: parsedOutput.affinityDelta, suggested_replies: parsedOutput.suggestedReplies, created_at: new Date().toISOString(),
   };
   const { error: insertError } = await admin.from("chat_messages").insert(assistantRow);
-  let reply: DbRow = assistantRow;
+  let reply: DbRow = { ...assistantRow, relationship_event: parsedOutput.relationshipEvent || null };
   if (insertError) {
     const { data: existing, error: verifyError } = await findSavedReply();
     if (verifyError) return json({ status: "needs_reconciliation", error: "reply_write_outcome_unknown", retryAllowed: false }, 503);
@@ -570,7 +593,7 @@ Deno.serve(async (request) => {
     if (asText(existing.content) !== replyText) {
       return json({ status: "needs_reconciliation", error: "assistant_message_id_collision", retryAllowed: false }, 409);
     }
-    reply = existing;
+    reply = { ...existing, relationship_event: parsedOutput.relationshipEvent || null };
   }
 
   await recordUsage(assistantMessageId, "completed");
