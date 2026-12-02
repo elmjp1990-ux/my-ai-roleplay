@@ -625,7 +625,11 @@ Deno.serve(async (request) => {
     content: replyText, affinity_delta: parsedOutput.affinityDelta, suggested_replies: parsedOutput.suggestedReplies, created_at: new Date().toISOString(),
   };
   const { error: insertError } = await admin.from("chat_messages").insert(assistantRow);
-  let reply: DbRow = { ...assistantRow, relationship_event: parsedOutput.relationshipEvent || null };
+  let reply: DbRow = {
+    ...assistantRow,
+    relationship_event: parsedOutput.relationshipEvent || null,
+    relationship_initialization: parsedOutput.relationshipInitialization || null,
+  };
   if (insertError) {
     const { data: existing, error: verifyError } = await findSavedReply();
     if (verifyError) return json({ status: "needs_reconciliation", error: "reply_write_outcome_unknown", retryAllowed: false }, 503);
@@ -640,7 +644,11 @@ Deno.serve(async (request) => {
     if (asText(existing.content) !== replyText) {
       return json({ status: "needs_reconciliation", error: "assistant_message_id_collision", retryAllowed: false }, 409);
     }
-    reply = { ...existing, relationship_event: parsedOutput.relationshipEvent || null };
+    reply = {
+      ...existing,
+      relationship_event: parsedOutput.relationshipEvent || null,
+      relationship_initialization: parsedOutput.relationshipInitialization || null,
+    };
   }
 
   await recordUsage(assistantMessageId, "completed");
