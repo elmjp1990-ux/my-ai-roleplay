@@ -30,6 +30,19 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id=p_user_id) THEN
     RAISE EXCEPTION 'account_deletion_pending' USING ERRCODE='42501';
   END IF;
+  -- Recover charges left in-flight by a terminated Edge Function. This runs
+  -- only for the authenticated owner supplied by the trusted Edge Function.
+  FOR v_stale IN SELECT * FROM public.memory_photo_generation_charges
+    WHERE owner_id=p_user_id AND status='charged' AND created_at < now()-interval '15 minutes'
+    FOR UPDATE
+  LOOP
+    UPDATE public.wallet_accounts SET diamonds=diamonds+20,updated_at=now() WHERE user_id=p_user_id;
+    GET DIAGNOSTICS v_wallet_rows = ROW_COUNT;
+    IF v_wallet_rows=0 THEN RAISE EXCEPTION 'wallet_refund_account_missing'; END IF;
+    INSERT INTO public.wallet_transactions(user_id,currency_type,amount,biz_type,reference_id)
+      VALUES(p_user_id,'diamonds',20,'memory_photo_generation_refund',v_stale.request_id::text);
+    UPDATE public.memory_photo_generation_charges SET status='refunded',updated_at=now() WHERE id=v_stale.id;
+  END LOOP;
   IF p_chat_type='single' THEN
     PERFORM 1 FROM public.chat_sessions
       WHERE id=p_chat_id AND user_id=p_user_id AND deleted_at IS NULL
