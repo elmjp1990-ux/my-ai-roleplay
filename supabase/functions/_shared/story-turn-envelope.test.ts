@@ -147,7 +147,7 @@ Deno.test("configured phone fields are returned in exact order with safe empty-s
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "回覆",
     phone_events: [
-      { event_type: "message", title: "Una的簡訊", body: "江大哥，今天工地順不順利？" },
+      { event_type: "notification", title: "最近收到的訊息", body: "江大哥，今天工地順不順利？" },
       { event_type: "notification", title: "角色衣著", body: "休閒襯衫挽至前臂。\n坐姿自然。" },
     ],
   }), { configuredPrompts: prompts, currentUserMessage: "今天工地順利嗎？", playerName: "Una", characterName: "江辰遠" });
@@ -167,7 +167,7 @@ Deno.test("configured phone fields preserve snapshot versus genuine event classi
     reply: "回覆",
     phone_events: [
       { event_type: "notification", title: "衣著", body: "深色襯衫，袖口捲起。" },
-      { event_type: "message", title: "客戶訊息", body: "客戶確認明早十點丈量。" },
+      { event_type: "notification", title: "最近收到的訊息", body: "客戶確認明早十點丈量。" },
     ],
   }), { configuredPrompts: prompts, currentUserMessage: "我今天穿什麼？" });
   assertEquals(parsed.phone_events, [
@@ -181,7 +181,7 @@ Deno.test("unconfigured phone mode also blocks invented player-origin messages",
     reply: "回覆",
     phone_events: [
       { event_type: "message", title: "Una的簡訊", body: "江大哥，今天工地順不順利？" },
-      { event_type: "message", title: "客戶訊息", body: "林小姐：想確認明天丈量的時間。" },
+      { event_type: "notification", title: "最近收到的訊息", body: "林小姐：想確認明天丈量的時間。" },
     ],
   }), { currentUserMessage: "今天工地順利嗎？", playerName: "Una" });
   assertEquals(parsed.phone_events, [
@@ -201,7 +201,7 @@ Deno.test("NPC work messages are allowed, but player SMS requires an explicit ph
       currentUserMessage: "今天工地順利嗎？",
       playerName: "Una",
     }).phone_events,
-    [{ event_type: "message", title: "最近收到的訊息", body: "林小姐：想確認明天現場丈量的時間。" }],
+    [{ event_type: "notification", title: "最近收到的訊息", body: "林小姐：想確認明天現場丈量的時間。" }],
   );
 
   const playerMessage = JSON.stringify({
