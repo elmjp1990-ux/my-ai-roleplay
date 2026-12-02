@@ -15,7 +15,7 @@ SELECT
  'group summary test turn '||n,
  'completed',
  now() + (n||' seconds')::interval
-FROM generate_series(1,5) n;
+FROM generate_series(1,10) n;
 
 INSERT INTO public.chat_group_messages(group_id,turn_id,sequence_no,speaker_type,content,speaker_snapshot)
 SELECT
@@ -32,16 +32,21 @@ WHERE t.group_id='20000000-0000-4000-8000-000000000009';
 
 SET ROLE service_role;
 INSERT INTO public.chat_group_memory_summaries(
-  group_id,user_id,batch_number,source_turn_ids,summary,status,model,processed_at
+  group_id,user_id,batch_number,source_turn_ids,summary,status,model,processed_at,memory_state
 )
 SELECT
  '20000000-0000-4000-8000-000000000009',
  '10000000-0000-4000-8000-000000000009',
- 1,array_agg(id ORDER BY created_at),
- '玩家與角色A共同完成首次調查，確認彼此的分工與信任，並約定隔天前往車站追查失竊物品的線索，同時保留尚未解開的疑點與後續待辦。',
- 'completed','openai/gpt-oss-20b',now()
-FROM public.chat_group_turns
-WHERE group_id='20000000-0000-4000-8000-000000000009';
+ batch_number,array_agg(id ORDER BY created_at),
+ CASE WHEN batch_number=1 THEN repeat('重',9000) ELSE repeat('新',2000) END,
+ 'completed','openai/gpt-oss-20b',now(),
+ CASE WHEN batch_number=1 THEN 'included' ELSE 'pending' END
+FROM (
+ SELECT id,created_at,((row_number() OVER (ORDER BY created_at)-1)/5+1)::integer AS batch_number
+ FROM public.chat_group_turns
+ WHERE group_id='20000000-0000-4000-8000-000000000009'
+) batches
+GROUP BY batch_number;
 RESET ROLE;
 RESET request.jwt.claim.sub;
 
@@ -53,10 +58,16 @@ BEGIN
   SELECT count(*),bool_or(important),bool_or(user_edited)
   INTO v_count,v_important,v_edited
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
-  IF v_count<>1 THEN RAISE EXCEPTION 'group memory summary owner read failed: %',v_count; END IF;
+  IF v_count<>1 THEN RAISE EXCEPTION 'pending group summary must stay hidden: %',v_count; END IF;
   IF public.set_group_memory_summary_important(
     '20000000-0000-4000-8000-000000000009',1,true
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary important update failed'; END IF;
+  IF public.update_group_memory_summary(
+    '20000000-0000-4000-8000-000000000009',1,repeat('保',7000)
+  ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary capacity release failed'; END IF;
+  SELECT count(*) INTO v_count
+  FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
+  IF v_count<>2 THEN RAISE EXCEPTION 'pending group summary was not auto-included after owner edit: %',v_count; END IF;
   IF public.update_group_memory_summary(
     '20000000-0000-4000-8000-000000000009',1,
     '玩家與角色A完成首次調查，建立明確分工並確認互相信任，雙方約定隔天前往車站追查失竊物品，並保留尚未解開的線索作為下一段故事的起點。'
