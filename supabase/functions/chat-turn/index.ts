@@ -36,6 +36,7 @@ async function buildStoryMessages(
   currentUserMessage: DbRow,
 ): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }>; previousSuggestedReplies: string[][] }> {
   const characterId = String(session.character_id);
+  const relationshipScopeKey = asDbRow(session.session_data).affinityMode === "shared" ? "shared" : "story:" + String(session.id);
   const [characterResult, profileResult, historyResult, summaryResult, importantMemoriesResult, relationshipResult, relationshipEventsResult] = await Promise.all([
     admin.from("characters")
       .select("id,author_id,name,intro,style,gender,age,race,phone_settings,visibility,deleted_at")
@@ -69,7 +70,7 @@ async function buildStoryMessages(
     admin.from("story_relationship_states").select("affinity,relationship_stage,relationship_status")
       .eq("session_id", String(session.id)).eq("user_id", userId).maybeSingle(),
     admin.from("relationship_events").select("event_type,relationship_status_after,affinity_at_event,relationship_stage_at_event,event_note,created_at")
-      .eq("session_id", String(session.id)).eq("user_id", userId).order("created_at", { ascending: true }).limit(20),
+      .eq("relationship_scope_key", relationshipScopeKey).eq("user_id", userId).eq("character_id", characterId).order("created_at", { ascending: true }).limit(20),
   ]);
 
   if (characterResult.error) throw new Error("story_character_context_unavailable");
