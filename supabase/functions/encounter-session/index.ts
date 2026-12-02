@@ -240,6 +240,7 @@ Deno.serve(async (request: Request) => {
     });
     if (reusable) {
       const lifecycle = lifecycleById.get(reusable.id);
+      if (!lifecycle) return json({ error: "encounter_continuation_lifecycle_missing" }, 503);
       if (lifecycle.status === "paused") {
         const { error: resumeError } = await admin.rpc("set_encounter_session_lifecycle_state", {
           p_session_id: reusable.id, p_user_id: user.id, p_action: "resume",
