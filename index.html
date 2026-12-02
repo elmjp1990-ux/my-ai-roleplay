@@ -3603,7 +3603,7 @@ function chatSessionData(s) {
     }:null,
     pinned:!!s.pinned, persona:s.persona || '', personaCustom:s.personaCustom === true || (s.personaCustom !== false && !!s.persona),
     suggestions:s.suggestions !== false,
-    suggestedReplies:Array.isArray(s.suggestedReplies) ? s.suggestedReplies.slice(0,3).map(value=>String(value||'').trim()).filter(value=>value.length>0) : [],
+    suggestedReplies:Array.isArray(s.suggestedReplies) ? Array.from({length:3},(_,index)=>String(s.suggestedReplies[index]||'').trim()) : ['', '', ''],
     background:s.background || 'avatar',
     startedAt:s.startedAt || Date.now(), archivedAt:s.archivedAt || null,
     hasUserMessage:s.cloudHasUserMessage===true ||
@@ -3695,7 +3695,7 @@ async function saveChatSessionToCloud(s, options = {}) {
       // Restore the persisted toggle before rendering the suggestion panel; otherwise
       // a stale local default can hide valid per-message suggestions after reload.
       s.suggestions=savedData.suggestions!==false;
-      s.suggestedReplies=Array.isArray(savedData.suggestedReplies)?savedData.suggestedReplies.slice(0,3).map(value=>String(value||'').trim()).filter(value=>value.length>0):[];
+      s.suggestedReplies=Array.isArray(savedData.suggestedReplies)?Array.from({length:3},(_,index)=>String(savedData.suggestedReplies[index]||'').trim()):['','',''];
       s.cloudRoleplayMeta=savedData.roleplayMeta&&typeof savedData.roleplayMeta==='object'?savedData.roleplayMeta:{};
       s.pendingTurn=savedData.pendingTurn&&isUuid(savedData.pendingTurn.turnId)&&isUuid(savedData.pendingTurn.userMessageId)&&isUuid(savedData.pendingTurn.assistantMessageId)
         ? {turnId:savedData.pendingTurn.turnId,userMessageId:savedData.pendingTurn.userMessageId,assistantMessageId:savedData.pendingTurn.assistantMessageId,createdAt:Number(savedData.pendingTurn.createdAt)||Date.now()}
@@ -3761,7 +3761,7 @@ async function saveChatSessionToCloud(s, options = {}) {
       const existingData=existing.data.session_data&&typeof existing.data.session_data==='object'?existing.data.session_data:{};
       s.memories=Array.isArray(existingData.memories)?existingData.memories:[];
       s.album=Array.isArray(existingData.album)?existingData.album:[];
-      s.suggestedReplies=Array.isArray(existingData.suggestedReplies)?existingData.suggestedReplies.slice(0,3).map(value=>String(value||'').trim()).filter(value=>Array.from(value).length>=30&&Array.from(value).length<=90):[];
+      s.suggestedReplies=Array.isArray(existingData.suggestedReplies)?Array.from({length:3},(_,index)=>String(existingData.suggestedReplies[index]||'').trim()):['','',''];
       s.cloudRoleplayMeta=existingData.roleplayMeta&&typeof existingData.roleplayMeta==='object'?existingData.roleplayMeta:{};
       s.encounterMode=existing.data.chat_mode==='encounter'||s.encounterMode===true;
       s.storyMode=existingData.storyMode===true||s.storyMode===true;
@@ -4252,11 +4252,11 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
     }
     const cloudMessages=(rows||[]).slice().reverse().map(message=>{
       const normalized={id:message.id,role:message.role==='user'?'user':'assistant',text:message.content||'',at:message.created_at?new Date(message.created_at).getTime():Date.now(),cloudSynced:true};
-      const persistedSuggestions=Array.isArray(message.suggested_replies)?message.suggested_replies.map(value=>String(value||'').trim()).filter(value=>value.length>0).slice(0,3):[];
+      const persistedSuggestions=Array.isArray(message.suggested_replies)?Array.from({length:3},(_,index)=>String(message.suggested_replies[index]||'').trim()):[];
       const metadata=roleplayMeta[message.id];if(metadata&&typeof metadata==='object')Object.assign(normalized,metadata);
       // The per-message database column is authoritative, including an empty array
       // after the player removes every suggestion; stale metadata must never restore them.
-      if(persistedSuggestions.length>0)normalized.suggestedReplies=persistedSuggestions;
+      if(Array.isArray(message.suggested_replies))normalized.suggestedReplies=persistedSuggestions;
       return normalized;
     });
     const pendingMessageIds=new Set([session.pendingTurn?.userMessageId,session.pendingTurn?.assistantMessageId].filter(Boolean));
@@ -4274,10 +4274,10 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
       message.role==='assistant'&&Array.isArray(message.suggestedReplies)&&message.suggestedReplies.length>0
     )?.suggestedReplies;
     if(Array.isArray(latestAssistantSuggestions)){
-      session.suggestedReplies=latestAssistantSuggestions.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);
+      session.suggestedReplies=Array.from({length:3},(_,index)=>String(latestAssistantSuggestions[index]||'').trim());
     }else if(!Array.isArray(session.suggestedReplies)||!session.suggestedReplies.length){
       const fallbackSuggestions=Array.isArray(data.suggestedReplies)?data.suggestedReplies:[];
-      session.suggestedReplies=fallbackSuggestions.map(value=>String(value||'').trim()).filter(value=>value.length>0).slice(0,3);
+      session.suggestedReplies=Array.from({length:3},(_,index)=>String(fallbackSuggestions[index]||'').trim());
     }
     const opening=session.initialOpeningMessage;
     if(opening){
@@ -4677,7 +4677,7 @@ async function executePendingChatTurn(s) {
   }
   const replyWasAdded = !s.messages.some(message => message.id === reply.id);
   const responseSuggestions=Array.isArray(result.suggestedReplies)?result.suggestedReplies:Array.isArray(result.suggested_replies)?result.suggested_replies:[];
-  const validResponseSuggestions=responseSuggestions.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);
+  const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());
   // Never substitute unrelated generic replies when contextual suggestions are absent.
   s.suggestedReplies=validResponseSuggestions;
   if (replyWasAdded) {
