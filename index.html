@@ -6810,6 +6810,7 @@ async function createStorySession(characterId, originMode, sourceEncounterSessio
     storySourceEncounterSessionId:relationship.source_encounter_session_id || null,
     storyAffinity:Number(relationship.affinity || 0),
     storyRelationshipStage:relationship.relationship_stage,
+    storyRelationshipStatus:relationship.relationship_status || 'single',
     storyImportedMemories:Array.isArray(relationship.imported_memories) ? relationship.imported_memories : []
   });
   session.hidden=false;
@@ -8931,13 +8932,16 @@ function chatSidebarToggleButton(mobileAction) {
 }
 window.PoyozzAffinityUI = window.PoyozzAffinityUI || {
   labels:{hostile:'敵對',dislike:'反感',wary:'戒備',first_meeting:'初次見面',acquaintance:'熟識',close:'親近',intimate:'親密',special:'特殊羈絆'},
-  render(affinity,stage,variant='compact'){
+  statusLabels:{single:'',dating:'交往中',engaged:'未婚夫妻',married:'夫妻',divorced:'離異'},
+  render(affinity,stage,variant='compact',relationshipStatus='single'){
     const label=this.labels[stage];
+    const status=this.statusLabels[relationshipStatus]||'';
+    const displayLabel=label+(status?'（'+status+'）':'');
     const score=Number(affinity);
     const tone=Number.isFinite(score)&&score<0?'is-negative':Number.isFinite(score)&&score>0?'is-positive':'is-neutral';
     const heartColor=tone==='is-negative'?'#b9a3d2':tone==='is-positive'?'#f4b9df':'#d8cde4';
     if(!label)return '<span class="poyozz-affinity-empty"><span class="poyozz-affinity-heart" aria-hidden="true" style="color:'+heartColor+'">♥</span><span>陌生人</span></span>';
-    return '<span class="poyozz-affinity-ui '+variant+' '+tone+'" role="status" aria-label="好感度關係：'+label+'"><span class="poyozz-affinity-heart" aria-hidden="true">♥</span><span class="poyozz-affinity-label">'+label+'</span></span>';
+    return '<span class="poyozz-affinity-ui '+variant+' '+tone+'" role="status" aria-label="好感度關係：'+displayLabel+'"><span class="poyozz-affinity-heart" aria-hidden="true">♥</span><span class="poyozz-affinity-label">'+displayLabel+'</span></span>';
   }
 };
 async function loadStoryRelationshipState(session) {
@@ -8945,7 +8949,7 @@ async function loadStoryRelationshipState(session) {
   const target = document.getElementById('storyRelationshipLabel');
   if (!target) return;
   try {
-    const { data, error } = await window.mySupabase.rpc('get_story_relationship_state', {
+    const { data, error } = await window.mySupabase.rpc('get_relationship_status', {
       p_session_id: session.id
     });
     if (error) throw error;
@@ -8959,8 +8963,9 @@ async function loadStoryRelationshipState(session) {
     }
     session.storyAffinity = affinity;
     session.storyRelationshipStage = row.relationship_stage;
+    session.storyRelationshipStatus = row.relationship_status || 'single';
     persist();
-    target.innerHTML = window.PoyozzAffinityUI.render(affinity,row.relationship_stage,'story');
+    target.innerHTML = window.PoyozzAffinityUI.render(affinity,row.relationship_stage,'story',session.storyRelationshipStatus);
   } catch (error) {
     console.warn('Story 關係狀態載入失敗：',error?.message||error);
     target.textContent = '關係資料暫時無法載入';
