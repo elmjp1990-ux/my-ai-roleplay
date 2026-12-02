@@ -72,7 +72,7 @@ async function buildEncounterMessages(
     admin.from("encounter_character_state").select("relationship_status")
       .eq("user_id", userId).eq("character_id", asText(session.character_id)).maybeSingle(),
     admin.from("relationship_events").select("event_type,relationship_status_after,relationship_stage_at_event,affinity_at_event,event_note,created_at")
-      .eq("user_id", userId).eq("character_id", asText(session.character_id)).eq("chat_mode", "encounter")
+      .eq("user_id", userId).eq("character_id", asText(session.character_id)).eq("relationship_scope_key", "shared")
       .order("created_at", { ascending: false }).limit(8),
   ]);
   if (profileResult.error) throw new Error("encounter_player_context_unavailable");
