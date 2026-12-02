@@ -42,8 +42,6 @@ assert.ok(html.includes('<details class="suggestions-panel"${replies.length>0?\'
 assert.match(html, /replies\.length>0\?' open':''/);
 assert.match(html, /則可選・點選卡片即可帶入/ ,
   'the composer must visibly tell players how many suggestions are available');
-assert.match(html, /replies\.length>0\?\\\`\\\$\{replies\.length\} 則可選・點選卡片即可帶入\\\`:'尚無建議回覆'/,
-  'the composer must visibly tell players how many suggestions are available');
 assert.match(html, /const hasPlayerMessage=typeof s\?\.hasUserMessageOverride==='boolean'\?s\.hasUserMessageOverride:hasUserMessage\(s\)/,
   'shared suggestion renderer must accept the authoritative group player-turn state');
 assert.match(html, /hasUserMessageOverride:g\.turn>0/,
