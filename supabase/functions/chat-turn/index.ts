@@ -11,6 +11,7 @@ import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_
 import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
 import { buildRoleplayResponseGuidelines } from "../_shared/roleplay-response-guidelines.ts";
+import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,7 +37,7 @@ async function buildStoryMessages(
   const characterId = String(session.character_id);
   const [characterResult, profileResult, historyResult, summaryResult, importantMemoriesResult] = await Promise.all([
     admin.from("characters")
-      .select("id,author_id,name,intro,style,gender,age,race,phone_settings")
+      .select("id,author_id,name,intro,style,gender,age,race,phone_settings,visibility,deleted_at")
       .eq("id", characterId)
       .maybeSingle(),
     admin.from("profiles")
@@ -72,16 +73,22 @@ async function buildStoryMessages(
   if (summaryResult.error) throw new Error("story_summary_unavailable");
 
   const snapshot = asDbRow(session.character_snapshot);
-  const character = characterResult.data
-    ? asDbRow(characterResult.data)
-    : snapshot;
+  const liveCharacter = characterResult.data ? asDbRow(characterResult.data) : null;
+  const characterSource = resolveStoryCharacterSource(liveCharacter, snapshot, userId);
+  const character = characterSource.character;
   if (!asString(character.name) && !asString(snapshot.name)) {
     throw new Error("story_character_context_missing");
   }
-  const phoneSettings = asDbRow(character.phone_settings ?? snapshot.phoneSettings ?? snapshot.phone_settings);
+  // Phone prompts always come from the selected authoritative source:
+  // live author data for the creator, public live data for other players,
+  // or the pre-existing session snapshot after private/deleted status.
+  const phoneSettings = asDbRow(character.phone_settings ?? character.phoneSettings ?? {});
 
-
-  const authorId = asString(character.author_id) || asString(snapshot.authorId);
+  // Author-only private notes and derived profile must never be loaded into
+  // a non-author player's Story context, even when service_role can read them.
+  const authorId = characterSource.isAuthor
+    ? (asString(liveCharacter?.author_id) || asString(snapshot.authorId))
+    : "";
   let privateInfo = "";
   let personalityProfile: unknown = {};
   let derivedProfilePrompt = "";
