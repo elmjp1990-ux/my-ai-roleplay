@@ -9712,8 +9712,9 @@ async function renderPhoneModal() {
     if(!title||configuredTitleKeys.has(titleKey))return null;
     configuredTitleKeys.add(titleKey);
     const state=stateByIndex.get(index);
+    const validState=state&&phoneTitleKey(resolvePhoneFieldTitle(state.title||''))===titleKey?state:null;
     const generatedNotice=noticeByTitle.get(titleKey);
-    return {title,body:String(generatedNotice?.body||state?.body||'目前尚未有更新')};
+    return {title,body:String(generatedNotice?.body||validState?.body||'目前尚未有更新')};
   }).filter(Boolean);
   const configuredTitles=new Set(configuredRows.map(item=>phoneTitleKey(item.title)));
   const extraGeneratedNotices=!isGroup&&session?.storyMode?[]:savedNotices.filter(item=>typeof item==='string'||!configuredTitles.has(phoneTitleKey(resolvePhoneFieldTitle(item?.title||''))));
