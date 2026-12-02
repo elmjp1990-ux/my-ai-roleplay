@@ -190,18 +190,13 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     : Array.isArray(value.suggestions)
     ? value.suggestions
     : [];
-  const validSuggestedReplies = rawSuggestions
-    .slice(0, 3)
-    .map((item) => typeof item === "string" ? item.trim() : "")
-    .filter((item) => {
-      if (item.length < 30 || item.length > 80 || /[\r\n]/.test(item)) return false;
-      const narration = item.match(/\*[^*]+\*/g) ?? [];
-      const spokenText = item.replace(/\*[^*]+\*/g, "").trim();
-      return narration.length >= 1 && spokenText.length > 0;
-    });
-  const suggestedReplies = validSuggestedReplies.length === 3
-    ? validSuggestedReplies
-    : fallbackSuggestedReplies();
+  // Suggestions are optional UI helpers: keep any non-empty model text without
+  // imposing length, narration, dialogue, or exact-count validation.
+  const suggestedReplies = rawSuggestions
+    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    .map((item) => item.trim())
+    .slice(0, 3);
+
   const rawWorldState = asObject(value.story_world_state);
   const storyTime = boundedText(rawWorldState?.story_time, 80);
   const storyLocation = boundedText(rawWorldState?.story_location, 120);
