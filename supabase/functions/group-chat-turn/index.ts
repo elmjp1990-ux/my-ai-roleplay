@@ -9,6 +9,7 @@ import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } fr
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
 import { buildRoleplayResponseGuidelines } from "../_shared/roleplay-response-guidelines.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
+import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -246,7 +247,7 @@ Deno.serve(async (request) => {
       .eq("group_id", groupId).is("deleted_at", null)
       .order("created_at", { ascending: false }).order("sequence_no", { ascending: false }).order("id", { ascending: false }).limit(groupHistoryLimit),
     characterIds.length ? admin.from("characters")
-      .select("id,author_id,name,intro,style,gender,age,race,tags,phone_settings,deleted_at")
+      .select("id,author_id,name,intro,style,gender,age,race,tags,phone_settings,visibility,deleted_at")
       .in("id", characterIds) : Promise.resolve({ data: [], error: null }),
     characterIds.length ? admin.from("character_private_info")
       .select("character_id,author_id,private_info,personality_profile")
@@ -266,10 +267,12 @@ Deno.serve(async (request) => {
   const derivedProfileRows = await Promise.all(members.map(async (member: any) => {
     const snapshot = asRow(member.character_snapshot);
     const characterId = asText(member.character_id) || asText(snapshot.id);
-    const character = characters.get(characterId) || {};
-    if (!isUuid(characterId) || !asText(character.author_id)) return [characterId, null] as const;
+    const liveCharacter = characters.get(characterId) || null;
+    const source = resolveStoryCharacterSource(liveCharacter, snapshot, user.id);
+    const character = source.character;
+    if (!source.isAuthor || !isUuid(characterId) || !asText(liveCharacter?.author_id)) return [characterId, null] as const;
     const { data, error } = await admin.rpc("get_character_ai_profile_for_chat", {
-      p_character_id: characterId, p_author_id: character.author_id,
+      p_character_id: characterId, p_author_id: liveCharacter.author_id,
     });
     return [characterId, !error && data ? data : null] as const;
   }));
@@ -279,10 +282,12 @@ Deno.serve(async (request) => {
   for (const member of members) {
     const snapshot = asRow(member.character_snapshot);
     const characterId = asText(member.character_id) || asText(snapshot.id);
-    const character = characters.get(characterId) || {};
-    const privateInfo = privateRows.get(characterId) || {};
+    const liveCharacter = characters.get(characterId) || null;
+    const characterSource = resolveStoryCharacterSource(liveCharacter, snapshot, user.id);
+    const character = characterSource.character;
+    const privateInfo = characterSource.isAuthor ? (privateRows.get(characterId) || {}) : {};
     const scene = scenes.get(member.scene_id) || {};
-    const name = asText(snapshot.name) || asText(character.name) || "角色";
+    const name = asText(character.name) || asText(snapshot.name) || "角色";
     if (!isUuid(characterId) || !name) continue;
 
     let derivedProfilePrompt = "";
@@ -295,7 +300,7 @@ Deno.serve(async (request) => {
     protectedContext.push(...rawPrivate.protectedValues);
     const personality = asText(asRow(privateInfo.personality_profile).personality) ||
       asText(asRow(privateInfo.personality_profile).personality_summary);
-    const phoneSettings = asRow(character.phone_settings ?? snapshot.phoneSettings ?? snapshot.phone_settings);
+    const phoneSettings = asRow(character.phone_settings ?? character.phoneSettings ?? {});
     const rawPhoneNotifications = Array.isArray(member.phone_notifications) ? member.phone_notifications : [];
     const phoneNotifications = rawPhoneNotifications.map((item: unknown) => {
       const notice = asRow(item);

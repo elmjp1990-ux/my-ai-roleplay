@@ -20,5 +20,5 @@ body.encounter-mode-active .chat-main.encounter-scene .encounter-dialogue-replay
 body.encounter-mode-active .chat-main.encounter-scene .encounter-dialogue-hint{margin-left:auto!important;white-space:nowrap!important}
 body.encounter-mode-active .chat-main.encounter-scene .encounter-dialogue-beat:focus-visible{outline:2px solid rgba(224,214,244,.85)!important;outline-offset:3px!important}
 @media(min-width:768px){
- body.encounter-mode-active .chat-main.encounter-scene .messages{bottom:calc(var(--poyozz-encounter-composer-height,190px) - 34px)!important}
+ body.encounter-mode-active .chat-main.encounter-scene .messages{bottom:calc(var(--poyozz-encounter-composer-height,190px) + 12px)!important}
 }

@@ -55,7 +55,7 @@
      </div>
    </section>`;
  };
- const normalizePhoneNoticeRows = value => (Array.isArray(value) ? value : []).slice(0,8).map(item => {
+ const normalizePhoneNoticeRows = value => (Array.isArray(value) ? value : []).slice(0,5).map(item => {
    const raw = String(item || "");
    const separator = raw.indexOf("|");
    return separator < 0 ? { display: raw.trim(), instruction: "" }
@@ -63,7 +63,7 @@
  });
  const readPhoneNoticeRows = form => {
    const values = new FormData(form);
-   return Array.from({ length: 8 }, (_, index) => {
+   return Array.from({ length: 5 }, (_, index) => {
      const display = String(values.get("phoneDisplay" + index) || "").trim().slice(0, 80);
      const instruction = String(values.get("phoneInstruction" + index) || "").trim().slice(0, 150);
      return display || instruction ? display + " | " + instruction : "";

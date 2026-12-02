@@ -5,6 +5,7 @@ const html = readFileSync("index.html", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
 const edge = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
+const env = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
 const phoneMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
 const worldMigration = readFileSync("supabase/migrations/20261110235500_story_world_state_contextual_time_location.sql", "utf8");
 const suggestionMigration = readFileSync("supabase/migrations/20261111100000_story_suggested_replies_persistence.sql", "utf8");
@@ -14,10 +15,10 @@ const memoryImportanceMigration = readFileSync("supabase/migrations/202611102055
 const memoryEditMigration = readFileSync("supabase/migrations/20261111143000_story_memory_summary_edit.sql", "utf8");
 const memoryBlankMigration = readFileSync("supabase/migrations/20261111144500_story_memory_summary_blank_state.sql", "utf8");
 
-assert.ok(html.includes("const [eventsResult,stateResult,worldStateResult,summaryResult]=await Promise.all(["));
+assert.ok(html.includes("const [stateResult,worldStateResult,summaryResult]=await Promise.all(["));
 assert.match(html, /get_story_world_state/);
-assert.match(html, /if\(eventsResult\.error\)[\s\S]*?else storyPhoneEvents=/,
-  'phone events must be kept when another independent phone RPC fails');
+assert.doesNotMatch(html, /get_story_phone_events|eventsResult/,
+  'Story Phone must not fetch or render historical event records');
 assert.match(html, /if\(stateResult\.error\)[\s\S]*?else storyPhoneStates=/,
   'phone state snapshots must be kept when the world-state RPC fails');
 assert.match(html, /phoneReadErrors\.join\('；'\)/,
@@ -37,6 +38,11 @@ assert.match(html, /select\('id,session_id,role,content,created_at,suggested_rep
 assert.match(html, /message\.suggested_replies/);
 assert.match(html, /result\.suggestedReplies\).*result\.suggested_replies/s);
 assert.match(html, /function conversationSuggestionsHTML\(s\)/);
+assert.ok(html.includes('<details class="suggestions-panel"${replies.length>0?\' open\':\'\'}>'),
+  'valid generated suggestions must automatically expand instead of remaining hidden in a collapsed panel');
+assert.match(html, /replies\.length>0\?' open':''/);
+assert.match(html, /則可選・點選卡片即可帶入/ ,
+  'the composer must visibly tell players how many suggestions are available');
 assert.match(html, /const hasPlayerMessage=typeof s\?\.hasUserMessageOverride==='boolean'\?s\.hasUserMessageOverride:hasUserMessage\(s\)/,
   'shared suggestion renderer must accept the authoritative group player-turn state');
 assert.match(html, /hasUserMessageOverride:g\.turn>0/,
@@ -49,20 +55,37 @@ assert.doesNotMatch(html, /每累積 5 個已結算故事回合，AI 會整理�
 assert.doesNotMatch(html, /AI 劇情回憶摘要 · 第 /);
 assert.doesNotMatch(html, /勾選「重大記憶」即可珍藏這段回憶/);
 
-// Author-configured phone fields and genuine event history render inside one list,
-// with the configured fields first and no more than eight combined rows.
-assert.match(html, /const extraStoryStates=storyPhoneStates\.filter/);
-assert.ok(html.includes('const storyEventsToShow=storyPhoneEvents.filter(item=>{')&&html.includes("if(hasRenderedPhoneContent(item.title||'新通知',item.body))return false;")&&html.includes('rememberPhoneContent(item.title||\'新通知\',item.body);'),'Phone events must be deduplicated before applying the remaining row limit');
-assert.match(html, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML,storyEventHTML\]/,
-  'configured phone rows must be first, followed by extra states and historical events');
-assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,8\)/);
+// Story Phone is a fixed five-field latest-state panel with no history timeline.
+assert.match(html, /const extraStoryStates=!isGroup&&session\?\.storyMode\?\[\]:storyPhoneStates\.filter/);
+assert.match(html, /const storyEventHTML=''/);
+assert.doesNotMatch(html, /storyPhoneEvents\.filter/);
+assert.match(html, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML\]/,
+  'Story Phone renders configured latest-state rows only');
+assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,configuredFieldLimit\)/);
+
+// Cloud Story phone UI must use the authoritative per-field snapshots/events, not stale
+// session_data phoneNotifications that can make the same field appear to jump backwards.
+assert.match(html,/session\?\.storyMode&&session\?\.cloudOwned\s*\?\[\]/,
+  'cloud Story phones must not mix legacy session phone snapshots into current state');
+assert.match(html,/body:String\(validState\?\.body\|\|generatedNotice\?\.body\|\|/s,
+  'the current field-indexed phone state must take precedence over legacy notice snapshots');
+// A settled assistant row is authoritative proof that the pending turn completed.
+assert.match(html,/hasSettledPendingAssistant[\s\S]*?clearedOrphanedPendingTurn=!!session\.pendingTurn&&\(!hasPendingUserMessage\|\|hasSettledPendingAssistant\)/,
+  'hydrating the settled assistant message must clear its stale pending-turn marker');
+assert.match(html,/setTimeout\(\(\)=>\{timedOut=true;resolve\(\);\},70000\)/,
+  'a stalled invoke must stop showing the active reply animation after the bounded wait');
 
 // Per-message persisted suggestions override stale session metadata on reload.
 assert.match(html, /s\.suggestions=savedData\.suggestions!==false/,
   'the persisted suggestion visibility toggle must be restored before rendering the composer');
-assert.match(html, /Object\.assign\(normalized,metadata\);[\s\S]{0,260}if\(persistedSuggestions\.length===3\)normalized\.suggestedReplies=persistedSuggestions/);
+assert.ok(html.includes("const persistedSuggestions=Array.isArray(message.suggested_replies)?Array.from({length:3},(_,index)=>String(message.suggested_replies[index]||'').trim()):[];"),
+  'cloud history hydration must preserve each suggestion slot, including blanks');
+assert.ok(html.includes("if(Array.isArray(message.suggested_replies))normalized.suggestedReplies=persistedSuggestions;"),
+  'the per-message suggestion column must remain authoritative without compacting slots');
+assert.ok(html.includes("const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());"),
+  'Story responses must preserve three positional slots rather than compacting later suggestions');
 
-// Refresh Story relationship state once through renderConversation after settlement.
+// // Refresh Story relationship state once through renderConversation after settlement.
 assert.match(html, /render\(\);\s*\/\/ render\(\) refreshes the Story relationship meter once through renderConversation\(\)\./);
 assert.doesNotMatch(html, /await loadStoryRelationshipState\(s\)/,
   "settled Story turns must not issue a duplicate relationship RPC");
@@ -84,8 +107,20 @@ assert.match(phoneMigration, /turn_count_since_summary = mod\(turn_count_since_s
 
 // The eight author-defined phone fields fit both the DB event index and payload limits.
 assert.match(eightFieldMigration, /jsonb_array_length\(COALESCE\(p_phone_events,/);
-assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/);
+assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // legacy DB range remains for old rows; new Story writes use five statuses only.
 
+// Story suggestions: word count and narration/dialogue are prompt guidance only;
+// preserve each position, and fill only blank positions from the same prior position.
+assert.match(edge, /suggested_replies 每回合請盡量提供 3 則(?=[\s\S]*?每則建議約 30～90 個中文字)(?=[\s\S]*?一段旁白)(?=[\s\S]*?一段角色對話)(?=[\s\S]*?不是硬性限制)[\s\S]*?不是硬性限制/);
+assert.match(edge, /previousSuggestedReplies: historyRows\.filter\(\(row: DbRow\) => row\.role === "assistant"\)[\s\S]*?\.slice\(\)\.reverse\(\)/);
+assert.match(edge, /\.select\("id,role,content,created_at,suggested_replies"\)/);
+assert.match(env, /Array\.from\(\{ length: 3 \}, \(_, index\) =>/);
+assert.match(env, /if \(typeof current === "string" && current\.trim\(\)\) return current\.trim\(\)/);
+assert.match(env, /const candidate = previous\[index\]/);
+assert.match(env, /if \(typeof candidate === "string" && candidate\.trim\(\)\) return candidate\.trim\(\)/);
+assert.match(env, /return "";/,
+  'a missing current and historical suggestion must remain blank rather than use a public template');
+assert.doesNotMatch(env, /我還想再聽你多說一點|那我們先把眼前這件事處理好|如果你願意，我想陪你一起確認/);
 // Exactly three suggestions are persisted on the assistant message and restored on reload.
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries

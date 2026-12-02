@@ -84,7 +84,7 @@ assert.ok(html.includes("if(!typedContent && !(g.messages||[]).length)"), 'empty
 assert.match(html, /const turnId=turnResult\.turnId;[\s\S]{0,300}g\.pendingRequest=null;/,'A server-confirmed completed turn must clear the composer before secondary reads');
 assert.match(html, /latestGroupTurn\?\.status==='completed'[\s\S]{0,220}g\.pendingRequest=null/,'Reopening a group must reconcile a pending request already completed by the server');
 assert.match(html, /latestAssistantMessage=\[\.\.\.newMessages\]\.reverse\(\)\.find\(message=>message\.type==='character'\)/,'A completed group AI reply must refresh the same chat-list preview used for unread state');
-assert.ok(html.includes("💎 本群組每次對話 '+(groupPrototype.draft.memberIds.length*3)+' 鑽石（每加一位角色3鑽石）。"), 'group picker must show the requested per-turn cost wording');
+assert.ok(html.includes("本群組每次對話 '+(groupPrototype.draft.memberIds.length*3)+' 鑽石（每加一位角色3鑽石）。"), 'group picker must show the requested per-turn cost wording beside its diamond icon');
 assert.ok(html.includes('padding:17px 12px')&&html.includes('min-height:88px'), 'chat-list cards must be visibly enlarged, not only slightly spaced');
 assert.ok(html.includes('grid-template-columns:280px minmax(0,1fr)'), 'desktop chat list column must be widened');
 const groupCreateStart = html.indexOf('async function groupCreate()');

@@ -21,13 +21,8 @@ export type StoryTurnEnvelopeOptions = {
   characterName?: string;
   currentStoryWorldState?: { story_time?: string; story_location?: string } | null;
   currentPhoneStates?: Array<{ field_index: number; title: string; body: string }>;
+  previousSuggestedReplies?: string[][];
 };
-
-const fallbackSuggestedReplies = (): string[] => [
-  "*我稍微停下動作，認真看向你*你剛才提到的事，我還想再聽你多說一點，可以嗎？",
-  "*我輕輕點頭，語氣放緩一些*那我們先把眼前這件事處理好，之後再慢慢聊。",
-  "*我看了看四周，再把目光移回你身上*如果你願意，我想陪你一起確認接下來的安排。",
-];
 
 const allowedPhoneEventTypes = new Set([
   "message",
@@ -44,6 +39,8 @@ const asObject = (value: unknown): Record<string, unknown> | null =>
 
 const boundedText = (value: unknown, max: number): string =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
+const normalizePhoneFieldTitle = (value: unknown): string =>
+  boundedText(value, 200).normalize("NFKC").replace(/\s+/g, "").toLocaleLowerCase();
 
 const hasExplicitPhoneSendAction = (message: string): boolean =>
   /(?:我|玩家).{0,24}(?:傳|發|傳送)\s*(?:一則|一封)?\s*(?:訊息|簡訊|LINE|line).{0,12}(?:給|給了)|(?:我|玩家).{0,24}(?:撥打|打電話).{0,12}給/i.test(message);
@@ -69,7 +66,7 @@ const fallbackBodyForLabel = (label: string): string => {
   if (/(?:最近|最新|收到).*(?:手機)?(?:訊息|簡訊)|(?:手機)?(?:訊息|簡訊).*(?:最近|最新|收到)/.test(label)) {
     return "目前沒有新的手機訊息";
   }
-  if (/待辦|未完成事項/.test(label)) return "目前沒有待辦事項";
+  if (/代辦|待辦|未完成事項/.test(label)) return "目前沒有待辦事項";
   return "目前沒有足夠資訊";
 };
 
@@ -90,7 +87,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     affinity_delta: 0,
     affinity_reason: "",
     phone_events: [],
-    suggested_replies: fallbackSuggestedReplies(),
+    suggested_replies: ["", "", ""],
     story_world_state: options.currentStoryWorldState?.story_time && options.currentStoryWorldState?.story_location
       ? { story_time: boundedText(options.currentStoryWorldState.story_time, 80), story_location: boundedText(options.currentStoryWorldState.story_location, 120) }
       : null,
@@ -115,7 +112,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   const parsedPhoneEvents: Array<StoryPhoneEvent | null> = [];
   if (Array.isArray(value.phone_events)) {
-    for (const item of value.phone_events.slice(0, 8)) {
+    for (const item of value.phone_events.slice(0, 5)) {
       const event = asObject(item);
       if (!event || typeof event.event_type !== "string" || !allowedPhoneEventTypes.has(event.event_type)) {
         parsedPhoneEvents.push(null);
@@ -128,7 +125,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
         continue;
       }
       const explicitFieldIndex = typeof event.field_index === "number" && Number.isInteger(event.field_index)
-        && event.field_index >= 0 && event.field_index < 8
+        && event.field_index >= 0 && event.field_index < 5
         ? event.field_index
         : null;
       parsedPhoneEvents.push({
@@ -141,11 +138,11 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   }
 
   let phoneEvents = parsedPhoneEvents.filter((event): event is StoryPhoneEvent => event !== null);
-  const configuredPrompts = (options.configuredPrompts ?? []).map((item) => boundedText(item, 500)).filter(Boolean).slice(0, 8);
+  const configuredPrompts = (options.configuredPrompts ?? []).map((item) => boundedText(item, 500)).filter(Boolean).slice(0, 5);
   const explicitSend = hasExplicitPhoneSendAction(options.currentUserMessage ?? "");
   const playerName = boundedText(options.playerName, 80) || "玩家";
   if (configuredPrompts.length === 0) {
-    phoneEvents = phoneEvents.filter((event) => explicitSend || !isLikelyPlayerOriginMessage(event, playerName));
+    phoneEvents = phoneEvents.filter((event) => explicitSend || !options.currentUserMessage?.trim() || (event.event_type !== "message" && !isLikelyPlayerOriginMessage(event, playerName)));
   } else {
     phoneEvents = configuredPrompts.map((prompt, index) => {
       const label = promptLabel(prompt, boundedText(options.characterName, 80) || "角色", playerName);
@@ -158,13 +155,13 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       const candidate = indexedCandidate ?? (positionalCandidate && typeof (positionalCandidate as StoryPhoneEvent & { field_index?: number }).field_index !== "number"
         ? positionalCandidate
         : undefined);
-      const indexedCandidateHasWrongTitle = indexedCandidate
-        && indexedCandidate.title.trim() !== label.trim();
-      if (!candidate || indexedCandidateHasWrongTitle || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
+      const candidateHasWrongTitle = candidate && normalizePhoneFieldTitle(candidate.title) !== normalizePhoneFieldTitle(label);
+      const explicitPlayerMessage = explicitSend && candidate?.event_type === "message";
+      if (!candidate || (candidateHasWrongTitle && !explicitPlayerMessage) || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
         // Keep the last snapshot only when the configured field identity still matches;
         // a renamed/re-purposed author field must not inherit unrelated old content.
         const priorState = (options.currentPhoneStates ?? []).find((state) =>
-          state.field_index === index && state.title.trim() === label.trim() && boundedText(state.body, 600)
+          state.field_index === index && normalizePhoneFieldTitle(state.title) === normalizePhoneFieldTitle(label) && boundedText(state.body, 600)
         );
         return {
           event_type: "notification",
@@ -174,14 +171,11 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       }
       const candidateBody = candidate.body || fallbackBodyForLabel(label);
       return {
-        // Preserve true event types only when the model identifies a new event
-        // in this turn. "notification" remains a replaceable configured-field snapshot.
-        event_type: candidate.event_type,
+        // Story Phone stores only the latest value for each of its five fixed
+        // fields. Never create a separate message/call/social history timeline.
+        event_type: "notification",
         title: label,
-        // Status fields are rendered as one concise line; multiple todo items use separators.
-        body: candidate.event_type === "notification"
-          ? candidateBody.replace(/\s*[\r\n]+\s*/g, "；").slice(0, 600)
-          : candidateBody,
+        body: candidateBody.replace(/\\s*[\\r\\n]+\\s*/g, "；").slice(0, 600),
       };
     });
   }
@@ -193,18 +187,20 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     : Array.isArray(value.suggestions)
     ? value.suggestions
     : [];
-  const validSuggestedReplies = rawSuggestions
-    .slice(0, 3)
-    .map((item) => typeof item === "string" ? item.trim() : "")
-    .filter((item) => {
-      if (item.length < 30 || item.length > 80 || /[\r\n]/.test(item)) return false;
-      const narration = item.match(/\*[^*]+\*/g) ?? [];
-      const spokenText = item.replace(/\*[^*]+\*/g, "").trim();
-      return narration.length >= 1 && spokenText.length > 0;
-    });
-  const suggestedReplies = validSuggestedReplies.length === 3
-    ? validSuggestedReplies
-    : fallbackSuggestedReplies();
+  // Keep the model's three positions intact. Only an actually blank position
+  // may reuse that same position from the most recent prior turn that has one.
+  // Length, narration, dialogue, and formatting are guidance only, never validation.
+  const previousSuggestionSets = options.previousSuggestedReplies ?? [];
+  const suggestedReplies = Array.from({ length: 3 }, (_, index) => {
+    const current = rawSuggestions[index];
+    if (typeof current === "string" && current.trim()) return current.trim();
+    for (const previous of previousSuggestionSets) {
+      const candidate = previous[index];
+      if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    }
+    return "";
+  });
+
   const rawWorldState = asObject(value.story_world_state);
   const storyTime = boundedText(rawWorldState?.story_time, 80);
   const storyLocation = boundedText(rawWorldState?.story_location, 120);

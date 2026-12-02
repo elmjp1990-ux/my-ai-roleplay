@@ -544,7 +544,8 @@ assert.match(frontend, /data-action="encounter-temporary-leave"/);
 assert.match(frontend, /isEncounterSystemMessage/);
 assert.match(frontend, /你選擇讓角色主動發現你/);
 assert.match(frontend, /s\.encounterMode!==true/);
-assert.match(frontend, /Array\.from\(value\)\.length<=90/);
+// Suggestion length guidance must not become a hard frontend rejection rule.
+assert.doesNotMatch(frontend, /Array\.from\(value\)\.length<=90/);
 assert.doesNotMatch(frontend, /Array\.from\(value\)\.length<=80/);
 const encounterOutputParser = fs.readFileSync("supabase/functions/_shared/encounter-turn-output.mjs", "utf8");
 assert.match(encounterOutputParser, /\.filter\(Boolean\)\.slice\(0, 3\)/);

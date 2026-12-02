@@ -2835,7 +2835,7 @@ async function saveSupabaseCharacter(character, expectedUserId) {
       intro: character.intro || '',
       race: character.race || '',
       style: character.style || '',
-      phone_settings:character.phoneSettings && typeof character.phoneSettings==='object' ? {noticePrompts:(Array.isArray(character.phoneSettings.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings.notices)?character.phoneSettings.notices:[]).slice(0,8).map(x=>String(x).slice(0,230))} : {},
+      phone_settings:character.phoneSettings && typeof character.phoneSettings==='object' ? {noticePrompts:(Array.isArray(character.phoneSettings.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings.notices)?character.phoneSettings.notices:[]).slice(0,5).map(x=>String(x).slice(0,230))} : {},
       nsfw_workplace_warning: character.nsfwWorkplaceWarning === true,
       is_nsfw: character.isNSFW === true,
       tags: Array.isArray(character.tags) ? character.tags : [],
@@ -3603,7 +3603,7 @@ function chatSessionData(s) {
     }:null,
     pinned:!!s.pinned, persona:s.persona || '', personaCustom:s.personaCustom === true || (s.personaCustom !== false && !!s.persona),
     suggestions:s.suggestions !== false,
-    suggestedReplies:Array.isArray(s.suggestedReplies) ? s.suggestedReplies.slice(0,3).map(value=>String(value||'').trim()).filter(value=>Array.from(value).length>=30&&Array.from(value).length<=90) : [],
+    suggestedReplies:Array.isArray(s.suggestedReplies) ? Array.from({length:3},(_,index)=>String(s.suggestedReplies[index]||'').trim()) : ['', '', ''],
     background:s.background || 'avatar',
     startedAt:s.startedAt || Date.now(), archivedAt:s.archivedAt || null,
     hasUserMessage:s.cloudHasUserMessage===true ||
@@ -3695,7 +3695,7 @@ async function saveChatSessionToCloud(s, options = {}) {
       // Restore the persisted toggle before rendering the suggestion panel; otherwise
       // a stale local default can hide valid per-message suggestions after reload.
       s.suggestions=savedData.suggestions!==false;
-      s.suggestedReplies=Array.isArray(savedData.suggestedReplies)?savedData.suggestedReplies.slice(0,3).map(value=>String(value||'').trim()).filter(value=>Array.from(value).length>=30&&Array.from(value).length<=90):[];
+      s.suggestedReplies=Array.isArray(savedData.suggestedReplies)?Array.from({length:3},(_,index)=>String(savedData.suggestedReplies[index]||'').trim()):['','',''];
       s.cloudRoleplayMeta=savedData.roleplayMeta&&typeof savedData.roleplayMeta==='object'?savedData.roleplayMeta:{};
       s.pendingTurn=savedData.pendingTurn&&isUuid(savedData.pendingTurn.turnId)&&isUuid(savedData.pendingTurn.userMessageId)&&isUuid(savedData.pendingTurn.assistantMessageId)
         ? {turnId:savedData.pendingTurn.turnId,userMessageId:savedData.pendingTurn.userMessageId,assistantMessageId:savedData.pendingTurn.assistantMessageId,createdAt:Number(savedData.pendingTurn.createdAt)||Date.now()}
@@ -3761,7 +3761,7 @@ async function saveChatSessionToCloud(s, options = {}) {
       const existingData=existing.data.session_data&&typeof existing.data.session_data==='object'?existing.data.session_data:{};
       s.memories=Array.isArray(existingData.memories)?existingData.memories:[];
       s.album=Array.isArray(existingData.album)?existingData.album:[];
-      s.suggestedReplies=Array.isArray(existingData.suggestedReplies)?existingData.suggestedReplies.slice(0,3).map(value=>String(value||'').trim()).filter(value=>Array.from(value).length>=30&&Array.from(value).length<=90):[];
+      s.suggestedReplies=Array.isArray(existingData.suggestedReplies)?Array.from({length:3},(_,index)=>String(existingData.suggestedReplies[index]||'').trim()):['','',''];
       s.cloudRoleplayMeta=existingData.roleplayMeta&&typeof existingData.roleplayMeta==='object'?existingData.roleplayMeta:{};
       s.encounterMode=existing.data.chat_mode==='encounter'||s.encounterMode===true;
       s.storyMode=existingData.storyMode===true||s.storyMode===true;
@@ -4252,11 +4252,11 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
     }
     const cloudMessages=(rows||[]).slice().reverse().map(message=>{
       const normalized={id:message.id,role:message.role==='user'?'user':'assistant',text:message.content||'',at:message.created_at?new Date(message.created_at).getTime():Date.now(),cloudSynced:true};
-      const persistedSuggestions=Array.isArray(message.suggested_replies)?message.suggested_replies.map(value=>String(value||'').trim()).filter(value=>value.length>0).slice(0,3):[];
+      const persistedSuggestions=Array.isArray(message.suggested_replies)?Array.from({length:3},(_,index)=>String(message.suggested_replies[index]||'').trim()):[];
       const metadata=roleplayMeta[message.id];if(metadata&&typeof metadata==='object')Object.assign(normalized,metadata);
       // The per-message database column is authoritative, including an empty array
       // after the player removes every suggestion; stale metadata must never restore them.
-      if(persistedSuggestions.length===3)normalized.suggestedReplies=persistedSuggestions;
+      if(Array.isArray(message.suggested_replies))normalized.suggestedReplies=persistedSuggestions;
       return normalized;
     });
     const pendingMessageIds=new Set([session.pendingTurn?.userMessageId,session.pendingTurn?.assistantMessageId].filter(Boolean));
@@ -4274,10 +4274,10 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
       message.role==='assistant'&&Array.isArray(message.suggestedReplies)&&message.suggestedReplies.length>0
     )?.suggestedReplies;
     if(Array.isArray(latestAssistantSuggestions)){
-      session.suggestedReplies=latestAssistantSuggestions.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);
+      session.suggestedReplies=Array.from({length:3},(_,index)=>String(latestAssistantSuggestions[index]||'').trim());
     }else if(!Array.isArray(session.suggestedReplies)||!session.suggestedReplies.length){
       const fallbackSuggestions=Array.isArray(data.suggestedReplies)?data.suggestedReplies:[];
-      session.suggestedReplies=fallbackSuggestions.map(value=>String(value||'').trim()).filter(value=>value.length>0).slice(0,3);
+      session.suggestedReplies=Array.from({length:3},(_,index)=>String(fallbackSuggestions[index]||'').trim());
     }
     const opening=session.initialOpeningMessage;
     if(opening){
@@ -4307,10 +4307,14 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
     // the hydrated transcript. Old/orphaned markers can survive an interrupted
     // save and otherwise leave a newly opened chat stuck in the typing state.
     const pendingUserMessageId=session.pendingTurn?.userMessageId;
+    const pendingAssistantMessageId=session.pendingTurn?.assistantMessageId;
     const hasPendingUserMessage=!!pendingUserMessageId&&session.messages.some(message=>
       message.id===pendingUserMessageId&&message.role==='user'&&String(message.text||'').trim()
     );
-    const clearedOrphanedPendingTurn=!!session.pendingTurn&&!hasPendingUserMessage;
+    const hasSettledPendingAssistant=!!pendingAssistantMessageId&&session.messages.some(message=>
+      message.id===pendingAssistantMessageId&&message.role==='assistant'&&String(message.text||'').trim()
+    );
+    const clearedOrphanedPendingTurn=!!session.pendingTurn&&(!hasPendingUserMessage||hasSettledPendingAssistant);
     if(clearedOrphanedPendingTurn)delete session.pendingTurn;
     session.cloudMessagesLoaded=true;session.cloudMessagesLoading=false;session.cloudMessagesError='';session.cloudMessagesErrorOlder=false;
     persist();
@@ -4430,9 +4434,21 @@ async function runPendingChatTurn(s) {
   // indicates that this page is actively invoking the AI right now.
   s.activeTurnInFlight = true;
   renderMessages();
+  let timeoutId=null;
+  let timedOut=false;
   try {
-    await executePendingChatTurn(s);
+    const execution=executePendingChatTurn(s);
+    await Promise.race([
+      execution,
+      new Promise(resolve=>{
+        timeoutId=setTimeout(()=>{timedOut=true;resolve();},70000);
+      })
+    ]);
+    if(timedOut&&s.pendingTurn?.turnId===turn.turnId){
+      toast('這次回覆仍在確認中，已停止持續顯示回覆動畫。請稍後再確認；再次送出會沿用同一回合，不會新增扣款。');
+    }
   } finally {
+    if(timeoutId!==null)clearTimeout(timeoutId);
     s.activeTurnInFlight = false;
     renderMessages();
   }
@@ -4661,7 +4677,7 @@ async function executePendingChatTurn(s) {
   }
   const replyWasAdded = !s.messages.some(message => message.id === reply.id);
   const responseSuggestions=Array.isArray(result.suggestedReplies)?result.suggestedReplies:Array.isArray(result.suggested_replies)?result.suggested_replies:[];
-  const validResponseSuggestions=responseSuggestions.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);
+  const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());
   // Never substitute unrelated generic replies when contextual suggestions are absent.
   s.suggestedReplies=validResponseSuggestions;
   if (replyWasAdded) {
@@ -6192,38 +6208,35 @@ function readEditorDraft() {
 }
 function renderPhoneSettingsFields(character, savedDraft) {
   const draftPrompts = savedDraft?.phoneSettings?.noticePrompts;
-  const legacyDraftPrompts = String(savedDraft?.phoneNotices || '').split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
+  const legacyDraftPrompts = String(savedDraft?.phoneNotices || '').split(/\\r?\\n/).map(value=>value.trim()).filter(Boolean);
   const source = Array.isArray(draftPrompts) ? draftPrompts
     : legacyDraftPrompts.length ? legacyDraftPrompts
     : (Array.isArray(character.phoneSettings?.noticePrompts) ? character.phoneSettings.noticePrompts
       : Array.isArray(character.phoneSettings?.notices) ? character.phoneSettings.notices : []);
   const rows = window.PoyozzCityMap.normalizePhoneNoticeRows(source);
-  const visibleRows = rows.length ? rows : [{display:'',instruction:''}];
+  const fixedTitles = [
+    '💭 {CHAR}目前的想法',
+    '📨 最近收到的訊息',
+    '👔 {CHAR}衣著/姿勢',
+    '👗 {USER}衣著/姿勢',
+    '🗒️ {CHAR}代辦事項'
+  ];
+  const visibleRows = fixedTitles.map((display,index)=>({display,instruction:rows[index]?.instruction||''}));
   return '<div id="phoneSettingsEditor" class="stack" style="gap:10px">' +
+    '<p class="small muted">Story Phone 固定使用以下五個欄位；你可以修改每欄的 AI 內容生成指示，欄位名稱與順序不會變更。</p>' +
     '<div id="phoneSettingsRows" class="stack" style="gap:10px">' +
     visibleRows.map((row,index) =>
       '<div class="phone-setting-row stack" data-phone-setting-row style="gap:6px;padding:10px;border:1px solid var(--border);border-radius:12px">' +
-        '<div class="row" style="align-items:center;justify-content:space-between">' +
-          '<strong>手機通知 '+(index+1)+'</strong>' +
-          '<button type="button" class="small" data-phone-setting-action="remove" aria-label="刪除手機通知 '+(index+1)+'" '+(visibleRows.length<=1?'disabled':'')+'>－</button>' +
-        '</div>' +
-        '<div class="two-col" style="align-items:start">' +
-          '<label class="field"><span>名稱</span>' +
-            '<input name="phoneDisplay'+index+'" maxlength="80" value="'+e(row.display)+'" placeholder="顯示在手機上的字">' +
-          '</label>' +
-          '<label class="field"><span>AI 內容生成指示</span>' +
-            '<textarea name="phoneInstruction'+index+'" maxlength="150" rows="2" placeholder="AI 自己產出的數據或內容">'+e(row.instruction)+'</textarea>' +
-          '</label>' +
-        '</div>' +
+        '<strong>'+e(row.display)+'</strong>' +
+        '<input type="hidden" name="phoneDisplay'+index+'" value="'+e(row.display)+'">' +
+        '<label class="field"><span>AI 內容生成指示</span>' +
+          '<textarea name="phoneInstruction'+index+'" maxlength="150" rows="2" placeholder="補充這個欄位的生成規則">'+e(row.instruction)+'</textarea>' +
+        '</label>' +
       '</div>'
     ).join('') +
     '</div>' +
-    '<div class="row" style="justify-content:flex-start">' +
-      '<button type="button" class="small" data-phone-setting-action="add" '+(visibleRows.length>=8?'disabled':'')+'>＋ 新增通知（'+visibleRows.length+'/8）</button>' +
-    '</div>' +
   '</div>';
 }
-
 
 function saveEditorDraft() {
   const form = $('view')?.querySelector('form[data-form="character"]');
@@ -6642,7 +6655,7 @@ async function createEncounterSession(character) {
   const { data, error } = await window.mySupabase.functions.invoke('encounter-session', {
     body: { characterId: character.id, sessionId, locationKey: encounterPlace }
   });
-  if (error || !data?.session?.id || data.session.id !== sessionId ||
+  if (error || !data?.session?.id ||
       data.session.user_id !== authData.user.id ||
       data.session.character_id !== character.id ||
       data.session.chat_mode !== 'encounter') {
@@ -6657,13 +6670,13 @@ async function createEncounterSession(character) {
   }
 
   const session = {
-    id: sessionId,
+    id: data.session.id,
     characterId: character.id,
     name: '',
     archived: false,
     hidden: false,
     pinned: false,
-    startedAt: Date.now(),
+    startedAt: Date.parse(data.session.created_at || '') || Date.now(),
     persona: '',
     suggestions: true,
     background: 'avatar',
@@ -6683,8 +6696,15 @@ async function createEncounterSession(character) {
     cloudCharacterSnapshotLoaded:true,
     cloudUpdatedAt: data.session.updated_at || null
   };
-  state.sessions[sessionId] = session;
+  state.sessions[session.id] = session;
   persist();
+  if (data.reused === true) {
+    await loadCloudChatSessions(authData.user, { onlySessionId: session.id, listPage: false });
+    const hydrated = state.sessions[session.id];
+    if (hydrated?.cloudOwned === true && hydrated?.cloudOwnerUid === authData.user.id) {
+      return hydrated;
+    }
+  }
   return session;
 }
 
@@ -7569,20 +7589,24 @@ async function groupOpen(groupId) {
     let characterById={};
     const characterIds=memberRows.map(m=>m.character_id).filter(isUuid);
     if(characterIds.length) {
-      const characterRes=await window.mySupabase.from('characters').select('id,avatar_url,phone_settings').in('id',characterIds);
+      const characterRes=await window.mySupabase.from('characters').select('id,author_id,avatar_url,phone_settings,visibility,deleted_at').in('id',characterIds);
       if(!characterRes.error) characterById=Object.fromEntries((characterRes.data||[]).map(x=>[x.id,x]));
     }
     const members=memberRows.map(m=>{
       const snapshot=m.character_snapshot||{},characterId=m.character_id||null;
       const snapshotId=snapshot.id||characterId||null,displayId=characterId||snapshotId||m.id;
       const characterRow=characterById[characterId]||{};
-      const phoneSettings=characterRow.phone_settings||snapshot.phoneSettings||snapshot.phone_settings||{};
+      const isCharacterAuthor=characterRow.author_id===currentUser()?.uid;
+      const useSnapshotForNonAuthor=!isCharacterAuthor&&(!characterRow.id||characterRow.visibility!=='public'||Boolean(characterRow.deleted_at));
+      const phoneSettings=useSnapshotForNonAuthor
+        ?(snapshot.phoneSettings||snapshot.phone_settings||{})
+        :(characterRow.phone_settings||snapshot.phoneSettings||snapshot.phone_settings||{});
       const phoneNotifications=Array.isArray(m.phone_notifications)?m.phone_notifications:
         Array.isArray(snapshot.phoneNotifications)?snapshot.phoneNotifications:[];
       return {...snapshot,id:displayId,characterId,characterSnapshotId:snapshotId,characterSnapshot:snapshot,displayId,
         avatar_url:snapshot.image||snapshot.avatar_url||snapshot.avatarUrl||snapshot.image_url||characterRow.avatar_url||'',
         primaryIllustrationPath:snapshot.imagePath||snapshot.primaryIllustrationPath||snapshot.primary_illustration_path||snapshot.image_path||'',
-        phoneNotifications,phoneSettings,position:m.position,sceneId:m.scene_id,
+        phoneNotifications,phoneSettings,useSnapshotForNonAuthor,position:m.position,sceneId:m.scene_id,
         sceneName:scenes.find(s=>s.id===m.scene_id)?.name||'目前場景'};
     });
     groupExpandedMemberId=null;
@@ -8952,8 +8976,8 @@ function conversationSuggestionsHTML(s) {
   const replies=Array.isArray(latestAssistantSuggestions)?latestAssistantSuggestions.slice(0,3)
     :(Array.isArray(s.suggestedReplies)?s.suggestedReplies.slice(0,3):[]);
   return `<div class="suggestions">
-    <details class="suggestions-panel">
-      <summary>建議回覆 <span class="suggestions-count" data-collapsed="點擊可展開" data-expanded="滑動或點選燈號可切換">滑動或點選燈號可切換</span></summary>
+    <details class="suggestions-panel"${replies.length>0?' open':''}>
+      <summary>建議回覆 <span class="suggestions-count">${replies.length>0?`${replies.length} 則可選・點選卡片即可帶入`:'尚無建議回覆'}</span></summary>
       ${(!hasPlayerMessage&&s.encounterMode!==true)||replies.length===0
         ? '<p class="suggestion-first-message-hint">本回合沒有建議回覆。</p>'
         : `<div class="suggestion-options" aria-label="選擇建議回覆">
@@ -9560,13 +9584,14 @@ async function renderPhoneModal() {
   const members=isGroup?(Array.isArray(group.members)?group.members:[]).map(member=>{
     const characterId=member.characterId||member.character_id||member.id;
     const found=state.characters.find(item=>String(item.id)===String(characterId));
+    const visibleFound=member.useSnapshotForNonAuthor?null:found;
     const memberPhoneSettings=member.phoneSettings||member.phone_settings||{};
-    const foundPhoneSettings=found?.phoneSettings||found?.phone_settings||{};
+    const foundPhoneSettings=visibleFound?.phoneSettings||visibleFound?.phone_settings||{};
     const phoneSettings=Object.keys(memberPhoneSettings).length?memberPhoneSettings:foundPhoneSettings;
     const memberNotices=Array.isArray(member.phoneNotifications)?member.phoneNotifications:[];
-    const foundNotices=Array.isArray(found?.phoneNotifications)?found.phoneNotifications:[];
+    const foundNotices=Array.isArray(visibleFound?.phoneNotifications)?visibleFound.phoneNotifications:[];
     const phoneNotifications=memberNotices.length?memberNotices:foundNotices;
-    return {...member,...(found||{}),id:characterId,name:found?.name||member.name||'角色',phoneSettings,phoneNotifications};
+    return {...member,...(visibleFound||{}),id:characterId,name:visibleFound?.name||member.name||'角色',phoneSettings,phoneNotifications};
   }):[];
   let character;
   if(isGroup){
@@ -9577,17 +9602,21 @@ async function renderPhoneModal() {
   }else{
     const sessionRole=sessionCharacter(session)||{};
     const savedRole=state.characters.find(item=>String(item.id)===String(session.characterId||sessionRole.id));
-    character={...savedRole,...sessionRole,phoneSettings:savedRole?.phoneSettings||savedRole?.phone_settings||sessionRole.phoneSettings||sessionRole.phone_settings||{}};
+    character={...savedRole,...sessionRole,phoneSettings:isGroup
+      ?(sessionRole.phoneSettings||sessionRole.phone_settings||{})
+      :(savedRole?.phoneSettings||savedRole?.phone_settings||sessionRole.phoneSettings||sessionRole.phone_settings||{})};
   }
   // Creator notice prompts guide AI generation only; never render raw instructions to players.
   // Resolve {CHAR}/{USER} before matching so the configured row and its AI snapshot
   // share one canonical title instead of rendering an empty row plus a duplicate.
   const phonePlayerName=group?.playerName||session?.playerName||'你';
   const resolvePhoneFieldTitle=value=>replaceRoleplayVariables(String(value||'').split('|')[0].trim(),phonePlayerName,character.name||'角色').replace(/\s+/g,' ').trim();
-  const phoneTitleKey=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLocaleLowerCase();
+  const phoneTitleKey=value=>String(value||'').normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
   const noticeSources=isGroup
     ?[character.phoneNotifications,group.phoneNotificationsByCharacter?.[String(character.id)]]
-    :[session.phoneNotifications,character.phoneNotifications,session.phoneNotificationsByCharacter?.[String(character.id)]];
+    :session?.storyMode&&session?.cloudOwned
+      ?[]
+      :[session.phoneNotifications,character.phoneNotifications,session.phoneNotificationsByCharacter?.[String(character.id)]];
   const noticeByTitle=new Map();
   noticeSources.filter(Array.isArray).flat().filter(Boolean).forEach((item,index)=>{
     const title=typeof item==='string'?'':resolvePhoneFieldTitle(item?.title);
@@ -9599,7 +9628,17 @@ async function renderPhoneModal() {
     }
   });
   const savedNotices=[...noticeByTitle.values()].slice(0,8);
-  const configuredPhonePrompts=Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[];
+  const storyPhoneFieldTitles=[
+    "💭 {CHAR}目前的想法",
+    "📨 最近收到的訊息",
+    "👔 {CHAR}衣著/姿勢",
+    "👗 {USER}衣著/姿勢",
+    "🗒️ {CHAR}代辦事項"
+  ];
+  const configuredPhonePrompts=!isGroup&&session?.storyMode
+    ?storyPhoneFieldTitles
+    :(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]);
+  const configuredFieldLimit=!isGroup&&session?.storyMode?5:8;
   // Story phone events are fetched through the owner-checked RPC; never read the event table directly.
   let storyPhoneEvents=[];
   let storyPhoneStates=[];
@@ -9631,8 +9670,7 @@ async function renderPhoneModal() {
           try{return await client.rpc(name,args);}
           catch(error){return {data:null,error};}
         };
-        const [eventsResult,stateResult,worldStateResult,summaryResult]=await Promise.all([
-          safePhoneRpc('get_story_phone_events',{p_session_id:session.id}),
+        const [stateResult,worldStateResult,summaryResult]=await Promise.all([
           safePhoneRpc('get_story_phone_state',{p_session_id:session.id}),
           safePhoneRpc('get_story_world_state',{p_session_id:session.id}),
           safePhoneRpc('get_story_memory_summaries',{p_session_id:session.id})
@@ -9641,8 +9679,6 @@ async function renderPhoneModal() {
         storyMemorySummaryError=summaryResult.error?String(summaryResult.error.message||'讀取 AI 回憶摘要失敗'):'';
         storyMemorySummaries=summaryResult.error?[]:(Array.isArray(summaryResult.data)?summaryResult.data:[]);
         const phoneReadErrors=[];
-        if(eventsResult.error)phoneReadErrors.push('通知事件：'+String(eventsResult.error.message||'讀取失敗'));
-        else storyPhoneEvents=Array.isArray(eventsResult.data)?eventsResult.data:[];
         if(stateResult.error)phoneReadErrors.push('手機狀態：'+String(stateResult.error.message||'讀取失敗'));
         else storyPhoneStates=Array.isArray(stateResult.data)?stateResult.data:[];
         if(worldStateResult.error)phoneReadErrors.push('故事時間地點：'+String(worldStateResult.error.message||'讀取失敗'));
@@ -9700,18 +9736,19 @@ async function renderPhoneModal() {
   const title=(character.name||group?.name||'角色')+' 的手機';
   const stateByIndex=new Map(storyPhoneStates.map(item=>[Number(item.field_index),item]));
   const configuredTitleKeys=new Set();
-  const configuredRows=configuredPhonePrompts.slice(0,8).map((row,index)=>{
+  const configuredRows=configuredPhonePrompts.slice(0,configuredFieldLimit).map((row,index)=>{
     const title=resolvePhoneFieldTitle(row);
     const titleKey=phoneTitleKey(title);
     if(!title||configuredTitleKeys.has(titleKey))return null;
     configuredTitleKeys.add(titleKey);
     const state=stateByIndex.get(index);
+    const validState=state&&phoneTitleKey(resolvePhoneFieldTitle(state.title||''))===titleKey?state:null;
     const generatedNotice=noticeByTitle.get(titleKey);
-    return {title,body:String(generatedNotice?.body||state?.body||'目前尚未有更新')};
+    return {title,body:String(validState?.body||generatedNotice?.body||'目前尚未有更新')};
   }).filter(Boolean);
   const configuredTitles=new Set(configuredRows.map(item=>phoneTitleKey(item.title)));
-  const extraGeneratedNotices=savedNotices.filter(item=>typeof item==='string'||!configuredTitles.has(phoneTitleKey(resolvePhoneFieldTitle(item?.title||''))));
-  const configuredFieldIndexes=new Set(configuredPhonePrompts.slice(0,8).map((row,index)=>String(row||'').split('|')[0].trim()?index:null).filter(index=>index!==null));
+  const extraGeneratedNotices=!isGroup&&session?.storyMode?[]:savedNotices.filter(item=>typeof item==='string'||!configuredTitles.has(phoneTitleKey(resolvePhoneFieldTitle(item?.title||''))));
+  const configuredFieldIndexes=new Set(configuredPhonePrompts.slice(0,configuredFieldLimit).map((row,index)=>String(row||'').split('|')[0].trim()?index:null).filter(index=>index!==null));
   // Normalize once and suppress duplicate information across configured notices,
   // generated notices, state snapshots, and event history. Generic empty-state text
   // is keyed with its title so unrelated fields remain visible.
@@ -9738,17 +9775,12 @@ async function renderPhoneModal() {
   }
   const noticeLines=notices.map(item=>typeof item==='string'?item.trim():String(item?.body||'').trim()).filter(Boolean);
   const remainingAfterNotices=Math.max(0,8-notices.length);
-  const extraStoryStates=storyPhoneStates.filter(item=>!configuredFieldIndexes.has(Number(item.field_index))).filter(item=>{
+  const extraStoryStates=!isGroup&&session?.storyMode?[]:storyPhoneStates.filter(item=>!configuredFieldIndexes.has(Number(item.field_index))).filter(item=>{
     if(hasRenderedPhoneContent(item.title,item.body))return false;
     rememberPhoneContent(item.title,item.body);
     return true;
   }).slice(0,remainingAfterNotices);
-  const remainingAfterStates=Math.max(0,remainingAfterNotices-extraStoryStates.length);
-  const storyEventsToShow=storyPhoneEvents.filter(item=>{
-    if(hasRenderedPhoneContent(item.title||'新通知',item.body))return false;
-    rememberPhoneContent(item.title||'新通知',item.body);
-    return true;
-  }).slice(0,remainingAfterStates);
+  const storyEventsToShow=[];
   function phoneNoticeIconPresentation(value) {
     const raw=String(value||'').trim();
     const match=raw.match(/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\uFE0E|\u200D|\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier})*/u);
@@ -9766,13 +9798,9 @@ async function renderPhoneModal() {
   const storyStateHTML=extraStoryStates.map(item=>
     '<article class="phone-notification-card"><span class="phone-app-icon">📱</span><div class="phone-notification-copy"><div class="phone-notification-meta"><span>手機狀態</span><span>剛剛</span></div><strong>'+e(item.title||'')+'</strong><p>'+e(item.body||'')+'</p></div></article>'
   ).join('');
-  const storyEventTimeLabel=String(storyTimeLabel||'').split('　').at(-1)||'故事時間尚未確認';
-  const storyEventHTML=storyEventsToShow.map(item=>{
-    const typeLabels={message:'訊息',social_post:'社群動態',missed_call:'未接來電',voice_message:'語音留言',notification:'通知'};
-    const eventIcon=item.event_type==='missed_call'?'☎️':item.event_type==='voice_message'?'🎙️':item.event_type==='social_post'?'◎':'💬';
-    return '<article class="phone-notification-card"><span class="phone-app-icon">'+eventIcon+'</span><div class="phone-notification-copy"><div class="phone-notification-meta"><span>'+e(typeLabels[item.event_type]||'通知')+'</span><time>'+e(storyEventTimeLabel)+'</time></div><strong>'+e(item.title||'新通知')+'</strong><p>'+e(item.body||'')+'</p></div></article>';
-  }).join('');
-  const noticeContentHTML=[configuredNoticeHTML,storyStateHTML,storyEventHTML].filter(Boolean).join('');
+  // Story Phone is a five-row latest-state panel; historical event timelines are not rendered.
+  const storyEventHTML='';
+  const noticeContentHTML=[configuredNoticeHTML,storyStateHTML].filter(Boolean).join('');
   const noticeHTML=noticeContentHTML||(storyPhoneEventsError?'<div class="phone-notification-empty">目前無法載入手機通知，請稍後重新開啟手機。</div>':'<div class="phone-notification-empty">目前還沒有新的通知</div>');
   const phoneHeader=isGroup
     ? '<div class="phone-device-head phone-device-head--group"><div class="phone-member-switch"><button type="button" data-phone-action="prev" aria-label="上一位群組成員">‹</button><span class="phone-member-name">'+e(character.name)+'</span><button type="button" data-phone-action="next" aria-label="下一位群組成員">›</button><span class="phone-member-phone-label">的手機</span></div><span class="phone-device-caption">STORY PHONE</span></div>'
@@ -9785,7 +9813,7 @@ async function renderPhoneModal() {
     phoneHeader+
     '<div class="phone-content"><div class="phone-lockscreen"><div class="phone-lockscreen-date">'+e(storyDateDisplay||'故事時間')+'</div><div class="phone-lockscreen-clock">'+e(phoneClock)+'</div><div class="phone-lockscreen-location">⌖　'+e(storyLocationLabel)+'</div></div>'+
     '<section class="phone-notices '+(warning?'phone-warning':'')+'">'+(warning?'<div class="phone-memory-warning">回憶空間即將用盡，整理甜蜜日記可釋放容量</div>':'')+
-    '<div class="phone-notice-heading"><strong>通知</strong><span>'+(noticeContentHTML?String(Math.min(8,notices.length+extraStoryStates.length+storyEventsToShow.length))+' 則':'通知中心')+'</span></div><div class="phone-notice-list">'+noticeHTML+'</div></section>'+
+    '<div class="phone-notice-heading"><strong>通知</strong><span>'+(noticeContentHTML?String(Math.min(!isGroup&&session?.storyMode?5:8,notices.length+extraStoryStates.length))+' 項':'通知中心')+'</span></div><div class="phone-notice-list">'+noticeHTML+'</div></section>'+
     '<p class="phone-memory-caption">'+(diaryChars===null?'甜蜜日記容量暫時無法同步':('甜蜜日記　'+Math.min(diaryChars,capacity).toLocaleString()+' / '+capacity.toLocaleString()+' 字 · 剩餘 '+(battery===null?'--':battery+'%')) )+'</p></div>'+
     '<div class="phone-home-indicator"></div><div class="phone-close-row"><button type="button" data-phone-action="close">關閉</button></div></div></section>';
   modal.addEventListener('click',event=>{
