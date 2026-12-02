@@ -45,6 +45,7 @@ for (const token of [
   "WHEN p_affinity < 85 THEN 'intimate'",
   "relationship_status text NOT NULL DEFAULT 'single'",
   "CREATE TABLE IF NOT EXISTS public.relationship_events",
+  "relationship_scope_key text NOT NULL",
   "CREATE OR REPLACE FUNCTION public.record_relationship_event",
   "CREATE OR REPLACE FUNCTION public.get_relationship_status",
   "FROM PUBLIC,anon,authenticated",
@@ -57,6 +58,8 @@ assert.match(migration, /confession_accepted/);
 assert.match(migration, /relationship_transition_not_allowed/);
 assert.match(migration, /affinity_at_event/);
 assert.match(migration, /relationship_stage_at_event/);
+assert.match(migration, /relationship_event_requires_settled_turn/);
+assert.match(migration, /create_story_session_with_relationship\\([\\s\\S]*p_relationship_status text/);
 
 assert.match(frontend, /dating:'交往中',engaged:'未婚夫妻',married:'夫妻',divorced:'離異'/);
 assert.match(frontend, /render\(affinity,stage,variant='compact',relationshipStatus='single'\)/);
