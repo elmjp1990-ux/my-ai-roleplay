@@ -198,6 +198,10 @@ Deno.serve(async (request: Request) => {
   const scheduleRow = Array.isArray(resolvedSchedule) ? resolvedSchedule[0] : resolvedSchedule;
   if (!scheduleRow?.schedule_id) return json({ error: "character_not_at_this_location_now" }, 409);
 
+  if (resolveEncounterScheduleAvailability(scheduleRow.activity, scheduleRow.scene_description) === "sleeping") {
+    return json({ error: "character_sleeping_unavailable_for_encounter" }, 409);
+  }
+
   // Reuse the same user's unfinished scene for one hour while the character
   // remains at this location. The lifecycle row is authoritative for location/status.
   const continuationCutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -248,10 +252,6 @@ Deno.serve(async (request: Request) => {
       }
       return json({ session: reusable, idempotent: true, reused: true });
     }
-  }
-
-  if (resolveEncounterScheduleAvailability(scheduleRow.activity, scheduleRow.scene_description) === "sleeping") {
-    return json({ error: "character_sleeping_unavailable_for_encounter" }, 409);
   }
 
   const scheduleSnapshot = {
