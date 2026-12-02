@@ -36,7 +36,7 @@ async function buildStoryMessages(
   currentUserMessage: DbRow,
 ): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }>; previousSuggestedReplies: string[][] }> {
   const characterId = String(session.character_id);
-  const [characterResult, profileResult, historyResult, summaryResult, importantMemoriesResult] = await Promise.all([
+  const [characterResult, profileResult, historyResult, summaryResult, importantMemoriesResult, relationshipResult, relationshipEventsResult] = await Promise.all([
     admin.from("characters")
       .select("id,author_id,name,intro,style,gender,age,race,phone_settings,visibility,deleted_at")
       .eq("id", characterId)
@@ -66,12 +66,18 @@ async function buildStoryMessages(
       .not("summary", "is", null)
       .neq("summary", "")
       .order("batch_number", { ascending: true }),
+    admin.from("story_relationship_states").select("affinity,relationship_stage,relationship_status")
+      .eq("session_id", String(session.id)).eq("user_id", userId).maybeSingle(),
+    admin.from("relationship_events").select("event_type,relationship_status_after,affinity_at_event,relationship_stage_at_event,event_note,created_at")
+      .eq("session_id", String(session.id)).eq("user_id", userId).order("created_at", { ascending: true }).limit(20),
   ]);
 
   if (characterResult.error) throw new Error("story_character_context_unavailable");
   if (profileResult.error) throw new Error("story_player_context_unavailable");
   if (historyResult.error) throw new Error("story_history_unavailable");
   if (summaryResult.error) throw new Error("story_summary_unavailable");
+  if (relationshipResult.error) throw new Error("story_relationship_state_unavailable");
+  if (relationshipEventsResult.error) throw new Error("story_relationship_events_unavailable");
 
   const snapshot = asDbRow(session.character_snapshot);
   const liveCharacter = characterResult.data ? asDbRow(characterResult.data) : null;
@@ -142,6 +148,20 @@ async function buildStoryMessages(
 
   const profile = asDbRow(profileResult.data);
   const sessionData = asDbRow(session.session_data);
+  const relationshipState = asDbRow(relationshipResult.data);
+  const relationshipStatus = asString(relationshipState.relationship_status) || "single";
+  const relationshipEvents = (Array.isArray(relationshipEventsResult.data) ? relationshipEventsResult.data : [])
+    .map((event: DbRow) => ({
+      type: asString(event.event_type),
+      status: asString(event.relationship_status_after),
+      affinity: Number(event.affinity_at_event),
+      stage: asString(event.relationship_stage_at_event),
+      note: asString(event.event_note),
+      at: asString(event.created_at),
+    }));
+  sessionData.relationshipStatus = relationshipStatus;
+  sessionData.relationshipStage = asString(relationshipState.relationship_stage) || "first_meeting";
+  sessionData.relationshipEvents = relationshipEvents;
   const storedSummary = asString(summaryResult.data?.summary);
   if (storedSummary) sessionData.summary = storedSummary;
   // Story memory is AI-summary-only: never feed legacy player/character quote
@@ -212,6 +232,7 @@ async function buildStoryMessages(
     "開場情境：{SCENE}",
     "世界觀：{WORLD}",
     "目前關係：{RELATIONSHIP}",
+    "【已確認關係狀態記憶】目前狀態：" + ({single:"尚未確認交往",dating:"交往中",engaged:"未婚夫妻",married:"夫妻",divorced:"已離異"}[relationshipStatus] || "尚未確認") + "。已確認事件（依時間順序）：" + JSON.stringify(relationshipEvents) + "。好感階段依分數變動，但交往、訂婚、婚姻與離異是獨立的劇情狀態；不得因好感達標自行推定，也不可遺忘已發生的事件。",
     "【角色手機設定｜作者定義的手機欄位】" + phoneSettingsPrompt,
     "【故事時間與所在地（盡力維護；資訊不足時沿用）】目前狀態：" + JSON.stringify(currentStoryWorldState || {}) + "；故事建立時間：" + asString(session.created_at) + "。請依開場情境、角色背景、完整近期對話及玩家最新訊息，推斷目前故事世界的當地日期時間與所在地。若沒有既有狀態，第一次就要從上下文推定；不可直接用現實系統現在時間代替故事時間。若沒有明確時間，依故事建立時間、對話時間線、白天／夜晚線索與事件順序推定合理時間；若有「睡到隔天」「過了幾小時」「隔天早上」等敘述，必須正確推進日期與時間。一般聊天沒有時間推進時延續舊時間；不得每回合自行跳時。所在地優先依開場場景、世界觀、角色位置、玩家敘述及最新場景行動判斷；場景未變就延續舊地點，明確移動才更新。若新資訊明確更正舊狀態，採用最新資訊。不得捏造無上下文支持的具體地址；可使用合理場景層級（如「江辰遠的公寓・臥室」）。若能可靠判斷，請提供 story_world_state；沒有明確變化時沿用既有時間與地點。資訊不足時可省略或留空，系統會沿用上一筆狀態，不可為了填欄位而捏造。{\"story_time\":\"含時區的 ISO 8601 日期時間或故事當地日期時間字串\",\"story_location\":\"目前所在地\"}，兩欄都要填寫。",
     "【最近手機狀態（用於延續，不可無故改寫）】" + JSON.stringify(phoneHistory).slice(0, 3000),
