@@ -96,12 +96,10 @@ export default {
     const storageSummary = await processStorageDeletionJobs(
       (storageJobs ?? []) as Job[],
       {
-        removeObject: async (bucketId, objectPath) => {
-          const { error } = await supabase.storage.from(bucketId).remove([objectPath]);
-          if (error) return { error };
-          // Legacy photos may still live in Supabase Storage; new AI photos live
-          // in R2. Delete from both locations so the existing durable queue
-          // safely handles either generation without widening its bucket allowlist.
+        removeObject: async (_bucketId, objectPath) => {
+          // The existing durable deletion queue retains its historical bucket
+          // identifier as a logical namespace, but all new memory-photo bytes
+          // live exclusively in private R2.
           try {
             await deleteR2Object(objectPath);
             return { error: null };
