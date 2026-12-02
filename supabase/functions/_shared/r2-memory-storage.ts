@@ -81,3 +81,14 @@ export async function r2ObjectExists(key: string): Promise<boolean> {
     throw error;
   }
 }
+
+
+export async function getR2Object(key: string): Promise<{ body: Uint8Array; contentType: string }> {
+  const response = await getR2Client().send(new GetObjectCommand({
+    Bucket: getR2BucketName(),
+    Key: key,
+  }));
+  if (!response.Body) throw new Error("r2_object_body_missing");
+  const body = new Uint8Array(await response.Body.transformToByteArray());
+  return { body, contentType: response.ContentType || "application/octet-stream" };
+}
