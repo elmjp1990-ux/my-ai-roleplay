@@ -102,6 +102,11 @@ assert.equal((summary.match(/summaryUsageMetadata\(generated\)/g) || []).length,
   "single and group success/failure rows must share usage metadata mapping");
 assert.match(source, /requestOpenRouterChatCompletion\(/);
 assert.match(groupSource, /requestOpenRouterChatCompletion\(/);
+assert.match(groupSource, /scheduleGroupMemorySummary\(admin, groupId, user\.id, apiKey, provider\.model \|\| MODEL, provider\.provider \|\| "deepinfra"\)/);
+assert.match(groupSource, /priorUsage\?\.returned_model/);
+assert.match(summary, /conversationModel: string/);
+assert.match(summary, /conversationProvider: string/);
+assert.doesNotMatch(summary, /GROUP_SUMMARY_MODEL|openai\\/gpt-oss-20b/);
 assert.doesNotMatch(source, /requestStoryGeneration/,
   "single Story must not keep a private provider wrapper beside the shared transport");
 assert.doesNotMatch(groupSource, /fetch\(/,
