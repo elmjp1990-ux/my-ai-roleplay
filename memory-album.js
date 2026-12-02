@@ -87,12 +87,54 @@
     });
   }
   renderChatAlbumPage=function(){
-    const s=currentSession();
-    const content=s&&s.cloudOwned&&s.cloudOwnerUid===currentUser()?.uid?albumMount('single',s.id):
-      '<section class="panel"><p class="muted">請先開啟一段已同步的聊天，再從聊天頁進入該段對話的回憶相簿。</p></section>';
-    $('view').innerHTML='<div class="stack form-width"><div class="row between" style="align-items:center;gap:12px"><h1 style="margin:4px 0 0">回憶相簿</h1><button type="button" data-action="nav" data-page="chat">返回聊天</button></div><p class="small muted" style="margin:0">回憶相片將保存 90 天，請記得及時下載保存哦。</p>'+content+'</div>';
-    if(s&&s.cloudOwned&&s.cloudOwnerUid===currentUser()?.uid)void loadAlbum('single',s.id);
+    $('view').innerHTML='<div class="stack form-width"><div class="row between" style="align-items:center;gap:12px"><h1 style="margin:4px 0 0">回憶相簿</h1><button type="button" data-action="nav" data-page="chat">返回聊天</button></div><p class="small muted">彙整所有單人與群組聊天室的回憶相片；每張圖片最多保存 90 天，請及時下載。</p><section class="memory-album-stack"><div id="memoryAlbumAllItems" class="memory-album-items"><div class="empty">正在讀取所有回憶相片…</div></div></section></div>';
+    void loadAllMemoryPhotos();
   };
+  async function loadAllMemoryPhotos(){
+    const mount=$('memoryAlbumAllItems'),client=window.mySupabase,uid=currentUser()?.uid;if(!mount)return;
+    if(!client||!uid){mount.innerHTML='<div class="empty">請先登入，才能查看回憶相簿。</div>';return;}
+    mount.innerHTML='<div class="empty">正在讀取所有回憶相片…</div>';
+    try{
+      const {data:{user},error:authError}=await client.auth.getUser();if(authError||!user||user.id!==uid)throw new Error('登入狀態驗證失敗');
+      const {data:photos,error}=await client.from('chat_memory_photos').select('id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at')
+        .eq('owner_id',uid).eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString())
+        .order('created_at',{ascending:false}).limit(100);
+      if(error)throw error;if(!mount.isConnected||currentUser()?.uid!==uid)return;
+      if(!photos?.length){mount.innerHTML='<div class="empty">目前還沒有任何回憶相片哦。</div>';return;}
+      const sessionIds=[...new Set(photos.filter(p=>p.chat_type==='single').map(p=>p.session_id).filter(Boolean))];
+      const groupIds=[...new Set(photos.filter(p=>p.chat_type==='group').map(p=>p.group_id).filter(Boolean))];
+      const [sessions,groups]=await Promise.all([
+        sessionIds.length?client.from('chat_sessions').select('id,character_name,character_snapshot').eq('user_id',uid).in('id',sessionIds):Promise.resolve({data:[],error:null}),
+        groupIds.length?client.from('chat_groups').select('id,name').eq('owner_id',uid).in('id',groupIds):Promise.resolve({data:[],error:null})
+      ]);
+      if(sessions.error||groups.error)throw new Error('聊天室名稱讀取失敗');
+      const sessionMap=new Map((sessions.data||[]).map(row=>[row.id,(asText(row.character_name,80)||asText(asRow(row.character_snapshot).name,80)||'單人聊天室')]));
+      const groupMap=new Map((groups.data||[]).map(row=>[row.id,asText(row.name,80)||'群組聊天室']));
+      const signed=await memoryPhotoSignedUrlManager.getMany(photos.map(p=>uid+':'+p.storage_path),{context:{uid}});
+      if(!mount.isConnected||currentUser()?.uid!==uid)return;
+      mount.innerHTML=photos.map((photo,index)=>{
+        const url=signed[index]||'',chatName=photo.chat_type==='single'?sessionMap.get(photo.session_id)||'單人聊天室':groupMap.get(photo.group_id)||'群組聊天室';
+        const cached={url,photo};return '<article class="memory-photo-row" data-memory-all-photo="'+e(photo.id)+'">'+
+          (url?'<button type="button" class="memory-photo-thumb" data-action="memory-photo-open-all" aria-label="開啟相片"><img src="'+e(url)+'" alt="'+e(photo.caption||'回憶相片')+'" loading="lazy"></button>':'<div class="memory-photo-thumb">圖片暫時無法讀取</div>')+
+          '<div class="memory-photo-details"><strong>'+e(photo.caption||'回憶快照')+'</strong><span class="small muted">'+e(chatName)+' · '+e(dateLabel(photo.created_at))+'</span><span class="memory-photo-expiry">到期日：'+e(dateLabel(photo.expires_at))+'</span></div>'+
+          '<div class="memory-photo-actions"><button type="button" class="ghost memory-photo-icon" data-action="memory-photo-download-all" aria-label="下載相片">⬇</button></div></article>';
+      }).join('');
+      mount.querySelectorAll('[data-memory-all-photo]').forEach((node,index)=>urlCache.set(node,{url:signed[index]||'',photo:photos[index]}));
+      if(photos.length===100)mount.insertAdjacentHTML('beforeend','<p class="small muted">目前顯示最近 100 張相片。請進入各聊天室相簿查看更早的紀錄。</p>');
+    }catch(error){console.error('讀取總回憶相簿失敗',error);mount.innerHTML='<div class="empty">相簿讀取失敗：'+e(error.message||'請稍後再試')+'</div>';}
+  }
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-action="memory-photo-open-all"],[data-action="memory-photo-download-all"]');if(!button)return;
+    const row=button.closest('[data-memory-all-photo]'),cached=row&&urlCache.get(row);if(!cached?.url){toast('圖片目前無法讀取。');return;}
+    if(button.dataset.action==='memory-photo-download-all')void downloadCompressedMemoryPhoto(cached);
+    else{
+      const viewer=document.createElement('div');viewer.className='memory-viewer';viewer.innerHTML='<img src="'+e(cached.url)+'" alt="回憶相片"><div class="memory-viewer-controls visible"><button type="button" data-all-viewer-download>⬇</button><button type="button" data-all-viewer-close>✕</button></div>';
+      viewer.querySelector('[data-all-viewer-close]').addEventListener('click',()=>viewer.remove());
+      viewer.querySelector('[data-all-viewer-download]').addEventListener('click',()=>downloadCompressedMemoryPhoto(cached));
+      viewer.addEventListener('click',ev=>{if(ev.target===viewer)viewer.remove();});document.body.appendChild(viewer);
+    }
+  });
+
   if(route.page==='conversation'&&String(currentSession()?.background||'').startsWith('memory-photo:')){
     const panel=$('view').querySelector('.chat-main');if(panel)void applySingleMemoryPhotoBackground(currentSession(),panel);
   }
@@ -207,15 +249,15 @@ document.addEventListener('click',event=>{
   function captureDialogMarkup(roles,accountAvatar){
     const cards=roles.map((role,index)=>'<button type="button" class="memory-capture-role" data-capture-role="'+index+'" aria-pressed="true">'+(role.image?'<img src="'+e(role.image)+'" alt="'+e(role.name)+'">':'<span class="memory-capture-upload">＋</span>')+'<span>'+e(role.name||'角色')+'</span></button>').join('');
     const avatar=accountAvatar?'<img src="'+e(accountAvatar)+'" alt="你的頭像"><button type="button" data-capture-avatar-remove>移除</button>':'<label class="memory-capture-upload" for="memoryCaptureAvatarFile">＋</label>';
-    return '<dialog class="memory-photo-capture-dialog" id="memoryPhotoCaptureDialog"><div class="row between"><div><h2 style="margin:0">拍照</h2><p class="small muted">將目前的畫面保留下來吧</p></div><button type="button" data-capture-close>✕</button></div><section class="stack"><strong>目前人物</strong><div class="memory-capture-role-grid">'+cards+'</div></section><section class="stack"><strong>你的角色頭像（可選）</strong><div class="memory-capture-avatar" id="memoryCaptureAvatar">'+avatar+'</div><input id="memoryCaptureAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="small muted">預設使用帳號頭像；可移除或上傳不同人設，僅用於這次拍照。</p></section><section class="stack"><strong>描述一下產生的場景</strong><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="story" checked>依照現有故事段落進行產出</label><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="custom">自訂場景構圖</label><textarea id="memoryCaptureDescription" maxlength="1200" placeholder="描述想要的場景、人物互動、表情、服裝與構圖…" disabled></textarea></section><p class="small muted">固定風格：韓系精緻厚塗。圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。</p><div class="memory-capture-actions"><button type="button" data-capture-close>再想想</button><button type="button" class="primary" disabled>生成　💎 20（付款串接中）</button></div></dialog>';
+    return '<dialog class="memory-photo-capture-dialog" id="memoryPhotoCaptureDialog" data-chat-type="" data-chat-id=""><div class="row between"><div><h2 style="margin:0">拍照</h2><p class="small muted">將目前的畫面保留下來吧</p></div><button type="button" data-capture-close aria-label="關閉">✕</button></div><section class="stack"><strong>目前人物</strong><div class="memory-capture-role-grid">'+cards+'</div></section><section class="stack"><strong>USER 頭像（可選）</strong><div class="memory-capture-avatar" id="memoryCaptureAvatar">'+avatar+'</div><input id="memoryCaptureAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="small muted">預設使用帳號頭像；可移除或上傳不同人設，僅用於這次拍照。</p></section><section class="stack"><strong>描述一下產生的場景</strong><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="story" checked>依照現有故事段落進行產出</label><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="custom">自訂場景構圖</label><textarea id="memoryCaptureDescription" maxlength="1200" placeholder="描述想要的場景、人物互動、表情、服裝與構圖…" disabled></textarea></section><p class="small muted">固定風格：韓系精緻厚塗。圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。</p><div class="memory-capture-actions"><button type="button" data-capture-close>再想想</button><button type="button" class="primary" data-action="memory-photo-generate-submit">生成　💎 20</button></div><p class="small muted" data-capture-status role="status" aria-live="polite"></p></dialog>';
   }
-  document.addEventListener('click',event=>{
+  document.addEventListener('click',async event=>{
     const button=event.target.closest('[data-action="memory-photo-capture"]');if(!button)return;
     let roles=[];try{roles=JSON.parse(button.dataset.roles||'[]');}catch(_){}
     if(!roles.length){toast('無法讀取聊天室人物，請重新開啟聊天室。');return;}
     document.getElementById('memoryPhotoCaptureDialog')?.remove();
     document.body.insertAdjacentHTML('beforeend',captureDialogMarkup(roles,button.dataset.userAvatar||''));
-    const dialog=document.getElementById('memoryPhotoCaptureDialog');dialog.showModal();
+    const dialog=document.getElementById('memoryPhotoCaptureDialog');dialog.dataset.chatType=button.dataset.chatType;dialog.dataset.chatId=button.dataset.chatId;dialog.showModal();
     dialog.querySelectorAll('[data-capture-close]').forEach(node=>node.addEventListener('click',()=>dialog.close()));
     dialog.querySelectorAll('[data-capture-role]').forEach(node=>node.addEventListener('click',()=>{const off=node.classList.toggle('is-muted');node.setAttribute('aria-pressed',String(!off));}));
     dialog.querySelectorAll('input[name="memoryCaptureMode"]').forEach(node=>node.addEventListener('change',()=>{const custom=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value==='custom';dialog.querySelector('#memoryCaptureDescription').disabled=!custom;}));
@@ -223,4 +265,41 @@ document.addEventListener('click',event=>{
     bindRemove();
     dialog.querySelector('#memoryCaptureAvatarFile')?.addEventListener('change',ev=>{const file=ev.target.files?.[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){toast('頭像請使用 PNG、JPG 或 WebP，且不可超過 5 MB。');ev.target.value='';return;}const url=URL.createObjectURL(file);dialog.querySelector('#memoryCaptureAvatar').innerHTML='<img src="'+url+'" alt="這次使用的頭像"><button type="button" data-capture-avatar-remove>移除</button>';bindRemove();});
   });
+  async function readCaptureReference(dialog){
+    const file=dialog.querySelector('#memoryCaptureAvatarFile')?.files?.[0];
+    if(file)return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('頭像讀取失敗'));reader.readAsDataURL(file);});
+    const image=dialog.querySelector('#memoryCaptureAvatar img');
+    return image?.src||'';
+  }
+  document.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-action="memory-photo-generate-submit"]');if(!button)return;
+    const dialog=button.closest('#memoryPhotoCaptureDialog');if(!dialog||button.disabled)return;
+    const type=dialog.dataset.chatType,chatId=dialog.dataset.chatId,client=window.mySupabase,uid=currentUser()?.uid;
+    const selected=[...dialog.querySelectorAll('[data-capture-role][aria-pressed="true"]')].map(node=>Number(node.dataset.captureRole)).filter(Number.isInteger);
+    const roles=JSON.parse(document.querySelector('[data-action="memory-photo-capture"][data-chat-id="'+CSS.escape(chatId)+'"]')?.dataset.roles||'[]');
+    if(!selected.length){toast('請至少選擇一位要入鏡的角色。');return;}
+    const mode=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value||'story';
+    const customScene=mode==='custom'?dialog.querySelector('#memoryCaptureDescription').value.trim():'';
+    if(mode==='custom'&&!customScene){toast('請先描述想要的場景構圖。');return;}
+    if(!client||!uid||!chatId){toast('請先登入並開啟有效的聊天。');return;}
+    let reference='';
+    try{reference=await readCaptureReference(dialog);}catch(error){toast(error.message);return;}
+    const selectedIds=selected.map(index=>roles[index]?.id).filter(Boolean);
+    if(selectedIds.length!==selected.length){toast('人物資料不完整，請重新開啟拍照視窗。');return;}
+    button.disabled=true;button.textContent='正在生成…';dialog.querySelector('[data-capture-status]').textContent='正在確認鑽石並生成圖片，請稍候。';
+    try{
+      const requestId=crypto.randomUUID();
+      const {data,error}=await client.functions.invoke('memory-album-r2',{body:{action:'generate',chat_type:type,chat_id:chatId,request_id:requestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
+      if(error)throw error;
+      if(!data?.photo?.id)throw new Error(data?.error||'圖片尚未成功保存。');
+      toast('回憶相片已生成，已扣除 20 鑽石。');dialog.close();
+      await loadAlbum(type,chatId);
+    }catch(error){
+      console.error('AI 回憶相片生成失敗',error);
+      const message=error?.context?.json?.error||error?.message||'請稍後再試。';
+      dialog.querySelector('[data-capture-status]').textContent='生成失敗：'+message+'。若已扣款，系統會自動退還。';
+      toast('生成失敗：'+message);
+    }finally{if(button.isConnected){button.disabled=false;button.textContent='生成　💎 20';}}
+  });
+
 })();
