@@ -6642,7 +6642,7 @@ async function createEncounterSession(character) {
   const { data, error } = await window.mySupabase.functions.invoke('encounter-session', {
     body: { characterId: character.id, sessionId, locationKey: encounterPlace }
   });
-  if (error || !data?.session?.id || data.session.id !== sessionId ||
+  if (error || !data?.session?.id ||
       data.session.user_id !== authData.user.id ||
       data.session.character_id !== character.id ||
       data.session.chat_mode !== 'encounter') {
@@ -6657,13 +6657,13 @@ async function createEncounterSession(character) {
   }
 
   const session = {
-    id: sessionId,
+    id: data.session.id,
     characterId: character.id,
     name: '',
     archived: false,
     hidden: false,
     pinned: false,
-    startedAt: Date.now(),
+    startedAt: Date.parse(data.session.created_at || '') || Date.now(),
     persona: '',
     suggestions: true,
     background: 'avatar',
@@ -6683,8 +6683,15 @@ async function createEncounterSession(character) {
     cloudCharacterSnapshotLoaded:true,
     cloudUpdatedAt: data.session.updated_at || null
   };
-  state.sessions[sessionId] = session;
+  state.sessions[session.id] = session;
   persist();
+  if (data.reused === true) {
+    await loadCloudChatSessions(authData.user, { onlySessionId: session.id, listPage: false });
+    const hydrated = state.sessions[session.id];
+    if (hydrated?.cloudOwned === true && hydrated?.cloudOwnerUid === authData.user.id) {
+      return hydrated;
+    }
+  }
   return session;
 }
 
