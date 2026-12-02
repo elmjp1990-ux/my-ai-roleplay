@@ -119,8 +119,8 @@ assert.match(frontend, /Number\.isFinite\(score\)&&score<0/ , "Negative affinity
 assert.match(frontend, /Number\.isFinite\(score\)&&score>0/ , "Positive affinity tone must follow the signed affinity value");
 assert.doesNotMatch(frontend, /progress\+'%'/, "Story relationship rendering must not reference a missing progress variable");
 assert.match(frontend, /encounterAffinity=affinityResult\.affinity/);
-assert.match(scene, /目前關係：/);
-assert.match(scene, /PoyozzRelationshipStatusUI\\?\\.hydrateEncounterChip\\(session,affinityChip\\)/, 'Encounter affinity chip must hydrate persistent relationship status.');
+assert.match(scene, /目前關係狀態：/);
+assert.ok(scene.includes("PoyozzRelationshipStatusUI?.hydrateEncounterChip(session,affinityChip)"), 'Encounter affinity chip must hydrate persistent relationship status.');
 const emptyEncounterMigration = fs.readFileSync("supabase/migrations/20261123140000_encounter_empty_session_no_relationship.sql", "utf8");
 assert.match(emptyEncounterMigration, /v_relationship_stage:='stranger'/);
 assert.match(emptyEncounterMigration, /v_stage := 'stranger'/);
