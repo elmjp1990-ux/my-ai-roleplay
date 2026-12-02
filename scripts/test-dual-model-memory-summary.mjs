@@ -20,6 +20,8 @@ assert.doesNotMatch(summary, /const SUMMARY_MODEL/);
 assert.match(summary, /conversationModel: string/);
 assert.match(summary, /conversationProvider: string/);
 assert.match(summary, /model: conversationModel/);
+assert.match(summary, /provider: conversationProvider/);
+assert.match(summary, /source_turn_ids: sourceTurnIds,[\\s\\S]{0,120}model: conversationModel,[\\s\\S]{0,80}provider: conversationProvider/);
 assert.match(summary, /const SUMMARY_INTERVAL = 5/);
 assert.match(summary, /30～100 個中文字的本批摘要/);
 assert.match(summary, /不要重述既有摘要/);
