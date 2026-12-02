@@ -7,6 +7,7 @@ const openRouterShared = readFileSync("supabase/functions/_shared/openrouter-cha
 const summary = readFileSync("supabase/functions/_shared/story-memory-summary.ts", "utf8");
 const migration = readFileSync("supabase/migrations/20261105223613_ai_model_usage_and_memory_summaries.sql", "utf8");
 const lengthGuidanceMigration = readFileSync("supabase/migrations/20261203100000_memory_summary_length_is_advisory.sql", "utf8");
+const capacityQueueMigration = readFileSync("supabase/migrations/20261203120000_story_memory_capacity_queue.sql", "utf8");
 const summaryReadMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
 const ui = readFileSync("index.html", "utf8");
 const storyEnvelope = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
@@ -75,6 +76,18 @@ assert.doesNotMatch(ui, /AI 劇情回憶摘要 · 第 /);
 assert.doesNotMatch(ui, /SWEET DIARY · LONG-TERM MEMORY/);
 assert.match(ui, /設為重大記憶/);
 assert.match(summaryReadMigration, /latest_completed/);
+assert.match(summary, /memory_state: "pending"/);
+assert.match(summary, /apply_story_memory_capacity/);
+assert.match(summary, /apply_group_memory_capacity/);
+assert.match(capacityQueueMigration, /memory_state text NOT NULL DEFAULT 'included'/);
+assert.match(capacityQueueMigration, /ORDER BY batch_number ASC, created_at ASC, id ASC/);
+assert.match(capacityQueueMigration, /memory_state = 'pending'/);
+assert.match(capacityQueueMigration, /memory_state = 'evicted', summary = NULL/);
+assert.match(capacityQueueMigration, /char_length\(summary\)/);
+assert.match(capacityQueueMigration, /v_total \+ v_needed <= 10000/);
+assert.match(capacityQueueMigration, /pending_capacity/);
+assert.match(capacityQueueMigration, /get_story_memory_summaries/);
+assert.match(capacityQueueMigration, /get_group_memory_summaries/);
 
 // Usage rows with a persisted assistant reply must be written only after that
 // message exists; failed or blocked generations intentionally store a null FK.
