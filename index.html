@@ -7067,14 +7067,13 @@ function chatListHTML() {
 function renderChatAlbumPage() {
   $('view').innerHTML = `<div class="stack form-width">
     <div class="row between" style="align-items:center;gap:12px">
-      <div><div class="explore-eyebrow">PERSONAX</div><h1 style="margin:4px 0 0">相簿總覽</h1></div>
+      <div><div class="explore-eyebrow">POYOZZ</div><h1 style="margin:4px 0 0">總回憶相簿</h1></div>
       <button type="button" data-action="nav" data-page="chat">返回聊天</button>
     </div>
-    <section class="panel stack" style="gap:8px">
-      <h2 style="margin:0">總相簿</h2>
-      <p class="muted" style="margin:0">相簿總覽頁面尚未完成。本階段先建立入口與導覽，下一階段再整合各段聊天中儲存的圖片。</p>
-    </section>
+    <p class="small muted">彙整所有單人與群組聊天室的回憶相片，依拍攝時間排列。每張圖片最多保存 90 天，請及時下載。</p>
+    <section id="memoryAlbumAllItems" class="memory-album-items"><div class="empty">正在讀取所有回憶相片…</div></section>
   </div>`;
+  void window.PoyozzMemoryAlbumLoadAll?.();
 }
 function renderChatListPage() {
   $('view').innerHTML = `<div class="chat-layout list-only">${chatListHTML()}</div>`;

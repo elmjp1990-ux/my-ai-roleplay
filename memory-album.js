@@ -203,4 +203,28 @@ document.addEventListener('click',event=>{
       } catch(error) { toast('下載失敗：'+(error.message||'請重新開啟相簿後再試。')); }
     }
   });
+
+  window.PoyozzMemoryAlbumLoadAll=async function(){
+    const mount=$('memoryAlbumAllItems'),client=window.mySupabase,uid=currentUser()?.uid;
+    if(!mount)return;
+    if(!client||!uid){mount.innerHTML='<div class="empty">請先登入，才能查看總回憶相簿。</div>';return;}
+    mount.innerHTML='<div class="empty">正在讀取所有回憶相片…</div>';
+    try{
+      const {data:{user},error:authError}=await client.auth.getUser();
+      if(authError||!user||user.id!==uid)throw new Error('登入狀態驗證失敗，請重新登入。');
+      const {data:photos,error}=await client.from('chat_memory_photos').select('id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at').eq('owner_id',uid).eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(100);
+      if(error)throw error;
+      if(currentUser()?.uid!==uid||!mount.isConnected)return;
+      if(!photos?.length){mount.innerHTML='<div class="empty">目前還沒有回憶相片哦。</div>';return;}
+      const paths=photos.map(photo=>uid+':'+photo.storage_path);
+      const urls=await memoryPhotoSignedUrlManager.getMany(paths,{context:{uid}});
+      const rows=photos.map((photo,index)=>{
+        const url=urls[index]||'',chatName=photo.chat_type==='group'?'群組聊天室':'單人聊天室';
+        const image=url?'<button type="button" class="memory-photo-thumb" data-action="memory-photo-open" data-id="'+e(photo.id)+'"><img src="'+e(url)+'" alt="'+e(photo.caption||'回憶相片')+'" loading="lazy"></button>':'<div class="memory-photo-thumb">圖片暫時無法讀取</div>';
+        return '<article class="memory-photo-row">'+image+'<div class="memory-photo-details"><strong>'+e(photo.caption||'回憶快照')+'</strong><span class="small muted">'+chatName+' · '+e(dateLabel(photo.created_at))+'</span><span class="memory-photo-expiry">到期日：'+e(dateLabel(photo.expires_at))+'</span></div></article>';
+      }).join('');
+      mount.innerHTML=rows||'<div class="empty">目前還沒有回憶相片哦。</div>';
+      mount.querySelectorAll('.memory-photo-row').forEach((row,index)=>urlCache.set(row,{url:urls[index]||'',photo:photos[index]}));
+    }catch(error){console.error('總回憶相簿載入失敗',error);mount.innerHTML='<div class="empty">總回憶相簿讀取失敗：'+e(error.message||'請稍後重試。')+'</div>';}
+  };
 })();
