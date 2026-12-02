@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS public.relationship_events (
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   character_id uuid REFERENCES public.characters(id) ON DELETE SET NULL,
   chat_mode text NOT NULL CHECK (chat_mode IN ('story','encounter')),
+  relationship_scope_key text NOT NULL CHECK (char_length(relationship_scope_key) BETWEEN 1 AND 100),
   event_type text NOT NULL CHECK (event_type IN (
     'confession_accepted','engagement','marriage','divorce','breakup'
   )),
@@ -129,6 +130,7 @@ DECLARE
   v_next_status text;
   v_existing public.relationship_events%ROWTYPE;
   v_turn_session_id uuid;
+  v_scope_key text;
   v_shared boolean := false;
 BEGIN
   IF NOT public.is_service_role_request() THEN
@@ -196,6 +198,10 @@ BEGIN
     RAISE EXCEPTION 'relationship_state_missing' USING ERRCODE='23503';
   END IF;
   v_stage := public.story_relationship_stage_for_affinity(v_affinity);
+  v_scope_key := CASE
+    WHEN v_session.chat_mode='encounter' OR v_shared THEN 'shared'
+    ELSE 'story:' || p_session_id::text
+  END;
 
   CASE p_event_type
     WHEN 'confession_accepted' THEN
@@ -226,11 +232,11 @@ BEGIN
   END CASE;
 
   INSERT INTO public.relationship_events(
-    idempotency_key,session_id,user_id,character_id,chat_mode,event_type,
+    idempotency_key,session_id,user_id,character_id,chat_mode,relationship_scope_key,event_type,
     relationship_status_after,affinity_at_event,relationship_stage_at_event,event_note
   ) VALUES (
     p_idempotency_key,p_session_id,v_session.user_id,v_session.character_id,
-    v_session.chat_mode,p_event_type,v_next_status,v_affinity,v_stage,
+    v_session.chat_mode,v_scope_key,p_event_type,v_next_status,v_affinity,v_stage,
     COALESCE(p_event_note,'')
   );
 
@@ -313,7 +319,7 @@ BEGIN
           'note',e.event_note,'created_at',e.created_at
         ) ORDER BY e.created_at,e.id)
         FROM public.relationship_events e
-        WHERE e.session_id=p_session_id AND e.user_id=auth.uid()
+        WHERE e.relationship_scope_key=CASE WHEN COALESCE(v_session.session_data->>'affinityMode','independent')='shared' THEN 'shared' ELSE 'story:' || p_session_id::text END AND e.user_id=auth.uid()
       ),'[]'::jsonb)
     FROM public.story_relationship_states r
     WHERE r.session_id=p_session_id AND r.user_id=auth.uid();
@@ -328,7 +334,7 @@ BEGIN
         ) ORDER BY e.created_at,e.id)
         FROM public.relationship_events e
         WHERE e.user_id=auth.uid() AND e.character_id=v_session.character_id
-          AND e.chat_mode='encounter'
+          AND e.relationship_scope_key='shared'
       ),'[]'::jsonb)
     FROM public.encounter_character_state c
     WHERE c.user_id=auth.uid() AND c.character_id=v_session.character_id;
