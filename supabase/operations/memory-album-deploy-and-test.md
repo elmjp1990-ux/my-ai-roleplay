@@ -67,9 +67,9 @@ No TEST migration, Edge Function deployment, Cron activation, PR merge, or produ
 - Single/group composer plus menus now label the entry **拍照** and open the capture dialog.
 - The dialog supports character inclusion toggles, account-avatar default/removal/upload preview, story-context mode and custom-scene mode.
 - The image prompt hard-requires Korean polished semi-realistic thick-painting art direction (韓系精緻厚塗).
-- OpenRouter order: GPT Image 2.5 Sunburst primary, then GPT Image 2.6 Flare after a failed attempt. Each attempt has a 180-second timeout and retains model-specific failure diagnostics.
-- The 20-diamond submit remains disabled until server-side atomic wallet reservation/settlement is implemented. This prevents uncharged generation or browser-side balance mutation.
-- Player avatar upload is currently preview-only; sending it as an image reference to the provider remains a separate integration step. It does not update the account profile.
+- OpenRouter order: GPT Image 2.5 Sunburst primary, then GPT Image 2.6 Flare after a failed attempt. Each attempt has a 240-second timeout and retains model-specific failure diagnostics.
+- The 20-diamond submit is wired to a server-side atomic wallet reservation/settlement flow; it never changes the browser wallet balance directly.
+- Player avatar references are sent to the image provider for this generation only. Uploaded avatars do not overwrite the account profile.
 
 
 ## PR #293 — paid photo capture and unified album

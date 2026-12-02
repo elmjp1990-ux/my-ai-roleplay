@@ -261,8 +261,8 @@ document.addEventListener('click',event=>{
     }
   });
 
-  function captureDialogMarkup(roles,accountAvatar){
-    const cards=roles.map((role,index)=>'<button type="button" class="memory-capture-role" data-capture-role="'+index+'" aria-pressed="true">'+(role.image?'<img src="'+e(role.image)+'" alt="'+e(role.name)+'">':'<span class="memory-capture-upload">＋</span>')+'<span>'+e(role.name||'角色')+'</span></button>').join('');
+  function captureDialogMarkup(roles,accountAvatar,isSingle){
+    const cards=roles.map((role,index)=>'<button type="button" class="memory-capture-role" data-capture-role="'+index+'" '+(isSingle?'data-fixed="true"':'')+' aria-pressed="true">'+(role.image?'<img src="'+e(role.image)+'" alt="'+e(role.name)+'">':'<span class="memory-capture-upload">＋</span>')+'<span>'+e(role.name||'角色')+'</span></button>').join('');
     const avatar=accountAvatar?'<img src="'+e(accountAvatar)+'" alt="你的頭像"><button type="button" data-capture-avatar-remove>移除</button>':'<label class="memory-capture-upload" for="memoryCaptureAvatarFile">＋</label>';
     return '<dialog class="memory-photo-capture-dialog" id="memoryPhotoCaptureDialog" data-chat-type="" data-chat-id=""><div class="row between"><div><h2 style="margin:0">拍照</h2><p class="small muted">將目前的畫面保留下來吧</p></div><button type="button" data-capture-close aria-label="關閉">✕</button></div><section class="stack"><strong>目前人物</strong><div class="memory-capture-role-grid">'+cards+'</div></section><section class="stack"><strong>USER 頭像（可選）</strong><div class="memory-capture-avatar" id="memoryCaptureAvatar">'+avatar+'</div><input id="memoryCaptureAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="small muted">預設使用帳號頭像；可移除或上傳不同人設，僅用於這次拍照。</p></section><section class="stack"><strong>描述一下產生的場景</strong><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="story" checked>依照現有故事段落進行產出</label><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="custom">自訂場景構圖</label><textarea id="memoryCaptureDescription" maxlength="1200" placeholder="描述想要的場景、人物互動、表情、服裝與構圖…" disabled></textarea></section><p class="small muted">固定風格：韓系精緻厚塗。圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。</p><div class="memory-capture-actions"><button type="button" data-capture-close>再想想</button><button type="button" class="primary" data-action="memory-photo-generate-submit">生成　💎 20</button></div><p class="small muted" data-capture-status role="status" aria-live="polite"></p></dialog>';
   }
@@ -272,10 +272,10 @@ document.addEventListener('click',event=>{
     if(!roles.length){toast('無法讀取聊天室人物，請重新開啟聊天室。');return;}
     document.getElementById('memoryPhotoCaptureDialog')?.remove();
     let accountAvatar=button.dataset.userAvatar||'';if(!accountAvatar&&window.mySupabase&&currentUser()?.uid){const {data:profile}=await window.mySupabase.from('profiles').select('avatar_url').eq('id',currentUser().uid).maybeSingle();accountAvatar=profile?.avatar_url||'';}
-    document.body.insertAdjacentHTML('beforeend',captureDialogMarkup(roles,accountAvatar));
+    document.body.insertAdjacentHTML('beforeend',captureDialogMarkup(roles,accountAvatar,button.dataset.chatType==='single'));
     const dialog=document.getElementById('memoryPhotoCaptureDialog');dialog.dataset.chatType=button.dataset.chatType;dialog.dataset.chatId=button.dataset.chatId;dialog.dataset.roles=JSON.stringify(roles);dialog.showModal();
     dialog.querySelectorAll('[data-capture-close]').forEach(node=>node.addEventListener('click',()=>dialog.close()));
-    dialog.querySelectorAll('[data-capture-role]').forEach(node=>node.addEventListener('click',()=>{const off=node.classList.toggle('is-muted');node.setAttribute('aria-pressed',String(!off));}));
+    dialog.querySelectorAll('[data-capture-role]').forEach(node=>node.addEventListener('click',()=>{if(node.dataset.fixed==='true')return;const off=node.classList.toggle('is-muted');node.setAttribute('aria-pressed',String(!off));}));
     dialog.querySelectorAll('input[name="memoryCaptureMode"]').forEach(node=>node.addEventListener('change',()=>{const custom=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value==='custom';dialog.querySelector('#memoryCaptureDescription').disabled=!custom;}));
     const bindRemove=()=>dialog.querySelector('[data-capture-avatar-remove]')?.addEventListener('click',()=>{dialog.querySelector('#memoryCaptureAvatar').innerHTML='<label class="memory-capture-upload" for="memoryCaptureAvatarFile">＋</label>';dialog.querySelector('#memoryCaptureAvatarFile').value='';});
     bindRemove();
