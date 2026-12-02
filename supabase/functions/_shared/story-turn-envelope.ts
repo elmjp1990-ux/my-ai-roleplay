@@ -14,6 +14,7 @@ export type StoryRelationshipEventCandidate = {
 export type StoryTurnEnvelope = {
   reply: string;
   relationship_event?: StoryRelationshipEventCandidate;
+  relationship_initialization?: StoryRelationshipInitializationCandidate;
   affinity_delta: number;
   affinity_reason: string;
   phone_events: StoryPhoneEvent[];
@@ -126,6 +127,17 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     relationshipEvent.character_confirmation.length >= 4
     ? relationshipEvent : null;
 
+  const rawRelationshipInitialization = asObject(value.relationship_initialization);
+  const initialStatus = boundedText(rawRelationshipInitialization?.relationship_status, 20);
+  const initialEvidence = boundedText(rawRelationshipInitialization?.evidence, 500);
+  const relationshipInitialization = ["single","dating","engaged","married","divorced"].includes(initialStatus)
+    && initialEvidence.length >= 6
+    ? {
+      relationship_status: initialStatus as StoryRelationshipInitializationCandidate["relationship_status"],
+      evidence: initialEvidence,
+    }
+    : null;
+
   const rawDelta = value.affinity_delta;
   const affinityDelta = typeof rawDelta === "number" && Number.isInteger(rawDelta) && rawDelta >= -3 && rawDelta <= 3
     ? Number(rawDelta)
@@ -235,6 +247,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   return {
     reply,
     ...(verifiedRelationshipEvent ? { relationship_event: verifiedRelationshipEvent } : {}),
+    ...(relationshipInitialization ? { relationship_initialization: relationshipInitialization } : {}),
     affinity_delta: affinityDelta,
     affinity_reason: boundedText(value.affinity_reason, 280),
     phone_events: phoneEvents,
