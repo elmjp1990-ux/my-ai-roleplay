@@ -179,3 +179,6 @@ assert.ok(memoryPhotoBilling.includes("UNIQUE(owner_id, request_id)"));
 assert.ok(memoryPhotoBilling.includes("diamonds=diamonds-20"));
 assert.ok(memoryPhotoBilling.includes("memory_photo_generation_refund"));
 assert.ok(memoryPhotoBilling.includes("REVOKE ALL ON FUNCTION public.begin_memory_photo_generation"));
+
+assert.ok(memoryAlbum.includes("data-fixed=\"true\""), "single-chat capture character must stay locked");
+assert.ok(memoryAlbum.includes("loadAllMemoryPhotos({loadMore:true})"), "unified album must support pagination");
