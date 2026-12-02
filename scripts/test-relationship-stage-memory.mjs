@@ -64,17 +64,17 @@ assert.match(migration, /create_story_session_with_relationship\([\s\S]*p_relati
 
 // A linked Story and Encounter must use the same canonical affinity/stage,
 // and relationship milestones must update both surfaces in either direction.
-assert.match(sharedAffinityMigration, /CREATE OR REPLACE FUNCTION public\\.sync_shared_affinity_from_story/);
-assert.match(sharedAffinityMigration, /CREATE OR REPLACE FUNCTION public\\.sync_shared_affinity_to_story/);
+assert.match(sharedAffinityMigration, /CREATE OR REPLACE FUNCTION public\.sync_shared_affinity_from_story/);
+assert.match(sharedAffinityMigration, /CREATE OR REPLACE FUNCTION public\.sync_shared_affinity_to_story/);
 assert.match(sharedAffinityMigration, /v_mode<>'shared'/);
-assert.match(sharedAffinityMigration, /UPDATE public\\.story_relationship_states r SET affinity=NEW\\.affinity,relationship_stage=NEW\\.relationship_stage/);
+assert.match(sharedAffinityMigration, /UPDATE public\.story_relationship_states r SET affinity=NEW\.affinity,relationship_stage=NEW\.relationship_stage/);
 assert.match(sharedAffinityMigration, /CREATE TRIGGER story_relationship_sync_shared_affinity/);
 assert.match(sharedAffinityMigration, /CREATE TRIGGER encounter_state_sync_shared_affinity/);
-assert.match(migration, /UPDATE public\\.encounter_character_state[\\s\\S]*?relationship_status=v_next_status/);
-assert.match(migration, /UPDATE public\\.story_relationship_states r[\\s\\S]*?relationship_status=v_next_status/);
-assert.match(migration, /COALESCE\\(s\\.session_data->>'affinityMode','independent'\\)='shared'/);
-assert.match(storySession, /if \\(affinityMode === "shared"\\)/);
-assert.match(storySession, /select\\("affinity,relationship_stage,relationship_status"\\)/);
+assert.match(migration, /UPDATE public\.encounter_character_state[\s\S]*?relationship_status=v_next_status/);
+assert.match(migration, /UPDATE public\.story_relationship_states r[\s\S]*?relationship_status=v_next_status/);
+assert.match(migration, /COALESCE\(s\.session_data->>'affinityMode','independent'\)='shared'/);
+assert.match(storySession, /if \(affinityMode === "shared"\)/);
+assert.match(storySession, /select\("affinity,relationship_stage,relationship_status"\)/);
 
 
 assert.match(frontend, /dating:'交往中',engaged:'未婚夫妻',married:'夫妻',divorced:'離異'/);
