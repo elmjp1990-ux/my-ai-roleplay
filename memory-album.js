@@ -98,7 +98,8 @@
     memoryAllLoading=true;mount.querySelector('[data-memory-all-more]')?.remove();
     try{
       const {data:{user},error:authError}=await client.auth.getUser();if(authError||!user||user.id!==uid)throw new Error('登入狀態驗證失敗');
-      const pageSize=100;
+      // The signing Edge Function deliberately caps each request at 20 paths.
+      const pageSize=20;
       const {data:photos,error}=await client.from('chat_memory_photos').select('id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at')
         .eq('owner_id',uid).eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString())
         .order('created_at',{ascending:false}).order('id',{ascending:false}).range(memoryAllOffset,memoryAllOffset+pageSize-1);
