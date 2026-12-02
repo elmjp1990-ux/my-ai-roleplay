@@ -8942,7 +8942,8 @@ window.PoyozzAffinityUI = window.PoyozzAffinityUI || {
     const tone=Number.isFinite(score)&&score<0?'is-negative':Number.isFinite(score)&&score>0?'is-positive':'is-neutral';
     const heartColor=tone==='is-negative'?'#b9a3d2':tone==='is-positive'?'#f4b9df':'#d8cde4';
     if(!label)return '<span class="poyozz-affinity-empty"><span class="poyozz-affinity-heart" aria-hidden="true" style="color:'+heartColor+'">♥</span><span>陌生人</span></span>';
-    return '<span class="poyozz-affinity-ui '+variant+' '+tone+'" role="status" aria-label="好感度關係：'+displayLabel+'"><span class="poyozz-affinity-heart" aria-hidden="true">♥</span><span class="poyozz-affinity-label">'+displayLabel+'</span></span>';
+    const statusMarkup=status?'<span class="poyozz-affinity-status" style="display:block;white-space:nowrap;text-align:center;font-size:.82em;line-height:1.15">（'+status+'）</span>':'';
+    return '<span class="poyozz-affinity-ui '+variant+' '+tone+'" role="status" aria-label="好感度關係：'+displayLabel+'"><span class="poyozz-affinity-heart" aria-hidden="true">♥</span><span class="poyozz-affinity-label">'+label+statusMarkup+'</span></span>';
   }
 };
 async function loadStoryRelationshipState(session) {
