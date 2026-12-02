@@ -53,16 +53,13 @@ assert.ok(
 );
 
 assert.ok(
-  prompt.includes("每則約 30～90 字"),
-  "Player suggestions should target approximately 30–90 characters when generated",
+  source.includes("每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制"),
+  "Story suggestions should recommend 30–90 Chinese characters without validating length",
 );
 assert.ok(
-  prompt.includes("玩家旁白／動作（*...*）以及玩家實際說出口的自然對白"),
-  "Each suggestion must combine a single-asterisk player action/narration with spoken dialogue",
-);
-assert.ok(
-  prompt.includes("對白不加引號、不加星號"),
-  "Suggested spoken dialogue must follow the established dialogue formatting",
+  source.includes("每則請盡量包含一段旁白") && source.includes("及一段角色對話") &&
+    source.includes("這也是寫作建議，不是格式要求"),
+  "Story suggestions should recommend narration plus dialogue without enforcing the format",
 );
 assert.ok(
   !prompt.includes("只有在角色確實有動機詢問，或事情需要玩家作出關鍵選擇時才提問"),
