@@ -308,6 +308,7 @@ document.addEventListener('click',event=>{
       const {data,error}=await client.functions.invoke('memory-album-r2',{body:{action:'generate',chat_type:type,chat_id:chatId,request_id:requestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
       if(error)throw error;
       if(!data?.photo?.id)throw new Error(data?.error||'圖片尚未成功保存。');
+      try{const {data:walletRows,error:walletError}=await client.rpc('ensure_wallet_account');const walletRow=Array.isArray(walletRows)?walletRows[0]:walletRows;if(!walletError&&walletRow&&state.account?.uid===uid){state.account.diamonds=Number(walletRow.diamonds||0);state.account.silver=Number(walletRow.silver_coins||0);persist();}}catch(walletRefreshError){console.warn('拍照成功，但錢包畫面稍後才會更新',walletRefreshError);}
       toast('回憶相片已生成，已扣除 20 鑽石。');dialog.close();
       await loadAlbum(type,chatId);
     }catch(error){
