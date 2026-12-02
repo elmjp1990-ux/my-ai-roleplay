@@ -15,7 +15,7 @@ function summaryLengthInstruction(language: string): string {
 function normalizeStoryMemorySummaryText(value: unknown): string {
   // Length ranges are prompt guidance only. Never reject or truncate a
   // non-empty model summary because it is shorter or longer than suggested.
-  return str(value).replace(/\\s+/g, " ").trim();
+  return str(value).replace(/\s+/g, " ").trim();
 }
 
 function isValidStoryMemorySummaryText(value: string): boolean {
