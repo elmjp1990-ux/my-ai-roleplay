@@ -57,7 +57,7 @@ assert.match(phoneStateMigration, /e\.event_type <> 'notification'/,
 assert.match(storyPrompt, /phone_events 固定只有 5 筆/);
 assert.match(storyPrompt, /event_type 一律使用 notification/);
 assert.match(storyPrompt, /不得建立訊息、社群貼文、未接來電、語音留言等歷史事件/);
-assert.match(storyPrompt, /沒有新資訊或劇情變化時，原樣延續最近狀態/);
+assert.match(storyPrompt, /沒有新資訊時原樣延續/);
 assert.match(phoneBlock, /目前還沒有新的通知/);
 assert.match(phoneBlock, /configuredPhonePrompts\.slice\(0,5\)\.map/,'Single/group phone must always include configured display labels without exposing AI instructions');
 assert.match(phoneBlock, /目前尚未有更新/,'Creator instructions must never be displayed as notification body text');
