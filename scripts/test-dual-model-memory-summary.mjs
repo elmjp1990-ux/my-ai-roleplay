@@ -41,14 +41,15 @@ assert.match(ui, /把重要的瞬間，好好收藏/);
 assert.match(summary, /依語言長度規格撰寫的本批摘要/);
 assert.match(summary, /不要重述既有摘要/);
 assert.match(summary, /function normalizeStoryMemorySummaryText/);
-assert.match(summary, /return latin > cjk \? \{ min: 60, max: 100 \} : \{ min: 20, max: 50 \}/,
-  "concise but complete CJK summaries must pass validation instead of being discarded");
 assert.match(summary, /英文摘要目標為 60～100 字元/);
-assert.match(summary, /日文及韓文摘要目標為 20～50 字元/);
-assert.match(summary, /chars\.length < bounds\.min/);
-assert.match(summary, /chars\.slice\(0, bounds\.max\)/);
-assert.match(summary, /isValidStoryMemorySummaryText\(existingSummary\)/);
-assert.match(summary, /Reclaim completed summaries outside the language-specific length contract/);
+assert.match(summary, /日文及韓文摘要建議控制在 30～50 字元/);
+assert.match(summary, /此字數僅供撰寫參考，不是輸出限制/);
+assert.match(summary, /function normalizeStoryMemorySummaryText/);
+assert.match(summary, /return str\\(value\\)\\.replace\\(\\/\\\\s\\+\\/g, " "\\)\\.trim\\(\\)/);
+assert.doesNotMatch(summary, /getSummaryLengthBounds|chars\\.slice\\(|chars\\.length <|length-specific length contract/,
+  "summary length must remain prompt guidance, never a persistence or truncation rule");
+assert.match(summary, /isValidStoryMemorySummaryText\\(existingSummary\\)/);
+assert.match(summary, /A completed non-empty summary is valid regardless of its character count/);
 assert.match(summary, /summary = normalizeStoryMemorySummaryText\(parsed\.summary\)/);
 assert.match(summary, /generation_type: "memory_summary"/);
 assert.match(summary, /generation_type: "chat_response"/);
