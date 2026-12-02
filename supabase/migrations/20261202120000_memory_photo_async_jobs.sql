@@ -75,7 +75,7 @@ CREATE OR REPLACE FUNCTION public.expire_stale_memory_photo_generation_jobs(
   p_request_id uuid DEFAULT NULL
 ) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 DECLARE v_job public.memory_photo_generation_jobs%ROWTYPE;
         v_expired integer := 0;
 BEGIN
@@ -97,7 +97,7 @@ BEGIN
   END LOOP;
   RETURN v_expired;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.claim_memory_photo_generation_job()
 RETURNS TABLE (
@@ -188,7 +188,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.get_memory_photo_generation_job(p_user_id uuid,p_request_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 DECLARE v_result jsonb;
 BEGIN
   -- Status polling itself can recover a stalled job even if the cron worker is down.
@@ -201,7 +201,7 @@ BEGIN
   WHERE owner_id=p_user_id AND request_id=p_request_id;
   RETURN v_result;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.enqueue_memory_photo_generation(uuid,uuid,text,uuid,uuid[],text,text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.expire_stale_memory_photo_generation_jobs(uuid,uuid) FROM PUBLIC, anon, authenticated;
