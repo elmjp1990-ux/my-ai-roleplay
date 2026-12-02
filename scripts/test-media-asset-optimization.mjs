@@ -59,6 +59,8 @@ assert.ok(retentionMigration.includes("generation_cost_usd"));
 const chatDeleteWorker=fs.readFileSync("supabase/functions/purge-chat-deletions/index.ts","utf8");
 assert.ok(chatDeleteWorker.includes("deleteR2Object(objectPath)"));
 assert.ok(chatDeleteWorker.includes("r2_delete_failed"));
+assert.doesNotMatch(chatDeleteWorker,/supabase\.storage\.from/,
+  "chat deletion must not retain legacy Supabase Storage memory-photo cleanup");
 
 const videoCompressor=block("async function compressCharacterAvatarVideo","async function uploadCharacterAvatarVideo");
 assert.match(videoCompressor,/maxEdge<=960/);
