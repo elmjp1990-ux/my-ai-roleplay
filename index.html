@@ -3603,7 +3603,7 @@ function chatSessionData(s) {
     }:null,
     pinned:!!s.pinned, persona:s.persona || '', personaCustom:s.personaCustom === true || (s.personaCustom !== false && !!s.persona),
     suggestions:s.suggestions !== false,
-    suggestedReplies:Array.isArray(s.suggestedReplies) ? s.suggestedReplies.slice(0,3).map(value=>String(value||'').trim()).filter(value=>Array.from(value).length>=30&&Array.from(value).length<=90) : [],
+    suggestedReplies:Array.isArray(s.suggestedReplies) ? s.suggestedReplies.slice(0,3).map(value=>String(value||'').trim()).filter(value=>value.length>0) : [],
     background:s.background || 'avatar',
     startedAt:s.startedAt || Date.now(), archivedAt:s.archivedAt || null,
     hasUserMessage:s.cloudHasUserMessage===true ||
@@ -4256,7 +4256,7 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
       const metadata=roleplayMeta[message.id];if(metadata&&typeof metadata==='object')Object.assign(normalized,metadata);
       // The per-message database column is authoritative, including an empty array
       // after the player removes every suggestion; stale metadata must never restore them.
-      if(persistedSuggestions.length===3)normalized.suggestedReplies=persistedSuggestions;
+      if(persistedSuggestions.length>0)normalized.suggestedReplies=persistedSuggestions;
       return normalized;
     });
     const pendingMessageIds=new Set([session.pendingTurn?.userMessageId,session.pendingTurn?.assistantMessageId].filter(Boolean));
