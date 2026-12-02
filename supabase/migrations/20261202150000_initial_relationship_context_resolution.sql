@@ -75,6 +75,12 @@ BEGIN
     ELSE 'story:' || p_session_id::text
   END;
 
+  -- Serialize first-time resolution across concurrent shared Story/Encounter sessions.
+  PERFORM pg_advisory_xact_lock(
+    hashtext(v_session.user_id::text || ':' || v_session.character_id::text || ':' || v_scope_key),
+    hashtext('relationship-initialization')
+  );
+
   IF v_session.chat_mode='story' THEN
     SELECT r.affinity,r.relationship_stage,r.relationship_status,
            COALESCE(s.session_data->>'affinityMode','independent')='shared'
