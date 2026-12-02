@@ -44,7 +44,7 @@ assert.match(summary, /不要重述既有摘要/);
 assert.match(summary, /function normalizeStoryMemorySummaryText/);
 assert.match(lengthGuidanceMigration, /DROP CONSTRAINT IF EXISTS ai_model_usage_summary_check/);
 assert.match(lengthGuidanceMigration, /CREATE OR REPLACE FUNCTION public.update_story_memory_summary/);
-assert.doesNotMatch(lengthGuidanceMigration, /char_length\\(v_summary\\)|v_other_chars|10000/);
+assert.doesNotMatch(lengthGuidanceMigration, /char_length\(v_summary\)|v_other_chars|10000/);
 assert.match(summary, /英文摘要建議控制在 60～100 字元/);
 assert.match(summary, /日文及韓文摘要建議控制在 30～50 字元/);
 assert.match(summary, /此字數僅供撰寫參考，不是輸出限制/);
