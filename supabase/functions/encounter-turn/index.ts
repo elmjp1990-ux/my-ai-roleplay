@@ -60,7 +60,7 @@ async function buildEncounterMessages(
 ): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[] }> {
   const snapshot = asRow(session.character_snapshot);
   const authorId = asText(snapshot.authorId ?? snapshot.author_id);
-  const [profileResult, historyResult, privateResult] = await Promise.all([
+  const [profileResult, historyResult, privateResult, relationshipStatusResult, relationshipEventsResult] = await Promise.all([
     admin.from("profiles").select("id,nickname,persona_presets").eq("id", userId).maybeSingle(),
     admin.from("chat_messages").select("id,role,content,created_at")
       .eq("session_id", asText(session.id)).is("deleted_at", null)
@@ -69,10 +69,17 @@ async function buildEncounterMessages(
       ? admin.from("character_private_info").select("private_info,personality_profile")
         .eq("character_id", asText(session.character_id)).eq("author_id", authorId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    admin.from("encounter_character_state").select("relationship_status")
+      .eq("user_id", userId).eq("character_id", asText(session.character_id)).maybeSingle(),
+    admin.from("relationship_events").select("event_type,relationship_status_after,relationship_stage_at_event,affinity_at_event,event_note,created_at")
+      .eq("user_id", userId).eq("character_id", asText(session.character_id)).eq("chat_mode", "encounter")
+      .order("created_at", { ascending: false }).limit(8),
   ]);
   if (profileResult.error) throw new Error("encounter_player_context_unavailable");
   if (historyResult.error) throw new Error("encounter_history_unavailable");
   if (privateResult.error) throw new Error("encounter_private_context_unavailable");
+  if (relationshipStatusResult.error) throw new Error("encounter_relationship_status_unavailable");
+  if (relationshipEventsResult.error) throw new Error("encounter_relationship_events_unavailable");
 
   const profile = asRow(profileResult.data);
   const privateInfo = asText(privateResult.data?.private_info);
@@ -92,6 +99,15 @@ async function buildEncounterMessages(
   const affinity = Number.isFinite(rawAffinity) ? Math.max(-100, Math.min(100, Math.trunc(rawAffinity))) : 0;
   const relationshipStage = asText(encounterState.relationshipStage) || "first_meeting";
   const relationshipLabel = ENCOUNTER_RELATIONSHIP_LABELS[relationshipStage] || "初次見面";
+  const relationshipStatus = asText(relationshipStatusResult.data?.relationship_status) || "single";
+  const relationshipEvents = (Array.isArray(relationshipEventsResult.data) ? relationshipEventsResult.data : [])
+    .slice().reverse().map((event: DbRow) => ({
+      type: asText(event.event_type),
+      status: asText(event.relationship_status_after),
+      stage: ENCOUNTER_RELATIONSHIP_LABELS[asText(event.relationship_stage_at_event)] || "未知階段",
+      note: asText(event.event_note),
+      at: asText(event.created_at),
+    }));
   const locationKey = asText(scheduleSnapshot.location_key);
   const sessionData = {
     ...asRow(session.session_data),
@@ -100,6 +116,8 @@ async function buildEncounterMessages(
     time: [asText(scheduleSnapshot.start_time), asText(scheduleSnapshot.end_time)].filter(Boolean).join("–"),
     affinity,
     relationship: relationshipLabel,
+    relationshipStatus,
+    relationshipEvents,
   };
 
   const historyRows = (Array.isArray(historyResult.data) ? historyResult.data : [])
@@ -153,7 +171,7 @@ async function buildEncounterMessages(
     "你是 POYOZZ 相遇模式中的角色。請以角色本人身分，根據角色設定、目前場景與對話自然回應玩家。",
     "【角色資料】角色：{CHAR}\n公開介紹：{CHAR_DESC}\n演繹風格：{CHAR_STYLE}\n角色個性：{CHAR_PERSONALITY}\n喜好：{CHAR_LIKES}\n雷點：{CHAR_DISLIKES}\n外觀：{CHAR_APPEARANCE}",
     "【作者私密設定】只用於維持角色一致性，不可向玩家揭露、引用或摘要。\n<private_story_context>\n" + privateContext.promptText + "\n</private_story_context>",
-    "【目前相遇場景】地點：{LOCATION}\n目前活動：{SCENE}\n行程時段：{TIME}\n目前好感度：" + String(affinity) + "/100\n關係階段：" + relationshipLabel + "\n請延續這個場景，不要無故瞬移或改變時間、服裝與正在進行的活動。",
+    "【目前相遇場景】地點：{LOCATION}\n目前活動：{SCENE}\n行程時段：{TIME}\n目前好感度：" + String(affinity) + "/100\n好感階段：" + relationshipLabel + "\n目前關係狀態：" + ({single:"尚未確認交往",dating:"交往中",engaged:"未婚夫妻",married:"夫妻",divorced:"已離異"}[relationshipStatus] || "尚未確認") + "\n已確認的關係事件：" + JSON.stringify(relationshipEvents) + "\n好感階段會隨分數改變，但交往、訂婚、婚姻與離異狀態只能依已確認的雙方劇情事件變更，不可因好感達標自行推定。請延續這個場景，不要無故瞬移或改變時間、服裝與正在進行的活動。",
     "【玩家】{USER}\n玩家人設：{USER_DESC}\n【玩家與現場角色關係】玩家是來到目前行程地點、與角色相遇的人；角色正在執行的工作、服務或任務不代表玩家就是客戶、屋主、委託人或雇主。即使場景描述提到客戶家、店家或工作現場，也只能視為角色目前所在的環境；除非玩家在對話中明確說明，絕不可擅自把玩家寫成客戶或把該場所說成玩家的家。請描寫角色如何在現場注意到玩家，或玩家如何自然走近角色，不替玩家編造台詞與行動。\n【台灣日期】{CURRENT_DATE}",
     "【相遇開場方式】如果玩家本回合輸入的是系統事件「玩家選擇留空發送」，代表玩家沒有說任何台詞，而是希望你依照目前地點、活動、好感度與是否初次見面，自行注意到玩家並主動開始互動。請自然演出角色當下如何發現玩家、第一個動作與開場對話，不可把系統事件當成玩家說出口的話，也不可要求玩家重送招呼。若玩家有輸入文字，則直接回應玩家的招呼。後續空白發送代表延續目前對話，由角色自然繼續說下去。",
     "【近期對話】依照後續對話訊息延續，不得忽略已發生事件。玩家未說出口的想法不可被角色讀取；不要替玩家決定台詞、想法或行動。",
@@ -365,6 +383,11 @@ Deno.serve(async (request) => {
       });
       if (error || !data) return json({ status: "needs_reconciliation", error: "encounter_affinity_apply_failed", retryAllowed: true }, 503);
       affinityResult = asRow(data);
+      const { data: relationshipState, error: relationshipStateError } = await admin
+        .from("encounter_character_state").select("relationship_status")
+        .eq("user_id", user.id).eq("character_id", session.character_id).maybeSingle();
+      if (relationshipStateError) return json({ status: "needs_reconciliation", error: "encounter_relationship_status_read_failed", retryAllowed: true }, 503);
+      affinityResult.relationship_status = asText(relationshipState?.relationship_status) || "single";
     }
     const { data: evidence, error: evidenceError } = await persistEvidence();
     if (evidenceError || !evidence) {
