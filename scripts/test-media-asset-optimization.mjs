@@ -241,6 +241,10 @@ assert.ok(memoryPhotoBilling.includes("status IN (''queued'',''processing'')"), 
 assert.doesNotMatch(memoryPhotoBilling,/UPDATE public\.memory_photo_generation_jobs/,
   "billing recovery must not lock/update job rows after locking charge rows");
 assert.ok(asyncJobsMigration.includes("generation_job_stalled"), "jobs silent for 15 minutes must be terminated before refund");
+assert.ok(asyncJobsMigration.includes("worker_claim_count integer NOT NULL DEFAULT 0"), "worker claims must be counted durably");
+assert.ok(asyncJobsMigration.includes("worker_claim_count=worker_claim_count+1"), "each worker lease must increment its claim count");
+assert.ok(asyncJobsMigration.includes("worker_claim_count >= 3"), "repeated crashed worker leases must reach a terminal guard");
+assert.ok(asyncJobsMigration.includes("generation_worker_crash_limit"), "crash-limit refunds must preserve a diagnostic");
 assert.ok(asyncJobsMigration.includes("updated_at < now()-interval '15 minutes'"), "stale job recovery must use the 15-minute inactivity threshold");
 assert.ok(memoryPhotoBilling.includes("diamonds=diamonds-20"));
 assert.ok(memoryPhotoBilling.includes("memory_photo_generation_refund"));
