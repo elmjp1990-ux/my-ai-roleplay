@@ -39,15 +39,17 @@ DECLARE v_charge jsonb;
         v_job public.memory_photo_generation_jobs%ROWTYPE;
         v_inserted integer;
 BEGIN
-  v_charge := public.begin_memory_photo_generation(p_user_id,p_request_id,p_chat_type,p_chat_id);
-  SELECT * INTO v_job FROM public.memory_photo_generation_jobs
-    WHERE request_id=p_request_id AND owner_id=p_user_id;
+  -- Check the globally unique job key before touching billing. This makes a
+  -- replay of a completed request return the durable job status, not the
+  -- billing ledger's internal "generated" status.
+  SELECT * INTO v_job FROM public.memory_photo_generation_jobs WHERE request_id=p_request_id;
   IF FOUND THEN
-    IF v_job.chat_type<>p_chat_type OR v_job.chat_id<>p_chat_id THEN
+    IF v_job.owner_id<>p_user_id OR v_job.chat_type<>p_chat_type OR v_job.chat_id<>p_chat_id THEN
       RAISE EXCEPTION 'memory_photo_job_key_conflict' USING ERRCODE='22023';
     END IF;
-    RETURN jsonb_build_object('request_id',p_request_id,'status',v_job.status,'replayed',true);
+    RETURN jsonb_build_object('request_id',p_request_id,'status',v_job.status,'replayed',true,'photo_id',v_job.photo_id);
   END IF;
+  v_charge := public.begin_memory_photo_generation(p_user_id,p_request_id,p_chat_type,p_chat_id);
   IF COALESCE(v_charge->>'status','')<>'charged' THEN
     RETURN v_charge || jsonb_build_object('request_id',p_request_id);
   END IF;
