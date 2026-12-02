@@ -1,5 +1,5 @@
 
--- Group Story AI summaries are owner-scoped, editable, and retained as 50–150 characters.
+-- Group Story AI summaries are owner-scoped and editable regardless of suggested length.
 INSERT INTO auth.users(id) VALUES
  ('10000000-0000-4000-8000-000000000009'),
  ('10000000-0000-4000-8000-000000000010')
@@ -61,6 +61,12 @@ BEGIN
     '20000000-0000-4000-8000-000000000009',1,
     '玩家與角色A完成首次調查，建立明確分工並確認互相信任，雙方約定隔天前往車站追查失竊物品，並保留尚未解開的線索作為下一段故事的起點。'
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary edit failed'; END IF;
+  IF public.update_group_memory_summary(
+    '20000000-0000-4000-8000-000000000009',1,'週六一起去泡湯。'
+  ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'short group summary was rejected'; END IF;
+  IF public.update_group_memory_summary(
+    '20000000-0000-4000-8000-000000000009',1,repeat('長摘要測試內容',30)
+  ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'long group summary was rejected'; END IF;
   SELECT bool_or(important),bool_or(user_edited)
   INTO v_important,v_edited
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
