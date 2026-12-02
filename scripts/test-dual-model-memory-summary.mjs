@@ -82,7 +82,7 @@ assert.match(summary, /apply_group_memory_capacity/);
 assert.match(capacityQueueMigration, /memory_state text NOT NULL DEFAULT 'included'/);
 assert.match(capacityQueueMigration, /ORDER BY batch_number ASC, created_at ASC, id ASC/);
 assert.match(capacityQueueMigration, /memory_state = 'pending'/);
-assert.match(capacityQueueMigration, /memory_state = 'evicted', summary = NULL/);
+assert.match(capacityQueueMigration, /memory_state = 'evicted', summary = ''/);
 assert.match(capacityQueueMigration, /char_length\(summary\)/);
 assert.match(capacityQueueMigration, /v_total \+ v_needed <= 10000/);
 assert.match(capacityQueueMigration, /pending_capacity/);
