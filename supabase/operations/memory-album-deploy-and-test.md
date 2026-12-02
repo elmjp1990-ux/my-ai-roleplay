@@ -33,10 +33,10 @@ CORS does not make the bucket public; every object read still requires a valid f
 ## Deployment order — TEST only
 
 1. Apply `supabase/migrations/20261201180000_memory_album_r2_and_90_day_retention.sql`.
-2. Deploy `memory-album-r2` with `index.ts` and the shared `_shared/r2-memory-storage.ts` file.
-3. Deploy the updated `expire-memory-album-photos` worker with the same shared R2 helper.
-4. Deploy the updated `purge-chat-deletions` worker with the same shared R2 helper. It removes legacy objects from Supabase Storage and new AI images from R2 through the existing durable chat-deletion queue.
-5. Run `supabase/operations/schedule-memory-album-expiry.sql` only after confirming Vault, pg_cron and pg_net are available. The schedule invokes the expiry worker daily at 03:17 UTC. Never place the service-role key in the repository or client.
+2. Apply `20261202100000_memory_photo_generation_billing.sql`, then `20261202120000_memory_photo_async_jobs.sql` in timestamp order.
+3. Deploy `memory-album-r2`, `memory-album-worker`, and the shared `_shared/r2-memory-storage.ts` helper.
+4. Deploy the updated `expire-memory-album-photos` and `purge-chat-deletions` workers.
+5. Run `supabase/operations/schedule-memory-album-expiry.sql` once to create the Vault secrets and daily expiry schedule; then run `supabase/operations/schedule-memory-album-generation.sql` to schedule one async provider attempt every two minutes. Confirm Vault, pg_cron and pg_net are available first. Never place the service-role key in the repository or client.
 
 ## AI image behavior
 
@@ -48,12 +48,17 @@ CORS does not make the bucket public; every object read still requires a valid f
 - The database trigger enforces 90 days from creation; the expiry worker clears matching chat-background references, deletes the R2 object, and then deletes metadata. Failures remain retryable.
 - The chat deletion queue is also R2-aware, so deleting a chat does not strand its private image objects.
 
-## Runtime limitation — must be resolved before enabling capture
+## Durable asynchronous generation
 
-The current generation handler awaits the image provider inside the original HTTP request. Each model attempt is configured for up to 240 seconds, but Supabase hosted Edge Functions have a 150-second request idle timeout, a 150-second Free-plan wall-clock limit, and a 400-second paid-plan wall-clock limit. The current synchronous two-model fallback can therefore be terminated by the platform before the configured provider timeout or fallback sequence completes.
+The browser calls `memory-album-r2?action=start`, which reserves 20 diamonds and creates a durable job, then returns a request ID without waiting for the image provider. The dialog polls the authenticated `status` action and can resume polling the same request ID without creating a second charge.
 
-Do not solve this by silently shortening the image-provider wait. Before enabling generation in TEST, move the provider calls into a durable asynchronous job flow: return a job/request ID immediately, process each model attempt in a separate bounded worker invocation, persist per-model failure details and final status, and let the client poll the job while the capture dialog remains responsive. The 20-diamond reservation must remain held during processing and settle/refund exactly once. The present synchronous handler is not yet safe to deploy for real generation.
+The scheduled `memory-album-worker` claims one job using a database row lock and lease. Each invocation processes exactly one provider attempt: GPT Image 2.5 Sunburst first; on a recorded provider failure, the job is returned to the queue for GPT Image 2.6 Flare on a later invocation. Model-specific errors are stored on the job. A successful image is written to private R2, its metadata row is inserted, and one atomic RPC settles the reserved charge. Final failure records the error and invokes the idempotent refund RPC.
 
+Each provider request has a 135-second abort timeout, below Supabase's 150-second request-idle ceiling so the worker has time to persist success or failure before the platform limit. The overall wait is not capped to one request: each model attempt is a separate durable invocation, with the next attempt scheduled later. A four-minute worker lease permits recovery if a worker invocation is terminated unexpectedly.
+
+Temporary uploaded avatar references are stored in private R2 and removed after final success/failure. Existing HTTPS account-avatar URLs are passed through to the provider rather than fetched by the Edge Function. Do not expose the worker endpoint to browser clients; it accepts only the service-role bearer token and is invoked by the Vault-backed scheduler.
+
+Do not apply migrations, deploy functions, or activate the scheduler until the migration replay and static/type checks pass. Keep PR #293 in Draft until TEST end-to-end checks pass.
 ## TEST acceptance
 
 - Generate one image in a single chat and one in a group chat; confirm each appears only in its owning album.
@@ -73,7 +78,7 @@ No TEST migration, Edge Function deployment, Cron activation, PR merge, or produ
 - Single/group composer plus menus now label the entry **拍照** and open the capture dialog.
 - The dialog supports character inclusion toggles, account-avatar default/removal/upload preview, story-context mode and custom-scene mode.
 - The image prompt hard-requires Korean polished semi-realistic thick-painting art direction (韓系精緻厚塗).
-- OpenRouter order: GPT Image 2.5 Sunburst primary, then GPT Image 2.6 Flare after a failed attempt. Each attempt has a 240-second timeout and retains model-specific failure diagnostics.
+- OpenRouter order: GPT Image 2.5 Sunburst primary, then GPT Image 2.6 Flare after a failed attempt. Each model attempt runs in its own scheduled worker invocation with a 135-second provider timeout and persistent model-specific diagnostics.
 - The 20-diamond submit is wired to a server-side atomic wallet reservation/settlement flow; it never changes the browser wallet balance directly.
 - Player avatar references are sent to the image provider for this generation only. Uploaded avatars do not overwrite the account profile.
 
@@ -81,8 +86,8 @@ No TEST migration, Edge Function deployment, Cron activation, PR merge, or produ
 ## PR #293 — paid photo capture and unified album
 
 - Apply migration `20261202100000_memory_photo_generation_billing.sql` before enabling the photo generation button.
-- The Edge Function authenticates the caller, reserves exactly 20 diamonds through the service-role-only idempotent RPC, generates with GPT Image 2.5 Sunburst first and GPT Image 2.6 Flare as fallback, stores the image in private R2, then settles the charge.
-- Any caught generation/storage/metadata failure triggers an idempotent 20-diamond refund. A later request also refunds abandoned reservations older than 15 minutes before starting a new generation.
+- The authenticated Edge Function reserves exactly 20 diamonds and enqueues a durable job. The scheduled worker runs GPT Image 2.5 Sunburst first and GPT Image 2.6 Flare as fallback in separate invocations, stores the image in private R2, then settles the charge.
+- Final generation/storage/metadata failure triggers an idempotent 20-diamond refund. Worker leases allow recovery after interruption; the browser polls the same request ID and does not create a second charge.
 - The player avatar is sent as an OpenRouter Image API `input_references` data URL or HTTPS URL; uploaded avatar files are capped at 4 MB so the base64 request stays within the Edge Function request budget.
 - Old test-only Supabase Storage album compatibility has been removed from the generation, signing, deletion and expiry paths. New memory photos are R2-only; old test photos are not migrated or retained.
 - Selected character IDs are checked against the single-chat character or the group's persisted member snapshots before generation.
@@ -98,3 +103,12 @@ No TEST migration, Edge Function deployment, Cron activation, PR merge, or produ
 - The provider attempt timeout will be bounded below Supabase's 150-second request-idle ceiling, leaving time for R2/database writes. This is a platform safety ceiling, not a user-facing short retry window: the overall job can continue across separate scheduled invocations.
 - The 20-diamond charge remains reserved while the job is queued or processing. Only the successful completion RPC settles it; final model/storage failure refunds it idempotently. A stale worker lease can be reclaimed without creating a second charge.
 - Before enabling this flow, the remaining worker, scheduler, client polling, temporary-reference cleanup, and tests must be completed. Do not apply this migration or deploy any function yet.
+
+
+## Async job scheduling and status
+
+- The new job migration is `20261202120000_memory_photo_async_jobs.sql`. It adds the RLS-protected job table and service-role-only enqueue, claim, attempt-record, completion and status RPCs.
+- `memory-album-worker` processes one job/model attempt per invocation. The cron job name is `personax-memory-album-generation-worker`; cadence is every two minutes.
+- The scheduler reuses Vault secrets `personax_project_url` and `personax_service_role_key` created by the expiry scheduler. Never add real secrets to this SQL file or commit them.
+- The client retains the request ID in the open capture dialog and polls for up to 15 minutes per click. If still processing, the user can press the same button again to resume polling that same request ID.
+- Verify that primary failure is persisted and fallback runs on a later schedule, that final failure refunds exactly once, and that a repeated status request never charges again.
