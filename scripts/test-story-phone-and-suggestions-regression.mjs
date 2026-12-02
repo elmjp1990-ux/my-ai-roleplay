@@ -14,10 +14,10 @@ const memoryImportanceMigration = readFileSync("supabase/migrations/202611102055
 const memoryEditMigration = readFileSync("supabase/migrations/20261111143000_story_memory_summary_edit.sql", "utf8");
 const memoryBlankMigration = readFileSync("supabase/migrations/20261111144500_story_memory_summary_blank_state.sql", "utf8");
 
-assert.ok(html.includes("const [eventsResult,stateResult,worldStateResult,summaryResult]=await Promise.all(["));
+assert.ok(html.includes("const [stateResult,worldStateResult,summaryResult]=await Promise.all(["));
 assert.match(html, /get_story_world_state/);
-assert.match(html, /if\(eventsResult\.error\)[\s\S]*?else storyPhoneEvents=/,
-  'phone events must be kept when another independent phone RPC fails');
+assert.doesNotMatch(html, /get_story_phone_events|eventsResult/,
+  'Story Phone must not fetch or render historical event records');
 assert.match(html, /if\(stateResult\.error\)[\s\S]*?else storyPhoneStates=/,
   'phone state snapshots must be kept when the world-state RPC fails');
 assert.match(html, /phoneReadErrors\.join\('；'\)/,
@@ -49,13 +49,13 @@ assert.doesNotMatch(html, /每累積 5 個已結算故事回合，AI 會整理�
 assert.doesNotMatch(html, /AI 劇情回憶摘要 · 第 /);
 assert.doesNotMatch(html, /勾選「重大記憶」即可珍藏這段回憶/);
 
-// Author-configured phone fields and genuine event history render inside one list,
-// with the configured fields first and no more than eight combined rows.
-assert.match(html, /const extraStoryStates=storyPhoneStates\.filter/);
-assert.ok(html.includes('const storyEventsToShow=storyPhoneEvents.filter(item=>{')&&html.includes("if(hasRenderedPhoneContent(item.title||'新通知',item.body))return false;")&&html.includes('rememberPhoneContent(item.title||\'新通知\',item.body);'),'Phone events must be deduplicated before applying the remaining row limit');
-assert.match(html, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML,storyEventHTML\]/,
-  'configured phone rows must be first, followed by extra states and historical events');
-assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,8\)/);
+// Story Phone is a fixed five-field latest-state panel with no history timeline.
+assert.match(html, /const extraStoryStates=!isGroup&&session\?\.storyMode\?\[\]:storyPhoneStates\.filter/);
+assert.match(html, /const storyEventHTML=''/);
+assert.doesNotMatch(html, /storyPhoneEvents\.filter/);
+assert.match(html, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML\]/,
+  'Story Phone renders configured latest-state rows only');
+assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,5\)/);
 
 // Per-message persisted suggestions override stale session metadata on reload.
 assert.match(html, /s\.suggestions=savedData\.suggestions!==false/,
@@ -84,7 +84,7 @@ assert.match(phoneMigration, /turn_count_since_summary = mod\(turn_count_since_s
 
 // The eight author-defined phone fields fit both the DB event index and payload limits.
 assert.match(eightFieldMigration, /jsonb_array_length\(COALESCE\(p_phone_events,/);
-assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/);
+assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // legacy DB range remains for old rows; new Story writes use five statuses only.
 
 // Exactly three suggestions are persisted on the assistant message and restored on reload.
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
