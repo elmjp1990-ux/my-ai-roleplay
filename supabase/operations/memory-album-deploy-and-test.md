@@ -48,6 +48,12 @@ CORS does not make the bucket public; every object read still requires a valid f
 - The database trigger enforces 90 days from creation; the expiry worker clears matching chat-background references, deletes the R2 object, and then deletes metadata. Failures remain retryable.
 - The chat deletion queue is also R2-aware, so deleting a chat does not strand its private image objects.
 
+## Runtime limitation — must be resolved before enabling capture
+
+The current generation handler awaits the image provider inside the original HTTP request. Each model attempt is configured for up to 240 seconds, but Supabase hosted Edge Functions have a 150-second request idle timeout, a 150-second Free-plan wall-clock limit, and a 400-second paid-plan wall-clock limit. The current synchronous two-model fallback can therefore be terminated by the platform before the configured provider timeout or fallback sequence completes.
+
+Do not solve this by silently shortening the image-provider wait. Before enabling generation in TEST, move the provider calls into a durable asynchronous job flow: return a job/request ID immediately, process each model attempt in a separate bounded worker invocation, persist per-model failure details and final status, and let the client poll the job while the capture dialog remains responsive. The 20-diamond reservation must remain held during processing and settle/refund exactly once. The present synchronous handler is not yet safe to deploy for real generation.
+
 ## TEST acceptance
 
 - Generate one image in a single chat and one in a group chat; confirm each appears only in its owning album.
