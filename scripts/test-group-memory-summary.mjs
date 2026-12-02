@@ -6,6 +6,7 @@ const edge=fs.readFileSync('supabase/functions/group-chat-turn/index.ts','utf8')
 const helper=fs.readFileSync('supabase/functions/_shared/story-memory-summary.ts','utf8');
 const memoryContext=fs.readFileSync('supabase/functions/_shared/group-memory-context.ts','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261116120000_group_memory_summaries.sql','utf8');
+const lengthGuidanceMigration=fs.readFileSync('supabase/migrations/20261203100000_memory_summary_length_is_advisory.sql','utf8');
 const pagingMigration=fs.readFileSync('supabase/migrations/20261116130000_mark_chat_session_read_and_story_chat_paging.sql','utf8');
 const groupAiMigration=fs.readFileSync('supabase/migrations/20261114180000_group_ai_single_orchestrator.sql','utf8');
 
@@ -28,6 +29,9 @@ assert.ok(memoryContext.includes('if (sceneMode !== "shared") return "";'));
 assert.ok(memoryContext.includes("return sceneMode === \"shared\" && hasCurrentSummary && !lookupFailed ? 24 : 40;"));
 assert.match(edge,/admin\.rpc\("complete_group_chat_turn"/);
 assert.match(helper,/export async function processDueGroupMemorySummary/);
+assert.match(lengthGuidanceMigration,/DROP CONSTRAINT IF EXISTS chat_group_memory_summaries_summary_check/);
+assert.match(lengthGuidanceMigration,/CREATE OR REPLACE FUNCTION public.update_group_memory_summary/);
+assert.doesNotMatch(lengthGuidanceMigration,/char_length\\(v_summary\\)|50 AND 150|50_to_150/);
 assert.match(helper,/\.from\("chat_group_turns"\)/);
 assert.match(helper,/\.eq\("status", "completed"\)/);
 assert.match(helper,/normalizeStoryMemorySummaryText\(parsed\.summary\)/);
