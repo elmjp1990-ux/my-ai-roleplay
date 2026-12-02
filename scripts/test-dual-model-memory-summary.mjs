@@ -35,7 +35,7 @@ assert.match(summary, /function normalizeStoryMemorySummaryText/);
 assert.match(summary, /return latin > cjk \? \{ min: 60, max: 100 \} : \{ min: 30, max: 50 \}/);
 assert.match(summary, /英文摘要目標為 60～100 字元/);
 assert.match(summary, /日文及韓文摘要目標為 30～50 字元/);
-assert.match(summary, /chars\.length < 30/);
+assert.match(summary, /chars\.length < bounds\.min/);
 assert.match(summary, /chars\.slice\(0, bounds\.max\)/);
 assert.match(summary, /isValidStoryMemorySummaryText\(existingSummary\)/);
 assert.match(summary, /Reclaim completed summaries outside the language-specific length contract/);
