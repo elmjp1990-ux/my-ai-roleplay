@@ -414,9 +414,6 @@ body.encounter-mode-active .chat-main.encounter-scene .composer-bottom-row{
           if(!stack){stack=document.createElement('div');stack.className='encounter-identity-stack';nameNode.before(stack);stack.appendChild(nameNode);}
           if(!stack.contains(affinityChip))stack.appendChild(affinityChip);
         }else if(controlsRow&&!controlsRow.contains(affinityChip)){controlsRow.appendChild(affinityChip);}
-        affinityChip.innerHTML=window.PoyozzAffinityUI?.render(session.encounterAffinity,session.encounterRelationshipStage||'stranger','encounter',session.encounterRelationshipStatus||'single')||'';
-        affinityChip.setAttribute('role','status');
-        affinityChip.setAttribute('aria-label','目前關係：'+(window.PoyozzAffinityUI?.labels?.[session.encounterRelationshipStage]||'陌生人')+(window.PoyozzAffinityUI?.statusLabels?.[session.encounterRelationshipStatus]?'（'+window.PoyozzAffinityUI.statusLabels[session.encounterRelationshipStatus]+'）':''));
         window.PoyozzRelationshipStatusUI?.hydrateEncounterChip(session,affinityChip);
       }
       const input=panel.querySelector('.composer #messageInput');
