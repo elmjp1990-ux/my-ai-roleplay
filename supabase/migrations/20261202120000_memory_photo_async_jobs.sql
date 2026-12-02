@@ -70,6 +70,35 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.expire_stale_memory_photo_generation_jobs(
+  p_owner_id uuid DEFAULT NULL,
+  p_request_id uuid DEFAULT NULL
+) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE v_job public.memory_photo_generation_jobs%ROWTYPE;
+        v_expired integer := 0;
+BEGIN
+  FOR v_job IN
+    SELECT * FROM public.memory_photo_generation_jobs
+    WHERE status IN ('queued','processing')
+      AND updated_at < now()-interval '15 minutes'
+      AND (p_owner_id IS NULL OR owner_id=p_owner_id)
+      AND (p_request_id IS NULL OR request_id=p_request_id)
+    FOR UPDATE SKIP LOCKED
+  LOOP
+    UPDATE public.memory_photo_generation_jobs
+      SET status='failed',error_code='generation_job_stalled',custom_scene='',
+          selected_character_ids='{}'::uuid[],user_reference_path=NULL,
+          completed_at=now(),updated_at=now(),lease_started_at=NULL
+      WHERE request_id=v_job.request_id;
+    PERFORM public.refund_memory_photo_generation(v_job.owner_id,v_job.request_id);
+    v_expired := v_expired + 1;
+  END LOOP;
+  RETURN v_expired;
+END;
+$;
+
 CREATE OR REPLACE FUNCTION public.claim_memory_photo_generation_job()
 RETURNS TABLE (
   request_id uuid, owner_id uuid, chat_type text, chat_id uuid,
@@ -80,6 +109,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE v_job public.memory_photo_generation_jobs%ROWTYPE;
 BEGIN
+  PERFORM public.expire_stale_memory_photo_generation_jobs(NULL,NULL);
   DELETE FROM public.memory_photo_generation_jobs
     WHERE status IN ('succeeded','failed') AND completed_at < now()-interval '30 days';
   SELECT * INTO v_job
@@ -157,22 +187,30 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.get_memory_photo_generation_job(p_user_id uuid,p_request_id uuid)
 RETURNS jsonb
-LANGUAGE sql SECURITY DEFINER SET search_path = ''
-AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE v_result jsonb;
+BEGIN
+  -- Status polling itself can recover a stalled job even if the cron worker is down.
+  PERFORM public.expire_stale_memory_photo_generation_jobs(p_user_id,p_request_id);
   SELECT jsonb_build_object(
     'request_id',request_id,'status',status,'photo_id',photo_id,
     'error_code',error_code,'attempts',attempts,'model_index',model_index,'created_at',created_at,'completed_at',completed_at
-  )
+  ) INTO v_result
   FROM public.memory_photo_generation_jobs
   WHERE owner_id=p_user_id AND request_id=p_request_id;
-$$;
+  RETURN v_result;
+END;
+$;
 
 REVOKE ALL ON FUNCTION public.enqueue_memory_photo_generation(uuid,uuid,text,uuid,uuid[],text,text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.expire_stale_memory_photo_generation_jobs(uuid,uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.claim_memory_photo_generation_job() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.record_memory_photo_generation_attempt(uuid,smallint,jsonb,boolean,text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.complete_memory_photo_generation_job(uuid,uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.get_memory_photo_generation_job(uuid,uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.enqueue_memory_photo_generation(uuid,uuid,text,uuid,uuid[],text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.expire_stale_memory_photo_generation_jobs(uuid,uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.claim_memory_photo_generation_job() TO service_role;
 GRANT EXECUTE ON FUNCTION public.record_memory_photo_generation_attempt(uuid,smallint,jsonb,boolean,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.complete_memory_photo_generation_job(uuid,uuid) TO service_role;
