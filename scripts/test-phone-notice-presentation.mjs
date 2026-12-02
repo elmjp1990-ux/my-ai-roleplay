@@ -268,6 +268,6 @@ assert.match(phoneDedup,/normalize\('NFKC'\)/,'Phone content identity must norma
 assert.ok(phoneDedup.includes("replace(/\\s+/g,' ')"),'Phone content identity must collapse actual whitespace');
 assert.match(phoneDedup,/keys\.push\('body:'\+normalizedBody\)/,'Phone rows with alternate titles must still deduplicate identical meaningful bodies');
 assert.match(phoneDedup,/const hasRenderedPhoneContent=/,'Phone rows must use one shared cross-source deduplication helper');
-assert.match(phoneDedup,/extraStoryStates=storyPhoneStates[\s\S]*?hasRenderedPhoneContent/,'Phone state snapshots must not repeat configured notification content');
+assert.match(phoneDedup,/extraStoryStates=[\s\S]*?storyPhoneStates\.filter[\s\S]*?hasRenderedPhoneContent/,'Non-Story phone state snapshots must not repeat configured notification content');
 assert.doesNotMatch(phoneDedup,/storyPhoneEvents\.filter/,'Phone UI must not render historical phone events');
 console.log('Five-field Story Phone status-only regression checks passed.');
