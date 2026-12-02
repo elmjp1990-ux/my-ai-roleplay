@@ -255,7 +255,16 @@ document.addEventListener('click',event=>{
     document.getElementById('memoryPhotoCaptureDialog')?.remove();
     let accountAvatar=button.dataset.userAvatar||'';if(!accountAvatar&&window.mySupabase&&currentUser()?.uid){const {data:profile}=await window.mySupabase.from('profiles').select('avatar_url').eq('id',currentUser().uid).maybeSingle();accountAvatar=profile?.avatar_url||'';}
     document.body.insertAdjacentHTML('beforeend',captureDialogMarkup(roles,accountAvatar,button.dataset.chatType==='single'));
-    const dialog=document.getElementById('memoryPhotoCaptureDialog');dialog.dataset.chatType=button.dataset.chatType;dialog.dataset.chatId=button.dataset.chatId;dialog.dataset.roles=JSON.stringify(roles);dialog.showModal();
+    const dialog=document.getElementById('memoryPhotoCaptureDialog');dialog.dataset.chatType=button.dataset.chatType;dialog.dataset.chatId=button.dataset.chatId;dialog.dataset.roles=JSON.stringify(roles);
+    dialog.dataset.pendingKey='poyozz-memory-photo-pending:'+String(currentUser()?.uid||'')+':'+dialog.dataset.chatType+':'+dialog.dataset.chatId;
+    const pendingRequestId=(()=>{try{return localStorage.getItem(dialog.dataset.pendingKey)||'';}catch(_){return '';}})();
+    if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pendingRequestId)){
+      dialog.dataset.generationRequestId=pendingRequestId;
+      dialog.querySelector('[data-action="memory-photo-generate-submit"]').textContent='查詢生成狀態';
+      dialog.querySelector('[data-capture-status]').textContent='這個聊天室已有一筆拍照工作，請繼續查詢原工作；目前表單選項不會改變已送出的內容。';
+      dialog.querySelectorAll('[data-capture-role],#memoryCaptureAvatarFile,[data-capture-avatar-remove],input[name="memoryCaptureMode"],#memoryCaptureDescription').forEach(node=>node.disabled=true);
+    }else if(pendingRequestId){try{localStorage.removeItem(dialog.dataset.pendingKey);}catch(_){}}
+    dialog.showModal();
     dialog.querySelectorAll('[data-capture-close]').forEach(node=>node.addEventListener('click',()=>dialog.close()));
     dialog.querySelectorAll('[data-capture-role]').forEach(node=>node.addEventListener('click',()=>{if(node.dataset.fixed==='true')return;const off=node.classList.toggle('is-muted');node.setAttribute('aria-pressed',String(!off));}));
     dialog.querySelectorAll('input[name="memoryCaptureMode"]').forEach(node=>node.addEventListener('change',()=>{const custom=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value==='custom';dialog.querySelector('#memoryCaptureDescription').disabled=!custom;}));
@@ -263,6 +272,18 @@ document.addEventListener('click',event=>{
     bindRemove();
     dialog.querySelector('#memoryCaptureAvatarFile')?.addEventListener('change',ev=>{const file=ev.target.files?.[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024){toast('頭像請使用 PNG、JPG 或 WebP，且不可超過 4 MB。');ev.target.value='';return;}const url=URL.createObjectURL(file);dialog.querySelector('#memoryCaptureAvatar').innerHTML='<img src="'+url+'" alt="這次使用的頭像"><button type="button" data-capture-avatar-remove>移除</button>';bindRemove();});
   });
+  function setPendingMemoryPhotoRequest(dialog,requestId){
+    dialog.dataset.generationRequestId=requestId;
+    try{if(dialog.dataset.pendingKey)localStorage.setItem(dialog.dataset.pendingKey,requestId);}catch(_){}
+    dialog.querySelectorAll('[data-capture-role],#memoryCaptureAvatarFile,[data-capture-avatar-remove],input[name="memoryCaptureMode"],#memoryCaptureDescription').forEach(node=>node.disabled=true);
+  }
+  function clearPendingMemoryPhotoRequest(dialog){
+    dialog.dataset.generationRequestId='';
+    try{if(dialog.dataset.pendingKey)localStorage.removeItem(dialog.dataset.pendingKey);}catch(_){}
+    dialog.querySelectorAll('[data-capture-role],#memoryCaptureAvatarFile,[data-capture-avatar-remove],input[name="memoryCaptureMode"]').forEach(node=>node.disabled=false);
+    const custom=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value==='custom';
+    const description=dialog.querySelector('#memoryCaptureDescription');if(description)description.disabled=!custom;
+  }
   async function readCaptureReference(dialog){
     const file=dialog.querySelector('#memoryCaptureAvatarFile')?.files?.[0];
     if(file)return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('頭像讀取失敗'));reader.readAsDataURL(file);});
@@ -289,18 +310,18 @@ document.addEventListener('click',event=>{
       let requestId=dialog.dataset.generationRequestId||'';
       if(!requestId){
         requestId=crypto.randomUUID();
-        dialog.dataset.generationRequestId=requestId;
+        setPendingMemoryPhotoRequest(dialog,requestId);
         const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:requestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
         if(startError){
           // Keep the idempotency key on transport/server/auth errors: the RPC
           // may already have committed even when the browser lost its response.
           // Only deterministic validation/balance/ownership rejections are safe
           // to clear because the server guarantees they happen before enqueue.
-          if([400,402,403,404].includes(Number(startError.context?.status)))dialog.dataset.generationRequestId='';
+          if([400,402,403,404].includes(Number(startError.context?.status)))clearPendingMemoryPhotoRequest(dialog);
           throw startError;
         }
         if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){
-          dialog.dataset.generationRequestId='';
+          clearPendingMemoryPhotoRequest(dialog);
           throw new Error(startData?.error||'無法建立圖片生成工作。');
         }
         try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError);}
@@ -311,7 +332,7 @@ document.addEventListener('click',event=>{
         const {data:statusData,error:statusError}=await client.functions.invoke('memory-album-r2',{body:{action:'status',request_id:requestId}});
         if(statusError){
           if(Number(statusError.context?.status)===404){
-            dialog.dataset.generationRequestId='';
+            clearPendingMemoryPhotoRequest(dialog);
             throw statusError;
           }
           transientErrors++;
@@ -327,11 +348,11 @@ document.addEventListener('click',event=>{
       }
       if(failedStatus){
         const details=Array.isArray(failedStatus.attempts)?failedStatus.attempts.map(item=>item.model+': '+item.error).join('；'):'';
-        dialog.dataset.generationRequestId='';
+        clearPendingMemoryPhotoRequest(dialog);
         throw new Error((failedStatus.error_code||'image_generation_failed')+(details?' | '+details:''));
       }
       if(!completedPhoto)throw new Error('generation_still_processing');
-      dialog.dataset.generationRequestId='';
+      clearPendingMemoryPhotoRequest(dialog);
       try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照成功，但錢包畫面稍後才會更新',walletRefreshError);}
       toast('回憶相片已生成，已扣除 20 鑽石。');dialog.close();
       await loadAlbum(type,chatId);
