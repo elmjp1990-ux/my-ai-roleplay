@@ -89,7 +89,7 @@ Deno.serve(async (request: Request) => {
     if (!relationship) return json({ error: "story_session_incomplete" }, 409);
     const { data: relationshipState, error: stateError } = await admin
       .from("story_relationship_states")
-      .select("affinity,relationship_stage,origin_mode,source_encounter_session_id,imported_memories,updated_at")
+      .select("affinity,relationship_stage,relationship_status,origin_mode,source_encounter_session_id,imported_memories,updated_at")
       .eq("session_id", sessionId)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -257,7 +257,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: relationshipState, error: stateError } = await admin
     .from("story_relationship_states")
-    .select("affinity,relationship_stage,origin_mode,source_encounter_session_id,imported_memories,updated_at")
+    .select("affinity,relationship_stage,relationship_status,origin_mode,source_encounter_session_id,imported_memories,updated_at")
     .eq("session_id", sessionId)
     .eq("user_id", user.id)
     .maybeSingle();
