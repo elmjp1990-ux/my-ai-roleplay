@@ -61,7 +61,7 @@ assert.match(helper,/found\.memory_state === "evicted"/);
 assert.match(helper,/apply_group_memory_capacity/);
 assert.match(capacityQueueMigration,/batch_number<p_batch_number/);
 assert.match(capacityQueueMigration,/important=false/);
-assert.match(capacityQueueMigration,/v_total \\+ v_needed <= 10000/);
+assert.match(capacityQueueMigration,/v_total\s*\+\s*v_needed\s*>\s*10000/);
 assert.match(pagingMigration,/CREATE OR REPLACE FUNCTION public\.mark_chat_session_read/);
 assert.match(pagingMigration,/CREATE OR REPLACE FUNCTION public\.get_story_chat_sessions_page/);
 assert.match(pagingMigration,/DISTINCT ON \(character_key\)/);
