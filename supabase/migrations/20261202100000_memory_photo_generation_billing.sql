@@ -23,8 +23,10 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE v_charge public.memory_photo_generation_charges%ROWTYPE;
         v_wallet public.wallet_accounts%ROWTYPE;
+        v_stale public.memory_photo_generation_charges%ROWTYPE;
+        v_wallet_rows integer;
 BEGIN
-  IF p_user_id IS NULL OR p_request_id IS NULL OR p_chat_id IS NULL OR p_chat_type NOT IN ('single','group') THEN
+  IF p_user_id IS NULL OR p_request_id IS NULL OR p_chat_id IS NULL OR p_chat_type IS NULL OR p_chat_type NOT IN ('single','group') THEN
     RAISE EXCEPTION 'invalid_memory_photo_charge_request' USING ERRCODE='22023';
   END IF;
   IF EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id=p_user_id) THEN
