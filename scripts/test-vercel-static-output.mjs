@@ -164,6 +164,7 @@ const runtimeJs = [
   fs.readFileSync(path.join(outputDir, 'custom-tag-picker.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'memory-album.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'encounter-scene.js'), 'utf8'),
+  fs.readFileSync(path.join(outputDir, 'relationship-status-ui.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'group-opening-presets.js'), 'utf8'),
 ];
 const localAssetPatterns = [
