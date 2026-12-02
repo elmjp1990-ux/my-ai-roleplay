@@ -188,7 +188,6 @@ BEGIN
     AND s.summary IS NOT NULL AND g.id = s.group_id
     AND g.owner_id = (SELECT auth.uid()) AND g.deleted_at IS NULL;
   GET DIAGNOSTICS v_updated = ROW_COUNT;
-  IF v_updated = 1 THEN PERFORM public.apply_group_memory_capacity(p_group_id); END IF;
   RETURN v_updated = 1;
 END;
 $;
