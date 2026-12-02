@@ -60,7 +60,7 @@ assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_group_memory_s
 assert.match(helper,/memory_state: "pending"/);
 assert.match(helper,/apply_group_memory_capacity/);
 assert.match(capacityQueueMigration,/memory_state = 'pending'/);
-assert.match(capacityQueueMigration,/memory_state = 'evicted', summary = NULL/);
+assert.match(capacityQueueMigration,/memory_state = 'evicted', summary = ''/);
 assert.match(capacityQueueMigration,/v_total \\+ v_needed <= 10000/);
 assert.match(capacityQueueMigration,/pending_capacity/);
 assert.match(pagingMigration,/CREATE OR REPLACE FUNCTION public\.mark_chat_session_read/);
