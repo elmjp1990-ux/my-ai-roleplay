@@ -15,28 +15,11 @@ const asRow = (value: unknown): Record<string, unknown> =>
 const isUuid = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
-function characterVisualCue(snapshot: Record<string, unknown>): string {
-  return [
-    asText(snapshot.gender, 40),
-    asText(snapshot.age, 30),
-    asText(snapshot.race, 80),
-    asText(snapshot.appearance, 240),
-    asText(snapshot.intro, 320),
-  ].filter(Boolean).join("；");
-}
-
 function decodeBase64(value: string): Uint8Array {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   return bytes;
-}
-
-function imageExtension(contentType: string): string {
-  if (contentType === "image/webp") return "webp";
-  if (contentType === "image/jpeg") return "jpg";
-  if (contentType === "image/png") return "png";
-  throw new Error("image_output_type_unsupported");
 }
 
 async function authenticate(req: Request) {
@@ -90,67 +73,6 @@ async function signPhotoUrls(admin: any, userId: string, paths: string[]) {
     }
   }));
   return urls;
-}
-
-async function buildGenerationPrompt(admin: any, userId: string, chatType: string, chatId: string, options: Record<string, unknown> = {}) {
-  let characterNames: string[] = [];
-  let visualCues: string[] = [];
-  let contextLines: string[] = [];
-  const selectedIds = Array.isArray(options.selected_character_ids)
-    ? (options.selected_character_ids as unknown[]).filter(isUuid).slice(0,4) as string[] : [];
-  if (chatType === "single") {
-    const { data: session, error } = await admin.from("chat_sessions")
-      .select("id,user_id,character_id,character_name,character_snapshot,session_data")
-      .eq("id",chatId).eq("user_id",userId).is("deleted_at",null).maybeSingle();
-    if(error||!session) throw new Error("chat_session_not_found");
-    const snapshot=asRow(session.character_snapshot), sessionData=asRow(session.session_data);
-    const roleId=String(session.character_id||"");
-    if(selectedIds.length && (selectedIds.length!==1 || selectedIds[0]!==roleId)) throw new Error("selected_character_not_in_chat");
-    characterNames=[asText(snapshot.name,80)||asText(session.character_name,80)||"故事角色"];
-    const cue=characterVisualCue(snapshot); if(cue)visualCues.push(characterNames[0]+"："+cue);
-    const {data:messages,error:messageError}=await admin.from("chat_messages").select("role,content,created_at")
-      .eq("session_id",chatId).is("deleted_at",null).order("created_at",{ascending:false}).limit(12);
-    if(messageError)throw new Error("chat_history_unavailable");
-    contextLines=(messages||[]).reverse().map((m:any)=>(m.role==="user"?"玩家":characterNames[0])+"："+asText(m.content,700)).filter((x:string)=>!x.endsWith("："));
-    const scene=asText(sessionData.scene||sessionData.story_location,180);if(scene)contextLines.unshift("故事地點："+scene);
-    const storyTime=asText(sessionData.story_time,120);if(storyTime)contextLines.unshift("故事時間："+storyTime);
-  } else if(chatType==="group") {
-    const {data:group,error:groupError}=await admin.from("chat_groups").select("id,owner_id,name,world_background,scene_mode,story_time,story_location,archived_at,deleted_at")
-      .eq("id",chatId).eq("owner_id",userId).is("archived_at",null).is("deleted_at",null).maybeSingle();
-    if(groupError||!group)throw new Error("chat_group_not_found");
-    const {data:members,error:memberError}=await admin.from("chat_group_members")
-      .select("character_id,character_snapshot").eq("group_id",chatId).order("position",{ascending:true});
-    if(memberError)throw new Error("group_members_unavailable");
-    const allowed=new Map<string,Record<string,unknown>>((members||[]).map((m:any)=>[String(m.character_id),asRow(m.character_snapshot)] as [string,Record<string,unknown>]));
-    const chosen=selectedIds.length?selectedIds:[...allowed.keys()];
-    if(!chosen.length||chosen.some(id=>!allowed.has(id)))throw new Error("selected_character_not_in_chat");
-    for(const id of chosen){const snap=allowed.get(id)||{};const name=asText(snap.name,80)||"角色";characterNames.push(name);const cue=characterVisualCue(snap);if(cue)visualCues.push(name+"："+cue);}
-    const {data:messages,error:messagesError}=await admin.from("chat_group_messages")
-      .select("speaker_type,speaker_snapshot,content,created_at").eq("group_id",chatId).is("deleted_at",null)
-      .order("created_at",{ascending:false}).limit(12);
-    if(messagesError)throw new Error("group_chat_history_unavailable");
-    contextLines=(messages||[]).reverse().map((m:any)=>{
-      const speaker=asRow(m.speaker_snapshot),name=m.speaker_type==="user"?"玩家":asText(speaker.name,80)||"角色";
-      return name+"："+asText(m.content,650);
-    }).filter((x:string)=>!x.endsWith("："));
-    const groupContext=[
-      ["世界觀",group.world_background],["故事時間",group.story_time],
-      ["故事地點",group.story_location],["場景模式",group.scene_mode],
-    ].map(([label,value])=>label+"："+asText(value,220)).filter((line)=>!line.endsWith("："));
-    contextLines=[...groupContext,...contextLines];
-  } else throw new Error("invalid_chat_type");
-  if(!contextLines.length)throw new Error("not_enough_story_context");
-  const customScene=asText(options.custom_scene,1200);
-  return [
-    "Create one highly detailed Korean-style polished semi-realistic digital painting (韓系精緻厚塗), with refined facial features, delicate layered brushwork, luminous skin shading, richly rendered hair and fabric, cinematic romantic lighting, sophisticated color grading, and emotionally expressive eyes. This art direction is mandatory.",
-    customScene ? "Follow this player-requested scene and composition as the primary direction: "+customScene+". Keep selected characters recognizable." : "Choose the most visually meaningful moment supported by the conversation below. Preserve character identity and relationships without inventing a different event.",
-    "Characters: "+characterNames.join("、")+". Only depict these selected characters; do not add other characters from the conversation transcript.",
-    visualCues.length ? "Character appearance cues from saved snapshots: "+visualCues.join("；")+". Preserve these cues." : "",
-    options.has_user_reference ? "Use the supplied player-avatar reference image only to preserve the player's facial identity and visual traits; depict the player naturally as part of the scene." : "",
-    "Render a coherent scene with expressive faces, natural body language, atmospheric lighting and detailed environment.",
-    "No lettering, captions, logos, watermarks, UI, collage panels or comic layout. Keep the depiction non-explicit and do not depict anyone as a minor.",
-    "Conversation context (use as visual context only; do not render this text):\n"+contextLines.join("\n").slice(-5200)
-  ].join("\n\n");
 }
 
 async function startMemoryPhotoGeneration(admin: any, userId: string, body: Record<string, unknown>) {
