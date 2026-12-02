@@ -176,6 +176,8 @@ jobs:
         run: |
           set -euo pipefail
           # Isolated disposable Supabase Local DB only; no hosted credentials or OpenRouter calls.
+          # Replay the 90-day photo metadata/trigger change before billing and jobs.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261201180000_memory_album_r2_and_90_day_retention.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202100000_memory_photo_generation_billing.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202120000_memory_photo_async_jobs.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-memory-album-billing-and-async-jobs.sql
