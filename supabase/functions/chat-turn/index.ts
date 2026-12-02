@@ -160,7 +160,8 @@ async function buildStoryMessages(
       note: asString(event.event_note),
       at: asString(event.created_at),
     }));
-  sessionData.relationshipStatus = relationshipStatus;
+  const relationshipResolved = relationshipStatus !== "single" || relationshipEvents.length > 0;
+  sessionData.relationshipStatus = relationshipResolved ? relationshipStatus : "unresolved";
   sessionData.relationshipStage = asString(relationshipState.relationship_stage) || "first_meeting";
   sessionData.relationshipEvents = relationshipEvents;
   const storedSummary = asString(summaryResult.data?.summary);
@@ -233,12 +234,15 @@ async function buildStoryMessages(
     "開場情境：{SCENE}",
     "世界觀：{WORLD}",
     "目前關係：{RELATIONSHIP}",
-    "【已確認關係狀態記憶】目前狀態：" + ({single:"尚未確認交往",dating:"交往中",engaged:"未婚夫妻",married:"夫妻",divorced:"已離異"}[relationshipStatus] || "尚未確認") + "。已確認事件（依時間順序）：" + JSON.stringify(relationshipEvents) + "。好感階段依分數變動，但交往、訂婚、婚姻與離異是獨立的劇情狀態；不得因好感達標自行推定，也不可遺忘已發生的事件。",
+    "【已確認關係狀態記憶】目前狀態：" + (relationshipResolved ? ({single:"明確單身",dating:"交往中",engaged:"未婚夫妻",married:"夫妻",divorced:"已離異"}[relationshipStatus] || "尚未確認") : "關係待確認（資料預設 single 不代表玩家與角色已確認單身）") + "。已確認事件（依時間順序）：" + JSON.stringify(relationshipEvents) + "。好感階段依分數變動，但交往、訂婚、婚姻與離異是獨立的劇情狀態；不得因好感達標自行推定，也不可遺忘已發生的事件。",
+    "【初始關係判定】" + (relationshipResolved
+      ? "初始關係已記錄，relationship_initialization 必須回傳 null，不得重新判讀或覆寫。"
+      : "目前關係尚未確認。請讀取玩家人設（USER_DESC／玩家自訂人設）、角色公開介紹、開場情境及玩家已說過的身分資訊。只有上下文能明確證明「玩家與這個角色」目前是單身、交往、訂婚、已婚或離異時，才可回傳 relationship_initialization。若玩家人設或劇情明確指出玩家是角色的妻子／丈夫、伴侶、未婚夫／未婚妻或前配偶，可依此判定；角色自己有配偶但沒有證據指出那個人就是玩家，不可推定玩家是其配偶。若只寫未婚，且沒有交往或訂婚線索，可判定 single；沒有足夠資訊時回傳 null，保持待確認，讓玩家自然表明身份或在合適時機詢問，不要每回合反覆追問。evidence 必須逐字引用實際存在於玩家人設、角色介紹／開場情境或玩家訊息中的連續原文，至少 6 個字，不可改寫或捏造。relationship_status 只能是 single、dating、engaged、married、divorced。此初始化只記錄既有劇情前提，不增加或扣除好感度；初始化成功後系統會永久鎖定初始判定，後續只能由明確關係事件改變。未有可靠證據時必須輸出 null。"),
     "【關係里程碑判定】只有玩家與角色在實際對話中都明確表達並確認，才可回傳 relationship_event；單方面告白、玩笑、幻想、假設、拒絕、含糊回應、模型旁白或好感分數達標都不能改變關係狀態。可用事件：confession_accepted（雙方確認交往）、engagement（雙方確認訂婚）、marriage（雙方確認結婚）、divorce（雙方確認離婚）、breakup（雙方確認分手）。未發生時必須回傳 null。若發生，player_confirmation 必須逐字引用玩家訊息中確認該事件的原句，character_confirmation 必須逐字引用角色先前或本回合訊息中確認該事件的原句；不可改寫或捏造引文。若找不到雙方各自的明確原文證據，一律回傳 null。",
     "【角色手機設定｜作者定義的手機欄位】" + phoneSettingsPrompt,
     "【故事時間與所在地（盡力維護；資訊不足時沿用）】目前狀態：" + JSON.stringify(currentStoryWorldState || {}) + "；故事建立時間：" + asString(session.created_at) + "。請依開場情境、角色背景、完整近期對話及玩家最新訊息，推斷目前故事世界的當地日期時間與所在地。若沒有既有狀態，第一次就要從上下文推定；不可直接用現實系統現在時間代替故事時間。若沒有明確時間，依故事建立時間、對話時間線、白天／夜晚線索與事件順序推定合理時間；若有「睡到隔天」「過了幾小時」「隔天早上」等敘述，必須正確推進日期與時間。一般聊天沒有時間推進時延續舊時間；不得每回合自行跳時。所在地優先依開場場景、世界觀、角色位置、玩家敘述及最新場景行動判斷；場景未變就延續舊地點，明確移動才更新。若新資訊明確更正舊狀態，採用最新資訊。不得捏造無上下文支持的具體地址；可使用合理場景層級（如「江辰遠的公寓・臥室」）。若能可靠判斷，請提供 story_world_state；沒有明確變化時沿用既有時間與地點。資訊不足時可省略或留空，系統會沿用上一筆狀態，不可為了填欄位而捏造。{\"story_time\":\"含時區的 ISO 8601 日期時間或故事當地日期時間字串\",\"story_location\":\"目前所在地\"}，兩欄都要填寫。",
     "【最近手機狀態（用於延續，不可無故改寫）】" + JSON.stringify(phoneHistory).slice(0, 3000),
-    "【每回合結構化輸出】只輸出一個 JSON object，不要 Markdown code fence。格式：{\"reply\":\"角色對玩家的完整自然回覆\",\"relationship_event\":null,\"story_world_state\":{\"story_time\":\"2026-11-10T21:30:00+08:00\",\"story_location\":\"江辰遠的公寓・客廳\"},\"affinity_delta\":0,\"affinity_reason\":\"簡短說明這次互動為何影響或不影響關係\",\"phone_events\":[{\"field_index\":0,\"event_type\":\"notification\",\"title\":\"💭 {CHAR}目前的想法\",\"body\":\"內容一\"},{\"field_index\":1,\"event_type\":\"notification\",\"title\":\"📨 最近收到的訊息\",\"body\":\"內容二\"},{\"field_index\":2,\"event_type\":\"notification\",\"title\":\"👔 {CHAR}衣著/姿勢\",\"body\":\"內容三\"},{\"field_index\":3,\"event_type\":\"notification\",\"title\":\"👗 {USER}衣著/姿勢\",\"body\":\"內容四\"},{\"field_index\":4,\"event_type\":\"notification\",\"title\":\"🗒️ {CHAR}代辦事項\",\"body\":\"內容五\"}],\"suggested_replies\":[\"第一則玩家可直接送出的自然回覆\",\"第二則不同方向的自然回覆\",\"第三則不同方向的自然回覆\"]}。suggested_replies 每回合請盡量提供 3 則，緊扣角色人設、當前場景、最近幾輪對話及玩家最新一句話，提供三種自然且有劇情連貫性的玩家回應方向。每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制；可以較短或較長。每則請盡量包含一段旁白（動作、神情或心理反應）及一段角色對話，這也是寫作建議，不是格式要求；即使只產生旁白、只有對話、格式不同或字數不符，也照常輸出實際生成內容，不要為了符合格式而刪除。絕不可使用公版回覆、固定模板或與當前劇情無關的內容。只有某一則確實沒有內容時，該位置回傳空字串；不要用公版內容填補。建議回覆屬於附屬資料，未能生成時不影響主要角色回覆。affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估，不可因為前幾回合沒有變化就持續填 0，也不可把 0 當預設答案。只有本回合確實沒有改變信任、好感、親近感、失望或衝突時才填 0；小幅但明確的正向互動（主動關心、尊重界線、真誠回應、互相分享）可填 +1，明顯加深信任或情感連結可填 +2，重大且有充分劇情依據的關係轉折才填 +3；負向互動依影響程度使用 -1 到 -3。必須依角色人格、當下關係、互動脈絡與玩家實際行為判斷，不得為討好玩家而加分，也不得把一般禮貌自動視為好感增加。affinity_reason 必須簡短說明本回合變化或維持不變的具體原因。phone_events 固定只有 5 筆，field_index 依序對應角色手機的五個固定欄位：💭 {CHAR}目前的想法、📨 最近收到的訊息、👔 {CHAR}衣著/姿勢、👗 {USER}衣著/姿勢、🗒️ {CHAR}代辦事項。所有 phone_events 都是可覆蓋的最新狀態，event_type 一律使用 notification；不得建立訊息、社群貼文、未接來電、語音留言等歷史事件，也不得輸出額外訊息紀錄。最近收到的訊息欄只呈現目前最新的一則手機訊息；本回合沒有新訊息時顯示「目前沒有新的手機訊息」，不要重複舊訊息。每筆 title 必須使用上述固定標題並替換 {CHAR}/{USER}，field_index 必須是 0 到 4，順序不可互換。若欄位沒有可靠資料，玩家衣著／姿勢使用「目前沒有足夠資訊」，待辦事項沒有未完成事項使用「目前沒有待辦事項」。不得捏造玩家傳訊息；只有玩家明確描述拿起手機傳送或撥打電話，才可更新最近收到的訊息欄。角色想法、角色衣著／姿勢與待辦事項需符合角色人設及最近已知狀態；沒有新資訊時原樣延續，不要為了更新而改寫。每個欄位 body 以簡短一行為主。reply 內的旁白仍使用單星號格式，實際對白不加星號。",
+    "【每回合結構化輸出】只輸出一個 JSON object，不要 Markdown code fence。格式：{\"reply\":\"角色對玩家的完整自然回覆\",\"relationship_event\":null,\"relationship_initialization\":null,\"story_world_state\":{\"story_time\":\"2026-11-10T21:30:00+08:00\",\"story_location\":\"江辰遠的公寓・客廳\"},\"affinity_delta\":0,\"affinity_reason\":\"簡短說明這次互動為何影響或不影響關係\",\"phone_events\":[{\"field_index\":0,\"event_type\":\"notification\",\"title\":\"💭 {CHAR}目前的想法\",\"body\":\"內容一\"},{\"field_index\":1,\"event_type\":\"notification\",\"title\":\"📨 最近收到的訊息\",\"body\":\"內容二\"},{\"field_index\":2,\"event_type\":\"notification\",\"title\":\"👔 {CHAR}衣著/姿勢\",\"body\":\"內容三\"},{\"field_index\":3,\"event_type\":\"notification\",\"title\":\"👗 {USER}衣著/姿勢\",\"body\":\"內容四\"},{\"field_index\":4,\"event_type\":\"notification\",\"title\":\"🗒️ {CHAR}代辦事項\",\"body\":\"內容五\"}],\"suggested_replies\":[\"第一則玩家可直接送出的自然回覆\",\"第二則不同方向的自然回覆\",\"第三則不同方向的自然回覆\"]}。suggested_replies 每回合請盡量提供 3 則，緊扣角色人設、當前場景、最近幾輪對話及玩家最新一句話，提供三種自然且有劇情連貫性的玩家回應方向。每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制；可以較短或較長。每則請盡量包含一段旁白（動作、神情或心理反應）及一段角色對話，這也是寫作建議，不是格式要求；即使只產生旁白、只有對話、格式不同或字數不符，也照常輸出實際生成內容，不要為了符合格式而刪除。絕不可使用公版回覆、固定模板或與當前劇情無關的內容。只有某一則確實沒有內容時，該位置回傳空字串；不要用公版內容填補。建議回覆屬於附屬資料，未能生成時不影響主要角色回覆。affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估，不可因為前幾回合沒有變化就持續填 0，也不可把 0 當預設答案。只有本回合確實沒有改變信任、好感、親近感、失望或衝突時才填 0；小幅但明確的正向互動（主動關心、尊重界線、真誠回應、互相分享）可填 +1，明顯加深信任或情感連結可填 +2，重大且有充分劇情依據的關係轉折才填 +3；負向互動依影響程度使用 -1 到 -3。必須依角色人格、當下關係、互動脈絡與玩家實際行為判斷，不得為討好玩家而加分，也不得把一般禮貌自動視為好感增加。affinity_reason 必須簡短說明本回合變化或維持不變的具體原因。phone_events 固定只有 5 筆，field_index 依序對應角色手機的五個固定欄位：💭 {CHAR}目前的想法、📨 最近收到的訊息、👔 {CHAR}衣著/姿勢、👗 {USER}衣著/姿勢、🗒️ {CHAR}代辦事項。所有 phone_events 都是可覆蓋的最新狀態，event_type 一律使用 notification；不得建立訊息、社群貼文、未接來電、語音留言等歷史事件，也不得輸出額外訊息紀錄。最近收到的訊息欄只呈現目前最新的一則手機訊息；本回合沒有新訊息時顯示「目前沒有新的手機訊息」，不要重複舊訊息。每筆 title 必須使用上述固定標題並替換 {CHAR}/{USER}，field_index 必須是 0 到 4，順序不可互換。若欄位沒有可靠資料，玩家衣著／姿勢使用「目前沒有足夠資訊」，待辦事項沒有未完成事項使用「目前沒有待辦事項」。不得捏造玩家傳訊息；只有玩家明確描述拿起手機傳送或撥打電話，才可更新最近收到的訊息欄。角色想法、角色衣著／姿勢與待辦事項需符合角色人設及最近已知狀態；沒有新資訊時原樣延續，不要為了更新而改寫。每個欄位 body 以簡短一行為主。reply 內的旁白仍使用單星號格式，實際對白不加星號。",
     "",
     "【第三優先｜喜好與不喜愛的點】自然融入角色的偏好、興趣、厭惡事項與雷點；遇到喜歡的事物可有符合個性的反應，遇到雷點則依角色設定表現，不要機械式列清單，也不要為迎合玩家而忽略角色界線。",
     "{CHAR_LIKES}",
@@ -850,6 +854,38 @@ Deno.serve(async (request) => {
       stage: "story_turn_effects", error_code: "evaluation_apply_failed",
     });
     console.error("Story turn evaluation apply failed:", storyEffectsError.message);
+  }
+
+  let relationshipInitialization: Record<string, unknown> | null = null;
+  const initializationCandidate = turnEnvelope.relationship_initialization;
+  if (initializationCandidate && storyEffectsError === null) {
+    const [profileEvidence, playerEvidence] = await Promise.all([
+      admin.from("profiles").select("persona_presets").eq("id", user.id).maybeSingle(),
+      admin.from("chat_messages").select("content").eq("session_id", sessionId)
+        .eq("role", "user").is("deleted_at", null).order("created_at", { ascending: false }).limit(20),
+    ]);
+    const snapshot = asDbRow(session.character_snapshot);
+    const trustedSources = [
+      JSON.stringify(profileEvidence.data?.persona_presets ?? {}),
+      asString(snapshot.intro), asString(snapshot.opening),
+      JSON.stringify(asDbRow(snapshot.openingMessage)),
+      ...(Array.isArray(playerEvidence.data) ? playerEvidence.data.map((row: DbRow) => asString(row.content)) : []),
+    ];
+    const evidenceVerified = !profileEvidence.error && !playerEvidence.error
+      && trustedSources.some(source => source.includes(initializationCandidate.evidence));
+    if (evidenceVerified) {
+      const { data: initialized, error: initializeError } = await admin.rpc("initialize_relationship_status", {
+        p_session_id: sessionId, p_idempotency_key: turnId,
+        p_relationship_status: initializationCandidate.relationship_status,
+        p_evidence: initializationCandidate.evidence,
+      });
+      if (!initializeError && initialized) relationshipInitialization = asDbRow(initialized);
+      else console.warn("story_relationship_initialization_rejected", initializeError?.code || "initialization_failed");
+    } else if (profileEvidence.error || playerEvidence.error) {
+      console.warn("story_relationship_initialization_evidence_unavailable", "evidence_read_failed");
+    } else {
+      console.warn("story_relationship_initialization_evidence_unverified");
+    }
   }
 
   let relationshipMilestone: Record<string, unknown> | null = null;
