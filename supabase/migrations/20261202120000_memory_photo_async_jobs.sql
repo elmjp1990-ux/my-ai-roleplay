@@ -77,8 +77,8 @@ BEGIN
   WHERE j.status='queued'
      OR (j.status='processing' AND j.lease_started_at < now()-interval '4 minutes')
   ORDER BY j.created_at
-  FOR UPDATE SKIP LOCKED
-  LIMIT 1;
+  LIMIT 1
+  FOR UPDATE SKIP LOCKED;
   IF NOT FOUND THEN RETURN; END IF;
   UPDATE public.memory_photo_generation_jobs
     SET status='processing',lease_started_at=now(),updated_at=now()
@@ -147,7 +147,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path = ''
 AS $$
   SELECT jsonb_build_object(
     'request_id',request_id,'status',status,'photo_id',photo_id,
-    'error_code',error_code,'attempts',attempts,'created_at',created_at,'completed_at',completed_at
+    'error_code',error_code,'attempts',attempts,'model_index',model_index,'created_at',created_at,'completed_at',completed_at
   )
   FROM public.memory_photo_generation_jobs
   WHERE owner_id=p_user_id AND request_id=p_request_id;
