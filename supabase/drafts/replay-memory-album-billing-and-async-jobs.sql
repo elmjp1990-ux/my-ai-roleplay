@@ -8,9 +8,11 @@ DECLARE
   v_other_user uuid := 'a1000000-0000-4000-8000-000000000002';
   v_chat uuid := 'b1000000-0000-4000-8000-000000000001';
   v_other_chat uuid := 'b1000000-0000-4000-8000-000000000002';
+  v_group uuid := 'b1000000-0000-4000-8000-000000000003';
   v_req1 uuid := 'c1000000-0000-4000-8000-000000000001';
   v_req2 uuid := 'c1000000-0000-4000-8000-000000000002';
   v_req3 uuid := 'c1000000-0000-4000-8000-000000000003';
+  v_req4 uuid := 'c1000000-0000-4000-8000-000000000004';
   v_result jsonb;
   v_balance integer;
   v_charge_status text;
@@ -118,6 +120,18 @@ BEGIN
   END IF;
   v_result := public.enqueue_memory_photo_generation(v_user,v_req3,'single',v_chat,'{}'::uuid[],'',NULL);
   IF v_result->>'status' <> 'succeeded' THEN RAISE EXCEPTION 'successful replay returned wrong state: %',v_result; END IF;
+
+  -- Group chats use the same one-time billing reservation and durable queue.
+  INSERT INTO public.chat_groups(id,owner_id,name,scene_mode)
+  VALUES (v_group,v_user,'Replay Group','shared');
+  v_result := public.enqueue_memory_photo_generation(v_user,v_req4,'group',v_group,'{}'::uuid[],'',NULL);
+  SELECT diamonds INTO v_balance FROM public.wallet_accounts WHERE user_id=v_user;
+  IF v_result->>'status' <> 'queued' OR v_balance <> 40 THEN
+    RAISE EXCEPTION 'group job did not enqueue with exactly one 20-diamond reservation: result=%, balance=%',v_result,v_balance;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.memory_photo_generation_jobs WHERE request_id=v_req4 AND chat_type='group' AND chat_id=v_group) THEN
+    RAISE EXCEPTION 'group job chat scope was not preserved';
+  END IF;
 END
 $memory_album_replay$;
 
