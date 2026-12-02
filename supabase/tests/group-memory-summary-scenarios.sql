@@ -42,16 +42,20 @@ SELECT
    WHEN 1 THEN repeat('普',1000)
    WHEN 2 THEN repeat('普',1000)
    WHEN 3 THEN repeat('重',9000)
-   ELSE repeat('新',2000)
+   ELSE ''
  END,
  'completed','openai/gpt-oss-20b',now(),
- CASE WHEN batch_number=4 THEN 'pending' ELSE 'included' END
+ CASE WHEN batch_number=4 THEN 'evicted' ELSE 'included' END
 FROM (
  SELECT id,created_at,((row_number() OVER (ORDER BY created_at)-1)/5+1)::integer AS batch_number
  FROM public.chat_group_turns
  WHERE group_id='20000000-0000-4000-8000-000000000009'
 ) batches
 GROUP BY batch_number;
+UPDATE public.chat_group_memory_summaries SET important=true WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=3;
+SELECT public.apply_group_memory_capacity('20000000-0000-4000-8000-000000000009',3);
+UPDATE public.chat_group_memory_summaries SET summary=repeat('新',2000),memory_state='included' WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=4;
+SELECT public.apply_group_memory_capacity('20000000-0000-4000-8000-000000000009',4);
 RESET ROLE;
 RESET request.jwt.claim.sub;
 
@@ -62,25 +66,28 @@ DECLARE v_count integer; v_important boolean; v_edited boolean;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
-  IF v_count<>3 THEN RAISE EXCEPTION 'initial included group memories missing: %',v_count; END IF;
-  IF public.set_group_memory_summary_important(
-    '20000000-0000-4000-8000-000000000009',3,true
-  ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary important update failed'; END IF;
+  IF v_count<>2 THEN RAISE EXCEPTION 'only summaries within the active capacity should remain: %',v_count; END IF;
   SELECT count(*) INTO v_count
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
-  IF v_count<>1 THEN RAISE EXCEPTION 'oldest ordinary summaries were not evicted: %',v_count; END IF;
+  IF v_count<>2 THEN RAISE EXCEPTION 'oldest ordinary summary was not evicted while preserving capacity: %',v_count; END IF;
   SELECT count(*) INTO v_count
   FROM public.chat_group_memory_summaries
   WHERE group_id='20000000-0000-4000-8000-000000000009'
-    AND batch_number IN (1,2) AND status='completed'
+    AND batch_number IN (1,4) AND status='completed'
     AND memory_state='evicted' AND summary='';
-  IF v_count<>2 THEN RAISE EXCEPTION 'eviction must retain completed usage rows and clear only summary text: %',v_count; END IF;
+  IF v_count<>2 THEN RAISE EXCEPTION 'eviction/discard must retain completed usage rows and clear only summary text: %',v_count; END IF;
+  SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
+  WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=2 AND memory_state='included';
+  IF v_count<>1 THEN RAISE EXCEPTION 'capacity logic should evict oldest eligible summaries first'; END IF;
   IF public.update_group_memory_summary(
     '20000000-0000-4000-8000-000000000009',3,repeat('保',7000)
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary capacity release failed'; END IF;
   SELECT count(*) INTO v_count
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
-  IF v_count<>2 THEN RAISE EXCEPTION 'pending group summary was not auto-included after owner edit: %',v_count; END IF;
+  IF v_count<>2 THEN RAISE EXCEPTION 'discarded summary must not be auto-inserted after owner edit: %',v_count; END IF;
+  SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
+  WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=4 AND memory_state='evicted' AND summary='';
+  IF v_count<>1 THEN RAISE EXCEPTION 'discarded summary must remain discarded after capacity is freed'; END IF;
   IF public.update_group_memory_summary(
     '20000000-0000-4000-8000-000000000009',3,
     '玩家與角色A完成首次調查，建立明確分工並確認互相信任，雙方約定隔天前往車站追查失竊物品，並保留尚未解開的線索作為下一段故事的起點。'
