@@ -13,7 +13,7 @@ export type StoryRelationshipEventCandidate = {
 
 export type StoryTurnEnvelope = {
   reply: string;
-  relationship_event: StoryRelationshipEventCandidate | null;
+  relationship_event?: StoryRelationshipEventCandidate;
   affinity_delta: number;
   affinity_reason: string;
   phone_events: StoryPhoneEvent[];
@@ -91,7 +91,6 @@ const promptLabel = (prompt: string, characterName: string, playerName: string):
 export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOptions = {}): StoryTurnEnvelope {
   const fallback: StoryTurnEnvelope = {
     reply: raw.trim(),
-    relationship_event: null,
     affinity_delta: 0,
     affinity_reason: "",
     phone_events: [],
@@ -235,7 +234,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   return {
     reply,
-    relationship_event: verifiedRelationshipEvent,
+    ...(verifiedRelationshipEvent ? { relationship_event: verifiedRelationshipEvent } : {}),
     affinity_delta: affinityDelta,
     affinity_reason: boundedText(value.affinity_reason, 280),
     phone_events: phoneEvents,
