@@ -153,7 +153,6 @@ BEGIN
   SELECT request_id INTO v_claimed FROM public.claim_memory_photo_generation_job();
   SELECT diamonds INTO v_balance FROM public.wallet_accounts WHERE user_id=v_user;
   SELECT status INTO v_job_status FROM public.memory_photo_generation_jobs WHERE request_id=v_req4;
-  SELECT error_code INTO v_charge_status FROM public.memory_photo_generation_jobs WHERE request_id=v_req4;
   SELECT status INTO v_charge_status FROM public.memory_photo_generation_charges WHERE owner_id=v_user AND request_id=v_req4;
   SELECT count(*) INTO v_refunds FROM public.wallet_transactions
     WHERE user_id=v_user AND biz_type='memory_photo_generation_refund' AND reference_id=v_req4::text;
