@@ -859,19 +859,20 @@ Deno.serve(async (request) => {
   let relationshipInitialization: Record<string, unknown> | null = null;
   const initializationCandidate = turnEnvelope.relationship_initialization;
   if (initializationCandidate && storyEffectsError === null) {
-    const [profileEvidence, playerEvidence] = await Promise.all([
+    const [profileEvidence, playerEvidence, characterEvidence] = await Promise.all([
       admin.from("profiles").select("persona_presets").eq("id", user.id).maybeSingle(),
       admin.from("chat_messages").select("content").eq("session_id", sessionId)
         .eq("role", "user").is("deleted_at", null).order("created_at", { ascending: false }).limit(20),
+      admin.from("characters").select("intro").eq("id", session.character_id).maybeSingle(),
     ]);
     const snapshot = asDbRow(session.character_snapshot);
     const trustedSources = [
       JSON.stringify(profileEvidence.data?.persona_presets ?? {}),
-      asString(snapshot.intro), asString(snapshot.opening),
+      asString(characterEvidence.data?.intro), asString(snapshot.intro), asString(snapshot.opening),
       JSON.stringify(asDbRow(snapshot.openingMessage)),
       ...(Array.isArray(playerEvidence.data) ? playerEvidence.data.map((row: DbRow) => asString(row.content)) : []),
     ];
-    const evidenceVerified = !profileEvidence.error && !playerEvidence.error
+    const evidenceVerified = !profileEvidence.error && !playerEvidence.error && !characterEvidence.error
       && trustedSources.some(source => source.includes(initializationCandidate.evidence));
     if (evidenceVerified) {
       const { data: initialized, error: initializeError } = await admin.rpc("initialize_relationship_status", {
@@ -881,7 +882,7 @@ Deno.serve(async (request) => {
       });
       if (!initializeError && initialized) relationshipInitialization = asDbRow(initialized);
       else console.warn("story_relationship_initialization_rejected", initializeError?.code || "initialization_failed");
-    } else if (profileEvidence.error || playerEvidence.error) {
+    } else if (profileEvidence.error || playerEvidence.error || characterEvidence.error) {
       console.warn("story_relationship_initialization_evidence_unavailable", "evidence_read_failed");
     } else {
       console.warn("story_relationship_initialization_evidence_unverified");
