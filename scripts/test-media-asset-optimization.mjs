@@ -174,6 +174,12 @@ assert.ok(memoryAlbumEdge.includes("input_references"));
 assert.ok(memoryAlbumEdge.includes("begin_memory_photo_generation"));
 assert.ok(memoryAlbumEdge.includes("finish_memory_photo_generation"));
 assert.ok(memoryAlbumEdge.includes("refund_memory_photo_generation"));
+assert.doesNotMatch(memoryAlbumEdge,/personax-memory-photos|admin\.storage\.from/,
+  "new memory albums must not retain legacy Supabase Storage compatibility");
+const expiryWorker=fs.readFileSync("supabase/functions/expire-memory-album-photos/index.ts","utf8");
+assert.ok(expiryWorker.includes("deleteR2Object(photo.storage_path)"));
+assert.doesNotMatch(expiryWorker,/personax-memory-photos|supabase\.storage\.from/,
+  "memory photo expiry must only clean private R2 objects");
 assert.ok(memoryAlbumEdge.includes("selected_character_not_in_chat"));
 assert.ok(memoryAlbumEdge.includes("group.world_background"), "group photo prompts must include world context");
 assert.ok(memoryAlbumEdge.includes("group.story_time"), "group photo prompts must include story time");
