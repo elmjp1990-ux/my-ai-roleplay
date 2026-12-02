@@ -455,7 +455,7 @@ assert.match(storyRelationshipReadMigration, /state\.user_id=v_user_id/);
 assert.match(storyRelationshipReadMigration, /session\.chat_mode='story'/);
 assert.match(storyRelationshipReadMigration, /GRANT EXECUTE ON FUNCTION public\.get_story_relationship_state\(uuid\) TO authenticated/);
 assert.match(frontend, /async function loadStoryRelationshipState\(session\)/);
-assert.match(frontend, /get_story_relationship_state/);
+assert.match(frontend, /get_relationship_status/);
 assert.match(frontend, /storyRelationshipLabel/);
 assert.match(frontend, /window\.PoyozzAffinityUI\s*=\s*window\.PoyozzAffinityUI\s*\|\|\s*\{/);
 assert.match(frontend, /window\.PoyozzAffinityUI\.render\(affinity,row\.relationship_stage,'story'\)/, 'Story chat affinity must use the shared renderer.');
