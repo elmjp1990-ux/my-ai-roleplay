@@ -34,7 +34,7 @@ assert.match(phoneBlock, /const stateByIndex=new Map\(storyPhoneStates\.map/,
   'AI-generated phone state must be joined to the configured field by field_index');
 assert.match(phoneBlock, /const resolvePhoneFieldTitle=value=>replaceRoleplayVariables/,
   'configured {CHAR}/{USER} placeholders must be resolved before matching generated group phone titles');
-assert.ok(phoneBlock.includes("replace(/\\s+/g,' ').trim().toLocaleLowerCase()"),
+assert.ok(phoneBlock.includes("replace(/\\s+/g,'').trim().toLocaleLowerCase()"),
   'Phone title matching must normalize real whitespace so old and current labels do not duplicate');
 assert.match(phoneBlock, /const generatedNotice=noticeByTitle\.get\(titleKey\)/,
   'configured phone rows must join generated notifications by canonical title');
