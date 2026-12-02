@@ -282,6 +282,25 @@ REVOKE ALL ON FUNCTION public.set_story_memory_summary_important(uuid, integer, 
 GRANT EXECUTE ON FUNCTION public.set_story_memory_summary_important(uuid, integer, boolean) TO authenticated;
 
 
+
+CREATE OR REPLACE FUNCTION public.get_story_memory_summaries(p_session_id uuid)
+RETURNS TABLE (batch_number integer, summary text, important boolean, memory_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $
+  SELECT u.batch_number, u.summary, u.important,
+    COALESCE(u.processed_at, u.created_at) AS memory_at
+  FROM public.ai_model_usage u
+  JOIN public.chat_sessions s ON s.id = u.session_id
+  WHERE u.session_id = p_session_id AND u.user_id = (SELECT auth.uid())
+    AND s.user_id = (SELECT auth.uid()) AND s.chat_mode = 'story'
+    AND s.deleted_at IS NULL AND u.generation_type = 'memory_summary'
+    AND u.status = 'completed' AND u.memory_state = 'included'
+    AND u.summary IS NOT NULL AND btrim(u.summary) <> ''
+  ORDER BY u.batch_number ASC;
+$;
+REVOKE ALL ON FUNCTION public.get_story_memory_summaries(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_story_memory_summaries(uuid) TO authenticated;
+
 -- Expose only included summaries to Story memory consumers. Pending rows remain
 -- stored in the usage ledger but are not injected into the character context.
 CREATE OR REPLACE FUNCTION public.get_story_memory_summary(p_session_id uuid)
