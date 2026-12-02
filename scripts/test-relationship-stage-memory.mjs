@@ -1,3 +1,4 @@
+import { parseEncounterTurnOutput } from "../supabase/functions/_shared/encounter-turn-output.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
@@ -67,5 +68,33 @@ assert.match(storyTurn, /relationshipStatus/);
 assert.match(encounterTurn, /relationshipEvents/);
 assert.match(encounterTurn, /relationshipStatus/);
 assert.match(storySession, /relationship_status/);
+
+
+const acceptedMilestone = parseEncounterTurnOutput(JSON.stringify({
+  reply: "我也願意和你正式交往。",
+  relationship_event: {
+    event_type: "confession_accepted",
+    player_confirmation: "我願意和你交往。",
+    character_confirmation: "我也願意和你正式交往。",
+  },
+}));
+assert.deepEqual(acceptedMilestone.relationshipEvent, {
+  event_type: "confession_accepted",
+  player_confirmation: "我願意和你交往。",
+  character_confirmation: "我也願意和你正式交往。",
+});
+const invalidMilestone = parseEncounterTurnOutput(JSON.stringify({
+  reply: "回覆",
+  relationship_event: {
+    event_type: "unknown_event",
+    player_confirmation: "我願意。",
+    character_confirmation: "我也願意。",
+  },
+}));
+assert.equal(invalidMilestone.relationshipEvent, undefined);
+assert.match(storyTurn, /relationship_event/);
+assert.match(storyTurn, /player_confirmation/);
+assert.match(encounterTurn, /relationship_event/);
+assert.match(encounterTurn, /record_relationship_event/);
 
 console.log("Relationship stage boundaries, persistent status schema, event transitions, and Story/Encounter context contracts passed.");
