@@ -1,5 +1,3 @@
-import { buildStoryPhonePrompts } from "./story-phone-fields.ts";
-
 export type StoryPhoneEvent = {
   event_type: "message" | "social_post" | "missed_call" | "voice_message" | "notification";
   title: string;
@@ -143,7 +141,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   }
 
   let phoneEvents = parsedPhoneEvents.filter((event): event is StoryPhoneEvent => event !== null);
-  const configuredPrompts = buildStoryPhonePrompts(options.configuredPrompts);
+  const configuredPrompts = (options.configuredPrompts ?? []).map((item) => boundedText(item, 500)).filter(Boolean).slice(0, 5);
   const explicitSend = hasExplicitPhoneSendAction(options.currentUserMessage ?? "");
   const playerName = boundedText(options.playerName, 80) || "玩家";
   if (configuredPrompts.length === 0) {
