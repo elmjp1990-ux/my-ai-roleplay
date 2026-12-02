@@ -6,6 +6,7 @@ const migration = fs.readFileSync("supabase/migrations/20261202130000_relationsh
 const frontend = fs.readFileSync("index.html", "utf8");
 const cityMap = fs.readFileSync("city-map.js", "utf8");
 const encounterScene = fs.readFileSync("encounter-scene.js", "utf8");
+const relationshipUi = fs.readFileSync("relationship-status-ui.js", "utf8");
 const storyTurn = fs.readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
 const encounterTurn = fs.readFileSync("supabase/functions/encounter-turn/index.ts", "utf8");
 const storySession = fs.readFileSync("supabase/functions/story-session/index.ts", "utf8");
