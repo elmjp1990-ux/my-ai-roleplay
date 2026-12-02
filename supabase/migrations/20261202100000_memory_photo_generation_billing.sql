@@ -25,6 +25,7 @@ DECLARE v_charge public.memory_photo_generation_charges%ROWTYPE;
         v_wallet public.wallet_accounts%ROWTYPE;
         v_stale public.memory_photo_generation_charges%ROWTYPE;
         v_wallet_rows integer;
+        v_job_active boolean;
 BEGIN
   IF p_user_id IS NULL OR p_request_id IS NULL OR p_chat_id IS NULL OR p_chat_type IS NULL OR p_chat_type NOT IN ('single','group') THEN
     RAISE EXCEPTION 'invalid_memory_photo_charge_request' USING ERRCODE='22023';
@@ -36,15 +37,17 @@ BEGIN
   -- only for the authenticated owner supplied by the trusted Edge Function.
   FOR v_stale IN SELECT * FROM public.memory_photo_generation_charges c
     WHERE c.owner_id=p_user_id AND c.status='charged' AND c.created_at < now()-interval '15 minutes'
-      -- An async job still queued or processing owns this reservation. The worker
-      -- lease is responsible for recovery; never refund it just because it is old.
-      AND NOT EXISTS (
-        SELECT 1 FROM public.memory_photo_generation_jobs j
-        WHERE j.request_id=c.request_id AND j.owner_id=c.owner_id
-          AND j.status IN ('queued','processing')
-      )
     FOR UPDATE
   LOOP
+    -- Dynamic SQL keeps this first migration replayable before the async-job
+    -- table exists. Once that table is installed, active jobs are excluded.
+    BEGIN
+      EXECUTE 'SELECT EXISTS (SELECT 1 FROM public.memory_photo_generation_jobs j WHERE j.request_id=$1 AND j.owner_id=$2 AND j.status IN (''queued'',''processing''))'
+        INTO v_job_active USING v_stale.request_id,p_user_id;
+    EXCEPTION WHEN undefined_table THEN
+      v_job_active := false;
+    END;
+    IF v_job_active THEN CONTINUE; END IF;
     UPDATE public.wallet_accounts SET diamonds=diamonds+20,updated_at=now() WHERE user_id=p_user_id;
     GET DIAGNOSTICS v_wallet_rows = ROW_COUNT;
     IF v_wallet_rows=0 THEN RAISE EXCEPTION 'wallet_refund_account_missing'; END IF;
