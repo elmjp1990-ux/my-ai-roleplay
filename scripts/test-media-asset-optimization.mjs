@@ -39,6 +39,10 @@ assert.ok(memoryAlbum.includes('data-action="memory-photo-capture"'));
 assert.ok(memoryAlbum.includes("action:'start',chat_type:type,chat_id:chatId"));
 assert.ok(memoryAlbum.includes("action:'status',request_id:requestId"));
 assert.ok(memoryAlbum.includes("generation_still_processing"));
+assert.ok(memoryAlbum.includes("poyozz-memory-photo-pending:"),
+  "pending photo request IDs must survive dialog close/reopen and page reload");
+assert.ok(memoryAlbum.includes("setPendingMemoryPhotoRequest(dialog,requestId)"));
+assert.ok(memoryAlbum.includes("clearPendingMemoryPhotoRequest(dialog)"));
 assert.ok(memoryAlbum.includes("if([400,402,403,404].includes(Number(startError.context?.status)))"),
   "ambiguous start errors must preserve the idempotency key");
 assert.ok(memoryAlbum.includes("if(Number(statusError.context?.status)===404)"),
