@@ -57,6 +57,19 @@ UPDATE public.chat_group_memory_summaries SET important=true WHERE group_id='200
 SELECT public.apply_group_memory_capacity('20000000-0000-4000-8000-000000000009',3);
 UPDATE public.chat_group_memory_summaries SET summary=repeat('新',2000),memory_state='included' WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=4;
 SELECT public.apply_group_memory_capacity('20000000-0000-4000-8000-000000000009',4);
+DO $
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
+  WHERE group_id='20000000-0000-4000-8000-000000000009'
+    AND batch_number IN (1,2,4) AND status='completed'
+    AND memory_state='evicted' AND summary='';
+  IF v_count<>3 THEN RAISE EXCEPTION 'eviction/discard must retain completed usage rows and clear only summary text: %',v_count; END IF;
+  SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
+  WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=3 AND memory_state='included' AND important=true;
+  IF v_count<>1 THEN RAISE EXCEPTION 'important summary should be protected from eviction'; END IF;
+END $;
+
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
@@ -72,15 +85,6 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
   IF v_count<>1 THEN RAISE EXCEPTION 'only the important summary should remain visible: %',v_count; END IF;
-  SELECT count(*) INTO v_count
-  FROM public.chat_group_memory_summaries
-  WHERE group_id='20000000-0000-4000-8000-000000000009'
-    AND batch_number IN (1,2,4) AND status='completed'
-    AND memory_state='evicted' AND summary='';
-  IF v_count<>3 THEN RAISE EXCEPTION 'eviction/discard must retain completed usage rows and clear only summary text: %',v_count; END IF;
-  SELECT count(*) INTO v_count FROM public.chat_group_memory_summaries
-  WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=3 AND memory_state='included' AND important=true;
-  IF v_count<>1 THEN RAISE EXCEPTION 'important summary should be protected from eviction'; END IF;
   IF public.update_group_memory_summary(
     '20000000-0000-4000-8000-000000000009',3,repeat('保',7000)
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary capacity release failed'; END IF;
