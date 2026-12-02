@@ -24,9 +24,6 @@ export type StoryTurnEnvelopeOptions = {
   previousSuggestedReplies?: string[][];
 };
 
-// Never substitute generic replies: suggestions must be grounded in this turn's story context.
-const fallbackSuggestedReplies = (): string[] => [];
-
 const allowedPhoneEventTypes = new Set([
   "message",
   "social_post",
