@@ -173,7 +173,11 @@ async function runOne(admin: any) {
   } catch (error) {
     const errorName = error instanceof Error ? error.name : "";
     const message = (error instanceof Error ? error.message : "unknown_worker_error").slice(0, 240);
-    const retry = modelIndex === 0 && (message.startsWith("image_provider_error:") || errorName === "AbortError" || message.includes("image_provider_returned_no_base64_data"));
+    const retry = modelIndex === 0 && (
+      message.startsWith("image_provider_error:") || errorName === "AbortError" ||
+      message.includes("image_provider_returned_no_base64_data") ||
+      message.includes("image_output_type_unsupported") || message.includes("image_size_out_of_range")
+    );
     const { error: recordError } = await admin.rpc("record_memory_photo_generation_attempt", {
       p_request_id: requestId, p_model_index: modelIndex,
       p_attempt: { model: model || "unknown", error: message },
