@@ -268,7 +268,10 @@ Deno.serve(async (req: Request) => {
     const message = error instanceof Error ? error.message : "unknown_error";
     const status = message === "unauthorized" ? 401 :
       message === "account_deletion_pending" ? 403 :
-      message.startsWith("image_provider_error:") ? 502 :\n      message.includes("insufficient") ? 402 :\n      message.includes("in_progress") ? 409 :\n      message.includes("wallet_charge_failed") ? 402 :
+      message.includes("insufficient") ? 402 :
+      message.includes("in_progress") ? 409 :
+      message.startsWith("image_provider_error:") || message.startsWith("image_models_exhausted:") ? 502 :
+      message.includes("wallet_charge_failed") ? 503 :
       message.includes("not_found") ? 404 :
       message.includes("missing") ? 503 : 400;
     return json({ error: message.slice(0, 240) }, status);
