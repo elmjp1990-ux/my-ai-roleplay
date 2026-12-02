@@ -108,8 +108,8 @@
         groupIds.length?client.from('chat_groups').select('id,name').eq('owner_id',uid).in('id',groupIds):Promise.resolve({data:[],error:null})
       ]);
       if(sessions.error||groups.error)throw new Error('聊天室名稱讀取失敗');
-      const sessionMap=new Map((sessions.data||[]).map(row=>[row.id,(asText(row.character_name,80)||asText(asRow(row.character_snapshot).name,80)||'單人聊天室')]));
-      const groupMap=new Map((groups.data||[]).map(row=>[row.id,asText(row.name,80)||'群組聊天室']));
+      const sessionMap=new Map((sessions.data||[]).map(row=>[row.id,(String(row.character_name||'').trim().slice(0,80)||String(row.character_snapshot?.name||'').trim().slice(0,80)||'單人聊天室')]));
+      const groupMap=new Map((groups.data||[]).map(row=>[row.id,String(row.name||'').trim().slice(0,80)||'群組聊天室']));
       const signed=await memoryPhotoSignedUrlManager.getMany(photos.map(p=>uid+':'+p.storage_path),{context:{uid}});
       if(!mount.isConnected||currentUser()?.uid!==uid)return;
       mount.innerHTML=photos.map((photo,index)=>{
@@ -256,8 +256,9 @@ document.addEventListener('click',event=>{
     let roles=[];try{roles=JSON.parse(button.dataset.roles||'[]');}catch(_){}
     if(!roles.length){toast('無法讀取聊天室人物，請重新開啟聊天室。');return;}
     document.getElementById('memoryPhotoCaptureDialog')?.remove();
-    document.body.insertAdjacentHTML('beforeend',captureDialogMarkup(roles,button.dataset.userAvatar||''));
-    const dialog=document.getElementById('memoryPhotoCaptureDialog');dialog.dataset.chatType=button.dataset.chatType;dialog.dataset.chatId=button.dataset.chatId;dialog.showModal();
+    let accountAvatar=button.dataset.userAvatar||'';if(!accountAvatar&&window.mySupabase&&currentUser()?.uid){const {data:profile}=await window.mySupabase.from('profiles').select('avatar_url').eq('id',currentUser().uid).maybeSingle();accountAvatar=profile?.avatar_url||'';}
+    document.body.insertAdjacentHTML('beforeend',captureDialogMarkup(roles,accountAvatar));
+    const dialog=document.getElementById('memoryPhotoCaptureDialog');dialog.dataset.chatType=button.dataset.chatType;dialog.dataset.chatId=button.dataset.chatId;dialog.dataset.roles=JSON.stringify(roles);dialog.showModal();
     dialog.querySelectorAll('[data-capture-close]').forEach(node=>node.addEventListener('click',()=>dialog.close()));
     dialog.querySelectorAll('[data-capture-role]').forEach(node=>node.addEventListener('click',()=>{const off=node.classList.toggle('is-muted');node.setAttribute('aria-pressed',String(!off));}));
     dialog.querySelectorAll('input[name="memoryCaptureMode"]').forEach(node=>node.addEventListener('change',()=>{const custom=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value==='custom';dialog.querySelector('#memoryCaptureDescription').disabled=!custom;}));
@@ -276,7 +277,7 @@ document.addEventListener('click',event=>{
     const dialog=button.closest('#memoryPhotoCaptureDialog');if(!dialog||button.disabled)return;
     const type=dialog.dataset.chatType,chatId=dialog.dataset.chatId,client=window.mySupabase,uid=currentUser()?.uid;
     const selected=[...dialog.querySelectorAll('[data-capture-role][aria-pressed="true"]')].map(node=>Number(node.dataset.captureRole)).filter(Number.isInteger);
-    const roles=JSON.parse(document.querySelector('[data-action="memory-photo-capture"][data-chat-id="'+CSS.escape(chatId)+'"]')?.dataset.roles||'[]');
+    const roles=JSON.parse(dialog.dataset.roles||'[]');
     if(!selected.length){toast('請至少選擇一位要入鏡的角色。');return;}
     const mode=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value||'story';
     const customScene=mode==='custom'?dialog.querySelector('#memoryCaptureDescription').value.trim():'';
