@@ -96,5 +96,10 @@ jobs:
         run: node --check memory-album.js
       - name: Verify media asset and async memory album contracts
         run: node scripts/test-media-asset-optimization.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check async memory album Edge Functions
+        run: deno check --no-lock supabase/functions/memory-album-r2/index.ts supabase/functions/memory-album-worker/index.ts
       - name: Verify chat render lifecycle contract
         run: node --test scripts/test-chat-render-lifecycle.mjs
