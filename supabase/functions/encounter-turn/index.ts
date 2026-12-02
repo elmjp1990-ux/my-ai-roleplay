@@ -408,7 +408,9 @@ Deno.serve(async (request) => {
         });
         if (!milestoneError && milestone) {
           relationshipMilestone = asRow(milestone);
-          affinityResult.relationship_status = asText(relationshipMilestone.relationship_status) || affinityResult.relationship_status;
+          if (affinityResult) {
+            affinityResult.relationship_status = asText(relationshipMilestone.relationship_status) || affinityResult.relationship_status;
+          }
         }
         else console.warn("encounter_relationship_milestone_rejected", milestoneError?.code || "milestone_write_failed");
       } else if (milestoneEvidenceError) {
