@@ -129,11 +129,14 @@ const invalidInitialContext = parseEncounterTurnOutput(JSON.stringify({
 assert.equal(invalidInitialContext.relationshipInitialization, undefined);
 assert.match(storyTurn, /relationship_initialization/);
 assert.match(storyTurn, /initialize_relationship_status/);
-assert.match(storyTurn, /關係待確認/);
+assert.doesNotMatch(storyTurn, /關係待確認/);
 assert.match(encounterTurn, /relationship_initialization/);
 assert.match(encounterTurn, /initialize_relationship_status/);
-assert.match(encounterTurn, /關係待確認/);
+assert.doesNotMatch(encounterTurn, /關係待確認/);
 assert.match(relationshipUi, /unresolved/);
+assert.ok(frontend.includes("statusLabels:{unresolved:''"));
+assert.ok(storyTurn.includes("sessionPersona.persona"));
+assert.ok(encounterTurn.includes("sessionPersona.persona"));
 const invalidMilestone = parseEncounterTurnOutput(JSON.stringify({
   reply: "回覆",
   relationship_event: {
