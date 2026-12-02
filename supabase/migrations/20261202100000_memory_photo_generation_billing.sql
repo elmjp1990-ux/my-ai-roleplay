@@ -40,22 +40,15 @@ BEGIN
     FOR UPDATE
   LOOP
     -- Dynamic SQL keeps this first migration replayable before the async-job
-    -- table exists. Once that table is installed, active jobs are excluded.
+    -- table exists. Any queued/processing job is owned by the async recovery
+    -- RPC, which locks job first and charge second; this loop never locks a job.
     BEGIN
-      EXECUTE 'SELECT EXISTS (SELECT 1 FROM public.memory_photo_generation_jobs j WHERE j.request_id=$1 AND j.owner_id=$2 AND j.status IN (''queued'',''processing'') AND j.updated_at >= now()-interval ''15 minutes'')'
+      EXECUTE 'SELECT EXISTS (SELECT 1 FROM public.memory_photo_generation_jobs j WHERE j.request_id=$1 AND j.owner_id=$2 AND j.status IN (''queued'',''processing''))'
         INTO v_job_active USING v_stale.request_id,p_user_id;
     EXCEPTION WHEN undefined_table THEN
       v_job_active := false;
     END;
     IF v_job_active THEN CONTINUE; END IF;
-    -- If the queue/worker has been silent for 15 minutes, terminate the stale
-    -- job before refunding so a later cron tick cannot generate a free image.
-    BEGIN
-      EXECUTE 'UPDATE public.memory_photo_generation_jobs SET status=''failed'',error_code=''generation_job_stalled'',custom_scene='''',selected_character_ids=''{}''::uuid[],user_reference_path=NULL,completed_at=now(),updated_at=now(),lease_started_at=NULL WHERE request_id=$1 AND owner_id=$2 AND status IN (''queued'',''processing'') AND updated_at < now()-interval ''15 minutes'''
-        USING v_stale.request_id,p_user_id;
-    EXCEPTION WHEN undefined_table THEN
-      NULL;
-    END;
     UPDATE public.wallet_accounts SET diamonds=diamonds+20,updated_at=now() WHERE user_id=p_user_id;
     GET DIAGNOSTICS v_wallet_rows = ROW_COUNT;
     IF v_wallet_rows=0 THEN RAISE EXCEPTION 'wallet_refund_account_missing'; END IF;
