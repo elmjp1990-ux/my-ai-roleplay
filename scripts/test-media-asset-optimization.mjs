@@ -47,6 +47,8 @@ assert.ok(memoryAlbum.includes("if([400,402,403,404].includes(Number(startError.
   "ambiguous start errors must preserve the idempotency key");
 assert.ok(memoryAlbum.includes("if(Number(statusError.context?.status)===404)"),
   "temporary auth/status errors must not clear a possibly charged request ID");
+assert.ok(memoryAlbum.includes("if([401,403].includes(Number(statusError.context?.status)))throw statusError"),
+  "authorization errors must stop polling while retaining the pending request ID");
 assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
 const memoryPhotoWorker=fs.readFileSync("supabase/functions/memory-album-worker/index.ts","utf8");
 const asyncJobsMigration=fs.readFileSync("supabase/migrations/20261202120000_memory_photo_async_jobs.sql","utf8");
