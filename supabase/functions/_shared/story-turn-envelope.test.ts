@@ -264,7 +264,7 @@ Deno.test("fixed Story Phone fields map by explicit index and reject only invali
     phone_events: [
       { field_index: 2, event_type: "message", title: "👔 江辰遠衣著/姿勢", body: "C 的新內容" },
       { field_index: 0, event_type: "notification", title: "💭 江辰遠目前的想法", body: "A 的新內容" },
-      { field_index: 1, event_type: "message", title: "📨 最近收到的訊息", body: "B 的新內容" },
+      { field_index: 1, event_type: "message", title: "📨最近收到的訊息", body: "B 的新內容" },
     ],
   }), { configuredPrompts: prompts, characterName: "江辰遠", playerName: "玩家" });
   assertEquals(parsed.phone_events.length, 5);
@@ -285,7 +285,7 @@ Deno.test("fixed Story Phone fields map by explicit index and reject only invali
   }), {
     configuredPrompts: prompts,
     characterName: "江辰遠",
-    currentPhoneStates: [{ field_index: 1, title: "📨 最近收到的訊息", body: "B 的上次有效內容" }],
+    currentPhoneStates: [{ field_index: 1, title: "📨最近收到的訊息", body: "B 的上次有效內容" }],
   });
   assertEquals(partial.reply, "主要回覆仍然成功");
   assertEquals(partial.phone_events.length, 5);
