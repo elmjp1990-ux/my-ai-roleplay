@@ -361,3 +361,52 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.get_encounter_character_affinity(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.get_encounter_character_affinity(uuid) TO authenticated;
+
+
+-- Preserve the relationship status when a new Story snapshots an Encounter.
+-- This overload delegates session creation to the existing atomic RPC, then
+-- writes the independently snapshotted status before returning to the caller.
+CREATE OR REPLACE FUNCTION public.create_story_session_with_relationship(
+  p_session_id uuid,
+  p_user_id uuid,
+  p_character_id uuid,
+  p_character_name text,
+  p_character_snapshot jsonb,
+  p_origin_mode text,
+  p_source_encounter_session_id uuid,
+  p_affinity integer,
+  p_relationship_stage text,
+  p_imported_memories jsonb,
+  p_relationship_status text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_session jsonb;
+BEGIN
+  IF p_relationship_status IS NULL OR p_relationship_status NOT IN
+    ('single','dating','engaged','married','divorced') THEN
+    RAISE EXCEPTION 'Invalid Story relationship status' USING ERRCODE='22023';
+  END IF;
+  v_session := public.create_story_session_with_relationship(
+    p_session_id,p_user_id,p_character_id,p_character_name,p_character_snapshot,
+    p_origin_mode,p_source_encounter_session_id,p_affinity,p_relationship_stage,p_imported_memories
+  );
+  UPDATE public.story_relationship_states
+  SET relationship_status=p_relationship_status,updated_at=clock_timestamp()
+  WHERE session_id=p_session_id AND user_id=p_user_id AND character_id=p_character_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Story relationship status snapshot was not created' USING ERRCODE='23503';
+  END IF;
+  RETURN v_session;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.create_story_session_with_relationship(
+  uuid,uuid,uuid,text,jsonb,text,uuid,integer,text,jsonb,text
+) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_story_session_with_relationship(
+  uuid,uuid,uuid,text,jsonb,text,uuid,integer,text,jsonb,text
+) TO service_role;
