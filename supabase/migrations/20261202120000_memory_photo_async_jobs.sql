@@ -65,7 +65,11 @@ BEGIN
     left(COALESCE(p_custom_scene,''),1200),
     CASE WHEN p_user_reference_path IS NULL OR p_user_reference_path='' THEN NULL ELSE p_user_reference_path END
   ) ON CONFLICT(request_id) DO NOTHING;
-  RETURN jsonb_build_object('request_id',p_request_id,'status','queued','replayed',false,'cost',20);
+  SELECT * INTO v_job FROM public.memory_photo_generation_jobs WHERE request_id=p_request_id;
+  IF NOT FOUND OR v_job.owner_id<>p_user_id OR v_job.chat_type<>p_chat_type OR v_job.chat_id<>p_chat_id THEN
+    RAISE EXCEPTION 'memory_photo_job_key_conflict' USING ERRCODE='22023';
+  END IF;
+  RETURN jsonb_build_object('request_id',p_request_id,'status',v_job.status,'replayed',true,'cost',20);
 END;
 $$;
 
