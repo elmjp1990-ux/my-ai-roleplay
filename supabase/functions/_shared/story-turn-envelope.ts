@@ -142,7 +142,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   const explicitSend = hasExplicitPhoneSendAction(options.currentUserMessage ?? "");
   const playerName = boundedText(options.playerName, 80) || "玩家";
   if (configuredPrompts.length === 0) {
-    phoneEvents = phoneEvents.filter((event) => explicitSend || !isLikelyPlayerOriginMessage(event, playerName));
+    phoneEvents = phoneEvents.filter((event) => explicitSend || (event.event_type !== "message" && !isLikelyPlayerOriginMessage(event, playerName)));
   } else {
     phoneEvents = configuredPrompts.map((prompt, index) => {
       const label = promptLabel(prompt, boundedText(options.characterName, 80) || "角色", playerName);
@@ -156,7 +156,8 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
         ? positionalCandidate
         : undefined);
       const candidateHasWrongTitle = candidate && normalizePhoneFieldTitle(candidate.title) !== normalizePhoneFieldTitle(label);
-      if (!candidate || candidateHasWrongTitle || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
+      const explicitPlayerMessage = explicitSend && candidate?.event_type === "message";
+      if (!candidate || (candidateHasWrongTitle && !explicitPlayerMessage) || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
         // Keep the last snapshot only when the configured field identity still matches;
         // a renamed/re-purposed author field must not inherit unrelated old content.
         const priorState = (options.currentPhoneStates ?? []).find((state) =>
