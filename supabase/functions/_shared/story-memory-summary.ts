@@ -5,6 +5,7 @@ import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "./ai
 
 type DbRow = Record<string, unknown>;
 const SUMMARY_INTERVAL = 5;
+const GROUP_SUMMARY_MODEL = "openai/gpt-oss-20b";
 function normalizeStoryMemorySummaryText(value: unknown): string {
   const compact = str(value).replace(/\s+/g, " ").trim();
   const chars = Array.from(compact);
@@ -477,6 +478,7 @@ export async function processDueGroupMemorySummary(
         summary: null,
         processed_at: null,
         source_turn_ids: sourceTurnIds,
+        model: GROUP_SUMMARY_MODEL,
       })
       .eq("id", batchRowId)
       .eq("status", "failed")
@@ -492,7 +494,7 @@ export async function processDueGroupMemorySummary(
         user_id: userId,
         batch_number: batchNumber,
         source_turn_ids: sourceTurnIds,
-        model: conversationModel,
+        model: GROUP_SUMMARY_MODEL,
         status: "processing",
       })
       .select("id")
@@ -559,7 +561,7 @@ export async function processDueGroupMemorySummary(
           "\n\n【本次新增的五個群組回合】\n" + transcript +
           "\n\n請只輸出本批新增五回合的獨立摘要，不要重述既有摘要。",
       },
-    ], apiKey, existingBatch);
+    ], apiKey, existingBatch, GROUP_SUMMARY_MODEL, "deepinfra");
   } catch {
     await admin.from("chat_group_memory_summaries").update({
       status: "failed", processed_at: new Date().toISOString(),
