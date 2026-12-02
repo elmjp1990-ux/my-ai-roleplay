@@ -1,7 +1,9 @@
 (function () {
   const render = (session, chip) => {
     const stage = String(session.encounterRelationshipStage || "first_meeting");
-    const status = String(session.encounterRelationshipStatus || "single");
+    const events = Array.isArray(session.encounterRelationshipEvents) ? session.encounterRelationshipEvents : [];
+    const resolved = String(session.encounterRelationshipStatus || "single") !== "single" || events.length > 0;
+    const status = resolved ? String(session.encounterRelationshipStatus || "single") : "unresolved";
     chip.innerHTML = window.PoyozzAffinityUI?.render(
       session.encounterAffinity, stage, "encounter", status
     ) || "";
@@ -25,8 +27,9 @@
             chip.dataset.relationshipStatusSessionId !== String(session.id)) return;
         session.encounterAffinity = Number.isInteger(row.affinity) ? row.affinity : session.encounterAffinity;
         session.encounterRelationshipStage = String(row.relationship_stage || session.encounterRelationshipStage || "first_meeting");
-        session.encounterRelationshipStatus = String(row.relationship_status || "single");
         session.encounterRelationshipEvents = Array.isArray(row.events) ? row.events : [];
+        const resolved = String(row.relationship_status || "single") !== "single" || session.encounterRelationshipEvents.length > 0;
+        session.encounterRelationshipStatus = resolved ? String(row.relationship_status || "single") : "unresolved";
         render(session, chip);
       }).catch(error => console.warn("Encounter relationship status read failed:", error?.message || error));
     },
