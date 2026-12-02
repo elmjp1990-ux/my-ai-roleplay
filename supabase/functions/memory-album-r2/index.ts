@@ -83,12 +83,10 @@ async function signPhotoUrls(admin: any, userId: string, paths: string[]) {
       ? activeSessions.has(row.session_id)
       : activeGroups.has(row.group_id);
     if (!parentActive) return;
+    // Only new AI-generated R2 objects are supported. Legacy Supabase Storage
+    // uploads were test-only and are intentionally not part of the new album.
     if (row.generation_model) {
       urls[row.storage_path] = await signR2ReadUrl(row.storage_path, 300);
-    } else {
-      const { data, error } = await admin.storage.from("personax-memory-photos").createSignedUrl(row.storage_path, 300);
-      if (error || !data?.signedUrl) throw new Error("legacy_memory_photo_sign_failed");
-      urls[row.storage_path] = data.signedUrl;
     }
   }));
   return urls;
@@ -245,13 +243,11 @@ Deno.serve(async (req: Request) => {
       if (photoError || !photo || !["deleting", "delete_failed"].includes(photo.status)) {
         return json({ error: "photo_not_ready_for_deletion" }, 404);
       }
+      if (!photo.generation_model) {
+        return json({ error: "legacy_photo_not_supported" }, 409);
+      }
       try {
-        if (photo.generation_model) {
-          await deleteR2Object(photo.storage_path);
-        } else {
-          const { error } = await admin.storage.from("personax-memory-photos").remove([photo.storage_path]);
-          if (error) throw error;
-        }
+        await deleteR2Object(photo.storage_path);
       } catch {
         await admin.from("chat_memory_photos").update({
           status: "delete_failed",
