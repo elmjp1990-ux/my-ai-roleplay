@@ -103,6 +103,18 @@ assert.match(phoneMigration, /turn_count_since_summary = mod\(turn_count_since_s
 assert.match(eightFieldMigration, /jsonb_array_length\(COALESCE\(p_phone_events,/);
 assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/);
 
+// Story suggestions: word count and narration/dialogue are prompt guidance only;
+// preserve each position, and fill only blank positions from the same prior position.
+assert.match(edge, /suggested_replies 每回合請盡量提供 3 則[\s\S]*?每則建議約 30～90 個中文字[\s\S]*?一段旁白[\s\S]*?一段角色對話[\s\S]*?不做硬性限制/);
+assert.match(edge, /previousSuggestedReplies: historyRows\.filter\(\(row: DbRow\) => row\.role === "assistant"\)[\s\S]*?\.slice\(\)\.reverse\(\)/);
+assert.match(edge, /\.select\("id,role,content,created_at,suggested_replies"\)/);
+assert.match(env, /Array\.from\(\{ length: 3 \}, \(_, index\) =>/);
+assert.match(env, /if \(typeof current === "string" && current\.trim\(\)\) return current\.trim\(\)/);
+assert.match(env, /const candidate = previous\[index\]/);
+assert.match(env, /if \(typeof candidate === "string" && candidate\.trim\(\)\) return candidate\.trim\(\)/);
+assert.match(env, /return "";/,
+  'a missing current and historical suggestion must remain blank rather than use a public template');
+assert.doesNotMatch(env, /我還想再聽你多說一點|那我們先把眼前這件事處理好|如果你願意，我想陪你一起確認/);
 // Exactly three suggestions are persisted on the assistant message and restored on reload.
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries
