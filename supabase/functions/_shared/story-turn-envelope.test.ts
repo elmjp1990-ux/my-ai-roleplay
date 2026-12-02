@@ -185,7 +185,7 @@ Deno.test("unconfigured phone mode also blocks invented player-origin messages",
     ],
   }), { currentUserMessage: "今天工地順利嗎？", playerName: "Una" });
   assertEquals(parsed.phone_events, [
-    { event_type: "message", title: "客戶訊息", body: "林小姐：想確認明天丈量的時間。" },
+    { event_type: "notification", title: "最近收到的訊息", body: "林小姐：想確認明天丈量的時間。" },
   ]);
 });
 
