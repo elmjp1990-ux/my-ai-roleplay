@@ -4676,6 +4676,15 @@ async function executePendingChatTurn(s) {
     if(typeof affinityResult.relationship_stage==='string')s.encounterRelationshipStage=affinityResult.relationship_stage;
     if(typeof affinityResult.relationship_status==='string')s.encounterRelationshipStatus=affinityResult.relationship_status;
   }
+  if(s.encounterMode===true&&result.encounter?.relationshipInitialization){
+    const status=result.encounter.relationshipInitialization.relationship_status;
+    if(typeof status==='string'){
+      s.encounterRelationshipStatus=status;
+      const events=Array.isArray(s.encounterRelationshipEvents)?s.encounterRelationshipEvents:[];
+      if(!events.length)events.push({event_type:'initial_context',relationship_status_after:status});
+      s.encounterRelationshipEvents=events;
+    }
+  }
   const replyWasAdded = !s.messages.some(message => message.id === reply.id);
   const responseSuggestions=Array.isArray(result.suggestedReplies)?result.suggestedReplies:Array.isArray(result.suggested_replies)?result.suggested_replies:[];
   const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());
