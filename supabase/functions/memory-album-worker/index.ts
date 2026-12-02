@@ -125,14 +125,13 @@ async function runOne(admin: any) {
     }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 135_000);
-    let payload: Record<string, unknown>, responseStatus = 0;
+    let payload: Record<string, unknown>;
     try {
       const response = await fetch("https://openrouter.ai/api/v1/images", {
         method: "POST",
         headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "X-Title": "POYOZZ" },
         body: JSON.stringify(body), signal: controller.signal,
       });
-      responseStatus = response.status;
       payload = asRow(await response.json().catch(() => ({})));
       if (!response.ok) {
         const providerError = asRow(payload.error);
