@@ -26,7 +26,9 @@ assert.match(groupTurnSource,/story_world_state/,'group director must persist sh
 assert.match(groupTurnSource,/不可讀取、推測或使用系統現在時間/,'group director must never substitute current device/system time');
 assert.doesNotMatch(phoneBlock, /const notices=savedNotices;/,
   'phone rows must be composed only after configured labels and AI snapshots are joined');
-assert.match(phoneBlock, /const configuredRows=configuredPhonePrompts\.slice\(0,5\)\.map/,
+assert.match(phoneBlock, /const configuredFieldLimit=!isGroup&&session\?\.storyMode\?5:8;/,
+  'Single Story uses exactly five fields while group phones retain their own configured limit');
+assert.match(phoneBlock, /const configuredRows=configuredPhonePrompts\.slice\(0,configuredFieldLimit\)\.map/,
   'configured phone labels must always render as primary rows in single and group phones');
 assert.match(phoneBlock, /const stateByIndex=new Map\(storyPhoneStates\.map/,
   'AI-generated phone state must be joined to the configured field by field_index');
@@ -61,7 +63,7 @@ assert.match(storyPrompt, /event_type 一律使用 notification/);
 assert.match(storyPrompt, /不得建立訊息、社群貼文、未接來電、語音留言等歷史事件/);
 assert.match(storyPrompt, /沒有新資訊時原樣延續/);
 assert.match(phoneBlock, /目前還沒有新的通知/);
-assert.match(phoneBlock, /configuredPhonePrompts\.slice\(0,5\)\.map/,'Single/group phone must always include configured display labels without exposing AI instructions');
+assert.match(phoneBlock, /configuredPhonePrompts\.slice\(0,configuredFieldLimit\)\.map/,'Single/group phone must always include configured display labels without exposing AI instructions');
 assert.match(phoneBlock, /目前尚未有更新/,'Creator instructions must never be displayed as notification body text');
 assert.match(phoneBlock, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML\]/,
   'configured rows must appear before state snapshots and historical events');
