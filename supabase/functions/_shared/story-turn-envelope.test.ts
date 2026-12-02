@@ -291,3 +291,30 @@ Deno.test("relationship milestone candidates require both verbatim party confirm
   }));
   assertEquals(unknownEvent.relationship_event, undefined);
 });
+
+
+Deno.test("initial relationship context requires a supported status and verbatim source evidence", () => {
+  const initialized = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "我記得我們已經結婚三年了。",
+    relationship_initialization: {
+      relationship_status: "married",
+      evidence: "玩家人設：我是江辰遠的妻子，已經結婚三年。",
+    },
+  }));
+  assertEquals(initialized.relationship_initialization, {
+    relationship_status: "married",
+    evidence: "玩家人設：我是江辰遠的妻子，已經結婚三年。",
+  });
+
+  const tooShort = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "你好。",
+    relationship_initialization: { relationship_status: "married", evidence: "妻子" },
+  }));
+  assertEquals(tooShort.relationship_initialization, undefined);
+
+  const unsupported = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "你好。",
+    relationship_initialization: { relationship_status: "complicated", evidence: "我們已經結婚三年" },
+  }));
+  assertEquals(unsupported.relationship_initialization, undefined);
+});
