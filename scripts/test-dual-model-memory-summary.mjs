@@ -80,12 +80,12 @@ assert.match(ui, /設為重大記憶/);
 assert.match(summaryReadMigration, /latest_completed/);
 assert.match(summary, /found\.memory_state === "evicted"/);
 assert.match(summary, /apply_story_memory_capacity/);
-assert.match(capacityQueueMigration, /batch_number < p_batch_number/);
+assert.match(capacityQueueMigration, /batch_number\s*<\s*p_batch_number/);
 assert.match(capacityQueueMigration, /important=false/);
 assert.match(summary, /apply_group_memory_capacity/);
 assert.match(capacityQueueMigration, /memory_state text NOT NULL DEFAULT 'included'/);
 assert.match(capacityQueueMigration, /char_length\(summary\)/);
-assert.match(capacityQueueMigration, /v_total \+ v_needed <= 10000/);
+assert.match(capacityQueueMigration, /v_total\s*\+\s*v_needed\s*>\s*10000/);
 assert.match(capacityQueueMigration, /get_story_memory_summaries/);
 assert.match(capacityQueueMigration, /get_group_memory_summaries/);
 

@@ -92,6 +92,12 @@ jobs:
       - name: Apply group AI memory summary schema
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261116120000_group_memory_summaries.sql
 
+      - name: Apply advisory summary length migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261203100000_memory_summary_length_is_advisory.sql
+
+      - name: Apply active memory capacity migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261203120000_story_memory_capacity_queue.sql
+
       - name: Verify group AI memory summary ownership and editing
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/group-memory-summary-scenarios.sql && node scripts/test-group-memory-summary.mjs
       - name: Apply group-turn suggestion persistence
