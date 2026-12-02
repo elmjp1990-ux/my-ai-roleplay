@@ -27,6 +27,7 @@ on:
       - "supabase/functions/memory-album-r2/index.ts"
       - "supabase/functions/memory-album-worker/index.ts"
       - "supabase/functions/_shared/r2-memory-storage.ts"
+      - "supabase/migrations/20261201180000_memory_album_r2_and_90_day_retention.sql"
       - "supabase/migrations/20261202100000_memory_photo_generation_billing.sql"
       - "supabase/migrations/20261202120000_memory_photo_async_jobs.sql"
       - "supabase/operations/schedule-memory-album-generation.sql"
