@@ -37,8 +37,11 @@ assert.match(html, /select\('id,session_id,role,content,created_at,suggested_rep
 assert.match(html, /message\.suggested_replies/);
 assert.match(html, /result\.suggestedReplies\).*result\.suggested_replies/s);
 assert.match(html, /function conversationSuggestionsHTML\(s\)/);
-assert.match(html, /<details class="suggestions-panel"\\\$\{replies\.length>0\?' open':''\}>/,
+assert.ok(html.includes('<details class="suggestions-panel"${replies.length>0?\' open\':\'\'}>'),
   'valid generated suggestions must automatically expand instead of remaining hidden in a collapsed panel');
+assert.match(html, /replies\.length>0\?' open':''/);
+assert.match(html, /則可選・點選卡片即可帶入/ ,
+  'the composer must visibly tell players how many suggestions are available');
 assert.match(html, /replies\.length>0\?\\\`\\\$\{replies\.length\} 則可選・點選卡片即可帶入\\\`:'尚無建議回覆'/,
   'the composer must visibly tell players how many suggestions are available');
 assert.match(html, /const hasPlayerMessage=typeof s\?\.hasUserMessageOverride==='boolean'\?s\.hasUserMessageOverride:hasUserMessage\(s\)/,
