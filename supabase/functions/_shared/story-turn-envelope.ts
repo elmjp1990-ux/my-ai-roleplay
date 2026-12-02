@@ -5,8 +5,15 @@ export type StoryPhoneEvent = {
   field_index?: number;
 };
 
+export type StoryRelationshipEventCandidate = {
+  event_type: "confession_accepted" | "engagement" | "marriage" | "divorce" | "breakup";
+  player_confirmation: string;
+  character_confirmation: string;
+};
+
 export type StoryTurnEnvelope = {
   reply: string;
+  relationship_event: StoryRelationshipEventCandidate | null;
   affinity_delta: number;
   affinity_reason: string;
   phone_events: StoryPhoneEvent[];
@@ -84,6 +91,7 @@ const promptLabel = (prompt: string, characterName: string, playerName: string):
 export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOptions = {}): StoryTurnEnvelope {
   const fallback: StoryTurnEnvelope = {
     reply: raw.trim(),
+    relationship_event: null,
     affinity_delta: 0,
     affinity_reason: "",
     phone_events: [],
@@ -104,6 +112,20 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   if (!value) return fallback;
   const reply = boundedText(value.reply, 12000);
   if (!reply) return fallback;
+
+  const rawRelationshipEvent = asObject(value.relationship_event);
+  const relationshipEventType = boundedText(rawRelationshipEvent?.event_type, 40);
+  const relationshipEvent = ["confession_accepted","engagement","marriage","divorce","breakup"].includes(relationshipEventType)
+    ? {
+      event_type: relationshipEventType as StoryRelationshipEventCandidate["event_type"],
+      player_confirmation: boundedText(rawRelationshipEvent?.player_confirmation, 180),
+      character_confirmation: boundedText(rawRelationshipEvent?.character_confirmation, 180),
+    }
+    : null;
+  const verifiedRelationshipEvent = relationshipEvent &&
+    relationshipEvent.player_confirmation.length >= 4 &&
+    relationshipEvent.character_confirmation.length >= 4
+    ? relationshipEvent : null;
 
   const rawDelta = value.affinity_delta;
   const affinityDelta = typeof rawDelta === "number" && Number.isInteger(rawDelta) && rawDelta >= -3 && rawDelta <= 3
@@ -213,6 +235,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   return {
     reply,
+    relationship_event: verifiedRelationshipEvent,
     affinity_delta: affinityDelta,
     affinity_reason: boundedText(value.affinity_reason, 280),
     phone_events: phoneEvents,
