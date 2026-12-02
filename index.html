@@ -4307,10 +4307,14 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
     // the hydrated transcript. Old/orphaned markers can survive an interrupted
     // save and otherwise leave a newly opened chat stuck in the typing state.
     const pendingUserMessageId=session.pendingTurn?.userMessageId;
+    const pendingAssistantMessageId=session.pendingTurn?.assistantMessageId;
     const hasPendingUserMessage=!!pendingUserMessageId&&session.messages.some(message=>
       message.id===pendingUserMessageId&&message.role==='user'&&String(message.text||'').trim()
     );
-    const clearedOrphanedPendingTurn=!!session.pendingTurn&&!hasPendingUserMessage;
+    const hasSettledPendingAssistant=!!pendingAssistantMessageId&&session.messages.some(message=>
+      message.id===pendingAssistantMessageId&&message.role==='assistant'&&String(message.text||'').trim()
+    );
+    const clearedOrphanedPendingTurn=!!session.pendingTurn&&(!hasPendingUserMessage||hasSettledPendingAssistant);
     if(clearedOrphanedPendingTurn)delete session.pendingTurn;
     session.cloudMessagesLoaded=true;session.cloudMessagesLoading=false;session.cloudMessagesError='';session.cloudMessagesErrorOlder=false;
     persist();
@@ -4430,9 +4434,21 @@ async function runPendingChatTurn(s) {
   // indicates that this page is actively invoking the AI right now.
   s.activeTurnInFlight = true;
   renderMessages();
+  let timeoutId=null;
+  let timedOut=false;
   try {
-    await executePendingChatTurn(s);
+    const execution=executePendingChatTurn(s);
+    await Promise.race([
+      execution,
+      new Promise(resolve=>{
+        timeoutId=setTimeout(()=>{timedOut=true;resolve();},70000);
+      })
+    ]);
+    if(timedOut&&s.pendingTurn?.turnId===turn.turnId){
+      toast('這次回覆仍在確認中，已停止持續顯示回覆動畫。請稍後再確認；再次送出會沿用同一回合，不會新增扣款。');
+    }
   } finally {
+    if(timeoutId!==null)clearTimeout(timeoutId);
     s.activeTurnInFlight = false;
     renderMessages();
   }
@@ -9594,7 +9610,9 @@ async function renderPhoneModal() {
   const phoneTitleKey=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLocaleLowerCase();
   const noticeSources=isGroup
     ?[character.phoneNotifications,group.phoneNotificationsByCharacter?.[String(character.id)]]
-    :[session.phoneNotifications,character.phoneNotifications,session.phoneNotificationsByCharacter?.[String(character.id)]];
+    :session?.storyMode&&session?.cloudOwned
+      ?[]
+      :[session.phoneNotifications,character.phoneNotifications,session.phoneNotificationsByCharacter?.[String(character.id)]];
   const noticeByTitle=new Map();
   noticeSources.filter(Array.isArray).flat().filter(Boolean).forEach((item,index)=>{
     const title=typeof item==='string'?'':resolvePhoneFieldTitle(item?.title);
@@ -9714,7 +9732,7 @@ async function renderPhoneModal() {
     configuredTitleKeys.add(titleKey);
     const state=stateByIndex.get(index);
     const generatedNotice=noticeByTitle.get(titleKey);
-    return {title,body:String(generatedNotice?.body||state?.body||'目前尚未有更新')};
+    return {title,body:String(state?.body||generatedNotice?.body||'目前尚未有更新')};
   }).filter(Boolean);
   const configuredTitles=new Set(configuredRows.map(item=>phoneTitleKey(item.title)));
   const extraGeneratedNotices=savedNotices.filter(item=>typeof item==='string'||!configuredTitles.has(phoneTitleKey(resolvePhoneFieldTitle(item?.title||''))));
