@@ -4701,6 +4701,9 @@ async function executePendingChatTurn(s) {
     }
   }
   delete s.pendingTurn;
+  if (s.storyMode && (result.relationshipInitialization || result.relationshipMilestone)) {
+    void loadStoryRelationshipState(s);
+  }
 
   if (replyWasAdded) {
     const memoryText = window.POYOZZMemoryCapture?.buildPlayerMemoryExcerpt(
