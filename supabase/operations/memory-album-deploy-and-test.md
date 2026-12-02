@@ -12,7 +12,7 @@ The TEST project must contain these Edge Function secrets (values stay in Supaba
 - `R2_SECRET_ACCESS_KEY`
 - `R2_ENDPOINT` = `https://<AccountID>.r2.cloudflarestorage.com`
 - `OPENROUTER_API_KEY` (existing OpenRouter credential used by POYOZZ AI)
-- The image model route is fixed in the Edge Function: `openai/gpt-image-2.5-sunburst` first, then `openai/gpt-image-2.6-flare` after a failed attempt. No legacy Seedream model secret or client-side model override is used.
+- The image model route is fixed in the Edge Function: `openai/gpt-image-2.5-sunburst` first, then `openai/gpt-image-2.6-flare` after a failed attempt. No client-side model override is used.
 
 The Edge Function checks that the endpoint account ID matches `R2_ACCOUNT_ID`. Do not enable public bucket access or expose R2 credentials to the browser. Image uploads are server-to-server, but the browser downloads signed R2 URLs with `fetch`, so configure bucket CORS for read access only:
 
