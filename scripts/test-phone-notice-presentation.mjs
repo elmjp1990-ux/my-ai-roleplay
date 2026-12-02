@@ -38,8 +38,8 @@ assert.match(phoneBlock, /const configuredTitles=new Set\(configuredRows\.map\(i
   'configured title deduplication must use the same canonical key as generated notifications');
 assert.match(phoneBlock, /!configuredTitles\.has\(phoneTitleKey\(resolvePhoneFieldTitle\(item\?\.title\|\|''\)\)\)/,
   'generated notifications already represented by configured fields must not render twice');
-assert.match(phoneBlock, /generatedNotice\?\.body\|\|state\?\.body\|\|'目前尚未有更新'/,
-  'configured rows must show generated content when available and a safe empty state otherwise');
+assert.match(phoneBlock, /state\\?\\.body\\|\\|generatedNotice\\?\\.body\\|\\|'目前尚未有更新'/,
+  'configured cloud Story rows must show the latest field-indexed state before any legacy fallback');
 assert.match(phoneBlock, /const savedNotices=\[\.\.\.noticeByTitle\.values\(\)\]/);
 assert.match(phoneBlock, /const noticeLines=notices\.map/);
 assert.match(phoneBlock, /get_story_phone_state/, 'Story phone must load current configured field state separately');
