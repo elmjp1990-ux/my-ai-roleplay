@@ -458,7 +458,7 @@ assert.match(frontend, /async function loadStoryRelationshipState\(session\)/);
 assert.match(frontend, /get_relationship_status/);
 assert.match(frontend, /storyRelationshipLabel/);
 assert.match(frontend, /window\.PoyozzAffinityUI\s*=\s*window\.PoyozzAffinityUI\s*\|\|\s*\{/);
-assert.match(frontend, /window\\.PoyozzAffinityUI\\.render\\(affinity,row\\.relationship_stage,'story',session\\.storyRelationshipStatus\\)/, 'Story chat affinity must render the persistent relationship status.');
+assert.ok(frontend.includes("window.PoyozzAffinityUI.render(affinity,row.relationship_stage,'story',session.storyRelationshipStatus)"), 'Story chat affinity must render the persistent relationship status.');
 assert.match(cityMap, /get_encounter_character_affinity/);
 assert.match(linkedCss, /city-character-affinity/);
 assert.match(cityMap, /你們還不認識/);
