@@ -111,7 +111,7 @@ async function runOne(admin: any) {
     const apiKey = Deno.env.get("OPENROUTER_API_KEY");
     if (!apiKey) throw new Error("openrouter_key_missing");
     const prompt = await buildPrompt(admin, job);
-    const body: Record<string, unknown> = { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1 };
+    const body: Record<string, unknown> = { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1, response_format: "b64_json" };
     if (job.user_reference_path) {
       const referencePath = String(job.user_reference_path);
       if (referencePath.startsWith("https://")) {
