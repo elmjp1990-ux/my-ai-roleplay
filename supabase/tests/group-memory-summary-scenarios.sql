@@ -4,8 +4,8 @@ INSERT INTO auth.users(id) VALUES
  ('10000000-0000-4000-8000-000000000009'),
  ('10000000-0000-4000-8000-000000000010')
 ON CONFLICT (id) DO NOTHING;
-INSERT INTO public.chat_groups(id,owner_id,name) VALUES
- ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000009','memory-summary');
+INSERT INTO public.chat_groups(id,owner_id,name,scene_mode) VALUES
+ ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000009','memory-summary','shared');
 INSERT INTO public.chat_group_turns(id,group_id,user_id,request_key,request_content,status,created_at)
 SELECT
  ('51000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,
@@ -31,6 +31,7 @@ FROM public.chat_group_turns t
 WHERE t.group_id='20000000-0000-4000-8000-000000000009';
 
 SET ROLE service_role;
+SELECT set_config('request.jwt.claim.role','service_role',false);
 INSERT INTO public.chat_group_memory_summaries(
   group_id,user_id,batch_number,source_turn_ids,summary,status,model,processed_at,memory_state
 )
@@ -57,6 +58,7 @@ SELECT public.apply_group_memory_capacity('20000000-0000-4000-8000-000000000009'
 UPDATE public.chat_group_memory_summaries SET summary=repeat('新',2000),memory_state='included' WHERE group_id='20000000-0000-4000-8000-000000000009' AND batch_number=4;
 SELECT public.apply_group_memory_capacity('20000000-0000-4000-8000-000000000009',4);
 RESET ROLE;
+RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
 SET ROLE authenticated;
