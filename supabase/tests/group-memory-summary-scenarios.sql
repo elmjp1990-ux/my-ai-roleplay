@@ -45,8 +45,7 @@ SELECT
    ELSE repeat('新',2000)
  END,
  'completed','openai/gpt-oss-20b',now(),
- CASE WHEN batch_number=4 THEN 'pending' ELSE 'included' END,
-
+ CASE WHEN batch_number=4 THEN 'pending' ELSE 'included' END
 FROM (
  SELECT id,created_at,((row_number() OVER (ORDER BY created_at)-1)/5+1)::integer AS batch_number
  FROM public.chat_group_turns
@@ -81,10 +80,10 @@ BEGIN
     '玩家與角色A完成首次調查，建立明確分工並確認互相信任，雙方約定隔天前往車站追查失竊物品，並保留尚未解開的線索作為下一段故事的起點。'
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'group summary edit failed'; END IF;
   IF public.update_group_memory_summary(
-    '20000000-0000-4000-8000-000000000009',1,'週六一起去泡湯。'
+    '20000000-0000-4000-8000-000000000009',3,'週六一起去泡湯。'
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'short group summary was rejected'; END IF;
   IF public.update_group_memory_summary(
-    '20000000-0000-4000-8000-000000000009',1,repeat('長摘要測試內容',30)
+    '20000000-0000-4000-8000-000000000009',3,repeat('長摘要測試內容',30)
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'long group summary was rejected'; END IF;
   SELECT bool_or(important),bool_or(user_edited)
   INTO v_important,v_edited
