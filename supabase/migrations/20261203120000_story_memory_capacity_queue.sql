@@ -1,152 +1,68 @@
--- Keep generated summaries pending when curated memories occupy the full budget.
--- A later owner edit/delete or importance change automatically drains the queue.
+-- Enforce the 10,000-character active-memory budget when each new summary is generated.
+-- If important memories occupy the remaining capacity, discard the new summary permanently.
 BEGIN;
+ALTER TABLE public.ai_model_usage ADD COLUMN IF NOT EXISTS memory_state text NOT NULL DEFAULT 'included' CHECK (memory_state IN ('included','evicted'));
+ALTER TABLE public.chat_group_memory_summaries ADD COLUMN IF NOT EXISTS memory_state text NOT NULL DEFAULT 'included' CHECK (memory_state IN ('included','evicted'));
 
-ALTER TABLE public.ai_model_usage
-  ADD COLUMN IF NOT EXISTS memory_state text NOT NULL DEFAULT 'included'
-  CHECK (memory_state IN ('included', 'pending', 'evicted'));
-
-ALTER TABLE public.chat_group_memory_summaries
-  ADD COLUMN IF NOT EXISTS memory_state text NOT NULL DEFAULT 'included'
-  CHECK (memory_state IN ('included', 'pending', 'evicted'));
-
-CREATE INDEX IF NOT EXISTS ai_model_usage_memory_queue_idx
-  ON public.ai_model_usage (session_id, batch_number)
-  WHERE generation_type = 'memory_summary' AND status = 'completed' AND memory_state = 'pending';
-
-CREATE INDEX IF NOT EXISTS chat_group_memory_queue_idx
-  ON public.chat_group_memory_summaries (group_id, batch_number)
-  WHERE status = 'completed' AND memory_state = 'pending';
-
-CREATE OR REPLACE FUNCTION public.apply_story_memory_capacity(p_session_id uuid)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-  v_item record;
-  v_total integer;
-  v_needed integer;
-  v_oldest record;
+CREATE OR REPLACE FUNCTION public.apply_story_memory_capacity(p_session_id uuid, p_batch_number integer)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_item record; v_total integer; v_needed integer; v_oldest record;
 BEGIN
   IF NOT public.is_service_role_request() AND NOT EXISTS (
-    SELECT 1 FROM public.chat_sessions s
-    WHERE s.id = p_session_id AND s.user_id = (SELECT auth.uid())
-      AND s.chat_mode = 'story' AND s.deleted_at IS NULL
-  ) THEN
-    RAISE EXCEPTION 'story_memory_owner_required' USING ERRCODE = '42501';
-  END IF;
-  PERFORM pg_advisory_xact_lock(hashtextextended('story-memory:' || p_session_id::text, 0));
-
-  SELECT COALESCE(sum(char_length(summary)), 0)::integer INTO v_total
-  FROM public.ai_model_usage
-  WHERE session_id = p_session_id AND generation_type = 'memory_summary'
-    AND status = 'completed' AND memory_state = 'included'
-    AND NULLIF(btrim(summary), '') IS NOT NULL;
-
-  FOR v_item IN
-    SELECT id, summary, important
-    FROM public.ai_model_usage
-    WHERE session_id = p_session_id AND generation_type = 'memory_summary'
-      AND status = 'completed' AND memory_state = 'pending'
-      AND NULLIF(btrim(summary), '') IS NOT NULL
-    ORDER BY batch_number ASC, created_at ASC, id ASC
-  LOOP
-    v_needed := char_length(v_item.summary);
-    IF v_needed > 10000 THEN EXIT; END IF;
-    WHILE v_total + v_needed > 10000 LOOP
-      SELECT id, char_length(summary) AS chars INTO v_oldest
-      FROM public.ai_model_usage
-      WHERE session_id = p_session_id AND generation_type = 'memory_summary'
-        AND status = 'completed' AND memory_state = 'included'
-        AND important = false AND id <> v_item.id
-        AND NULLIF(btrim(summary), '') IS NOT NULL
-      ORDER BY batch_number ASC, created_at ASC, id ASC
-      LIMIT 1 FOR UPDATE;
-      EXIT WHEN NOT FOUND;
-      UPDATE public.ai_model_usage
-      SET memory_state = 'evicted', summary = ''
-      WHERE id = v_oldest.id;
-      v_total := GREATEST(0, v_total - v_oldest.chars);
-    END LOOP;
-
-    IF v_total + v_needed <= 10000 THEN
-      UPDATE public.ai_model_usage SET memory_state = 'included'
-      WHERE id = v_item.id AND memory_state = 'pending';
-      v_total := v_total + v_needed;
-    ELSE
-      -- FIFO: keep this and all later summaries pending until the owner frees space.
-      EXIT;
-    END IF;
+    SELECT 1 FROM public.chat_sessions s WHERE s.id=p_session_id AND s.user_id=(SELECT auth.uid()) AND s.chat_mode='story' AND s.deleted_at IS NULL
+  ) THEN RAISE EXCEPTION 'story_memory_owner_required' USING ERRCODE='42501'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('story-memory:'||p_session_id::text,0));
+  SELECT id,summary INTO v_item FROM public.ai_model_usage WHERE session_id=p_session_id AND generation_type='memory_summary'
+    AND batch_number=p_batch_number AND status='completed' AND memory_state='included' AND NULLIF(btrim(summary),'') IS NOT NULL FOR UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+  v_needed:=char_length(v_item.summary);
+  IF v_needed>10000 THEN UPDATE public.ai_model_usage SET memory_state='evicted',summary='' WHERE id=v_item.id; RETURN; END IF;
+  SELECT COALESCE(sum(char_length(summary)),0)::integer INTO v_total FROM public.ai_model_usage
+    WHERE session_id=p_session_id AND generation_type='memory_summary' AND status='completed' AND memory_state='included'
+      AND id<>v_item.id AND NULLIF(btrim(summary),'') IS NOT NULL;
+  WHILE v_total+v_needed>10000 LOOP
+    SELECT id,char_length(summary) AS chars INTO v_oldest FROM public.ai_model_usage
+      WHERE session_id=p_session_id AND generation_type='memory_summary' AND status='completed' AND memory_state='included'
+        AND important=false AND batch_number<p_batch_number AND id<>v_item.id AND NULLIF(btrim(summary),'') IS NOT NULL
+      ORDER BY batch_number,created_at,id LIMIT 1 FOR UPDATE;
+    EXIT WHEN NOT FOUND;
+    UPDATE public.ai_model_usage SET memory_state='evicted',summary='' WHERE id=v_oldest.id;
+    v_total:=GREATEST(0,v_total-v_oldest.chars);
   END LOOP;
-END;
-$$;
+  IF v_total+v_needed>10000 THEN UPDATE public.ai_model_usage SET memory_state='evicted',summary='' WHERE id=v_item.id; END IF;
+END; $$;
 
-CREATE OR REPLACE FUNCTION public.apply_group_memory_capacity(p_group_id uuid)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-  v_item record;
-  v_total integer;
-  v_needed integer;
-  v_oldest record;
+CREATE OR REPLACE FUNCTION public.apply_group_memory_capacity(p_group_id uuid, p_batch_number integer)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_item record; v_total integer; v_needed integer; v_oldest record;
 BEGIN
   IF NOT public.is_service_role_request() AND NOT EXISTS (
-    SELECT 1 FROM public.chat_groups g
-    WHERE g.id = p_group_id AND g.owner_id = (SELECT auth.uid()) AND g.deleted_at IS NULL
-  ) THEN
-    RAISE EXCEPTION 'group_memory_owner_required' USING ERRCODE = '42501';
-  END IF;
-  PERFORM pg_advisory_xact_lock(hashtextextended('group-memory:' || p_group_id::text, 0));
-
-  SELECT COALESCE(sum(char_length(summary)), 0)::integer INTO v_total
-  FROM public.chat_group_memory_summaries
-  WHERE group_id = p_group_id AND status = 'completed' AND memory_state = 'included'
-    AND NULLIF(btrim(summary), '') IS NOT NULL;
-
-  FOR v_item IN
-    SELECT id, summary
-    FROM public.chat_group_memory_summaries
-    WHERE group_id = p_group_id AND status = 'completed' AND memory_state = 'pending'
-      AND NULLIF(btrim(summary), '') IS NOT NULL
-    ORDER BY batch_number ASC, created_at ASC, id ASC
-  LOOP
-    v_needed := char_length(v_item.summary);
-    IF v_needed > 10000 THEN EXIT; END IF;
-    WHILE v_total + v_needed > 10000 LOOP
-      SELECT id, char_length(summary) AS chars INTO v_oldest
-      FROM public.chat_group_memory_summaries
-      WHERE group_id = p_group_id AND status = 'completed' AND memory_state = 'included'
-        AND important = false AND id <> v_item.id
-        AND NULLIF(btrim(summary), '') IS NOT NULL
-      ORDER BY batch_number ASC, created_at ASC, id ASC
-      LIMIT 1 FOR UPDATE;
-      EXIT WHEN NOT FOUND;
-      UPDATE public.chat_group_memory_summaries
-      SET memory_state = 'evicted', summary = NULL
-      WHERE id = v_oldest.id;
-      v_total := GREATEST(0, v_total - v_oldest.chars);
-    END LOOP;
-
-    IF v_total + v_needed <= 10000 THEN
-      UPDATE public.chat_group_memory_summaries SET memory_state = 'included'
-      WHERE id = v_item.id AND memory_state = 'pending';
-      v_total := v_total + v_needed;
-    ELSE
-      EXIT;
-    END IF;
+    SELECT 1 FROM public.chat_groups g WHERE g.id=p_group_id AND g.owner_id=(SELECT auth.uid()) AND g.deleted_at IS NULL
+  ) THEN RAISE EXCEPTION 'group_memory_owner_required' USING ERRCODE='42501'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('group-memory:'||p_group_id::text,0));
+  SELECT id,summary INTO v_item FROM public.chat_group_memory_summaries WHERE group_id=p_group_id AND batch_number=p_batch_number
+    AND status='completed' AND memory_state='included' AND NULLIF(btrim(summary),'') IS NOT NULL FOR UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+  v_needed:=char_length(v_item.summary);
+  IF v_needed>10000 THEN UPDATE public.chat_group_memory_summaries SET memory_state='evicted',summary='' WHERE id=v_item.id; RETURN; END IF;
+  SELECT COALESCE(sum(char_length(summary)),0)::integer INTO v_total FROM public.chat_group_memory_summaries
+    WHERE group_id=p_group_id AND status='completed' AND memory_state='included' AND id<>v_item.id AND NULLIF(btrim(summary),'') IS NOT NULL;
+  WHILE v_total+v_needed>10000 LOOP
+    SELECT id,char_length(summary) AS chars INTO v_oldest FROM public.chat_group_memory_summaries
+      WHERE group_id=p_group_id AND status='completed' AND memory_state='included' AND important=false
+        AND batch_number<p_batch_number AND id<>v_item.id AND NULLIF(btrim(summary),'') IS NOT NULL
+      ORDER BY batch_number,created_at,id LIMIT 1 FOR UPDATE;
+    EXIT WHEN NOT FOUND;
+    UPDATE public.chat_group_memory_summaries SET memory_state='evicted',summary='' WHERE id=v_oldest.id;
+    v_total:=GREATEST(0,v_total-v_oldest.chars);
   END LOOP;
-END;
-$$;
+  IF v_total+v_needed>10000 THEN UPDATE public.chat_group_memory_summaries SET memory_state='evicted',summary='' WHERE id=v_item.id; END IF;
+END; $$;
 
-REVOKE ALL ON FUNCTION public.apply_story_memory_capacity(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.apply_group_memory_capacity(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.apply_story_memory_capacity(uuid) TO service_role;
-GRANT EXECUTE ON FUNCTION public.apply_group_memory_capacity(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.apply_story_memory_capacity(uuid,integer) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.apply_group_memory_capacity(uuid,integer) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.apply_story_memory_capacity(uuid,integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.apply_group_memory_capacity(uuid,integer) TO service_role;
 
 -- Preserve the 10,000-character hard cap for owner edits, while making the
 -- generated-summary queue independent from the AI usage/cost ledger.
@@ -187,7 +103,6 @@ BEGIN
       AND s.user_id = (SELECT auth.uid()) AND s.chat_mode = 'story' AND s.deleted_at IS NULL);
   GET DIAGNOSTICS v_updated = ROW_COUNT;
   IF v_updated = 1 THEN
-    PERFORM public.apply_story_memory_capacity(p_session_id);
   END IF;
   RETURN v_updated = 1;
 END;
@@ -212,7 +127,6 @@ BEGIN
     AND EXISTS (SELECT 1 FROM public.chat_sessions s WHERE s.id = u.session_id
       AND s.user_id = (SELECT auth.uid()) AND s.chat_mode = 'story' AND s.deleted_at IS NULL);
   GET DIAGNOSTICS v_updated = ROW_COUNT;
-  IF v_updated = 1 THEN PERFORM public.apply_story_memory_capacity(p_session_id); END IF;
   RETURN v_updated = 1;
 END;
 $$;
@@ -251,7 +165,6 @@ BEGIN
     AND s.status = 'completed' AND g.id = s.group_id
     AND g.owner_id = (SELECT auth.uid()) AND g.deleted_at IS NULL;
   GET DIAGNOSTICS v_updated = ROW_COUNT;
-  IF v_updated = 1 THEN PERFORM public.apply_group_memory_capacity(p_group_id); END IF;
   RETURN v_updated = 1;
 END;
 $$;
@@ -339,8 +252,7 @@ AS $
   )
   SELECT
     (SELECT l.summary FROM latest_completed l),
-    COALESCE((SELECT CASE WHEN l.status = 'completed' AND l.memory_state = 'pending'
-      THEN 'pending_capacity' ELSE l.status END FROM latest_attempt l),
+    COALESCE((SELECT l.status FROM latest_attempt l),
       CASE WHEN c.settled_count >= 5 THEN 'pending' ELSE 'collecting' END),
     COALESCE((SELECT l.batch_number FROM latest_attempt l), (SELECT l.batch_number FROM latest_completed l)),
     c.settled_count,
@@ -376,8 +288,7 @@ AS $function$
       AND s.summary IS NOT NULL AND btrim(s.summary) <> ''
   )
   SELECT c.batch_number, c.summary, c.important, c.user_edited, c.memory_at,
-    COALESCE((SELECT CASE WHEN l.status = 'completed' AND l.memory_state = 'pending'
-      THEN 'pending_capacity' ELSE l.status END FROM latest l),
+    COALESCE((SELECT l.status FROM latest l),
       CASE WHEN n.completed_count >= 5 THEN 'pending' ELSE 'collecting' END),
     n.completed_count
   FROM completed c CROSS JOIN counts n
