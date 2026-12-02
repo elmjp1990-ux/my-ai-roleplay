@@ -335,6 +335,7 @@ document.addEventListener('click',event=>{
             clearPendingMemoryPhotoRequest(dialog);
             throw statusError;
           }
+          if([401,403].includes(Number(statusError.context?.status)))throw statusError;
           transientErrors++;
           dialog.querySelector('[data-capture-status]').textContent='圖片仍在背景處理，正在重新確認狀態…（'+Math.min(transientErrors,225)+'）';
           continue;
@@ -363,7 +364,7 @@ document.addEventListener('click',event=>{
         try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}
       }
       try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照後錢包餘額同步稍後重試',walletRefreshError);}
-      const message=rawMessage==='generation_still_processing'?'圖片仍在背景排隊或生成中，沒有再次扣款；可再次按下按鈕查詢同一筆工作。':rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage.includes('generation_job_not_found')?'找不到這筆生成工作，請重新開啟拍照視窗。':rawMessage||'請稍後再試。';
+      const message=rawMessage==='generation_still_processing'?'圖片仍在背景排隊或生成中，沒有再次扣款；可再次按下按鈕查詢同一筆工作。':rawMessage==='unauthorized'?'登入狀態需要重新確認；請重新登入後繼續查詢同一筆工作。':rawMessage==='account_deletion_pending'?'帳號刪除程序進行中，目前無法查詢這筆拍照工作。':rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage.includes('generation_job_not_found')?'找不到這筆生成工作，請重新開啟拍照視窗。':rawMessage||'請稍後再試。';
       dialog.querySelector('[data-capture-status]').textContent='生成狀態：'+message+(rawMessage==='generation_still_processing'?'':' 若生成最終失敗，系統會自動退還鑽石。');
       toast(message);
     }finally{if(button.isConnected){button.disabled=false;button.textContent=dialog.dataset.generationRequestId?'查詢生成狀態':'生成　💎 20';}}
