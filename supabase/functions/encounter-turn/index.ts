@@ -101,7 +101,6 @@ async function buildEncounterMessages(
   const relationshipLabel = ENCOUNTER_RELATIONSHIP_LABELS[relationshipStage] || "初次見面";
   const relationshipStatus = asText(relationshipStatusResult.data?.relationship_status) || "single";
   const relationshipEvents = (Array.isArray(relationshipEventsResult.data) ? relationshipEventsResult.data : [])
-  const relationshipResolved = relationshipStatus !== "single" || relationshipEvents.length > 0;
     .slice().reverse().map((event: DbRow) => ({
       type: asText(event.event_type),
       status: asText(event.relationship_status_after),
@@ -109,6 +108,7 @@ async function buildEncounterMessages(
       note: asText(event.event_note),
       at: asText(event.created_at),
     }));
+  const relationshipResolved = relationshipStatus !== "single" || relationshipEvents.length > 0;
   const locationKey = asText(scheduleSnapshot.location_key);
   const sessionData = {
     ...asRow(session.session_data),
