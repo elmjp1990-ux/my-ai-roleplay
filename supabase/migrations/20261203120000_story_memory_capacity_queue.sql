@@ -54,6 +54,7 @@ BEGIN
     ORDER BY batch_number ASC, created_at ASC, id ASC
   LOOP
     v_needed := char_length(v_item.summary);
+    IF v_needed > 10000 THEN EXIT; END IF;
     WHILE v_total + v_needed > 10000 LOOP
       SELECT id, char_length(summary) AS chars INTO v_oldest
       FROM public.ai_model_usage
