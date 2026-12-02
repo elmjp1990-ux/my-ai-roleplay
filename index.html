@@ -8933,7 +8933,7 @@ function chatSidebarToggleButton(mobileAction) {
 }
 window.PoyozzAffinityUI = window.PoyozzAffinityUI || {
   labels:{hostile:'敵對',dislike:'反感',wary:'戒備',first_meeting:'初次見面',acquaintance:'熟識',close:'親近',intimate:'親密',special:'特殊羈絆'},
-  statusLabels:{single:'',dating:'交往中',engaged:'未婚夫妻',married:'夫妻',divorced:'離異'},
+  statusLabels:{unresolved:'關係待確認',single:'單身',dating:'交往中',engaged:'未婚夫妻',married:'夫妻',divorced:'離異'},
   render(affinity,stage,variant='compact',relationshipStatus='single'){
     const label=this.labels[stage];
     const status=this.statusLabels[relationshipStatus]||'';
@@ -8965,8 +8965,9 @@ async function loadStoryRelationshipState(session) {
     }
     session.storyAffinity = affinity;
     session.storyRelationshipStage = row.relationship_stage;
-    session.storyRelationshipStatus = row.relationship_status || 'single';
     session.storyRelationshipEvents = Array.isArray(row.events) ? row.events : [];
+    session.storyRelationshipResolved = String(row.relationship_status || 'single') !== 'single' || session.storyRelationshipEvents.length > 0;
+    session.storyRelationshipStatus = session.storyRelationshipResolved ? (row.relationship_status || 'single') : 'unresolved';
     persist();
     target.innerHTML = window.PoyozzAffinityUI.render(affinity,row.relationship_stage,'story',session.storyRelationshipStatus);
   } catch (error) {
