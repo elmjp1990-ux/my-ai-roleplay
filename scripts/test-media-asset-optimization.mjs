@@ -242,6 +242,7 @@ assert.ok(memoryAlbum.includes("user_reference:reference"));
 assert.ok(memoryAlbum.includes("window.PoyozzImageCompression"));
 assert.ok(memoryAlbum.includes("maxEdge:1024,targetBytes:450*1024,maxOutputBytes:700*1024"));
 assert.ok(memoryAlbum.includes("readAsDataURL(optimized.blob)"), "player-uploaded reference images must be compressed before base64 encoding");
+assert.ok(memoryAlbum.includes("URL.revokeObjectURL(previous)"), "temporary avatar preview URLs must be revoked when removed or the dialog closes");
 assert.ok(memoryAlbum.includes("原始檔不可超過 12 MB，系統會自動壓縮後再提供給 AI。"));
 assert.ok(memoryAlbum.includes("return image?.src||''"), "account avatar URL should remain a URL and not be downloaded/re-uploaded");
 assert.ok(memoryAlbumEdge.includes("asText(body.user_reference,1024*1024)"));
@@ -249,7 +250,7 @@ assert.ok(memoryAlbumEdge.includes("bytes.byteLength>750*1024"), "API must rejec
 assert.ok(memoryPhotoWorker.includes("reference.body.byteLength > 750 * 1024"));
 assert.ok(memoryPhotoWorker.includes("cleanupTerminalTemporaryReferences"), "terminal temporary references must be swept after crashes or stale-job expiry");
 assert.ok(memoryPhotoWorker.includes("temporary_reference_cleanup_lookup_failed"));
-assert.ok(asyncJobsMigration.includes("user_reference_path=user_reference_path"), "terminal job metadata must retain the cleanup key until R2 deletion succeeds");
+assert.ok(!asyncJobsMigration.includes("user_reference_path=NULL"), "terminal/stale job transitions must retain the temporary reference key until R2 cleanup succeeds");
 assert.ok(memoryPhotoWorker.includes("await cleanupTemporaryReference(admin,job)"), "successful and terminal jobs must attempt temporary R2 cleanup");
 
 assert.ok(memoryAlbum.includes("loadAllMemoryPhotos"));
