@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
+import { mergeGroupSuggestedReplies, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
 
 const roster = [
   { id: "a", name: "夜辰", sceneId: "scene-1", sceneName: "客廳", phoneSettings: { noticePrompts: ["👔{CHAR}衣著/姿勢 | 角色目前狀態"] }, phoneNotifications: [{ title: "舊訊息", body: "保留既有狀態" }] },
@@ -147,4 +147,23 @@ Deno.test("rejects output with no recoverable character content and invalid rost
   assertEquals(parseGroupTurnEnvelope("{not-json}", roster), null);
   assertEquals(parseGroupTurnEnvelope("", roster), null);
   assertEquals(parseGroupTurnEnvelope("   ", roster), null);
+});
+
+
+Deno.test("group suggestions fill each missing position from the newest prior valid turn", () => {
+  assertEquals(mergeGroupSuggestedReplies(
+    ["本輪第一則", "", "本輪第三則"],
+    [
+      ["上一輪第一則", "", "上一輪第三則"],
+      ["更早第一則", "更早第二則", "更早第三則"],
+    ],
+  ), ["本輪第一則", "更早第二則", "本輪第三則"]);
+});
+
+Deno.test("group suggestions preserve slots, trim values, and leave never-generated positions blank", () => {
+  assertEquals(mergeGroupSuggestedReplies(
+    ["  本輪第一則  ", null, ""],
+    [["舊第一則", "  舊第二則  "], ["更早第一則", "更早第二則", "更早第三則"]],
+  ), ["本輪第一則", "舊第二則", "更早第三則"]);
+  assertEquals(mergeGroupSuggestedReplies([], []), ["", "", ""]);
 });
