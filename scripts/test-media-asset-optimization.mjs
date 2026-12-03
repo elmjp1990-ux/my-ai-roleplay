@@ -237,7 +237,7 @@ assert.ok(memoryAlbum.includes('data-action="memory-photo-generate-submit"'));
 assert.ok(memoryAlbum.includes("selected_character_ids:selectedIds"));
 assert.ok(memoryAlbum.includes("user_reference:reference"));
 assert.ok(memoryAlbum.includes("loadAllMemoryPhotos"));
-assert.ok(html.includes('data-page="album"'));
+// The global album route remains implemented, but its chat-list announcement entry is intentionally removed.
 assert.ok(memoryPhotoWorker.includes("input_references"));
 assert.ok(memoryPhotoBilling.includes("begin_memory_photo_generation"));
 assert.ok(memoryPhotoBilling.includes("finish_memory_photo_generation"));
