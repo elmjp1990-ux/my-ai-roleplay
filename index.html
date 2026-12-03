@@ -8284,7 +8284,11 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
     const role = exact.length === 1 ? exact[0] : spokenMatches.length === 1 ? spokenMatches[0] : null;
     // A player may address their active character by an alias; AI-authored
     // unknown names remain distinct supplementary speakers.
-    const activeAlias = !role && options.allowActiveAlias && roles.length === 1;
+    // Explicit family/NPC labels are supplementary speakers, never aliases
+    // for the active character. In player-authored messages the active-alias
+    // fallback must not turn "我哥：" into the current character's avatar.
+    const isNpcSpeaker = /^(?:我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹)$/u.test(speakerName);
+    const activeAlias = !role && !isNpcSpeaker && options.allowActiveAlias && roles.length === 1;
     const resolved = role || (activeAlias ? roles[0] : null);
     foundPrefix = true;
     const nestedNpc = resolved && String(match[2] || '').match(/^(我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹)[:：]\s*(.*)$/u);
@@ -8295,7 +8299,7 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
       continue;
     }
     segments.push({
-      kind:resolved?'character':(options.allowUnknownSpeakers?'temporary':(options.isUser?'user':'plain')),
+      kind:isNpcSpeaker?'temporary':(resolved?'character':(options.allowUnknownSpeakers?'temporary':(options.isUser?'user':'plain'))),
       speakerName:resolved?.name || speakerName,
       characterId:resolved?.id || null,
       avatar:resolved?.image || resolved?.avatar_url || '',

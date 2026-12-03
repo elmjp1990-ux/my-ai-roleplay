@@ -44,6 +44,8 @@ assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = 
   'single and group chat must share the supplementary-speaker parser');
 assert.match(html,/options\.allowActiveAlias && roles\.length === 1/,
   'only explicitly prefixed player-authored aliases may map to the active character');
+assert.match(html,/const isNpcSpeaker = \/\^\(\?:我哥\|你哥\|哥哥\|我姐\|你姐\|姐姐\|姊姊\|你姊\|我弟\|你弟\|弟弟\|我妹\|你妹\|妹妹\)\$\/u\.test\(speakerName\)/,
+  'explicit family/NPC labels must be excluded from active-character alias fallback');
 assert.doesNotMatch(html,/options\.defaultRole/,
   "unprefixed legacy AI content must not inherit the message author's avatar");
 const parserStart=html.indexOf("function parseRoleplaySegments(raw, roles = [], options = {}) {");
@@ -73,6 +75,15 @@ const nestedNpcRegression=parserContext.parseRoleplaySegments(
 assert.deepEqual(JSON.parse(JSON.stringify(nestedNpcRegression)),[
   {kind:"temporary",speakerName:"我哥",characterId:null,avatar:"",text:"我先走了。"}
 ],"A nested NPC label must override a redundant active-character prefix and never inherit that character's avatar.");
+const playerNpcPrefixRegression=parserContext.parseRoleplaySegments(
+  "我哥:這句是哥哥說的，不是江辰遠。\\n江辰遠:我來處理。",
+  [roleplayRole],
+  {allowActiveAlias:true,allowUnknownSpeakers:false}
+).map(segment=>({kind:segment.kind,speakerName:segment.speakerName,characterId:segment.characterId,avatar:segment.avatar,text:segment.text}));
+assert.deepEqual(JSON.parse(JSON.stringify(playerNpcPrefixRegression)),[
+  {kind:"temporary",speakerName:"我哥",characterId:null,avatar:"",text:"這句是哥哥說的，不是江辰遠。"},
+  {kind:"character",speakerName:"江辰遠",characterId:"jiang",avatar:"https://example.invalid/jiang.webp",text:"我來處理。"}
+],"Player-authored 我哥： dialogue must render as a supplementary NPC with no active-character avatar, while the actual character prefix keeps its avatar.");
 assert.match(html,/options\.allowUnknownSpeakers/,
   'AI-prefixed supplementary names without a leading colon must still become independent speakers');
 assert.match(html,/temporary-speaker-avatar/,'unregistered speakers must receive their own deterministic fallback avatar');
