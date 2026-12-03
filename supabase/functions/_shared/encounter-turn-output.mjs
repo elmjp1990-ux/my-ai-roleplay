@@ -71,14 +71,30 @@ function parseJsonObject(raw) {
   }
 }
 
+function inferEncounterNpcSpeakerFromNarration(line) {
+  const narration = String(line || "").replace(/^\s*\*|\*\s*$/gu, "");
+  const match = narration.match(/(我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|我弟|你弟|弟弟|我妹|你妹|妹妹)(?=[^。！？!?]{0,36}(?:說|道|回答|回道|開口|問道|喊道))/u);
+  if (!match) return "";
+  return ({ "我哥": "你哥", "哥哥": "你哥", "我姐": "你姐", "姐姐": "你姐", "姊姊": "你姊", "我弟": "你弟", "弟弟": "你弟", "我妹": "你妹", "妹妹": "你妹" })[match[1]] || match[1];
+}
+
 function normalizeEncounterDialogueSpeaker(reply, characterName) {
   const name = typeof characterName === "string" ? characterName.trim().slice(0, 80) : "";
   if (!name) return reply;
+  let pendingNpcSpeaker = "";
   return String(reply || "").split(/\r?\n/u).map((line) => {
     if (!line.trim()) return line;
-    if (/^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line)) return line;
-    if (/^\s*[^:：\n]{1,40}[:：]\s*/u.test(line)) return line;
-    return name + "：" + line.trim();
+    if (/^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line)) {
+      pendingNpcSpeaker = inferEncounterNpcSpeakerFromNarration(line);
+      return line;
+    }
+    if (/^\s*[^:：\n]{1,40}[:：]\s*/u.test(line)) {
+      pendingNpcSpeaker = "";
+      return line;
+    }
+    const speaker = pendingNpcSpeaker || name;
+    pendingNpcSpeaker = "";
+    return speaker + "：" + line.trim();
   }).join("\n");
 }
 
