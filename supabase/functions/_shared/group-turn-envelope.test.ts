@@ -32,7 +32,7 @@ Deno.test("omitted phone updates preserve prior states and never invalidate vali
     speeches: [{ speaker_id: "a", content: "有效角色發言" }],
   }), roster);
   assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.speeches[0].content, "有效角色發言");
+  assertEquals(result.envelope?.speeches[0].content, "夜辰：有效角色發言");
   assertEquals(result.envelope?.phoneUpdates, [
     { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "保留既有狀態" }] },
     { characterId: "b", notifications: [{ title: "💼公司訊息", body: "目前沒有足夠資訊" }] },
@@ -61,7 +61,7 @@ Deno.test("accepts omitted model titles for configured fields and rejects missin
     ],
   }), roster);
   assertEquals(mismatch.errorCode, null);
-  assertEquals(mismatch.envelope?.speeches[0].content, "有效角色發言");
+  assertEquals(mismatch.envelope?.speeches[0].content, "夜辰：有效角色發言");
   assertEquals(mismatch.envelope?.phoneUpdates[0].notifications[0].body, "保留既有狀態");
 
   const missingModelTitle = parseGroupTurnEnvelopeDetailed(JSON.stringify({
@@ -200,7 +200,7 @@ Deno.test("accepts provider speech text field used by actual group generation", 
   }), roster);
   assertEquals(result.errorCode, null);
   assertEquals(result.envelope?.speeches[0].speakerId, "b");
-  assertEquals(result.envelope?.speeches[0].content, "*黎音抬起眼*我聽見了。");
+  assertEquals(result.envelope?.speeches[0].content, "*黎音抬起眼*黎音：我聽見了。");
 });
 
 Deno.test("labels group dialogue with its active speaker and preserves a narrated NPC speaker", () => {
