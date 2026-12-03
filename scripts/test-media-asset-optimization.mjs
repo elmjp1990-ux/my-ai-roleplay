@@ -250,6 +250,8 @@ assert.ok(memoryAlbumEdge.includes("bytes.byteLength>750*1024"), "API must rejec
 assert.ok(memoryPhotoWorker.includes("reference.body.byteLength > 750 * 1024"));
 assert.ok(memoryPhotoWorker.includes("cleanupTerminalTemporaryReferences"), "terminal temporary references must be swept after crashes or stale-job expiry");
 assert.ok(memoryPhotoWorker.includes("temporary_reference_cleanup_lookup_failed"));
+assert.ok(memoryPhotoWorker.includes("account-avatar URLs are only dereferenced"), "account avatar URLs must be cleared from terminal jobs without downloading or deleting the remote image");
+assert.ok(asyncJobsMigration.includes("user_reference_path IS NULL"), "terminal jobs with uncleaned temporary references must not be pruned before R2 cleanup");
 assert.ok(!asyncJobsMigration.includes("user_reference_path=NULL"), "terminal/stale job transitions must retain the temporary reference key until R2 cleanup succeeds");
 assert.ok(memoryPhotoWorker.includes("await cleanupTemporaryReference(admin,job)"), "successful and terminal jobs must attempt temporary R2 cleanup");
 
