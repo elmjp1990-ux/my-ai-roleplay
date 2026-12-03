@@ -105,8 +105,14 @@ export function normalizeStoryDialogueSpeaker(reply: string, characterName: stri
       pendingNpcSpeaker = inferStoryNpcSpeakerFromNarration(line);
       return line;
     }
-    if (/^\s*[^:：\n]{1,40}[:：]\s*/u.test(line)) {
+    const explicitSpeaker = line.match(/^\s*([^:：\n]{1,40})[:：]\s*(.*)$/u);
+    if (explicitSpeaker) {
       pendingNpcSpeaker = "";
+      const outerSpeaker = explicitSpeaker[1].trim();
+      const nestedNpc = explicitSpeaker[2].match(/^(我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹)[:：]\s*(.*)$/u);
+      // Some models double-prefix an NPC line with the active character name.
+      // The inner explicit NPC label is authoritative; do not attach the active avatar.
+      if (outerSpeaker === name && nestedNpc) return nestedNpc[1] + "：" + nestedNpc[2].trim();
       return line;
     }
     const speaker = pendingNpcSpeaker || name;
