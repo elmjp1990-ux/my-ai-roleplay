@@ -60,7 +60,7 @@ assert.equal((html.match(/data-action="chat-overlay" data-kind="album" aria-labe
   "single and group chat headers must retain their album photo entry");
 assert.ok(memoryAlbum.includes("action:'start',chat_type:type,chat_id:chatId"));
 assert.ok(memoryAlbum.includes("action:'status',request_id:requestId"));
-assert.ok(memoryAlbum.includes("generation_still_processing"));
+assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup") && memoryAlbum.includes("watchMemoryPhotoGeneration"), "generation work must continue from the album without holding the capture dialog open");
 assert.ok(memoryAlbum.includes("poyozz-memory-photo-pending:"),
   "pending photo request IDs must survive dialog close/reopen and page reload");
 assert.ok(memoryAlbum.includes("setPendingMemoryPhotoRequest(dialog,requestId)"));
