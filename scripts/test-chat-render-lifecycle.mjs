@@ -113,11 +113,11 @@ test('AI dialogue requires an explicit speaker prefix and never inherits an avat
   const parserStart = appHtml.indexOf('function parseRoleplaySegments(');
   const parserEnd = appHtml.indexOf('function renderCharacterSpeechSegments', parserStart);
   assert.ok(parserStart >= 0 && parserEnd > parserStart);
-  const parserSource = appHtml.slice(parserStart, parserEnd) + '\\nthis.parseRoleplaySegments = parseRoleplaySegments;';
+  const parserSource = appHtml.slice(parserStart, parserEnd) + String.fromCharCode(10) + 'this.parseRoleplaySegments = parseRoleplaySegments;';
   const context = { String };
   vm.runInNewContext(parserSource, context);
   const roles = [{ id: 'main', name: '江辰遠', image: 'main.webp' }];
-  const segments = context.parseRoleplaySegments('你哥：喲……\\n*他抬起眼*\\n江辰遠：我來處理。', roles, { allowUnknownSpeakers: true });
+  const segments = context.parseRoleplaySegments(['你哥：喲……','*他抬起眼*','江辰遠：我來處理。'].join(String.fromCharCode(10)), roles, { allowUnknownSpeakers: true });
   assert.equal(segments[0].kind, 'temporary');
   assert.equal(segments[0].speakerName, '你哥');
   assert.equal(segments[1].kind, 'narration');
