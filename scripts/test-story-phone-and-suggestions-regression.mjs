@@ -65,6 +65,14 @@ assert.deepEqual(JSON.parse(JSON.stringify(parsedSpeakerRegression)),[
   {kind:"character",speakerName:"江辰遠",text:"我來處理。"},
   {kind:"narration",speakerName:"",text:"*他說完這話，才抬起頭。*"}
 ],"Only named dialogue gets a speaker avatar; standalone actions never inherit speakers and legacy dialogue stays a plain bubble.");
+const nestedNpcRegression=parserContext.parseRoleplaySegments(
+  "江辰遠：我哥：我先走了。",
+  [roleplayRole],
+  {allowUnknownSpeakers:true}
+).map(segment=>({kind:segment.kind,speakerName:segment.speakerName,characterId:segment.characterId,avatar:segment.avatar,text:segment.text}));
+assert.deepEqual(JSON.parse(JSON.stringify(nestedNpcRegression)),[
+  {kind:"temporary",speakerName:"我哥",characterId:null,avatar:"",text:"我先走了。"}
+],"A nested NPC label must override a redundant active-character prefix and never inherit that character's avatar.");
 assert.match(html,/options\.allowUnknownSpeakers/,
   'AI-prefixed supplementary names without a leading colon must still become independent speakers');
 assert.match(html,/temporary-speaker-avatar/,'unregistered speakers must receive their own deterministic fallback avatar');
