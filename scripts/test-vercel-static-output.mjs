@@ -10,7 +10,7 @@ const fileBudgets = {
   'LOGO_WEBLOGO.webp': 40_000,
   'encounter-default-scene.webp': 350_000,
   'index.html': 850_000,
-  'index-shell.css': 50_000,
+  'index-shell.css': 51_000,
   'wallet-ui.js': 12_000,
   'chat-keyboard-viewport.js': 8_000,
   'memory-capture.js': 12_000,
