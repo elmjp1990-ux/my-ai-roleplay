@@ -1,4 +1,5 @@
 name: Supabase local synthetic schema replay (manual)
+# Re-run full disposable migration replay after terminal-reference cleanup SQL fix.
 
 on:
   workflow_dispatch:
