@@ -45,10 +45,10 @@ assert.ok(memoryAlbum.includes('alt="" aria-hidden="true"'), "avatar image alt t
 assert.ok(memoryAlbum.includes("memory-capture-avatar-preview"));
 assert.ok(memoryAlbum.includes('aria-label="移除頭像"'));
 assert.ok(memoryAlbum.includes('memory-capture-avatar-label">你的頭像</span>'));
-assert.ok(fs.readFileSync("index-shell.css","utf8").includes(".memory-capture-avatar { display:flex; flex-direction:column; align-items:flex-start"), "USER avatar label and preview must align to the left");
+assert.ok(fs.readFileSync("index-shell.css","utf8").includes(".memory-capture-avatar { display:flex!important; flex-direction:column!important; align-items:flex-start!important"), "USER avatar label and preview must align to the left");
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup"), "album must render a generation placeholder for a queued photo job");
 assert.ok(memoryAlbum.includes("watchMemoryPhotoGeneration"), "album must poll generation status without keeping the capture dialog open");
-assert.ok(memoryAlbum.includes("已開始生成！請點聊天室右上方的「回憶相簿」查看圖片與生成進度。"), "capture dialog must close after job creation and direct the player to the album");
+assert.ok(memoryAlbum.includes("setMemoryPhotoAlbumUnread()") && memoryAlbum.includes("dialog.close();"), "capture dialog must close and mark the album unread after job creation");
 assert.ok(memoryAlbum.includes("data-memory-photo-progress-bar") && memoryAlbum.includes("Math.min(95"), "album placeholder must animate progress until the job succeeds");
 assert.ok(fs.readFileSync("index-shell.css","utf8").includes("memory-photo-generating-orbit"), "album generation placeholder must animate while processing");
 
