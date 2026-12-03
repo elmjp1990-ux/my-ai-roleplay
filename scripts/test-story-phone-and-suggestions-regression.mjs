@@ -45,7 +45,7 @@ assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = 
 assert.match(html,/options\.allowActiveAlias && roles\.length === 1/,
   'only explicitly prefixed player-authored aliases may map to the active character');
 assert.doesNotMatch(html,/options\.defaultRole/,
-  'unprefixed legacy AI content must not inherit the message author's avatar');
+  "unprefixed legacy AI content must not inherit the message author's avatar");
 const parserStart=html.indexOf("function parseRoleplaySegments(raw, roles = [], options = {}) {");
 const parserEnd=html.indexOf("\nfunction renderCharacterSpeechSegments",parserStart);
 assert.ok(parserStart>=0&&parserEnd>parserStart,"Roleplay parser source must remain extractable for behavioral regression tests");
