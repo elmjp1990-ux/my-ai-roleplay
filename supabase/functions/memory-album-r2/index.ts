@@ -83,7 +83,7 @@ async function startMemoryPhotoGeneration(admin: any, userId: string, body: Reco
   const selected=Array.isArray(body.selected_character_ids)?body.selected_character_ids.filter(isUuid).slice(0,4) as string[]:[];
   if(!selected.length)throw new Error("selected_character_required");
   const customScene=asText(body.custom_scene,1200);
-  const reference=asText(body.user_reference,7*1024*1024);
+  const reference=asText(body.user_reference,1024*1024);
   let referencePath:string|null=null;
   if(reference){
     let bytes:Uint8Array|undefined,contentType="";
@@ -94,7 +94,7 @@ async function startMemoryPhotoGeneration(admin: any, userId: string, body: Reco
       referencePath=reference;
     }else throw new Error("invalid_user_reference");
     if(bytes){
-      if(!bytes.byteLength||bytes.byteLength>4*1024*1024)throw new Error("user_reference_too_large");
+      if(!bytes.byteLength||bytes.byteLength>750*1024)throw new Error("user_reference_too_large");
       const ext=contentType==="image/png"?"png":contentType==="image/webp"?"webp":"jpg";
       referencePath=userId+"/tmp/"+requestId+"."+ext;
       await putR2Object(referencePath,bytes,contentType);
