@@ -67,6 +67,13 @@ function inferGroupNpcSpeakerFromNarration(line: string): string {
   return ({ "我哥": "你哥", "哥哥": "你哥", "我姐": "你姐", "姐姐": "你姐", "姊姊": "你姊", "我弟": "你弟", "弟弟": "你弟", "我妹": "你妹", "妹妹": "你妹" })[match[1]] || match[1];
 }
 
+function unwrapNestedNpcSpeaker(line: string, activeCharacterName: string): string {
+  const outer = String(line || "").match(/^\s*([^:：\n]{1,40})[:：]\s*(.*)$/u);
+  if (!outer || outer[1].trim() !== activeCharacterName) return line;
+  const nested = outer[2].match(/^(我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹)[:：]\s*(.*)$/u);
+  return nested ? nested[1] + "：" + nested[2].trim() : line;
+}
+
 function normalizeGroupDialogueSpeaker(reply: string, characterName: string): string {
   const name = String(characterName || "").trim().slice(0, 80);
   if (!name) return reply;
@@ -80,7 +87,7 @@ function normalizeGroupDialogueSpeaker(reply: string, characterName: string): st
       pendingNpcSpeaker = inferGroupNpcSpeakerFromNarration(action);
       if (/^\s*[^:：\n]{1,40}[:：]\s*/u.test(dialogue)) {
         pendingNpcSpeaker = "";
-        return action + "\n" + dialogue;
+        return action + "\n" + unwrapNestedNpcSpeaker(dialogue, name);
       }
       const speaker = pendingNpcSpeaker || name;
       pendingNpcSpeaker = "";
@@ -92,7 +99,7 @@ function normalizeGroupDialogueSpeaker(reply: string, characterName: string): st
     }
     if (/^\s*[^:：\n]{1,40}[:：]\s*/u.test(line)) {
       pendingNpcSpeaker = "";
-      return line;
+      return unwrapNestedNpcSpeaker(line, name);
     }
     const speaker = pendingNpcSpeaker || name;
     pendingNpcSpeaker = "";
