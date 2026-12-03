@@ -8,7 +8,34 @@
   const albumPageStates=new Map(),MAX_ALBUM_PAGE_STATES=8;
   function getAlbumPageState(key){const pager=albumPageStates.get(key);if(pager){albumPageStates.delete(key);albumPageStates.set(key,pager);}return pager||null;}
   function rememberAlbumPageState(key,pager){albumPageStates.delete(key);albumPageStates.set(key,pager);while(albumPageStates.size>MAX_ALBUM_PAGE_STATES){const oldest=albumPageStates.keys().next().value;albumPageStates.get(oldest)?.dispose();albumPageStates.delete(oldest);}}
-  async function loadAlbum(type,chatId,options={}) {const mount=$('memoryAlbumItems'),client=window.mySupabase,uid=currentUser()?.uid;if(!mount)return;if(!client||!uid){mount.innerHTML='<div class="empty">請先登入，才能查看與保存回憶相片。</div>';return;}const key=type+':'+chatId;let pager=getAlbumPageState(key);if(!options.loadMore||!pager){pager=window.PoyozzListPagination.createState('memoryPhotos',{ids:new Set()});rememberAlbumPageState(key,pager);mount.innerHTML='';}if(pager.loading||!pager.hasMore)return;const requestId=pager.beginRequest();try{const {data:{user},error:authError}=await client.auth.getUser();if(!pager.isRequestCurrent(requestId))return;if(authError||!user||user.id!==uid||currentUser()?.uid!==uid)throw new Error('登入狀態驗證失敗，請重新登入。');const pageSize=window.PoyozzListPagination?.pageSize('memoryPhotos')||10;const {data,error}=await client.from('chat_memory_photos').select('id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at').eq('owner_id',user.id).eq('chat_type',type).eq(type==='single'?'session_id':'group_id',chatId).eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).range(pager.offset,pager.offset+pageSize-1);if(error)throw error;if(!pager.isRequestCurrent(requestId)||!mount.isConnected||currentUser()?.uid!==uid)return;const rows=(data||[]).filter(photo=>!pager.ids.has(photo.id));let signedUrls=[];try{signedUrls=await memoryPhotoSignedUrlManager.getMany(rows.map(photo=>uid+':'+photo.storage_path),{context:{uid}});}catch(signedError){console.warn('相簿簽名網址批次載入失敗',signedError?.message);}if(!pager.isRequestCurrent(requestId)||!mount.isConnected||currentUser()?.uid!==uid)return;const cards=rows.map((photo,index)=>{const imageUrl=signedUrls[index]||'';pager.ids.add(photo.id);const thumbnail=imageUrl?'<button type="button" class="memory-photo-thumb" data-action="memory-photo-open" data-id="'+e(photo.id)+'" aria-label="開啟相片"><img src="'+e(imageUrl)+'" alt="'+e(photo.caption||'回憶相片')+'" loading="lazy"></button>':'<div class="memory-photo-thumb" style="display:grid;place-items:center;color:var(--muted);font-size:11px;padding:6px;text-align:center">圖片檔案遺失<br>仍可刪除紀錄</div>';return {cached:{url:imageUrl,photo},html:'<article class="memory-photo-row">'+thumbnail+'<div class="memory-photo-details"><div class="memory-photo-title-edit"><strong>'+e(photo.caption||'回憶快照')+'</strong>'+(imageUrl?'<button type="button" class="ghost memory-photo-icon" data-action="memory-photo-edit" data-id="'+e(photo.id)+'" aria-label="修改標題" title="修改標題">✎</button>':'')+'</div><span class="small muted">'+e(dateLabel(photo.created_at))+'</span><span class="memory-photo-expiry">到期日：'+e(dateLabel(photo.expires_at))+'</span></div>'+'<div class="memory-photo-actions"><button type="button" class="ghost memory-photo-icon" data-action="memory-photo-delete" data-id="'+e(photo.id)+'" aria-label="刪除相片" title="刪除相片">🗑</button></div></article>'};});if(!pager.isRequestCurrent(requestId)||!mount.isConnected||currentUser()?.uid!==uid)return;const html=cards.map(card=>card.html).join('');if(html){mount.insertAdjacentHTML('beforeend',html);const renderedRows=mount.querySelectorAll('.memory-photo-row');cards.forEach((card,index)=>urlCache.set(renderedRows[renderedRows.length-cards.length+index],card.cached));}pager.offset+=(data||[]).length;pager.hasMore=(data||[]).length===pageSize;mount.querySelector('[data-memory-photos-more]')?.remove();if(pager.hasMore)mount.insertAdjacentHTML('beforeend','<button type="button" class="button secondary" data-memory-photos-more data-album-type="'+e(type)+'" data-album-id="'+e(chatId)+'">載入更多相片</button>');else if(!pager.ids.size)mount.innerHTML='<div class="empty">目前還沒有任何圖片哦</div>';}catch(err){if(!pager.isRequestCurrent(requestId))return;console.error('讀取回憶相簿失敗',err);mount.querySelector('[data-memory-photos-more]')?.remove();if(!pager.ids.size)mount.innerHTML='<div class="empty">相簿讀取失敗：'+e(err.message||'請稍後重試。')+'</div>';else mount.insertAdjacentHTML('beforeend','<div class="empty">載入更多相片失敗，請稍後再試。</div>');}finally{if(pager.isRequestCurrent(requestId))pager.loading=false;}}
+  function memoryPhotoPendingKey(type,chatId,uid=currentUser()?.uid){return 'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;}
+  function memoryPhotoPendingCardMarkup(requestId){return '<article class="memory-photo-generating-card" data-memory-photo-pending="'+e(requestId)+'"><div class="memory-photo-generating-frame" aria-label="圖片生成中"><div class="memory-photo-generating-orbit">✦</div><div class="memory-photo-generating-spark">✧</div><strong>AI 正在繪製</strong><div class="memory-photo-generating-meter"><span data-memory-photo-progress-bar style="width:0%"></span></div><span class="memory-photo-generating-percent" data-memory-photo-progress>0%</span></div><div class="memory-photo-generating-details"><strong>正在生成回憶相片</strong><span class="small muted" data-memory-photo-stage>正在排隊，請稍候…</span><span class="small muted">完成後會自動出現在這裡</span></div></article>';}
+  const activeMemoryPhotoPolls=new Map();
+  async function watchMemoryPhotoGeneration(type,chatId,requestId,mount){
+    const uid=currentUser()?.uid,key=memoryPhotoPendingKey(type,chatId,uid);if(!uid||!mount||activeMemoryPhotoPolls.has(requestId))return;
+    const startedKey=key+':started-at';let startedAt=0;try{startedAt=Number(localStorage.getItem(startedKey))||0;}catch(_){}if(!startedAt){startedAt=Date.now();try{localStorage.setItem(startedKey,String(startedAt));}catch(_){}}
+    const pollTask=(async()=>{const client=window.mySupabase;if(!client)return;for(let poll=0;poll<225;poll++){
+      if(!mount.isConnected||currentUser()?.uid!==uid)break;
+      let statusData=null;try{const result=await client.functions.invoke('memory-album-r2',{body:{action:'status',request_id:requestId}});if(result.error)throw result.error;statusData=result.data;}catch(error){console.warn('回憶相片背景狀態查詢稍後重試',error?.message);}
+      if(!mount.isConnected||currentUser()?.uid!==uid)break;
+      const card=mount.querySelector('[data-memory-photo-pending="'+requestId+'"]');if(!card)break;
+      if(statusData?.status==='succeeded'&&statusData?.photo?.id){
+        try{localStorage.removeItem(key);localStorage.removeItem(startedKey);}catch(_){}
+        card.remove();try{await refreshWalletBalance();}catch(_){}await loadAlbum(type,chatId);toast('回憶相片已生成，請在相簿中查看。');return;
+      }
+      if(statusData?.status==='failed'){
+        try{localStorage.removeItem(key);localStorage.removeItem(startedKey);}catch(_){}
+        const reason=statusData.error_code||'生成失敗';card.classList.add('is-failed');card.querySelector('.memory-photo-generating-frame').innerHTML='<strong>生成未完成</strong><span>✕</span>';
+        card.querySelector('[data-memory-photo-stage]').textContent='生成失敗：'+reason+'；鑽石將依系統流程退還。';card.querySelector('[data-memory-photo-progress]').textContent='失敗';card.querySelector('[data-memory-photo-progress-bar]').style.width='100%';try{await refreshWalletBalance();}catch(_){}return;
+      }
+      const elapsed=Math.max(0,Date.now()-startedAt),progress=Math.min(95,Math.floor(95*(1-Math.exp(-elapsed/180000))));
+      const bar=card.querySelector('[data-memory-photo-progress-bar]'),label=card.querySelector('[data-memory-photo-progress]'),stage=card.querySelector('[data-memory-photo-stage]');if(bar)bar.style.width=progress+'%';if(label)label.textContent=progress+'%';
+      if(stage)stage.textContent=statusData?.model_index===1?'正在切換備援圖片模型…':statusData?.status==='queued'?'已排入生成佇列，正在等待處理…':'正在生成圖片，請稍候…';
+      await new Promise(resolve=>setTimeout(resolve,4000));
+    }})();
+    activeMemoryPhotoPolls.set(requestId,pollTask);try{await pollTask;}finally{activeMemoryPhotoPolls.delete(requestId);}
+  }
+  async function loadAlbum(type,chatId,options={}) {const mount=$('memoryAlbumItems'),client=window.mySupabase,uid=currentUser()?.uid;if(!mount)return;if(!client||!uid){mount.innerHTML='<div class="empty">請先登入，才能查看與保存回憶相片。</div>';return;}const key=type+':'+chatId;let pager=getAlbumPageState(key);if(!options.loadMore||!pager){pager=window.PoyozzListPagination.createState('memoryPhotos',{ids:new Set()});rememberAlbumPageState(key,pager);mount.innerHTML='';}if(pager.loading||!pager.hasMore)return;const requestId=pager.beginRequest();try{const {data:{user},error:authError}=await client.auth.getUser();if(!pager.isRequestCurrent(requestId))return;if(authError||!user||user.id!==uid||currentUser()?.uid!==uid)throw new Error('登入狀態驗證失敗，請重新登入。');const pageSize=window.PoyozzListPagination?.pageSize('memoryPhotos')||10;const {data,error}=await client.from('chat_memory_photos').select('id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at').eq('owner_id',user.id).eq('chat_type',type).eq(type==='single'?'session_id':'group_id',chatId).eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).range(pager.offset,pager.offset+pageSize-1);if(error)throw error;if(!pager.isRequestCurrent(requestId)||!mount.isConnected||currentUser()?.uid!==uid)return;const rows=(data||[]).filter(photo=>!pager.ids.has(photo.id));let signedUrls=[];try{signedUrls=await memoryPhotoSignedUrlManager.getMany(rows.map(photo=>uid+':'+photo.storage_path),{context:{uid}});}catch(signedError){console.warn('相簿簽名網址批次載入失敗',signedError?.message);}if(!pager.isRequestCurrent(requestId)||!mount.isConnected||currentUser()?.uid!==uid)return;const cards=rows.map((photo,index)=>{const imageUrl=signedUrls[index]||'';pager.ids.add(photo.id);const thumbnail=imageUrl?'<button type="button" class="memory-photo-thumb" data-action="memory-photo-open" data-id="'+e(photo.id)+'" aria-label="開啟相片"><img src="'+e(imageUrl)+'" alt="'+e(photo.caption||'回憶相片')+'" loading="lazy"></button>':'<div class="memory-photo-thumb" style="display:grid;place-items:center;color:var(--muted);font-size:11px;padding:6px;text-align:center">圖片檔案遺失<br>仍可刪除紀錄</div>';return {cached:{url:imageUrl,photo},html:'<article class="memory-photo-row">'+thumbnail+'<div class="memory-photo-details"><div class="memory-photo-title-edit"><strong>'+e(photo.caption||'回憶快照')+'</strong>'+(imageUrl?'<button type="button" class="ghost memory-photo-icon" data-action="memory-photo-edit" data-id="'+e(photo.id)+'" aria-label="修改標題" title="修改標題">✎</button>':'')+'</div><span class="small muted">'+e(dateLabel(photo.created_at))+'</span><span class="memory-photo-expiry">到期日：'+e(dateLabel(photo.expires_at))+'</span></div>'+'<div class="memory-photo-actions"><button type="button" class="ghost memory-photo-icon" data-action="memory-photo-delete" data-id="'+e(photo.id)+'" aria-label="刪除相片" title="刪除相片">🗑</button></div></article>'};});if(!pager.isRequestCurrent(requestId)||!mount.isConnected||currentUser()?.uid!==uid)return;const html=cards.map(card=>card.html).join('');if(html){mount.insertAdjacentHTML('beforeend',html);const renderedRows=mount.querySelectorAll('.memory-photo-row');cards.forEach((card,index)=>urlCache.set(renderedRows[renderedRows.length-cards.length+index],card.cached));}pager.offset+=(data||[]).length;pager.hasMore=(data||[]).length===pageSize;mount.querySelector('[data-memory-photos-more]')?.remove();if(pager.hasMore)mount.insertAdjacentHTML('beforeend','<button type="button" class="button secondary" data-memory-photos-more data-album-type="'+e(type)+'" data-album-id="'+e(chatId)+'">載入更多相片</button>');else if(!pager.ids.size)mount.innerHTML='<div class="empty">目前還沒有任何圖片哦</div>';const pendingKey=memoryPhotoPendingKey(type,chatId,uid);let pendingId='';try{pendingId=localStorage.getItem(pendingKey)||'';}catch(_){}if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pendingId)){mount.querySelector('.empty')?.remove();if(!mount.querySelector('[data-memory-photo-pending="'+pendingId+'"]'))mount.insertAdjacentHTML('beforeend',memoryPhotoPendingCardMarkup(pendingId));void watchMemoryPhotoGeneration(type,chatId,pendingId,mount);}}catch(err){if(!pager.isRequestCurrent(requestId))return;console.error('讀取回憶相簿失敗',err);mount.querySelector('[data-memory-photos-more]')?.remove();if(!pager.ids.size)mount.innerHTML='<div class="empty">相簿讀取失敗：'+e(err.message||'請稍後重試。')+'</div>';else mount.insertAdjacentHTML('beforeend','<div class="empty">載入更多相片失敗，請稍後再試。</div>');}finally{if(pager.isRequestCurrent(requestId))pager.loading=false;}}
   async function applySingleMemoryPhotoBackground(session,panel){
     const client=window.mySupabase,uid=currentUser()?.uid;
     const match=String(session?.background||'').match(/^memory-photo:([0-9a-f-]{36})$/i);
@@ -297,78 +324,34 @@ document.addEventListener('click',event=>{
     const type=dialog.dataset.chatType,chatId=dialog.dataset.chatId,client=window.mySupabase,uid=currentUser()?.uid;
     const selected=[...dialog.querySelectorAll('[data-capture-role][aria-pressed="true"]')].map(node=>Number(node.dataset.captureRole)).filter(Number.isInteger);
     const roles=JSON.parse(dialog.dataset.roles||'[]');
-    if(!selected.length){toast('請至少選擇一位要入鏡的角色。');return;}
     const mode=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value||'story';
     const customScene=mode==='custom'?dialog.querySelector('#memoryCaptureDescription').value.trim():'';
-    if(mode==='custom'&&!customScene){toast('請先描述想要的場景構圖。');return;}
+    const requestId=dialog.dataset.generationRequestId||'';
+    if(!requestId&&!selected.length){toast('請至少選擇一位要入鏡的角色。');return;}
+    if(!requestId&&mode==='custom'&&!customScene){toast('請先描述想要的場景構圖。');return;}
     if(!client||!uid||!chatId){toast('請先登入並開啟有效的聊天。');return;}
-    let reference='';
-    try{reference=await readCaptureReference(dialog);}catch(error){toast(error.message);return;}
+    let reference='';if(!requestId){try{reference=await readCaptureReference(dialog);}catch(error){toast(error.message);return;}}
     const selectedIds=selected.map(index=>roles[index]?.id).filter(Boolean);
-    if(selectedIds.length!==selected.length){toast('人物資料不完整，請重新開啟拍照視窗。');return;}
-    button.disabled=true;button.textContent='正在生成…';dialog.querySelector('[data-capture-status]').textContent='正在確認鑽石並建立生成工作。';
+    if(!requestId&&selectedIds.length!==selected.length){toast('人物資料不完整，請重新開啟拍照視窗。');return;}
+    button.disabled=true;button.textContent='正在送出…';dialog.querySelector('[data-capture-status]').textContent='正在建立圖片生成工作。';
     try{
-      let requestId=dialog.dataset.generationRequestId||'';
-      if(!requestId){
-        requestId=crypto.randomUUID();
-        setPendingMemoryPhotoRequest(dialog,requestId);
-        const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:requestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
-        if(startError){
-          // Keep the idempotency key on transport/server/auth errors: the RPC
-          // may already have committed even when the browser lost its response.
-          // Only deterministic validation/balance/ownership rejections are safe
-          // to clear because the server guarantees they happen before enqueue.
-          if([400,402,403,404].includes(Number(startError.context?.status)))clearPendingMemoryPhotoRequest(dialog);
-          throw startError;
-        }
-        if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){
-          clearPendingMemoryPhotoRequest(dialog);
-          throw new Error(startData?.error||'無法建立圖片生成工作。');
-        }
+      let activeRequestId=requestId;
+      if(!activeRequestId){
+        activeRequestId=crypto.randomUUID();setPendingMemoryPhotoRequest(dialog,activeRequestId);
+        const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:activeRequestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
+        if(startError){if([400,402,403,404].includes(Number(startError.context?.status)))clearPendingMemoryPhotoRequest(dialog);throw startError;}
+        if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){clearPendingMemoryPhotoRequest(dialog);throw new Error(startData?.error||'無法建立圖片生成工作。');}
+        const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
         try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError);}
       }
-      let completedPhoto=null,failedStatus=null,transientErrors=0;
-      for(let poll=0;poll<225;poll++){
-        await new Promise(resolve=>setTimeout(resolve,4000));
-        const {data:statusData,error:statusError}=await client.functions.invoke('memory-album-r2',{body:{action:'status',request_id:requestId}});
-        if(statusError){
-          if(Number(statusError.context?.status)===404){
-            clearPendingMemoryPhotoRequest(dialog);
-            throw statusError;
-          }
-          if([401,403].includes(Number(statusError.context?.status)))throw statusError;
-          transientErrors++;
-          dialog.querySelector('[data-capture-status]').textContent='圖片仍在背景處理，正在重新確認狀態…（'+Math.min(transientErrors,225)+'）';
-          continue;
-        }
-        transientErrors=0;
-        if(statusData?.status==='succeeded'&&statusData?.photo?.id){completedPhoto=statusData.photo;break;}
-        if(statusData?.status==='failed'){failedStatus=statusData;break;}
-        const attemptCount=Array.isArray(statusData?.attempts)?statusData.attempts.length:0;
-        const stage=statusData?.model_index===1?'正在嘗試備援圖片模型…':'正在生成圖片…';
-        dialog.querySelector('[data-capture-status]').textContent=stage+' 已記錄 '+attemptCount+' 次模型結果，請稍候。';
-      }
-      if(failedStatus){
-        const details=Array.isArray(failedStatus.attempts)?failedStatus.attempts.map(item=>item.model+': '+item.error).join('；'):'';
-        clearPendingMemoryPhotoRequest(dialog);
-        throw new Error((failedStatus.error_code||'image_generation_failed')+(details?' | '+details:''));
-      }
-      if(!completedPhoto)throw new Error('generation_still_processing');
-      clearPendingMemoryPhotoRequest(dialog);
-      try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照成功，但錢包畫面稍後才會更新',walletRefreshError);}
-      toast('回憶相片已生成，已扣除 20 鑽石。');dialog.close();
-      await loadAlbum(type,chatId);
+      dialog.close();toast('已開始生成！請點聊天室右上方的「回憶相簿」查看圖片與生成進度。');
     }catch(error){
-      console.error('AI 回憶相片生成失敗',error);
-      let rawMessage=error?.context?.json?.error||error?.message||'';
-      if(typeof error?.context?.json==='function'){
-        try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}
-      }
+      console.error('AI 回憶相片生成工作建立失敗',error);let rawMessage=error?.context?.json?.error||error?.message||'';
+      if(typeof error?.context?.json==='function'){try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}}
       try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照後錢包餘額同步稍後重試',walletRefreshError);}
-      const message=rawMessage==='generation_still_processing'?'圖片仍在背景排隊或生成中，沒有再次扣款；可再次按下按鈕查詢同一筆工作。':rawMessage==='unauthorized'?'登入狀態需要重新確認；請重新登入後繼續查詢同一筆工作。':rawMessage==='account_deletion_pending'?'帳號刪除程序進行中，目前無法查詢這筆拍照工作。':rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage.includes('generation_job_not_found')?'找不到這筆生成工作，請重新開啟拍照視窗。':rawMessage||'請稍後再試。';
-      dialog.querySelector('[data-capture-status]').textContent='生成狀態：'+message+(rawMessage==='generation_still_processing'?'':' 若生成最終失敗，系統會自動退還鑽石。');
-      toast(message);
-    }finally{if(button.isConnected){button.disabled=false;button.textContent=dialog.dataset.generationRequestId?'查詢生成狀態':'生成　💎 20';}}
-  });
+      const message=rawMessage==='unauthorized'?'登入狀態需要重新確認，請重新登入後再試。':rawMessage==='account_deletion_pending'?'帳號刪除程序進行中，目前無法拍照。':rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage||'建立生成工作失敗，請稍後再試。';
+      dialog.querySelector('[data-capture-status]').textContent='生成狀態：'+message;toast(message);
+    }finally{if(button.isConnected){button.disabled=false;button.textContent=dialog.dataset.generationRequestId?'前往相簿查看進度':'生成　💎 20';}}
+  });;
 
 })();
