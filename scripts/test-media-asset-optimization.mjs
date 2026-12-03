@@ -39,7 +39,10 @@ assert.ok(memoryAlbum.includes('data-action="memory-photo-capture"'));
 assert.ok(memoryAlbum.includes('回憶相片將保存 90 天，請記得及時下載保存哦。'), "chat album title must retain the 90-day reminder");
 assert.doesNotMatch(memoryAlbum, /memory-album-toolbar/, "chat album must not repeat the 90-day reminder below its title");
 assert.ok(memoryAlbum.includes("將目前的畫面保留下來吧。</p>"));
-assert.ok(memoryAlbum.includes("可移除或上傳不同人設，僅用於這次拍照。"));
+assert.ok(memoryAlbum.includes("可更換或移除這次拍照使用的頭像，不會更動你的帳號頭像。"));
+assert.ok(memoryAlbum.includes("memory-capture-avatar-preview"));
+assert.ok(memoryAlbum.includes('aria-label="移除頭像"'));
+assert.ok(memoryAlbum.includes('memory-capture-avatar-label">你的頭像</span>'));
 assert.ok(memoryAlbum.includes("小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。"));
 assert.doesNotMatch(memoryAlbum, /固定風格：韓系精緻厚塗/, "capture dialog must not display a style prompt");
 assert.doesNotMatch(html, /class="chat-announcement"[^>]*data-action="nav"[^>]*data-page="album"/,
