@@ -3451,7 +3451,7 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
         // row and pendingTurn were durably saved but before the original click
         // handler reaches executePendingChatTurn(). Resume that exact idempotent
         // turn only after its transcript has been hydrated; never mint new IDs.
-        if(session.pendingTurn && !session.activeTurnInFlight &&
+        if(session.pendingTurn && hasPendingUserMessage && !session.activeTurnInFlight &&
             currentUser()?.uid===userId && !clearedOrphanedPendingTurn){
           void runPendingChatTurn(session);
         }
