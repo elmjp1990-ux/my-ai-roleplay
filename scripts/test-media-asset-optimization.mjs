@@ -308,3 +308,13 @@ assert.ok(memoryAlbum.includes('data-action="memory-photo-open-all"'), "unified 
 assert.ok(memoryAlbum.includes("if(action==='memory-photo-open')"), "normalized unified album open action must enter the image viewer branch");
 assert.ok(memoryAlbum.includes('data-action="memory-photo-download-all"'), "unified album image cards must expose a download action");
 assert.ok(memoryAlbum.includes("await refreshWalletBalance()"), "photo generation success and failure must refresh the visible wallet balance");
+assert.ok(memoryAlbum.includes("setMemoryPhotoAlbumUnread()"), "accepted photo jobs must set an unread cue on the chat album button");
+assert.ok(memoryAlbum.includes("clearMemoryPhotoAlbumUnread()"), "opening the chat album must clear the unread cue");
+assert.ok(memoryAlbum.includes("dialog.close();\\n      void refreshWalletBalance()"), "capture dialog must close immediately after the job is accepted");
+assert.ok(memoryAlbum.includes("前往此處確認圖片生成")===false, "album cue copy belongs in CSS rather than changing chat markup");
+assert.ok(html.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
+const albumNoticeCss=fs.readFileSync("index-shell.css","utf8");
+assert.ok(albumNoticeCss.includes("data-memory-photo-unread=\"true\"::after"), "unread album cue must show a red dot");
+assert.ok(albumNoticeCss.includes("前往此處確認圖片生成"), "unread album cue must float a small instruction below the icon");
+assert.ok(albumNoticeCss.includes("#memoryCaptureAvatar > *"), "USER avatar image/upload control must be forced to the left edge");
+
