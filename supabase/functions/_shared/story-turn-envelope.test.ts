@@ -344,3 +344,19 @@ Deno.test("Story envelope prefixes fresh dialogue but keeps explicit NPC names a
   }), { characterName: "江辰遠" });
   assertEquals(parsed.reply, "*他放下杯子。*\n你哥：我不吃了。\n江辰遠：那我陪妳吃。");
 });
+
+Deno.test("Story normalizer removes a redundant active-character prefix before an explicit NPC label", () => {
+  assertEquals(
+    normalizeStoryDialogueSpeaker("江辰遠：我哥：我先走了。", "江辰遠"),
+    "我哥：我先走了。",
+  );
+  assertEquals(
+    normalizeStoryDialogueSpeaker("江辰遠：哥哥：我晚點回來。", "江辰遠"),
+    "哥哥：我晚點回來。",
+  );
+  assertEquals(
+    normalizeStoryDialogueSpeaker("江辰遠：我哥今天不在。", "江辰遠"),
+    "江辰遠：我哥今天不在。",
+    "Ordinary dialogue mentioning an NPC must keep the active speaker",
+  );
+});
