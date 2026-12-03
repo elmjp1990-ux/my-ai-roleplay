@@ -3447,7 +3447,6 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
       if(!older){
         const suggestionHost=$('conversationSuggestions');
         if(suggestionHost)suggestionHost.innerHTML=conversationSuggestionsHTML(session);
-        // Resume the saved idempotent turn after hydration if its USER row exists.
         if(session.pendingTurn && hasPendingUserMessage && !session.activeTurnInFlight &&
             currentUser()?.uid===userId && !clearedOrphanedPendingTurn){
           void runPendingChatTurn(session);
