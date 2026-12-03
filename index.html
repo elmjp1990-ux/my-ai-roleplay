@@ -3447,6 +3447,14 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
       if(!older){
         const suggestionHost=$('conversationSuggestions');
         if(suggestionHost)suggestionHost.innerHTML=conversationSuggestionsHTML(session);
+        // A page reload or route/render interruption can happen after the USER
+        // row and pendingTurn were durably saved but before the original click
+        // handler reaches executePendingChatTurn(). Resume that exact idempotent
+        // turn only after its transcript has been hydrated; never mint new IDs.
+        if(session.pendingTurn && !session.activeTurnInFlight &&
+            currentUser()?.uid===userId && !clearedOrphanedPendingTurn){
+          void runPendingChatTurn(session);
+        }
       }
       if(older&&$('messages'))requestAnimationFrame(()=>{
         if(route.page==='conversation'&&route.id===sessionId&&state.sessions?.[sessionId]===session&&currentUser()?.uid===userId)restoreChatScrollAnchor($('messages'),previousAnchor);
@@ -3551,7 +3559,7 @@ async function clearCloudPendingTurn(s) {
 
 async function runPendingChatTurn(s) {
   const turn = s?.pendingTurn;
-  if (!turn || !currentUser() || !window.mySupabase) return;
+  if (!turn || s.activeTurnInFlight || !currentUser() || !window.mySupabase) return;
   // Persisted pendingTurn can survive reloads. Only this transient flag
   // indicates that this page is actively invoking the AI right now.
   s.activeTurnInFlight = true;
@@ -3568,6 +3576,14 @@ async function runPendingChatTurn(s) {
     ]);
     if(timedOut&&s.pendingTurn?.turnId===turn.turnId){
       toast('這次回覆仍在確認中，已停止持續顯示回覆動畫。請稍後再確認；再次送出會沿用同一回合，不會新增扣款。');
+    }
+  } catch(error) {
+    // A UI-side exception after persistence must not silently strand the turn.
+    // Keep its stable IDs so hydration/retry can safely resume it.
+    console.error('Story AI 回合執行中斷，已保留待續回合：',error);
+    if(s.pendingTurn?.turnId===turn.turnId){
+      persist();
+      toast('訊息已保存，但回覆流程中斷；重新開啟聊天室後會接續確認同一回合，不會建立重複訊息。');
     }
   } finally {
     if(timeoutId!==null)clearTimeout(timeoutId);

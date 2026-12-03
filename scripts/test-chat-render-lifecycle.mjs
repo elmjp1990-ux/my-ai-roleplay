@@ -109,6 +109,14 @@ const memoryAlbum = fs.readFileSync(new URL('../memory-album.js', import.meta.ur
 const encounterScene = fs.readFileSync(new URL('../encounter-scene.js', import.meta.url), 'utf8');
 const roleplayGuidelines = fs.readFileSync(new URL('../supabase/functions/_shared/roleplay-response-guidelines.ts', import.meta.url), 'utf8');
 
+test('persisted single-chat turns resume after transcript hydration without duplicate invocation', () => {
+  assert.ok(appHtml.includes('if(session.pendingTurn && !session.activeTurnInFlight'));
+  assert.ok(appHtml.includes('void runPendingChatTurn(session)'));
+  assert.ok(appHtml.includes('if (!turn || s.activeTurnInFlight || !currentUser() || !window.mySupabase) return;'));
+  assert.ok(appHtml.includes('Story AI 回合執行中斷，已保留待續回合'));
+  assert.ok(appHtml.includes('turnId: turn.turnId'));
+});
+
 test('AI dialogue requires an explicit speaker prefix and never inherits an avatar', () => {
   const parserStart = appHtml.indexOf('function parseRoleplaySegments(');
   const parserEnd = appHtml.indexOf('function renderCharacterSpeechSegments', parserStart);
