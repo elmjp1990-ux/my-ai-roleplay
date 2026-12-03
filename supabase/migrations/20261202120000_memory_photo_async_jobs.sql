@@ -119,9 +119,9 @@ AS $$
 DECLARE v_job public.memory_photo_generation_jobs%ROWTYPE;
 BEGIN
   PERFORM public.expire_stale_memory_photo_generation_jobs(NULL,NULL);
-  DELETE FROM public.memory_photo_generation_jobs
-    WHERE status IN ('succeeded','failed') AND user_reference_path IS NULL
-      AND completed_at < now()-interval '30 days';
+  DELETE FROM public.memory_photo_generation_jobs AS expired_job
+    WHERE expired_job.status IN ('succeeded','failed') AND expired_job.user_reference_path IS NULL
+      AND expired_job.completed_at < now()-interval '30 days';
   SELECT * INTO v_job
   FROM public.memory_photo_generation_jobs j
   WHERE j.status='queued'
