@@ -191,3 +191,14 @@ Deno.test("recovers usable text from a JSON reply field even when the expected e
   assertEquals(result.errorCode, null);
   assertEquals(result.envelope?.speeches[0].content, "*黎音望向門口*我剛好也要出門。");
 });
+
+Deno.test("accepts provider speech text field used by actual group generation", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "b", text: "*黎音抬起眼*我聽見了。" }],
+    phone_updates: [],
+    suggested_replies: ["選項一", "選項二", "選項三"],
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.speeches[0].speakerId, "b");
+  assertEquals(result.envelope?.speeches[0].content, "*黎音抬起眼*我聽見了。");
+});
