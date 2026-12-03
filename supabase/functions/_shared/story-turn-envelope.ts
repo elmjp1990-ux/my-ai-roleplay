@@ -91,12 +91,12 @@ const fallbackBodyForLabel = (label: string): string => {
 export function normalizeStoryDialogueSpeaker(reply: string, characterName: string): string {
   const name = boundedText(characterName, 80);
   if (!name) return reply;
-  return String(reply || "").split(/\\r?\\n/u).map((line) => {
+  return String(reply || "").split(/\r?\n/u).map((line) => {
     if (!line.trim()) return line;
-    if (/^\\s*(?:\\*(?!\\*)[\\s\\S]+?\\*(?!\\*)|\\*\\*[\\s\\S]+?\\*\\*)\\s*$/u.test(line)) return line;
-    if (/^\\s*[^:：\\n]{1,40}[:：]\\s*/u.test(line)) return line;
+    if (/^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line)) return line;
+    if (/^\s*[^:：\n]{1,40}[:：]\s*/u.test(line)) return line;
     return name + "：" + line.trim();
-  }).join("\\n");
+  }).join("\n");
 }
 
 const promptLabel = (prompt: string, characterName: string, playerName: string): string =>
