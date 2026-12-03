@@ -35,7 +35,7 @@ assert.ok(html.includes("每張附加立繪原始檔不可超過 5 MB"));
 assert.ok(html.includes("blob.size>1*1024*1024"), "uploaded character illustrations must have a 1 MB output hard cap");
 assert.ok(imageCompressor.includes("preserveAlpha"));
 assert.ok(imageCompressor.includes("return {...result,dataUrl}"));
-assert.ok(html.includes("compressUploadImage(file,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true})"));
+assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true})"), "character illustration uploads must not regress to the old 500 KB target");
 assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1600,targetBytes:500*1024,preserveAlpha:true})"));
 assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1800,targetBytes:700*1024,preserveAlpha:true})"));
 
