@@ -13,12 +13,12 @@ select cron.schedule(
   '*/2 * * * *',
   $$
   select net.http_post(
-    url := (select decrypted_secret from vault.decrypted_secrets where name = 'personax_project_url')
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'poyozz_supabase_url')
       || '/functions/v1/memory-album-worker',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'personax_service_role_key'),
-      'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'personax_service_role_key')
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'poyozz_service_role_key'),
+      'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'poyozz_service_role_key')
     ),
     body := jsonb_build_object('scheduled_at', now()),
     timeout_milliseconds := 150000
