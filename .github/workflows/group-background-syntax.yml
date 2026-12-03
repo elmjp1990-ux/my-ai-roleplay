@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "index-shell.css"
       - "scripts/test-chat-unread-nav-badge.mjs"
       - "encounter-scene.js"
       - "city-map.js"

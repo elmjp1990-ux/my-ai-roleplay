@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 
 const root = process.cwd();
 const outputDir = path.join(root, 'dist');
@@ -72,6 +72,7 @@ fs.rmSync(routeSmokePath, { force: true });
 // source assets in GitHub, but do not publish them as Vercel static files.
 const runtimeFiles = [
   'index.html',
+  'index-shell.css',
   'policy-center.html',
   'wallet-ui.js',
   'chat-keyboard-viewport.js',
@@ -123,7 +124,16 @@ for (const relativePath of runtimeFiles) {
   if (!sourceStat.isFile() || sourceStat.isSymbolicLink()) {
     throw new Error('Vercel runtime source must be a regular, non-symlink file: ' + relativePath);
   }
-  fs.copyFileSync(source, path.join(outputDir, relativePath));
+  const destination = path.join(outputDir, relativePath);
+  if (/\.css$/i.test(relativePath)) {
+    // Minify deployed stylesheets at build time; source files remain readable/editable.
+    // esbuild's CSS transform preserves the stylesheet rules while removing formatting overhead.
+    const css = fs.readFileSync(source, 'utf8');
+    const minified = await transform(css, { loader: 'css', minify: true });
+    fs.writeFileSync(destination, minified.code);
+  } else {
+    fs.copyFileSync(source, destination);
+  }
 }
 
 // Every local stylesheet linked by index.html must be present in the static output.

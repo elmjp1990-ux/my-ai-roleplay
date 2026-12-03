@@ -59,6 +59,7 @@ on:
       - "supabase/functions/_shared/prompt-context.ts"
       - "supabase/functions/_shared/prompt-variables.ts"
       - "index.html"
+      - "index-shell.css"
       - "core-utils.js"
       - "scripts/test-phone-notice-presentation.mjs"
       - "scripts/test-character-ai-profile-contract.mjs"
