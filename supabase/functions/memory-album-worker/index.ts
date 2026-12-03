@@ -101,11 +101,15 @@ async function buildPrompt(admin: any, job: any) {
 
 async function cleanupTemporaryReference(admin: any, job: any): Promise<boolean> {
   const ownerId=String(job.owner_id||""),path=String(job.user_reference_path||"");
-  if(!ownerId||!path.startsWith(ownerId+"/tmp/"))return true;
+  if(!ownerId||!path)return true;
+  const isTemporaryObject=path.startsWith(ownerId+"/tmp/");
+  if(!isTemporaryObject&&!/^https:\/\//i.test(path))return true;
   try{
-    await deleteR2Object(path);
-    await admin.from("memory_photo_generation_jobs").update({user_reference_path:null})
+    // Uploaded files are deleted from R2; account-avatar URLs are only dereferenced.
+    if(isTemporaryObject)await deleteR2Object(path);
+    const {error}=await admin.from("memory_photo_generation_jobs").update({user_reference_path:null})
       .eq("request_id",job.request_id).eq("owner_id",ownerId).in("status",["succeeded","failed"]);
+    if(error)throw error;
     return true;
   }catch(error){
     console.warn("temporary memory-photo reference cleanup will retry",String(error).slice(0,180));
