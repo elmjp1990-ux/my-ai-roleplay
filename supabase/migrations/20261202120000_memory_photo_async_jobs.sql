@@ -161,7 +161,7 @@ BEGIN
         completed_at=CASE WHEN p_retry THEN NULL ELSE now() END,
         custom_scene=CASE WHEN p_retry THEN custom_scene ELSE '' END,
         selected_character_ids=CASE WHEN p_retry THEN selected_character_ids ELSE '{}'::uuid[] END,
-        user_reference_path=user_reference_path,
+        -- Keep the temporary key until the worker confirms R2 deletion; otherwise a failed cleanup becomes an orphan.
         updated_at=now()
     WHERE request_id=p_request_id;
   IF NOT p_retry THEN
