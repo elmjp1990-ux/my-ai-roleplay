@@ -10,7 +10,17 @@
   function rememberAlbumPageState(key,pager){albumPageStates.delete(key);albumPageStates.set(key,pager);while(albumPageStates.size>MAX_ALBUM_PAGE_STATES){const oldest=albumPageStates.keys().next().value;albumPageStates.get(oldest)?.dispose();albumPageStates.delete(oldest);}}
   function memoryPhotoPendingKey(type,chatId,uid=currentUser()?.uid){return 'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;}
   const memoryPhotoAlbumButtonSelector='[data-action="chat-overlay"][data-kind="album"]',memoryPhotoUnreadStorageKey=()=> 'poyozz-memory-photo-unread:'+String(currentUser()?.uid||'');
-  function setMemoryPhotoAlbumUnread(unread=true){try{localStorage[unread?'setItem':'removeItem'](memoryPhotoUnreadStorageKey(),'1');}catch(_){}document.querySelectorAll(memoryPhotoAlbumButtonSelector).forEach(button=>button.toggleAttribute('data-memory-photo-unread',unread));}
+  function setMemoryPhotoAlbumUnread(unread=true){
+    try{localStorage[unread?'setItem':'removeItem'](memoryPhotoUnreadStorageKey(),'1');}catch(_){}
+    document.querySelectorAll(memoryPhotoAlbumButtonSelector).forEach(button=>{
+      button.toggleAttribute('data-memory-photo-unread',unread);
+      let dot=button.querySelector('.memory-photo-unread-dot'),hint=button.querySelector('.memory-photo-unread-hint');
+      if(unread){
+        if(!dot){dot=document.createElement('span');dot.className='memory-photo-unread-dot';dot.setAttribute('aria-hidden','true');button.appendChild(dot);}
+        if(!hint){hint=document.createElement('span');hint.className='memory-photo-unread-hint';hint.textContent='前往此處確認圖片生成';button.appendChild(hint);}
+      }else{dot?.remove();hint?.remove();}
+    });
+  }
   function clearMemoryPhotoAlbumUnread(){setMemoryPhotoAlbumUnread(false);}
   function syncMemoryPhotoAlbumUnread(){try{setMemoryPhotoAlbumUnread(localStorage.getItem(memoryPhotoUnreadStorageKey())==='1');}catch(_){setMemoryPhotoAlbumUnread(false);}}
   document.addEventListener('click',event=>{if(event.target.closest(memoryPhotoAlbumButtonSelector))clearMemoryPhotoAlbumUnread();},true);
