@@ -324,17 +324,17 @@ Deno.test("normalizes only fresh unlabelled Story dialogue to the active charact
     "*他抬眼看向妳。*",
     "你哥：我先去休息了。",
     "好了，應該能再戰一陣子了。",
-  ].join("\\n");
+  ].join("\n");
   assertEquals(normalizeStoryDialogueSpeaker(reply, "江辰遠"), [
     "*他抬眼看向妳。*",
     "你哥：我先去休息了。",
     "江辰遠：好了，應該能再戰一陣子了。",
-  ].join("\\n"));
+  ].join("\n"));
 });
 
 Deno.test("Story envelope prefixes fresh dialogue but keeps explicit NPC names and narration intact", () => {
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
-    reply: "*他放下杯子。*\\n你哥：我不吃了。\\n那我陪妳吃。",
+    reply: "*他放下杯子。*\n你哥：我不吃了。\n那我陪妳吃。",
   }), { characterName: "江辰遠" });
-  assertEquals(parsed.reply, "*他放下杯子。*\\n你哥：我不吃了。\\n江辰遠：那我陪妳吃。");
+  assertEquals(parsed.reply, "*他放下杯子。*\n你哥：我不吃了。\n江辰遠：那我陪妳吃。");
 });
