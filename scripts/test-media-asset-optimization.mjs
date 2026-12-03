@@ -4,11 +4,17 @@ import fs from "node:fs";
 const html=fs.readFileSync("index.html","utf8");
 const compressor=fs.readFileSync("image-compression.js","utf8");
 const memoryAlbum=fs.readFileSync("memory-album.js","utf8");
+const shellCss=fs.readFileSync("index-shell.css","utf8");
 const encounterScene=fs.readFileSync("encounter-scene.js","utf8");
 assert.ok(html.includes('<script src="./memory-album.js"></script>'));
 assert.ok(html.includes('<script src="./encounter-scene.js"></script>'));
 assert.ok(html.includes('<script src="./image-compression.js"></script>'));
+assert.ok(html.includes('data-action="chat-background-save">保存背景</button>'), "chat background overlay must expose an explicit save action");
+assert.match(shellCss,/\.chat-settings-overlay \.chat-settings-save-row\s*\{[^}]*position:\s*sticky/, "chat background save controls must remain visible in the desktop scroll viewport");
 assert.ok(compressor.includes("window.PoyozzImageCompression=Object.freeze(api)"));
+assert.ok(compressor.includes("async compressSceneAsset(file)"));
+assert.ok(compressor.includes("file.size>5*1024*1024"));
+assert.ok(compressor.includes("maxEdge:2048,targetBytes:1024*1024,maxOutputBytes:1536*1024"), "scene/map preset must preserve detail with 1 MB target / 1.5 MB hard cap at 2048 px");
 assert.ok(compressor.includes("createImageBitmap"));
 assert.ok(compressor.includes("URL.revokeObjectURL"));
 function block(start,end,source=html){
@@ -22,6 +28,11 @@ assert.ok(imageCompressor.includes("window.PoyozzImageCompression.compress(file"
 assert.ok(imageCompressor.includes("maxEdge:Number(options.maxEdge)||1440"));
 assert.ok(imageCompressor.includes("targetBytes:Number(options.targetBytes)||500*1024"));
 assert.ok(imageCompressor.includes("maxOutputBytes:1*1024*1024"));
+assert.ok(imageCompressor.includes("maxInputBytes=Number(options.maxInputBytes)||15*1024*1024"));
+assert.ok(html.includes("maxEdge:1440,targetBytes:700*1024,maxInputBytes:5*1024*1024,preserveAlpha:true"), "character illustrations must target 700 KB with a 5 MB source limit");
+assert.ok(html.includes("角色立繪原始檔不可超過 5 MB"));
+assert.ok(html.includes("每張附加立繪原始檔不可超過 5 MB"));
+assert.ok(html.includes("blob.size>1*1024*1024"), "uploaded character illustrations must have a 1 MB output hard cap");
 assert.ok(imageCompressor.includes("preserveAlpha"));
 assert.ok(imageCompressor.includes("return {...result,dataUrl}"));
 assert.ok(html.includes("compressUploadImage(file,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true})"));
@@ -29,7 +40,7 @@ assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1600,targetBytes:500
 assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1800,targetBytes:700*1024,preserveAlpha:true})"));
 
 const profileCompressor=block("async function compressProfileImage","// IMG-01:");
-assert.ok(profileCompressor.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,preserveAlpha:true})"));
+assert.ok(profileCompressor.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,maxInputBytes:2*1024*1024,inputTooLargeError:'玩家頭像原始檔不可超過 2 MB。',preserveAlpha:true})"));
 assert.ok(profileCompressor.includes("return compressed.dataUrl"));
 
 const memoryAlbumEdge=fs.readFileSync("supabase/functions/memory-album-r2/index.ts","utf8");
@@ -249,10 +260,12 @@ assert.ok(memoryAlbum.includes('data-action="memory-photo-generate-submit"'));
 assert.ok(memoryAlbum.includes("selected_character_ids:selectedIds"));
 assert.ok(memoryAlbum.includes("user_reference:reference"));
 assert.ok(memoryAlbum.includes("window.PoyozzImageCompression"));
-assert.ok(memoryAlbum.includes("maxEdge:1024,targetBytes:450*1024,maxOutputBytes:700*1024"));
+assert.ok(memoryAlbum.includes("maxEdge:1024,targetBytes:700*1024,maxOutputBytes:700*1024"));
+assert.ok(memoryAlbum.includes("file.size>2*1024*1024"), "uploaded AI avatar references must have a 2 MB source limit");
+assert.ok(memoryAlbum.includes("compressor.compress(sourceFile,{maxEdge:2048,targetBytes:500*1024,maxOutputBytes:1024*1024"), "AI-generated photos must be compressed to 500 KB target / 1 MB hard cap for download");
 assert.ok(memoryAlbum.includes("readAsDataURL(optimized.blob)"), "player-uploaded reference images must be compressed before base64 encoding");
 assert.ok(memoryAlbum.includes("URL.revokeObjectURL(previous)"), "temporary avatar preview URLs must be revoked when removed or the dialog closes");
-assert.ok(memoryAlbum.includes("原始檔不可超過 12 MB，系統會自動壓縮後再提供給 AI。"));
+assert.ok(memoryAlbum.includes("原始檔不可超過 2 MB，系統會自動壓縮至 700 KB 內再提供給 AI。"));
 assert.ok(memoryAlbum.includes("return image?.src||''"), "account avatar URL should remain a URL and not be downloaded/re-uploaded");
 assert.ok(memoryAlbumEdge.includes("asText(body.user_reference,1024*1024)"));
 assert.ok(memoryAlbumEdge.includes("bytes.byteLength>750*1024"), "API must reject uncompressed/oversized reference payloads");

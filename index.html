@@ -1260,7 +1260,7 @@ async function uploadCharacterIllustrationDataUrl(dataUrl,userId,characterId) {
   const response=await fetch(dataUrl);
   const blob=await response.blob();
   if(!['image/png','image/jpeg','image/webp'].includes(blob.type))throw new Error('角色立繪只支援 PNG、JPG 或 WebP。');
-  if(blob.size>10*1024*1024)throw new Error('壓縮後的角色立繪不可超過 10 MB。');
+  if(blob.size>1*1024*1024)throw new Error('壓縮後的角色立繪不可超過 1 MB。');
   const ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'})[blob.type];
   const path=userId+'/'+characterId+'/'+id()+'.'+ext;
   const {error}=await client.storage.from('character-illustrations').upload(path,blob,{upsert:false,contentType:blob.type,cacheControl:'3600'});
@@ -5571,7 +5571,7 @@ function renderEditor() {
           <strong>上傳主要角色圖</strong>
           <label class="field"><span>角色主圖 *</span>
             <input id="characterImage" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"><input name="primaryIllustrationName" maxlength="40" placeholder="名稱，例如：主要角色" value="${e(c.personalityProfile?.primaryIllustrationName||'主要角色')}">
-            <small>支援透明 PNG／WebP 與 JPG；也可上傳 10 秒內、15 MB 以下的 MP4、WebM 或 MOV 影片。若上傳影片，會自動使用影片封面作為主要角色圖。請確認你擁有素材使用權。</small>
+            <small>角色圖片原始檔上限 5 MB，壓縮目標 700 KB、硬上限 1 MB，長邊 1440px；也可上傳 10 秒內、15 MB 以下的 MP4、WebM 或 MOV 影片。若上傳影片，會自動使用影片封面作為主要角色圖。請確認你擁有素材使用權。</small>
           </label>
           <img id="imagePreview" ${draftImage ? `src="${e(safeImage(draftImage))}"` : ''}
                class="${draftImage && !draftVideoPath ? '' : 'hidden'}"
@@ -5582,7 +5582,7 @@ function renderEditor() {
           <strong>相遇模式立繪（最多 5 張）</strong>
           <label class="field"><span>場景立繪（最多 5 張）</span>
             <input id="characterIllustrations" type="file" accept="image/png,image/jpeg,image/webp" multiple>
-            <small>每張立繪可填寫名稱，例如「開心」「緊張」。AI 會依照對話情境判斷是否使用合適的表情圖。建議使用白底或透明背景 PNG；最多 5 張，每張上限 10 MB。</small>
+            <small>每張立繪可填寫名稱，例如「開心」「緊張」。AI 會依照對話情境判斷是否使用合適的表情圖。建議使用白底或透明背景 PNG；最多 5 張，每張原始檔上限 5 MB，壓縮目標 700 KB、硬上限 1 MB。</small>
           </label>
           <div id="characterIllustrationGallery" class="character-illustration-gallery">${renderCharacterIllustrationGallery(draftIllustrations, draftImage)}</div>
         </section>
@@ -5668,7 +5668,7 @@ function updateAICost() {
   $('aiSubmit').disabled = Number(currentUser()?.diamonds || 0) < cost;
 }
 async function compressProfileImage(file) {
-  const compressed=await compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,preserveAlpha:true});
+  const compressed=await compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,maxInputBytes:2*1024*1024,inputTooLargeError:'玩家頭像原始檔不可超過 2 MB。',preserveAlpha:true});
   return compressed.dataUrl;
 }
 
@@ -5676,7 +5676,8 @@ async function compressProfileImage(file) {
 async function compressUploadImage(file, options = {}) {
   const allowedTypes=['image/png','image/jpeg','image/webp'];
   if (!file || !allowedTypes.includes(file.type)) throw Error('請選擇 PNG、JPG 或 WebP 圖片。');
-  if (file.size > 15 * 1024 * 1024) throw Error('圖片原始檔請小於 15 MB。');
+  const maxInputBytes=Number(options.maxInputBytes)||15*1024*1024;
+  if (file.size > maxInputBytes) throw Error(options.inputTooLargeError||('圖片原始檔不可超過 '+Math.round(maxInputBytes/1024/1024)+' MB。'));
   const preserveAlpha=!!options.preserveAlpha;
   const result=await window.PoyozzImageCompression.compress(file,{
     maxEdge:Number(options.maxEdge)||1440,
@@ -10017,7 +10018,7 @@ function renderModal(o) {
       break;
     case 'edit-profile':
       profileImage = u.avatar || '';
-      showDialog('編輯個人資料',`<form data-form="profile"><div class="field"><span>主頭像</span><div class="row" style="align-items:center;gap:12px"><img id="profileImagePreview" src="${e(safeImage(u.avatar))}" alt="目前頭像" class="avatar" style="width:72px;height:72px;${safeImage(u.avatar) ? '' : 'display:none'}"><span class="small muted">預設使用 Google 頭像，可在此更換。</span></div><input id="profileImage" type="file" accept="image/png,image/jpeg,image/webp"><small class="muted">自動裁切縮放至 256×256，壓縮後再儲存。</small></div><label class="field"><span>暱稱</span><input name="nickname" required maxlength="25" value="${e(u.nickname)}"><small>${NAME_HELP}</small></label><label class="field"><span>帳號簡介</span><textarea name="bio" maxlength="500">${e(u.bio || '')}</textarea><small>最多 500 字。</small></label><button class="primary">儲存修改</button></form>`);
+      showDialog('編輯個人資料',`<form data-form="profile"><div class="field"><span>主頭像</span><div class="row" style="align-items:center;gap:12px"><img id="profileImagePreview" src="${e(safeImage(u.avatar))}" alt="目前頭像" class="avatar" style="width:72px;height:72px;${safeImage(u.avatar) ? '' : 'display:none'}"><span class="small muted">預設使用 Google 頭像，可在此更換。</span></div><input id="profileImage" type="file" accept="image/png,image/jpeg,image/webp"><small class="muted">原始檔上限 2 MB；自動裁切縮放至 256×256，維持目前 120 KB 壓縮目標後再儲存。</small></div><label class="field"><span>暱稱</span><input name="nickname" required maxlength="25" value="${e(u.nickname)}"><small>${NAME_HELP}</small></label><label class="field"><span>帳號簡介</span><textarea name="bio" maxlength="500">${e(u.bio || '')}</textarea><small>最多 500 字。</small></label><button class="primary">儲存修改</button></form>`);
       break;
     case 'theme-setting':
       showDialog('版面顏色',`<form data-form="theme-setting" class="stack"><label class="row" style="justify-content:flex-start;gap:10px;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer"><input name="theme" type="radio" value="night" style="width:18px;height:18px;flex:0 0 18px" ${state.theme !== 'day' ? 'checked' : ''}><span><strong>黑夜</strong><small class="muted" style="display:block">深色背景，適合夜間使用</small></span></label><label class="row" style="justify-content:flex-start;gap:10px;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer"><input name="theme" type="radio" value="day" style="width:18px;height:18px;flex:0 0 18px" ${state.theme === 'day' ? 'checked' : ''}><span><strong>白天</strong><small class="muted" style="display:block">明亮背景，適合日間使用</small></span></label><p class="small muted">選擇後會套用至整個網站。</p><button class="primary">儲存版面</button></form>`);
@@ -12894,8 +12895,8 @@ document.addEventListener('change',async event => {
       const file=target.files?.[0];if(!file)return;
       const requestId=++characterImageCompressionRequest;isCompressingCharacterImage=true;
       try{
-        if(file.size>15*1024*1024)throw new Error('檔案不可超過 15 MB。');
         if(file.type.startsWith('video/')){
+          if(file.size>15*1024*1024)throw new Error('角色影片原始檔不可超過 15 MB。');
           if(!['video/mp4','video/webm','video/quicktime'].includes(file.type))throw new Error('影片格式僅支援 MP4、WebM 或 MOV。');
           const url=URL.createObjectURL(file),probe=document.createElement('video');probe.preload='metadata';probe.muted=true;probe.src=url;
           const meta=await new Promise((resolve,reject)=>{probe.onloadedmetadata=()=>resolve({duration:probe.duration,width:probe.videoWidth,height:probe.videoHeight});probe.onerror=()=>reject(new Error('無法讀取影片，請確認格式正確。'));});
@@ -12913,13 +12914,14 @@ document.addEventListener('change',async event => {
           const preview=$('characterVideoPreview');preview.src=url;preview.classList.remove('hidden');
           toast('影片符合 10 秒與 15 MB 限制，已擷取角色卡封面。');saveEditorDraft();
         }else{
+          if(file.size>5*1024*1024)throw new Error('角色立繪原始檔不可超過 5 MB。');
           if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('圖片格式僅支援 PNG、JPG 或 WebP。');
           if(draftVideoPreviewUrl){URL.revokeObjectURL(draftVideoPreviewUrl);draftVideoPreviewUrl='';}
           draftVideoFile=null;draftVideoPath='';draftPrimaryIllustrationPath='';
           const preview=$('characterVideoPreview');preview.removeAttribute('src');preview.classList.add('hidden');
           $('imagePreview').classList.remove('hidden');
           toast('正在壓縮角色圖片，請稍候…');
-          const compressed=await compressUploadImage(file,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true});
+          const compressed=await compressUploadImage(file,{maxEdge:1440,targetBytes:700*1024,maxInputBytes:5*1024*1024,preserveAlpha:true});
           if(requestId!==characterImageCompressionRequest)return;
           draftImage=compressed.dataUrl;$('imagePreview').src=draftImage;$('imagePreview').classList.remove('hidden');
           toast('角色頭像已自動壓縮。');saveEditorDraft();
@@ -12933,12 +12935,12 @@ document.addEventListener('change',async event => {
       if(draftIllustrations.length+files.length>5){target.value='';throw new Error('其他角色立繪最多保留 5 張。');}
       const supported=['image/png','image/jpeg','image/webp'];
       for(const file of files){
-        if(file.size>10*1024*1024)throw new Error('每張附加立繪不可超過 10 MB。');
+        if(file.size>5*1024*1024)throw new Error('每張附加立繪原始檔不可超過 5 MB。');
         if(!supported.includes(file.type))throw new Error('附加立繪僅支援 PNG、JPG 或 WebP。');
       }
       toast('正在處理附加立繪…');
       for(const file of files){
-        const compressed=await compressUploadImage(file,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true});
+        const compressed=await compressUploadImage(file,{maxEdge:1440,targetBytes:700*1024,maxInputBytes:5*1024*1024,preserveAlpha:true});
         draftIllustrations.push({src:compressed.dataUrl,path:'',id:'',sortOrder:draftIllustrations.length});
       }
       const gallery=$('characterIllustrationGallery');
@@ -13104,7 +13106,7 @@ async function importCharacter(file) {
     const extension=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'})[originalBlob.type];
     if(!extension)throw Error('匯入角色圖片格式不受支援。');
     const importedFile=new File([originalBlob],'imported-character.'+extension,{type:originalBlob.type});
-    const compressed=await compressUploadImage(importedFile,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true});
+    const compressed=await compressUploadImage(importedFile,{maxEdge:1440,targetBytes:700*1024,maxInputBytes:5*1024*1024,preserveAlpha:true});
     importedPrimaryDataUrl=compressed.dataUrl;
     image='';
   }
