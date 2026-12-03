@@ -240,7 +240,7 @@ const profileCompressorUpdated=block("async function compressProfileImage","// I
 assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,maxInputBytes:2*1024*1024,inputTooLargeError:'玩家頭像原始檔不可超過 2 MB。',preserveAlpha:true})"));
 
 const illustrationUploader=block("async function uploadCharacterIllustrationDataUrl","async function syncCharacterIllustrations");
-assert.match(illustrationUploader,/blob\.size>10\*1024\*1024/);
+assert.match(illustrationUploader,/blob\.size>1\*1024\*1024/);
 assert.equal([...html.matchAll(/\.upload\(/g)].length,2,
   "main application upload paths must stay covered by the image/video compression checks");
 assert.equal([...memoryAlbum.matchAll(/\.upload\(/g)].length,0,
