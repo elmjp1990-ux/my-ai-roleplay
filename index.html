@@ -6946,8 +6946,7 @@ function renderGroupConversation() {
     // Group replies use m.content (not m.text), so they must be parsed here separately.
     // Otherwise “夜辰：...” stays plain text and never renders the character portrait.
     const displayContent=replaceRoleplayVariables(m.content || '',group.playerName || state.account?.nickname || '你',member?.name || '角色');
-    const defaultRole=!isUser&&!isSystem?roleplayRoles.find(role=>role.id===(m.characterId||member?.characterId||member?.id)):null;
-    const segments=!isSystem ? parseRoleplaySegments(displayContent,roleplayRoles,{defaultRole,allowUnknownSpeakers:!isUser&&!isSystem}) : [];
+    const segments=!isSystem ? parseRoleplaySegments(displayContent,roleplayRoles,{allowUnknownSpeakers:!isUser&&!isSystem}) : [];
     const hasSpeaker=segments.some(segment=>segment.kind==='character'||segment.kind==='temporary');
     const summonedByPlayer=isUser && segments.some(segment=>segment.kind==='character');
     // Match single chat: player identity is rendered only inside roleplay segments when needed.
@@ -8413,7 +8412,7 @@ function renderMessages(scroll = true) {
           ...segment,
           avatar:segment.avatar || roles.find(role => role.id === segment.characterId)?.image || ''
         }))
-      : parseRoleplaySegments(displayText, roles, {allowActiveAlias:user,defaultRole:user?null:roles[0],allowUnknownSpeakers:!user});
+      : parseRoleplaySegments(displayText, roles, {allowActiveAlias:user,allowUnknownSpeakers:!user});
     const hasSpeaker = segments.some(segment => segment.kind === 'character' || segment.kind === 'temporary');
     const summonedByPlayer = user && segments.some(segment => segment.kind === 'character');
     const contentHTML = hasSpeaker
