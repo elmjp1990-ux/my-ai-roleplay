@@ -60,6 +60,19 @@ function extractPlainReply(text: string): string {
   return normalized.slice(0, 20000);
 }
 
+function extractEmbeddedReplyText(text: string): string {
+  for (const key of ["content", "reply", "text", "message", "output", "response"]) {
+    const pattern = new RegExp('"' + key + '"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"', "s");
+    const match = text.match(pattern);
+    if (!match?.[1]) continue;
+    try {
+      const decoded = JSON.parse('"' + match[1] + '"');
+      if (typeof decoded === "string" && decoded.trim()) return decoded.trim().slice(0, 20000);
+    } catch { /* Try the next common reply field. */ }
+  }
+  return "";
+}
+
 function configuredPrompts(speaker: GroupTurnSpeaker): string[] {
   const settings = asObject(speaker.phoneSettings);
   const raw = Array.isArray(settings.noticePrompts) ? settings.noticePrompts
@@ -148,26 +161,42 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
   const byId = new Map(speakers.map((speaker) => [speaker.id, speaker]));
   const speeches: GroupTurnEnvelope["speeches"] = [];
   let warningCount = 0;
-  if (Array.isArray(root.speeches)) {
-    for (const item of root.speeches) {
+  const rawSpeeches = Array.isArray(root.speeches) ? root.speeches
+    : Array.isArray(root.messages) ? root.messages
+    : Array.isArray(root.dialogue) ? root.dialogue : [];
+  if (rawSpeeches.length) {
+    for (const item of rawSpeeches) {
       const row = asObject(item);
-      const speakerId = asText(row.speaker_id);
-      const speaker = byId.get(speakerId);
-      const content = asText(row.content);
+      const speakerId = asText(row.speaker_id) || asText(row.character_id);
+      const speakerName = asText(row.speaker_name) || asText(row.speakerName) || asText(row.name) || asText(row.speaker);
+      const content = asText(row.content) || asText(row.text) || asText(row.dialogue);
+      const namedSpeaker = speakers.find((candidate) => candidate.name === speakerName);
+      const speaker = byId.get(speakerId) || namedSpeaker ||
+        (speakers.length === 1 ? speakers[0] : content ? chooseFallbackSpeaker(content, speakers) : null);
       if (!speaker || !content || content.length > 20000) { warningCount += 1; continue; }
       speeches.push({
-        speakerId, speakerName: speaker.name, content,
+        speakerId: speaker.id, speakerName: speaker.name, content,
         sceneId: speaker.sceneId ?? null, sceneName: speaker.sceneName ?? "",
       });
       if (speeches.length === 3) break;
+      if (!byId.has(speakerId)) warningCount += 1;
     }
   }
 
-  // Some providers occasionally ignore JSON mode and return the actual roleplay
-  // prose directly. Preserve that reply rather than refunding a successfully
-  // generated turn solely because its transport wrapper is missing.
+  // Providers may return usable roleplay text with a damaged/missing JSON
+  // envelope. Recover dialogue from common text fields or message arrays;
+  // optional metadata must never invalidate usable character content.
   if (!speeches.length) {
-    const plainReply = asText(root.reply) || asText(root.content) || (!parsedJson ? extractPlainReply(text) : "");
+    const messageRows = Array.isArray(root.messages) ? root.messages : [];
+    const messageText = messageRows.map((item) => {
+      const row = asObject(item);
+      return asText(row.content) || asText(row.text);
+    }).filter(Boolean).join("\\n");
+    const plainReply = asText(root.reply) || asText(root.content) || asText(root.output) ||
+      asText(root.response) || asText(root.text) || asText(root.message) ||
+      (typeof root.speeches === "string" ? root.speeches : "") ||
+      (typeof root.dialogue === "string" ? root.dialogue : "") ||
+      messageText || (!parsedJson ? extractPlainReply(text) : extractEmbeddedReplyText(text));
     if (plainReply) {
       speeches.push(...makeFallbackSpeech(plainReply, speakers));
       warningCount += 1;
