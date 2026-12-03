@@ -42,10 +42,10 @@ assert.match(html, /result\.suggestedReplies\).*result\.suggested_replies/s);
 assert.match(html, /function conversationSuggestionsHTML\(s\)/);
 assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = \{\}\)/,
   'single and group chat must share the supplementary-speaker parser');
-assert.match(html,/options\.allowActiveAlias && isExplicitPrefix && roles\.length === 1/,
-  'only player-authored aliases may map to the active character; AI supplementary speakers stay separate');
-assert.match(html,/options\.defaultRole/,
-  'unprefixed AI narration and dialogue must remain attached to the actual message speaker');
+assert.match(html,/options\.allowActiveAlias && roles\.length === 1/,
+  'only explicitly prefixed player-authored aliases may map to the active character');
+assert.doesNotMatch(html,/options\.defaultRole/,
+  'unprefixed legacy AI content must not inherit the message author's avatar');
 const parserStart=html.indexOf("function parseRoleplaySegments(raw, roles = [], options = {}) {");
 const parserEnd=html.indexOf("\nfunction renderCharacterSpeechSegments",parserStart);
 assert.ok(parserStart>=0&&parserEnd>parserStart,"Roleplay parser source must remain extractable for behavioral regression tests");
@@ -53,16 +53,18 @@ const parserContext={};
 vm.runInNewContext(html.slice(parserStart,parserEnd),parserContext);
 const roleplayRole={id:"jiang",name:"江辰遠",image:"https://example.invalid/jiang.webp"};
 const parsedSpeakerRegression=parserContext.parseRoleplaySegments(
-  "*他聽見大門轉動的聲音。*\n你哥:喲，我們家大設計師又來當免費維修工了？\n*江辰遠頭也沒抬。*\n你妹的電腦，我不修誰修？\n*他說完這話，才抬起頭。*",
+  "*他聽見大門轉動的聲音。*\n你哥:喲，我們家大設計師又來當免費維修工了？\n*江辰遠頭也沒抬。*\n你妹的電腦，我不修誰修？\n江辰遠:我來處理。\n*他說完這話，才抬起頭。*",
   [roleplayRole],
-  {defaultRole:roleplayRole,allowUnknownSpeakers:true}
+  {allowUnknownSpeakers:true}
 ).map(segment=>({kind:segment.kind,speakerName:segment.speakerName,text:segment.text}));
 assert.deepEqual(JSON.parse(JSON.stringify(parsedSpeakerRegression)),[
-  {kind:"character",speakerName:"江辰遠",text:"*他聽見大門轉動的聲音。*"},
+  {kind:"narration",speakerName:"",text:"*他聽見大門轉動的聲音。*"},
   {kind:"temporary",speakerName:"你哥",text:"喲，我們家大設計師又來當免費維修工了？"},
-  {kind:"character",speakerName:"江辰遠",text:"*江辰遠頭也沒抬。*\n你妹的電腦，我不修誰修？"},
-  {kind:"character",speakerName:"江辰遠",text:"*他說完這話，才抬起頭。*"}
-],"A temporary speaker prefix must end at the next standalone narration; following unprefixed speech returns to the AI message author.");
+  {kind:"narration",speakerName:"",text:"*江辰遠頭也沒抬。*"},
+  {kind:"plain",speakerName:"",text:"你妹的電腦，我不修誰修？"},
+  {kind:"character",speakerName:"江辰遠",text:"我來處理。"},
+  {kind:"narration",speakerName:"",text:"*他說完這話，才抬起頭。*"}
+],"Only named dialogue gets a speaker avatar; standalone actions never inherit speakers and legacy dialogue stays a plain bubble.");
 assert.match(html,/options\.allowUnknownSpeakers/,
   'AI-prefixed supplementary names without a leading colon must still become independent speakers');
 assert.match(html,/temporary-speaker-avatar/,'unregistered speakers must receive their own deterministic fallback avatar');
@@ -76,7 +78,7 @@ assert.match(html, /const hasPlayerMessage=typeof s\?\.hasUserMessageOverride===
   'shared suggestion renderer must accept the authoritative group player-turn state');
 assert.match(html, /hasUserMessageOverride:g\.turn>0/,
   'group chat must pass its real player-turn count instead of placeholder messages');
-assert.match(html,/parseRoleplaySegments\(displayContent,roleplayRoles,\{defaultRole,allowUnknownSpeakers:!isUser&&!isSystem\}\)/,
+assert.match(html,/parseRoleplaySegments\(displayContent,roleplayRoles,\{allowUnknownSpeakers:!isUser&&!isSystem\}\)/,
   'group AI speeches must retain their roster speaker while supplementary names become temporary speakers');
 assert.match(html,/parseRoleplaySegments\(displayText, roles, \{allowActiveAlias:user,defaultRole:user\?null:roles\[0\],allowUnknownSpeakers:!user\}\)/,
   'single AI speeches must not assign unknown supplementary speakers the active character avatar');
