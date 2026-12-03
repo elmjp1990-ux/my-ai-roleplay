@@ -78,7 +78,7 @@ const generationSchedule=fs.readFileSync("supabase/operations/schedule-memory-al
 assert.ok(generationSchedule.includes("personax-memory-album-generation-worker"));
 assert.ok(generationSchedule.includes("'*/2 * * * *'"));
 assert.ok(generationSchedule.includes("/functions/v1/memory-album-worker"));
-assert.ok(generationSchedule.includes("personax_service_role_key"));
+assert.ok(generationSchedule.includes("poyozz_service_role_key"));
 assert.ok(memoryPhotoWorker.includes('https://openrouter.ai/api/v1/images'));
 assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.5-sunburst"));
 assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.6-flare"));
