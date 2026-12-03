@@ -16,9 +16,9 @@
     const startedKey=key+':started-at';let startedAt=0;try{startedAt=Number(localStorage.getItem(startedKey))||0;}catch(_){}if(!startedAt){startedAt=Date.now();try{localStorage.setItem(startedKey,String(startedAt));}catch(_){}}
     const pollTask=(async()=>{const client=window.mySupabase;if(!client)return;for(let poll=0;poll<225;poll++){
       if(!mount.isConnected||currentUser()?.uid!==uid)break;
+      const card=mount.querySelector('[data-memory-photo-pending="'+requestId+'"]');if(!card)break;
       let statusData=null;try{const {data,error:statusError}=await client.functions.invoke('memory-album-r2',{body:{action:'status',request_id:requestId}});if(statusError){if([401,403].includes(Number(statusError.context?.status)))throw statusError;if(Number(statusError.context?.status)===404){try{localStorage.removeItem(key);localStorage.removeItem(startedKey);}catch(_){}card.classList.add('is-failed');card.querySelector('[data-memory-photo-stage]').textContent='找不到這筆生成工作，請重新拍照。';return;}throw statusError;}statusData=data;}catch(error){console.warn('回憶相片背景狀態查詢稍後重試',error?.message);}
       if(!mount.isConnected||currentUser()?.uid!==uid)break;
-      const card=mount.querySelector('[data-memory-photo-pending="'+requestId+'"]');if(!card)break;
       if(statusData?.status==='succeeded'&&statusData?.photo?.id){
         try{localStorage.removeItem(key);localStorage.removeItem(startedKey);}catch(_){}
         card.remove();try{await refreshWalletBalance();}catch(_){}await loadAlbum(type,chatId);toast('回憶相片已生成，請在相簿中查看。');return;
