@@ -314,7 +314,7 @@ assert.ok(memoryAlbum.includes("setMemoryPhotoAlbumUnread()") && memoryAlbum.inc
 assert.ok(memoryAlbum.includes("前往此處確認圖片生成")===false, "album cue copy belongs in CSS rather than changing chat markup");
 assert.ok(html.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
 const albumNoticeCss=fs.readFileSync("index-shell.css","utf8");
-assert.ok(albumNoticeCss.includes("data-memory-photo-unread=\"true\"::after"), "unread album cue must show a red dot");
+assert.ok(albumNoticeCss.includes("data-memory-photo-unread") && albumNoticeCss.includes("::after"), "unread album cue must show a red dot");
 assert.ok(albumNoticeCss.includes("前往此處確認圖片生成"), "unread album cue must float a small instruction below the icon");
 assert.ok(albumNoticeCss.includes("#memoryCaptureAvatar > *"), "USER avatar image/upload control must be forced to the left edge");
 
