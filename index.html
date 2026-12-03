@@ -6947,7 +6947,7 @@ function renderGroupConversation() {
     // Otherwise “夜辰：...” stays plain text and never renders the character portrait.
     const displayContent=replaceRoleplayVariables(m.content || '',group.playerName || state.account?.nickname || '你',member?.name || '角色');
     const defaultRole=!isUser&&!isSystem?roleplayRoles.find(role=>role.id===(m.characterId||member?.characterId||member?.id)):null;
-    const segments=!isSystem ? parseRoleplaySegments(displayContent,roleplayRoles,{defaultRole}) : [];
+    const segments=!isSystem ? parseRoleplaySegments(displayContent,roleplayRoles,{defaultRole,allowUnknownSpeakers:!isUser&&!isSystem}) : [];
     const hasSpeaker=segments.some(segment=>segment.kind!=='user');
     const summonedByPlayer=isUser && segments.some(segment=>segment.kind==='character');
     // Match single chat: player identity is rendered only inside roleplay segments when needed.
@@ -8282,7 +8282,7 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
       ? roles.filter(role => String(role.name || '').trim() === spokenName)
       : [];
     const knownRole = exact.length === 1 ? exact[0] : spokenMatches.length === 1 ? spokenMatches[0] : null;
-    const isExplicitPrefix = Boolean(match && match[1]);
+    const isExplicitPrefix = Boolean(match && (match[1] || options.allowUnknownSpeakers));
     // Some group replies prepend narration before a role label, e.g.
     // “聽見你的話，寒川（1016測試）回應：實際台詞”.
     // Strip only when a known member name is followed by a recognized response marker.
@@ -8467,7 +8467,7 @@ function renderMessages(scroll = true) {
           ...segment,
           avatar:segment.avatar || roles.find(role => role.id === segment.characterId)?.image || ''
         }))
-      : parseRoleplaySegments(displayText, roles, {allowActiveAlias:user,defaultRole:user?null:roles[0]});
+      : parseRoleplaySegments(displayText, roles, {allowActiveAlias:user,defaultRole:user?null:roles[0],allowUnknownSpeakers:!user});
     const hasSpeaker = segments.some(segment => segment.kind !== 'user');
     const summonedByPlayer = user && segments.some(segment => segment.kind === 'character');
     const contentHTML = hasSpeaker
