@@ -203,6 +203,14 @@ Deno.test("accepts provider speech text field used by actual group generation", 
   assertEquals(result.envelope?.speeches[0].content, "*黎音抬起眼*\n黎音：我聽見了。");
 });
 
+Deno.test("removes redundant active-character prefix before a nested NPC label", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "a", text: "夜辰：我哥：我先走了。" }],
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.speeches[0].content, "我哥：我先走了。");
+});
+
 Deno.test("labels group dialogue with its active speaker and preserves a narrated NPC speaker", () => {
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{
