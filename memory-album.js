@@ -9,6 +9,13 @@
   function getAlbumPageState(key){const pager=albumPageStates.get(key);if(pager){albumPageStates.delete(key);albumPageStates.set(key,pager);}return pager||null;}
   function rememberAlbumPageState(key,pager){albumPageStates.delete(key);albumPageStates.set(key,pager);while(albumPageStates.size>MAX_ALBUM_PAGE_STATES){const oldest=albumPageStates.keys().next().value;albumPageStates.get(oldest)?.dispose();albumPageStates.delete(oldest);}}
   function memoryPhotoPendingKey(type,chatId,uid=currentUser()?.uid){return 'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;}
+  function memoryPhotoUnreadKey(){return 'poyozz-memory-photo-unread:'+String(currentUser()?.uid||'');}
+  function setMemoryPhotoAlbumUnread(){try{localStorage.setItem(memoryPhotoUnreadKey(),'1');}catch(_){}syncMemoryPhotoAlbumUnread();}
+  function clearMemoryPhotoAlbumUnread(){try{localStorage.removeItem(memoryPhotoUnreadKey());}catch(_){}document.querySelectorAll('[data-action="chat-overlay"][data-kind="album"]').forEach(button=>button.removeAttribute('data-memory-photo-unread'));}
+  function syncMemoryPhotoAlbumUnread(){let unread=false;try{unread=localStorage.getItem(memoryPhotoUnreadKey())==='1';}catch(_){}document.querySelectorAll('[data-action="chat-overlay"][data-kind="album"]').forEach(button=>{if(unread)button.setAttribute('data-memory-photo-unread','true');else button.removeAttribute('data-memory-photo-unread');});}
+  document.addEventListener('click',event=>{if(event.target.closest('[data-action="chat-overlay"][data-kind="album"]'))clearMemoryPhotoAlbumUnread();},true);
+  if(document.body&&typeof MutationObserver!=='undefined'){const albumNoticeObserver=new MutationObserver(()=>syncMemoryPhotoAlbumUnread());albumNoticeObserver.observe(document.body,{childList:true,subtree:true});}
+  syncMemoryPhotoAlbumUnread();
   function memoryPhotoPendingCardMarkup(requestId){return '<article class="memory-photo-generating-card" data-memory-photo-pending="'+e(requestId)+'"><div class="memory-photo-generating-frame" aria-label="圖片生成中"><div class="memory-photo-generating-orbit">✦</div><div class="memory-photo-generating-spark">✧</div><strong>AI 正在繪製</strong><div class="memory-photo-generating-meter"><span data-memory-photo-progress-bar style="width:0%"></span></div><span class="memory-photo-generating-percent" data-memory-photo-progress>0%</span></div><div class="memory-photo-generating-details"><strong>正在生成回憶相片</strong><span class="small muted" data-memory-photo-stage>正在排隊，請稍候…</span><span class="small muted">完成後會自動出現在這裡</span></div></article>';}
   const activeMemoryPhotoPolls=new Map();
   async function watchMemoryPhotoGeneration(type,chatId,requestId,mount){
@@ -343,9 +350,10 @@ document.addEventListener('click',event=>{
         if(startError){if([400,402,403,404].includes(Number(startError.context?.status)))clearPendingMemoryPhotoRequest(dialog);throw startError;}
         if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){clearPendingMemoryPhotoRequest(dialog);throw new Error(startData?.error||'無法建立圖片生成工作。');}
         const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
-        try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError);}
       }
-      dialog.close();toast('已開始生成！請點聊天室右上方的「回憶相簿」查看圖片與生成進度。');
+      setMemoryPhotoAlbumUnread();
+      dialog.close();
+      void refreshWalletBalance().catch(walletRefreshError=>console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError));
     }catch(error){
       console.error('AI 回憶相片生成工作建立失敗',error);let rawMessage=error?.context?.json?.error||error?.message||'';
       if(typeof error?.context?.json==='function'){try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}}
