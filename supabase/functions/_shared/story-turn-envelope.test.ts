@@ -250,7 +250,7 @@ Deno.test("fixed Story Phone fields map by explicit index and reject only invali
     characterName: "江辰遠",
     currentPhoneStates: [{ field_index: 1, title: "📨最近收到的訊息", body: "B 的上次有效內容" }],
   });
-  assertEquals(partial.reply, "主要回覆仍然成功");
+  assertEquals(partial.reply, "江辰遠：主要回覆仍然成功");
   assertEquals(partial.phone_events.length, 5);
   assertEquals(partial.phone_events[1].body, "B 的上次有效內容");
 });
