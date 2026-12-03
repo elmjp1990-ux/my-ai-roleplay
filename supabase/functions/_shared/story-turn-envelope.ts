@@ -83,6 +83,22 @@ const fallbackBodyForLabel = (label: string): string => {
   return "目前沒有足夠資訊";
 };
 
+/**
+ * Only normalizes freshly generated Story replies (this parser is not used to
+ * render stored history). Preserve explicit NPC speakers and narration; any
+ * otherwise-unlabelled spoken line belongs to the active character.
+ */
+export function normalizeStoryDialogueSpeaker(reply: string, characterName: string): string {
+  const name = boundedText(characterName, 80);
+  if (!name) return reply;
+  return String(reply || "").split(/\\r?\\n/u).map((line) => {
+    if (!line.trim()) return line;
+    if (/^\\s*(?:\\*(?!\\*)[\\s\\S]+?\\*(?!\\*)|\\*\\*[\\s\\S]+?\\*\\*)\\s*$/u.test(line)) return line;
+    if (/^\\s*[^:：\\n]{1,40}[:：]\\s*/u.test(line)) return line;
+    return name + "：" + line.trim();
+  }).join("\\n");
+}
+
 const promptLabel = (prompt: string, characterName: string, playerName: string): string =>
   (prompt.split("|", 1)[0] || "").trim()
     .replace(/\{CHAR\}/g, characterName)
@@ -115,7 +131,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   const value = asObject(parsed);
   if (!value) return fallback;
-  const reply = boundedText(value.reply, 12000);
+  const reply = normalizeStoryDialogueSpeaker(boundedText(value.reply, 12000), options.characterName || "");
   if (!reply) return fallback;
 
   const rawRelationshipEvent = asObject(value.relationship_event);
