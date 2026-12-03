@@ -112,7 +112,7 @@ const promptLabel = (prompt: string, characterName: string, playerName: string):
  */
 export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOptions = {}): StoryTurnEnvelope {
   const fallback: StoryTurnEnvelope = {
-    reply: raw.trim(),
+    reply: normalizeStoryDialogueSpeaker(raw.trim(), options.characterName || ""),
     affinity_delta: 0,
     affinity_reason: "",
     phone_events: [],
