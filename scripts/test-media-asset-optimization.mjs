@@ -94,7 +94,7 @@ assert.ok(memoryPhotoWorker.includes("recovered_existing_photo"),
 assert.ok(memoryPhotoWorker.includes("memory_photo_recovery_lookup_failed"));
 assert.ok(memoryPhotoWorker.includes('for (const extension of ["png", "jpg", "webp"])'),
   "crash-retried uploads must clean alternate-extension orphan objects");
-assert.ok(memoryPhotoWorker.includes("if (!retry && job.user_reference_path"), "temporary avatar references must be deleted only after terminal failure");
+assert.ok(memoryPhotoWorker.includes("if (!retry) await cleanupTemporaryReference(admin,job)"), "temporary references must be cleaned after terminal failure while primary-model retries retain them for fallback");
 assert.doesNotMatch(memoryPhotoWorker,/if \(final &&/, "worker cleanup must not reference removed final state");
 assert.ok(memoryPhotoWorker.includes("memory_photo_charge_settlement_outcome_unknown"), "unknown settlement outcomes must not delete potentially committed photos");
 assert.ok(memoryPhotoWorker.includes("claim_memory_photo_generation_job"));
