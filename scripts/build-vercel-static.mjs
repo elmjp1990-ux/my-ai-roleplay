@@ -127,9 +127,13 @@ for (const relativePath of runtimeFiles) {
   const destination = path.join(outputDir, relativePath);
   if (/\.css$/i.test(relativePath)) {
     // Minify deployed stylesheets at build time; source files remain readable/editable.
-    // esbuild's CSS transform preserves the stylesheet rules while removing formatting overhead.
     const css = fs.readFileSync(source, 'utf8');
     const minified = await transform(css, { loader: 'css', minify: true });
+    fs.writeFileSync(destination, minified.code);
+  } else if (relativePath === 'memory-album.js') {
+    // This feature module is now large enough to minify at build time and preserve the static bundle budget.
+    const js = fs.readFileSync(source, 'utf8');
+    const minified = await transform(js, { loader: 'js', minify: true, target: 'es2020' });
     fs.writeFileSync(destination, minified.code);
   } else {
     fs.copyFileSync(source, destination);
