@@ -237,7 +237,7 @@ const photoDownload=albumBlock("async function downloadCompressedMemoryPhoto","d
 assert.ok(photoDownload.includes("getMemoryPhotoSignedUrl(cached.photo.storage_path)"));
 
 const profileCompressorUpdated=block("async function compressProfileImage","// IMG-01:");
-assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,preserveAlpha:true})"));
+assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,maxInputBytes:2*1024*1024,inputTooLargeError:'玩家頭像原始檔不可超過 2 MB。',preserveAlpha:true})"));
 
 const illustrationUploader=block("async function uploadCharacterIllustrationDataUrl","async function syncCharacterIllustrations");
 assert.match(illustrationUploader,/blob\.size>10\*1024\*1024/);
