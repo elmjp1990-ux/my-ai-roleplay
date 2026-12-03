@@ -76,7 +76,7 @@ assert.deepEqual(JSON.parse(JSON.stringify(nestedNpcRegression)),[
   {kind:"temporary",speakerName:"我哥",characterId:null,avatar:"",text:"我先走了。"}
 ],"A nested NPC label must override a redundant active-character prefix and never inherit that character's avatar.");
 const playerNpcPrefixRegression=parserContext.parseRoleplaySegments(
-  "我哥:這句是哥哥說的，不是江辰遠。\\n江辰遠:我來處理。",
+  "我哥:這句是哥哥說的，不是江辰遠。\n江辰遠:我來處理。",
   [roleplayRole],
   {allowActiveAlias:true,allowUnknownSpeakers:false}
 ).map(segment=>({kind:segment.kind,speakerName:segment.speakerName,characterId:segment.characterId,avatar:segment.avatar,text:segment.text}));
