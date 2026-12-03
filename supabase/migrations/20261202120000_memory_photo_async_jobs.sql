@@ -120,7 +120,8 @@ DECLARE v_job public.memory_photo_generation_jobs%ROWTYPE;
 BEGIN
   PERFORM public.expire_stale_memory_photo_generation_jobs(NULL,NULL);
   DELETE FROM public.memory_photo_generation_jobs
-    WHERE status IN ('succeeded','failed') AND completed_at < now()-interval '30 days';
+    WHERE status IN ('succeeded','failed') AND user_reference_path IS NULL
+      AND completed_at < now()-interval '30 days';
   SELECT * INTO v_job
   FROM public.memory_photo_generation_jobs j
   WHERE j.status='queued'
