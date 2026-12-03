@@ -8279,6 +8279,13 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
     const activeAlias = !role && options.allowActiveAlias && roles.length === 1;
     const resolved = role || (activeAlias ? roles[0] : null);
     foundPrefix = true;
+    const nestedNpc = resolved && String(match[2] || '').match(/^(我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹)[:：]\s*(.*)$/u);
+    if (nestedNpc) {
+      // Recover old/history rows where the AI double-prefixed an NPC line.
+      // The NPC remains a supplementary speaker and never inherits the active avatar.
+      segments.push({kind:'temporary',speakerName:nestedNpc[1],characterId:null,avatar:'',text:nestedNpc[2] || ''});
+      continue;
+    }
     segments.push({
       kind:resolved?'character':(options.allowUnknownSpeakers?'temporary':(options.isUser?'user':'plain')),
       speakerName:resolved?.name || speakerName,
