@@ -87,7 +87,7 @@ assert.match(html, /latestGroupTurn\?\.status==='completed'[\s\S]{0,220}g\.pendi
 assert.match(html, /latestAssistantMessage=\[\.\.\.newMessages\]\.reverse\(\)\.find\(message=>message\.type==='character'\)/,'A completed group AI reply must refresh the same chat-list preview used for unread state');
 assert.ok(html.includes("本群組每次對話 '+(groupPrototype.draft.memberIds.length*3)+' 鑽石（每加一位角色3鑽石）。"), 'group picker must show the requested per-turn cost wording beside its diamond icon');
 assert.ok(styles.includes('padding:17px 12px')&&styles.includes('min-height:88px'), 'chat-list cards must be visibly enlarged, not only slightly spaced');
-assert.ok(html.includes('grid-template-columns:280px minmax(0,1fr)'), 'desktop chat list column must be widened');
+assert.ok(styles.includes('grid-template-columns:280px minmax(0,1fr)'), 'desktop chat list column must be widened');
 const groupCreateStart = html.indexOf('async function groupCreate()');
 const groupCreateEnd = html.indexOf('\nfunction groupBack()', groupCreateStart);
 const groupCreateSource = html.slice(groupCreateStart, groupCreateEnd);
