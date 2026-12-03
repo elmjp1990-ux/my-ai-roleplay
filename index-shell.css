@@ -890,12 +890,13 @@ dialog::backdrop { background:#000a; backdrop-filter:blur(4px); }
 .city-character-card-footer{gap:10px!important}
 @media(max-width:600px){.city-character-bookmarks{top:49px!important;right:-1px!important;width:29px!important}.city-character-bookmark{width:29px!important;min-width:29px!important;min-height:64px!important;padding:7px 4px!important;font-size:10px!important}.city-character-page-button:before{width:8px!important;height:8px!important}}
 
-/* Photo capture: circular USER avatar with an overlaid remove control. */
-.memory-capture-avatar { display:flex!important; flex-direction:column!important; align-items:flex-start!important; justify-content:flex-start!important; justify-self:start!important; align-self:flex-start!important; text-align:left!important; gap:8px; width:100%; margin:0 auto 0 0!important; }
-#memoryCaptureAvatar > *, .memory-capture-avatar-preview, .memory-capture-avatar-upload { align-self:flex-start!important; justify-self:start!important; margin-left:0!important; margin-right:auto!important; }
-.memory-capture-avatar-preview { position:relative; width:76px; height:76px; flex:0 0 76px; }
+/* Photo capture: align the optional USER avatar below its heading; keep the remove affordance compact. */
+#memoryCaptureAvatar.memory-capture-avatar { display:flex!important; flex-direction:column!important; align-items:flex-start!important; justify-content:flex-start!important; justify-self:start!important; align-self:flex-start!important; text-align:left!important; gap:7px; width:100%; margin:7px auto 0 0!important; padding-top:5px; }
+#memoryCaptureAvatar > *, #memoryCaptureAvatar .memory-capture-avatar-preview, #memoryCaptureAvatar .memory-capture-avatar-upload { align-self:flex-start!important; justify-self:start!important; margin-left:0!important; margin-right:auto!important; }
+.memory-capture-avatar-preview { position:relative; width:76px; height:76px; flex:0 0 76px; margin-top:2px!important; }
 .memory-capture-avatar-preview > img { width:100%; height:100%; border-radius:50%; object-fit:cover; border:1px solid var(--border); }
-.memory-capture-avatar-remove { position:absolute; top:-6px; right:-6px; display:grid; place-items:center; width:24px; height:24px; min-width:24px; min-height:24px; padding:0; border:2px solid var(--panel); border-radius:50%; background:#e54858; color:#fff; font-size:18px; font-weight:700; line-height:1; box-shadow:0 2px 7px #0005; }
+.memory-capture-avatar-remove { position:absolute; top:4px; right:4px; display:grid; place-items:center; width:18px; height:18px; min-width:18px; min-height:18px; padding:0; border:1.5px solid color-mix(in srgb,var(--panel) 82%,transparent); border-radius:50%; background:color-mix(in srgb,var(--panel2) 72%,#b85b78 28%); color:var(--text); font-size:13px; font-weight:600; line-height:1; box-shadow:0 1px 5px #0004; }
+.memory-capture-avatar-remove:hover { background:color-mix(in srgb,var(--panel2) 55%,#b85b78 45%); }
 .memory-capture-avatar-label { display:block; color:var(--muted); font-size:12px; line-height:1.4; text-align:left; }
 .memory-capture-avatar-upload { display:grid; place-items:center; width:76px; height:76px; border-radius:50%; }
 
@@ -918,8 +919,8 @@ dialog::backdrop { background:#000a; backdrop-filter:blur(4px); }
 @keyframes memory-photo-twinkle { to { transform:rotate(18deg) scale(.7); opacity:.35; } }
 @media(max-width:480px){.memory-photo-generating-card{gap:10px;padding:8px}.memory-photo-generating-frame{flex-basis:96px;width:96px;height:96px}}
 \n
-[data-action="chat-overlay"][data-kind="album"]{position:relative}
-[data-action="chat-overlay"][data-kind="album"][data-memory-photo-unread="true"]::after{position:absolute;top:-4px;right:-4px;width:11px;height:11px;content:"";border:2px solid var(--bg,#17191b);border-radius:50%;background:#f04452;box-shadow:0 0 0 2px #f0445233;z-index:5}
-[data-action="chat-overlay"][data-kind="album"][data-memory-photo-unread="true"]::before{position:absolute;top:calc(100% + 9px);right:-7px;content:"前往此處確認圖片生成";z-index:30;padding:5px 9px;border:1px solid color-mix(in srgb,#f04452 42%,var(--border));border-radius:9px;background:color-mix(in srgb,var(--panel2) 88%,#f04452 12%);color:var(--text);font-size:11px;font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 5px 18px #0005;animation:memory-album-notice-float 2s ease-in-out infinite}
-@keyframes memory-album-notice-float{0%,100%{transform:translateY(0);opacity:.94}50%{transform:translateY(3px);opacity:1}}
-@media(max-width:520px){[data-action="chat-overlay"][data-kind="album"][data-memory-photo-unread="true"]::before{right:-36px;font-size:10px}}
+[data-action="chat-overlay"][data-kind="album"]{position:relative;overflow:visible!important}
+.memory-photo-unread-dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;display:block;border:2px solid var(--panel);border-radius:50%;background:#a879d8;box-shadow:0 0 0 2px #a879d833;z-index:80;pointer-events:none}
+.memory-photo-unread-hint{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:90;padding:5px 9px;border:1px solid color-mix(in srgb,#a879d8 48%,var(--border));border-radius:9px;background:color-mix(in srgb,var(--panel2) 90%,#a879d8 10%);color:var(--text);font-size:11px;font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 5px 18px #0005;animation:memory-album-notice-float 2s ease-in-out infinite}
+@keyframes memory-album-notice-float{0%,100%{translate:0 0;opacity:.94}50%{translate:0 3px;opacity:1}}
+@media(max-width:520px){.memory-photo-unread-hint{font-size:10px;left:auto;right:-28px;transform:none}}
