@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { parseStoryTurnEnvelope } from "./story-turn-envelope.ts";
+import { normalizeStoryDialogueSpeaker, parseStoryTurnEnvelope } from "./story-turn-envelope.ts";
 
 const validSuggestions = [
   "*我稍微靠近桌邊，指尖輕敲杯沿*那你呢？你平常也會這麼晚才休息嗎？",
@@ -317,4 +317,24 @@ Deno.test("initial relationship context requires a supported status and verbatim
     relationship_initialization: { relationship_status: "complicated", evidence: "我們已經結婚三年" },
   }));
   assertEquals(unsupported.relationship_initialization, undefined);
+});
+
+Deno.test("normalizes only fresh unlabelled Story dialogue to the active character", () => {
+  const reply = [
+    "*他抬眼看向妳。*",
+    "你哥：我先去休息了。",
+    "好了，應該能再戰一陣子了。",
+  ].join("\\n");
+  assertEquals(normalizeStoryDialogueSpeaker(reply, "江辰遠"), [
+    "*他抬眼看向妳。*",
+    "你哥：我先去休息了。",
+    "江辰遠：好了，應該能再戰一陣子了。",
+  ].join("\\n"));
+});
+
+Deno.test("Story envelope prefixes fresh dialogue but keeps explicit NPC names and narration intact", () => {
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "*他放下杯子。*\\n你哥：我不吃了。\\n那我陪妳吃。",
+  }), { characterName: "江辰遠" });
+  assertEquals(parsed.reply, "*他放下杯子。*\\n你哥：我不吃了。\\n江辰遠：那我陪妳吃。");
 });
