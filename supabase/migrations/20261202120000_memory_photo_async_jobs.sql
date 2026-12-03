@@ -98,7 +98,7 @@ BEGIN
                                AND v_job.lease_started_at < now()-interval '4 minutes'
                           THEN 'generation_worker_crash_limit' ELSE 'generation_job_stalled' END,
           custom_scene='',
-          selected_character_ids='{}'::uuid[],user_reference_path=NULL,
+          selected_character_ids='{}'::uuid[],
           completed_at=now(),updated_at=now(),lease_started_at=NULL
       WHERE request_id=v_job.request_id;
     PERFORM public.refund_memory_photo_generation(v_job.owner_id,v_job.request_id);
@@ -161,7 +161,7 @@ BEGIN
         completed_at=CASE WHEN p_retry THEN NULL ELSE now() END,
         custom_scene=CASE WHEN p_retry THEN custom_scene ELSE '' END,
         selected_character_ids=CASE WHEN p_retry THEN selected_character_ids ELSE '{}'::uuid[] END,
-        user_reference_path=CASE WHEN p_retry THEN user_reference_path ELSE NULL END,
+        user_reference_path=user_reference_path,
         updated_at=now()
     WHERE request_id=p_request_id;
   IF NOT p_retry THEN
@@ -189,7 +189,7 @@ BEGIN
   PERFORM public.finish_memory_photo_generation(v_job.owner_id,p_request_id,p_photo_id);
   UPDATE public.memory_photo_generation_jobs
     SET status='succeeded',photo_id=p_photo_id,custom_scene='',selected_character_ids='{}'::uuid[],
-        user_reference_path=NULL,completed_at=now(),updated_at=now(),lease_started_at=NULL
+        completed_at=now(),updated_at=now(),lease_started_at=NULL
     WHERE request_id=p_request_id;
   RETURN jsonb_build_object('status','succeeded','photo_id',p_photo_id,'replayed',false);
 END;
