@@ -202,3 +202,28 @@ Deno.test("accepts provider speech text field used by actual group generation", 
   assertEquals(result.envelope?.speeches[0].speakerId, "b");
   assertEquals(result.envelope?.speeches[0].content, "*黎音抬起眼*我聽見了。");
 });
+
+Deno.test("labels group dialogue with its active speaker and preserves a narrated NPC speaker", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{
+      speaker_id: "a",
+      text: [
+        "*顧言看了你一眼。*",
+        "你這反應倒是挺有趣。",
+        "*我哥擺了擺手，然後說*",
+        "我就不了，我太累了先去洗洗睡了。",
+        "*顧言回頭看向你。*",
+        "那我陪你走一段。",
+      ].join("\n"),
+    }],
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.speeches[0].content, [
+    "*顧言看了你一眼。*",
+    "顧言：你這反應倒是挺有趣。",
+    "*我哥擺了擺手，然後說*",
+    "你哥：我就不了，我太累了先去洗洗睡了。",
+    "*顧言回頭看向你。*",
+    "顧言：那我陪你走一段。",
+  ].join("\n"));
+});
