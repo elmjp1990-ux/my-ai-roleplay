@@ -1,5 +1,3 @@
-/* POYOZZ Encounter scene presentation. Uses the shared chat composer, wallet,
-   suggested replies, swipe controls, persistence and pending-turn handler. */
 (function installEncounterScenePresentation(){
   const processEncounterSpriteBackdrop=(image,source)=>{
     image.crossOrigin='anonymous';
