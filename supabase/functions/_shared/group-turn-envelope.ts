@@ -73,6 +73,19 @@ function normalizeGroupDialogueSpeaker(reply: string, characterName: string): st
   let pendingNpcSpeaker = "";
   return String(reply || "").split(/\r?\n/u).map((line) => {
     if (!line.trim()) return line;
+    const inlineAction = line.match(/^\s*(\*(?!\*)[^*\n]+?\*(?!\*)|\*\*[^*\n]+?\*\*)\s*(\S[\s\S]*)$/u);
+    if (inlineAction) {
+      const action = inlineAction[1];
+      const dialogue = inlineAction[2].trim();
+      pendingNpcSpeaker = inferGroupNpcSpeakerFromNarration(action);
+      if (/^\s*[^:：\n]{1,40}[:：]\s*/u.test(dialogue)) {
+        pendingNpcSpeaker = "";
+        return action + "\n" + dialogue;
+      }
+      const speaker = pendingNpcSpeaker || name;
+      pendingNpcSpeaker = "";
+      return action + "\n" + speaker + "：" + dialogue;
+    }
     if (/^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line)) {
       pendingNpcSpeaker = inferGroupNpcSpeakerFromNarration(line);
       return line;
