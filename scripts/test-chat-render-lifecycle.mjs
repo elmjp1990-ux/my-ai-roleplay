@@ -111,7 +111,7 @@ const roleplayGuidelines = fs.readFileSync(new URL('../supabase/functions/_share
 
 test('AI dialogue requires an explicit speaker prefix and never inherits an avatar', () => {
   const parserStart = appHtml.indexOf('function parseRoleplaySegments(');
-  const parserEnd = appHtml.indexOf('\\nfunction renderCharacterSpeechSegments', parserStart);
+  const parserEnd = appHtml.indexOf('function renderCharacterSpeechSegments', parserStart);
   assert.ok(parserStart >= 0 && parserEnd > parserStart);
   const parserSource = appHtml.slice(parserStart, parserEnd) + '\\nthis.parseRoleplaySegments = parseRoleplaySegments;';
   const context = { String };
