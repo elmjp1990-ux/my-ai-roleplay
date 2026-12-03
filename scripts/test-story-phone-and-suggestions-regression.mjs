@@ -45,6 +45,8 @@ assert.match(html,/options\.allowActiveAlias && isExplicitPrefix && roles\.lengt
   'only player-authored aliases may map to the active character; AI supplementary speakers stay separate');
 assert.match(html,/options\.defaultRole/,
   'unprefixed AI narration and dialogue must remain attached to the actual message speaker');
+assert.match(html,/options\.allowUnknownSpeakers/,
+  'AI-prefixed supplementary names without a leading colon must still become independent speakers');
 assert.match(html,/temporary-speaker-avatar/,'unregistered speakers must receive their own deterministic fallback avatar');
 assert.match(shellCss,/temporary-speaker-avatar/,'supplementary-speaker avatars must have a distinct visual frame');
 assert.ok(html.includes('<details class="suggestions-panel"${replies.length>0?\' open\':\'\'}>'),
