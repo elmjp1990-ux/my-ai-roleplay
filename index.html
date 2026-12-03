@@ -12677,7 +12677,7 @@ const {
         const latestEditableMessage=isLatestEditableChatMessage(s?.messages,m,'role',['user','assistant'],s?.cloudSearchJump);
         if (!m || !latestEditableMessage) return;
         if (!text) return toast('訊息不可為空。');
-        const previousText=m.text, wasEdited=!!m.edited;
+        const previousText=m.text, wasEdited=!!m.edited, previousDisplaySegments=m.displaySegments;
         const client=window.mySupabase, user=currentUser();
         const isCloudMessage=!!(s.cloudOwned&&user?.uid===s.cloudOwnerUid&&client&&isUuid(m.id)&&isUuid(s.id));
         if(isCloudMessage) {
@@ -12687,8 +12687,14 @@ const {
           if(!data) throw new Error('雲端未確認這則訊息的更新，原內容已保留。');
         }
         m.text=text;m.edited=true;
+        // displaySegments are a cached parse of the previous raw text. Editing the
+        // player's message must invalidate them so renderMessages reparses the new text.
+        delete m.displaySegments;
         if (!persist()) {
-          m.text=previousText;m.edited=wasEdited;persist();
+          m.text=previousText;m.edited=wasEdited;
+          if(previousDisplaySegments===undefined) delete m.displaySegments;
+          else m.displaySegments=previousDisplaySegments;
+          persist();
           if(isCloudMessage) await client.from('chat_messages').update({content:previousText}).eq('id',m.id).eq('session_id',s.id);
           break;
         }
