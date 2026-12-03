@@ -9,12 +9,12 @@
   function getAlbumPageState(key){const pager=albumPageStates.get(key);if(pager){albumPageStates.delete(key);albumPageStates.set(key,pager);}return pager||null;}
   function rememberAlbumPageState(key,pager){albumPageStates.delete(key);albumPageStates.set(key,pager);while(albumPageStates.size>MAX_ALBUM_PAGE_STATES){const oldest=albumPageStates.keys().next().value;albumPageStates.get(oldest)?.dispose();albumPageStates.delete(oldest);}}
   function memoryPhotoPendingKey(type,chatId,uid=currentUser()?.uid){return 'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;}
-  const memoryPhotoAlbumButtonSelector='[data-action="chat-overlay"][data-kind="album"]';
-  function setMemoryPhotoAlbumUnread(unread=true){const key='poyozz-memory-photo-unread:'+String(currentUser()?.uid||'');try{unread?localStorage.setItem(key,'1'):localStorage.removeItem(key);}catch(_){}document.querySelectorAll(memoryPhotoAlbumButtonSelector).forEach(button=>unread?button.setAttribute('data-memory-photo-unread','true'):button.removeAttribute('data-memory-photo-unread'));}
+  const memoryPhotoAlbumButtonSelector='[data-action="chat-overlay"][data-kind="album"]',memoryPhotoUnreadStorageKey=()=> 'poyozz-memory-photo-unread:'+String(currentUser()?.uid||'');
+  function setMemoryPhotoAlbumUnread(unread=true){try{localStorage[unread?'setItem':'removeItem'](memoryPhotoUnreadStorageKey(),'1');}catch(_){}document.querySelectorAll(memoryPhotoAlbumButtonSelector).forEach(button=>button.toggleAttribute('data-memory-photo-unread',unread));}
   function clearMemoryPhotoAlbumUnread(){setMemoryPhotoAlbumUnread(false);}
-  function syncMemoryPhotoAlbumUnread(){let unread=false;try{unread=localStorage.getItem('poyozz-memory-photo-unread:'+String(currentUser()?.uid||''))==='1';}catch(_){}setMemoryPhotoAlbumUnread(unread);}
+  function syncMemoryPhotoAlbumUnread(){try{setMemoryPhotoAlbumUnread(localStorage.getItem(memoryPhotoUnreadStorageKey())==='1');}catch(_){setMemoryPhotoAlbumUnread(false);}}
   document.addEventListener('click',event=>{if(event.target.closest(memoryPhotoAlbumButtonSelector))clearMemoryPhotoAlbumUnread();},true);
-  if(document.body&&typeof MutationObserver!=='undefined'){const albumNoticeObserver=new MutationObserver(syncMemoryPhotoAlbumUnread);albumNoticeObserver.observe(document.body,{childList:true,subtree:true});}
+  if(document.body&&typeof MutationObserver!=='undefined')new MutationObserver(syncMemoryPhotoAlbumUnread).observe(document.body,{childList:true,subtree:true});
   syncMemoryPhotoAlbumUnread();
   function memoryPhotoPendingCardMarkup(requestId){return '<article class="memory-photo-generating-card" data-memory-photo-pending="'+e(requestId)+'"><div class="memory-photo-generating-frame" aria-label="圖片生成中"><div class="memory-photo-generating-orbit">✦</div><div class="memory-photo-generating-spark">✧</div><strong>AI 正在繪製</strong><div class="memory-photo-generating-meter"><span data-memory-photo-progress-bar style="width:0%"></span></div><span class="memory-photo-generating-percent" data-memory-photo-progress>0%</span></div><div class="memory-photo-generating-details"><strong>正在生成回憶相片</strong><span class="small muted" data-memory-photo-stage>正在排隊，請稍候…</span><span class="small muted">完成後會自動出現在這裡</span></div></article>';}
   const activeMemoryPhotoPolls=new Map();
