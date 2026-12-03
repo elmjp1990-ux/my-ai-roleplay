@@ -919,11 +919,11 @@ dialog::backdrop { background:#000a; backdrop-filter:blur(4px); }
 @media(max-width:480px){.memory-photo-generating-card{gap:10px;padding:8px}.memory-photo-generating-frame{flex-basis:96px;width:96px;height:96px}}
 \n
 /* Unread cue for newly generated memory photos; floats without shifting chat layout. */
-.chat-top-actions [data-action="chat-overlay"][data-kind="album"] { position:relative; }
-.chat-top-actions [data-action="chat-overlay"][data-kind="album"][data-memory-photo-unread="true"]::after {
+[data-action="chat-overlay"][data-kind="album"] { position:relative; }
+[data-action="chat-overlay"][data-kind="album"][data-memory-photo-unread="true"]::after {
   position:absolute; top:-4px; right:-4px; width:11px; height:11px; content:""; border:2px solid var(--bg,#17191b); border-radius:50%; background:#f04452; box-shadow:0 0 0 2px #f0445233; z-index:5;
 }
-.chat-top-actions [data-action="chat-overlay"][data-kind="album"][data-memory-photo-unread="true"]::before {
+[data-action="chat-overlay"][data-kind="album"][data-memory-photo-unread="true"]::before {
   position:absolute; top:calc(100% + 9px); right:-7px; content:"前往此處確認圖片生成"; z-index:30;
   padding:5px 9px; border:1px solid color-mix(in srgb,#f04452 42%,var(--border)); border-radius:9px;
   background:color-mix(in srgb,var(--panel2) 88%,#f04452 12%); color:var(--text);
@@ -932,5 +932,5 @@ dialog::backdrop { background:#000a; backdrop-filter:blur(4px); }
 }
 @keyframes memory-album-notice-float { 0%,100%{transform:translateY(0);opacity:.94} 50%{transform:translateY(3px);opacity:1} }
 @media(max-width:520px) {
-  .chat-top-actions [data-action="chat-overlay"][data-kind="album"][data-memory-photo-unread="true"]::before { right:-36px; font-size:10px; }
+  [data-action="chat-overlay"][data-kind="album"][data-memory-photo-unread="true"]::before { right:-36px; font-size:10px; }
 }
