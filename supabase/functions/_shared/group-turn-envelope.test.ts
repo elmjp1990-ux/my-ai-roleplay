@@ -167,3 +167,27 @@ Deno.test("group suggestions preserve slots, trim values, and leave never-genera
   ), ["本輪第一則", "舊第二則", "更早第三則"]);
   assertEquals(mergeGroupSuggestedReplies([], []), ["", "", ""]);
 });
+
+Deno.test("recovers dialogue when the JSON wrapper omits or corrupts the speaker id", () => {
+  const missingId = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_name: "黎音", content: "*她抬起頭*我在這裡。" }],
+  }), roster);
+  assertEquals(missingId.errorCode, null);
+  assertEquals(missingId.envelope?.speeches[0].speakerId, "b");
+  assertEquals(missingId.envelope?.speeches[0].speakerName, "黎音");
+
+  const malformedId = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "not-a-roster-id", content: "*夜辰放下杯子*我知道了。" }],
+  }), roster);
+  assertEquals(malformedId.errorCode, null);
+  assertEquals(malformedId.envelope?.speeches[0].speakerId, "a");
+});
+
+Deno.test("recovers usable text from a JSON reply field even when the expected envelope is absent", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    reply: "*黎音望向門口*我剛好也要出門。",
+    phone_updates: "provider omitted the expected array",
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.speeches[0].content, "*黎音望向門口*我剛好也要出門。");
+});
