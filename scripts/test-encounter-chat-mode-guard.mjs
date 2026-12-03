@@ -550,7 +550,7 @@ assert.doesNotMatch(frontend, /Array\.from\(value\)\.length<=80/);
 const encounterOutputParser = fs.readFileSync("supabase/functions/_shared/encounter-turn-output.mjs", "utf8");
 assert.match(encounterOutputParser, /\.filter\(Boolean\)\.slice\(0, 3\)/);
 assert.doesNotMatch(encounterOutputParser, /size >= 30 && size <= 90/);
-assert.match(frontend, /background:transparent!important/);
+assert.match(linkedCss, /background:transparent!important/);
 const encounterSceneCss = fs.readFileSync("encounter-scene.css", "utf8");
 assert.match(encounterSceneCss, /encounter-dialogue-replay[^}]*font-size:10px/);
 assert.match(encounterSceneCss, /encounter-dialogue-replay[^}]*padding:4px 9px/);
