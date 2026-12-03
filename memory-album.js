@@ -17,9 +17,10 @@
     const pollTask=(async()=>{const client=window.mySupabase;if(!client)return;for(let poll=0;poll<225;poll++){
       if(!mount.isConnected||currentUser()?.uid!==uid)break;
       const card=mount.querySelector('[data-memory-photo-pending="'+requestId+'"]');if(!card)break;
-      let statusData=null;try{const {data,error:statusError}=await client.functions.invoke('memory-album-r2',{body:{action:'status',request_id:requestId}});if(statusError){if([401,403].includes(Number(statusError.context?.status)))throw statusError;if(Number(statusError.context?.status)===404){try{localStorage.removeItem(key);localStorage.removeItem(startedKey);}catch(_){}card.classList.add('is-failed');card.querySelector('[data-memory-photo-stage]').textContent='找不到這筆生成工作，請重新拍照。';return;}throw statusError;}statusData=data;}catch(error){console.warn('回憶相片背景狀態查詢稍後重試',error?.message);}
+      let statusData=null;try{const {data,error:statusError}=await client.functions.invoke('memory-album-r2',{body:{action:'status',request_id:requestId}});if(statusError){if([401,403].includes(Number(statusError.context?.status)))throw statusError;if(Number(statusError.context?.status)===404){try{localStorage.removeItem(key);localStorage.removeItem(startedKey);}catch(_){}card.classList.add('is-failed');card.querySelector('[data-memory-photo-stage]').textContent='找不到這筆生成工作，請重新拍照。';return;}throw statusError;}statusData=data;}catch(error){if([401,403].includes(Number(error?.context?.status))){const stage=card.querySelector('[data-memory-photo-stage]');if(stage)stage.textContent='登入狀態需要重新確認；工作仍保留，請重新登入後再開啟相簿。';break;}console.warn('回憶相片背景狀態查詢稍後重試',error?.message);}
       if(!mount.isConnected||currentUser()?.uid!==uid)break;
       if(statusData?.status==='succeeded'&&statusData?.photo?.id){
+        const bar=card.querySelector('[data-memory-photo-progress-bar]'),label=card.querySelector('[data-memory-photo-progress]'),stage=card.querySelector('[data-memory-photo-stage]');if(bar)bar.style.width='100%';if(label)label.textContent='100%';if(stage)stage.textContent='生成完成，正在加入相簿…';await new Promise(resolve=>setTimeout(resolve,800));
         try{localStorage.removeItem(key);localStorage.removeItem(startedKey);}catch(_){}
         card.remove();try{await refreshWalletBalance();}catch(_){}await loadAlbum(type,chatId);toast('回憶相片已生成，請在相簿中查看。');return;
       }
