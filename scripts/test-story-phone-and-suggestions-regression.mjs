@@ -90,6 +90,11 @@ assert.match(html,/parseRoleplaySegments\(displayContent,roleplayRoles,\{allowUn
   'group AI speeches must retain their roster speaker while supplementary names become temporary speakers');
 assert.match(html,/parseRoleplaySegments\(displayText, roles, \{allowActiveAlias:user,allowUnknownSpeakers:!user\}\)/,
   'single AI speeches must not assign unknown supplementary speakers the active character avatar');
+assert.match(html,/const previousText=m\.text, wasEdited=!!m\.edited, previousDisplaySegments=m\.displaySegments/);
+assert.match(html,/m\.text=text;m\.edited=true;[\s\S]*?delete m\.displaySegments/,
+  'editing a player message must invalidate cached display segments so the edited raw text is rendered');
+assert.match(html,/if\(previousDisplaySegments===undefined\) delete m\.displaySegments;[\s\S]*?else m\.displaySegments=previousDisplaySegments/,
+  'a failed local save must restore the previous cached display segments together with the original text');
 assert.match(html, /\[\.\.\.\(s\.messages\|\|\[\]\)\]\.reverse\(\)\.find/);
 assert.match(html, /suggestionHost\.innerHTML=conversationSuggestionsHTML\(session\)/);
 assert.match(html, /id="conversationSuggestions"/);
