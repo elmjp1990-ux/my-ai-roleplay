@@ -2730,14 +2730,18 @@ function chatSessionData(s) {
     memories:Array.isArray(s.memories) ? s.memories : [],
     album:Array.isArray(s.album) ? s.album : [],
     roleplayMeta:{
-      ...(s.cloudRoleplayMeta && typeof s.cloudRoleplayMeta === 'object' ? s.cloudRoleplayMeta : {}),
+      // Strip legacy parsed display caches before carrying forward session metadata.
+      ...Object.fromEntries(Object.entries(s.cloudRoleplayMeta && typeof s.cloudRoleplayMeta === 'object' ? s.cloudRoleplayMeta : {}).map(([messageId,metadata])=>{
+        const {displaySegments:_staleDisplaySegments,...safeMetadata}=metadata&&typeof metadata==='object'?metadata:{};
+        return [messageId,safeMetadata];
+      })),
       ...Object.fromEntries((s.messages || [])
         .filter(message =>
-          (message.role === 'user' && (Array.isArray(message.displaySegments) || message.aiTargetId || message.commandType)) ||
+          (message.role === 'user' && (message.aiTargetId || message.commandType)) ||
           (message.role === 'assistant' && message === latestAssistantSuggestionMessage)
         )
         .map(message => [message.id, {
-          ...(message.role === 'user' ? {displaySegments:message.displaySegments || null,aiTargetId:message.aiTargetId || null,commandType:message.commandType || null} : {}),
+          ...(message.role === 'user' ? {aiTargetId:message.aiTargetId || null,commandType:message.commandType || null} : {}),
           ...(message.role === 'assistant' ? {suggestedReplies:message.suggestedReplies.slice(0,3).map(value=>String(value||'').trim())} : {})
         }]))
     },
@@ -3367,7 +3371,11 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
     const cloudMessages=(rows||[]).slice().reverse().map(message=>{
       const normalized={id:message.id,role:message.role==='user'?'user':'assistant',text:message.content||'',at:message.created_at?new Date(message.created_at).getTime():Date.now(),cloudSynced:true};
       const persistedSuggestions=Array.isArray(message.suggested_replies)?Array.from({length:3},(_,index)=>String(message.suggested_replies[index]||'').trim()):[];
-      const metadata=roleplayMeta[message.id];if(metadata&&typeof metadata==='object')Object.assign(normalized,metadata);
+      const metadata=roleplayMeta[message.id];
+      if(metadata&&typeof metadata==='object'){
+        const {displaySegments:_staleDisplaySegments,...safeMetadata}=metadata;
+        Object.assign(normalized,safeMetadata);
+      }
       // The per-message database column is authoritative, including an empty array
       // after the player removes every suggestion; stale metadata must never restore them.
       if(Array.isArray(message.suggested_replies))normalized.suggestedReplies=persistedSuggestions;
@@ -8403,23 +8411,10 @@ function renderMessages(scroll = true) {
     // Role prefixes can appear in AI replies as well as player-authored text.
     // Previously only user messages were parsed, so an AI reply like “夜辰：...” never got its role avatar.
     const displayText = replaceRoleplayVariables(m.text, currentUser()?.nickname || '你', c.name);
-    // Re-parse explicit active-character prefixes at render time. Older stored
-    // displaySegments may have been saved before the single-chat character was
-    // available to the prefix parser, leaving the summon as a plain user segment.
-    const trimmedDisplayText = String(displayText || '').trimStart();
-    const activeCharacterName = String(c.name || '');
-    const startsWithActiveCharacter = user && [
-      activeCharacterName + ':',
-      activeCharacterName + '：',
-      activeCharacterName + '說:',
-      activeCharacterName + '說：'
-    ].some(prefix => prefix !== ':' && trimmedDisplayText.startsWith(prefix));
-    const segments = user && Array.isArray(m.displaySegments) && !startsWithActiveCharacter
-      ? m.displaySegments.map(segment => ({
-          ...segment,
-          avatar:segment.avatar || roles.find(role => role.id === segment.characterId)?.image || ''
-        }))
-      : parseRoleplaySegments(displayText, roles, {allowActiveAlias:user,allowUnknownSpeakers:!user});
+    // Always derive presentation from the authoritative raw message text.
+    // displaySegments may survive in legacy session_data after an edit and must
+    // never override newer chat_messages.content.
+    const segments = parseRoleplaySegments(displayText, roles, {allowActiveAlias:user,allowUnknownSpeakers:!user});
     const hasSpeaker = segments.some(segment => segment.kind === 'character' || segment.kind === 'temporary');
     const summonedByPlayer = user && segments.some(segment => segment.kind === 'character');
     const contentHTML = hasSpeaker

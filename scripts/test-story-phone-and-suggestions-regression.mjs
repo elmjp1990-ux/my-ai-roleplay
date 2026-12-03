@@ -92,7 +92,17 @@ assert.match(html,/parseRoleplaySegments\(displayText, roles, \{allowActiveAlias
   'single AI speeches must not assign unknown supplementary speakers the active character avatar');
 assert.match(html,/const previousText=m\.text, wasEdited=!!m\.edited, previousDisplaySegments=m\.displaySegments/);
 assert.match(html,/m\.text=text;m\.edited=true;[\s\S]*?delete m\.displaySegments/,
-  'editing a player message must invalidate cached display segments so the edited raw text is rendered');
+  'editing a player message must invalidate any in-memory display cache');
+assert.match(html,/const segments = parseRoleplaySegments\(displayText, roles, \{allowActiveAlias:user,allowUnknownSpeakers:!user\}\)/,
+  'single-chat display must always parse the current raw message instead of rendering cached segments');
+assert.doesNotMatch(html,/m\.displaySegments\.map\(segment/,
+  'legacy displaySegments must never override the latest edited raw message');
+assert.match(html,/const \{displaySegments:_staleDisplaySegments,\.\.\.safeMetadata\}=metadata/,
+  'cloud history hydration must discard legacy parsed display caches');
+assert.match(html,/const \{displaySegments:_staleDisplaySegments,\.\.\.safeMetadata\}=metadata&&typeof metadata==='object'\?metadata:\{\}/,
+  'session metadata writes must strip legacy parsed display caches');
+assert.doesNotMatch(html,/displaySegments:message\.displaySegments/,
+  'new session metadata must not persist derived display segments');
 assert.match(html,/if\(previousDisplaySegments===undefined\) delete m\.displaySegments;[\s\S]*?else m\.displaySegments=previousDisplaySegments/,
   'a failed local save must restore the previous cached display segments together with the original text');
 assert.match(html, /\[\.\.\.\(s\.messages\|\|\[\]\)\]\.reverse\(\)\.find/);
