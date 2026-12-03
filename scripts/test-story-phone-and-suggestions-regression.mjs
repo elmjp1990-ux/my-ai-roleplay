@@ -39,6 +39,14 @@ assert.match(html, /select\('id,session_id,role,content,created_at,suggested_rep
 assert.match(html, /message\.suggested_replies/);
 assert.match(html, /result\.suggestedReplies\).*result\.suggested_replies/s);
 assert.match(html, /function conversationSuggestionsHTML\(s\)/);
+assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = \{\}\)/,
+  'single and group chat must share the supplementary-speaker parser');
+assert.match(html,/options\.allowActiveAlias && isExplicitPrefix && roles\.length === 1/,
+  'only player-authored aliases may map to the active character; AI supplementary speakers stay separate');
+assert.match(html,/options\.defaultRole/,
+  'unprefixed AI narration and dialogue must remain attached to the actual message speaker');
+assert.match(html,/temporary-speaker-avatar/,'unregistered speakers must receive their own deterministic fallback avatar');
+assert.match(shellCss,/temporary-speaker-avatar/,'supplementary-speaker avatars must have a distinct visual frame');
 assert.ok(html.includes('<details class="suggestions-panel"${replies.length>0?\' open\':\'\'}>'),
   'valid generated suggestions must automatically expand instead of remaining hidden in a collapsed panel');
 assert.match(html, /replies\.length>0\?' open':''/);
@@ -48,6 +56,10 @@ assert.match(html, /const hasPlayerMessage=typeof s\?\.hasUserMessageOverride===
   'shared suggestion renderer must accept the authoritative group player-turn state');
 assert.match(html, /hasUserMessageOverride:g\.turn>0/,
   'group chat must pass its real player-turn count instead of placeholder messages');
+assert.match(html,/parseRoleplaySegments\(displayContent,roleplayRoles,\{defaultRole\}\)/,
+  'group AI speeches must retain their roster speaker while supplementary names become temporary speakers');
+assert.match(html,/parseRoleplaySegments\(displayText, roles, \{allowActiveAlias:user,defaultRole:user\?null:roles\[0\]\}\)/,
+  'single AI speeches must not assign unknown supplementary speakers the active character avatar');
 assert.match(html, /\[\.\.\.\(s\.messages\|\|\[\]\)\]\.reverse\(\)\.find/);
 assert.match(html, /suggestionHost\.innerHTML=conversationSuggestionsHTML\(session\)/);
 assert.match(html, /id="conversationSuggestions"/);
