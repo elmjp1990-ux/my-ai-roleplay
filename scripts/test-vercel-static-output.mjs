@@ -28,7 +28,7 @@ const fileBudgets = {
   'author-profile.js': 6_000,
   'comment-renderer.js': 5_000,
   'custom-tag-picker.js': 5_000,
-  'memory-album.js': 47_500,
+  'memory-album.js': 47_000,
   'poyozz-ui.css': 40_000,
   'memory-album.css': 4_500,
   'diary-ui.css': 3_000,
