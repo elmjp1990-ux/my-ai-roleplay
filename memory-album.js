@@ -338,6 +338,8 @@ document.addEventListener('click',event=>{
     if(!requestId&&!selected.length){toast('請至少選擇一位要入鏡的角色。');return;}
     if(!requestId&&mode==='custom'&&!customScene){toast('請先描述想要的場景構圖。');return;}
     if(!client||!uid||!chatId){toast('請先登入並開啟有效的聊天。');return;}
+    // Close the capture surface before compression or network work so the UI responds instantly.
+    dialog.close();
     let reference='';if(!requestId){try{reference=await readCaptureReference(dialog);}catch(error){toast(error.message);return;}}
     const selectedIds=selected.map(index=>roles[index]?.id).filter(Boolean);
     if(!requestId&&selectedIds.length!==selected.length){toast('人物資料不完整，請重新開啟拍照視窗。');return;}
@@ -352,14 +354,13 @@ document.addEventListener('click',event=>{
         const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
       }
       setMemoryPhotoAlbumUnread();
-      dialog.close();
       void refreshWalletBalance().catch(walletRefreshError=>console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError));
     }catch(error){
       console.error('AI 回憶相片生成工作建立失敗',error);let rawMessage=error?.context?.json?.error||error?.message||'';
       if(typeof error?.context?.json==='function'){try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}}
       try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照後錢包餘額同步稍後重試',walletRefreshError);}
       const message=rawMessage==='unauthorized'?'登入狀態需要重新確認，請重新登入後再試。':rawMessage==='account_deletion_pending'?'帳號刪除程序進行中，目前無法拍照。':rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage||'建立生成工作失敗，請稍後再試。';
-      dialog.querySelector('[data-capture-status]').textContent='生成狀態：'+message;toast(message);
+      toast(message);
     }finally{if(button.isConnected){button.disabled=false;button.textContent=dialog.dataset.generationRequestId?'前往相簿查看進度':'生成　💎 20';}}
   });
 
