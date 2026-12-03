@@ -71,7 +71,18 @@ function parseJsonObject(raw) {
   }
 }
 
-export function parseEncounterTurnOutput(raw) {
+function normalizeEncounterDialogueSpeaker(reply, characterName) {
+  const name = typeof characterName === "string" ? characterName.trim().slice(0, 80) : "";
+  if (!name) return reply;
+  return String(reply || "").split(/\r?\n/u).map((line) => {
+    if (!line.trim()) return line;
+    if (/^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line)) return line;
+    if (/^\s*[^:：\n]{1,40}[:：]\s*/u.test(line)) return line;
+    return name + "：" + line.trim();
+  }).join("\n");
+}
+
+export function parseEncounterTurnOutput(raw, characterName = "") {
   let value = parseJsonObject(raw);
   if (!value && typeof raw === "string") {
     const cleaned = cleanProviderText(raw);
@@ -91,7 +102,7 @@ export function parseEncounterTurnOutput(raw) {
     }
   }
   if (!value) return null;
-  const reply = typeof value.reply === "string" ? value.reply.trim() : "";
+  const reply = normalizeEncounterDialogueSpeaker(typeof value.reply === "string" ? value.reply.trim() : "", characterName);
   // Length is a generation target, not a save gate: preserve usable replies
   // even when the model drifts shorter or longer than requested.
   if (!reply) return null;
