@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 
 const html = readFileSync("index.html", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
@@ -45,6 +46,23 @@ assert.match(html,/options\.allowActiveAlias && isExplicitPrefix && roles\.lengt
   'only player-authored aliases may map to the active character; AI supplementary speakers stay separate');
 assert.match(html,/options\.defaultRole/,
   'unprefixed AI narration and dialogue must remain attached to the actual message speaker');
+const parserStart=html.indexOf("function parseRoleplaySegments(raw, roles = [], options = {}) {");
+const parserEnd=html.indexOf("\\nfunction renderCharacterSpeechSegments",parserStart);
+assert.ok(parserStart>=0&&parserEnd>parserStart,"Roleplay parser source must remain extractable for behavioral regression tests");
+const parserContext={};
+vm.runInNewContext(html.slice(parserStart,parserEnd),parserContext);
+const roleplayRole={id:"jiang",name:"江辰遠",image:"https://example.invalid/jiang.webp"};
+const parsedSpeakerRegression=parserContext.parseRoleplaySegments(
+  "*他聽見大門轉動的聲音。*\\n你哥:喲，我們家大設計師又來當免費維修工了？\\n*江辰遠頭也沒抬。*\\n你妹的電腦，我不修誰修？\\n*他說完這話，才抬起頭。*",
+  [roleplayRole],
+  {defaultRole:roleplayRole,allowUnknownSpeakers:true}
+).map(segment=>({kind:segment.kind,speakerName:segment.speakerName,text:segment.text}));
+assert.deepEqual(JSON.parse(JSON.stringify(parsedSpeakerRegression)),[
+  {kind:"character",speakerName:"江辰遠",text:"*他聽見大門轉動的聲音。*"},
+  {kind:"temporary",speakerName:"你哥",text:"喲，我們家大設計師又來當免費維修工了？"},
+  {kind:"character",speakerName:"江辰遠",text:"*江辰遠頭也沒抬。*\\n你妹的電腦，我不修誰修？"},
+  {kind:"character",speakerName:"江辰遠",text:"*他說完這話，才抬起頭。*"}
+],"A temporary speaker prefix must end at the next standalone narration; following unprefixed speech returns to the AI message author.");
 assert.match(html,/options\.allowUnknownSpeakers/,
   'AI-prefixed supplementary names without a leading colon must still become independent speakers');
 assert.match(html,/temporary-speaker-avatar/,'unregistered speakers must receive their own deterministic fallback avatar');
