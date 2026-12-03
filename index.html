@@ -6948,14 +6948,14 @@ function renderGroupConversation() {
     const displayContent=replaceRoleplayVariables(m.content || '',group.playerName || state.account?.nickname || '你',member?.name || '角色');
     const defaultRole=!isUser&&!isSystem?roleplayRoles.find(role=>role.id===(m.characterId||member?.characterId||member?.id)):null;
     const segments=!isSystem ? parseRoleplaySegments(displayContent,roleplayRoles,{defaultRole,allowUnknownSpeakers:!isUser&&!isSystem}) : [];
-    const hasSpeaker=segments.some(segment=>segment.kind!=='user');
+    const hasSpeaker=segments.some(segment=>segment.kind==='character'||segment.kind==='temporary');
     const summonedByPlayer=isUser && segments.some(segment=>segment.kind==='character');
     // Match single chat: player identity is rendered only inside roleplay segments when needed.
     const outerAvatar=isSystem ? '<span class="avatar avatar-fallback">系</span>' : '';
     const bodyHTML=hasSpeaker
       ? '<div class="roleplay-segments">'+segments.map(segment=>roleplaySegmentHTML(segment,{summonedByPlayer})).join('')+'</div>'
       : (!isUser && !isSystem)
-        ? '<div class="roleplay-segments">'+renderCharacterSpeechSegments(displayContent,{name:who,image:member?.avatar_url||member?.image||''})+'</div>'
+        ? '<div class="roleplay-segments">'+segments.map(segment=>roleplaySegmentHTML(segment)).join('')+'</div>'
         : '<div class="message-name">'+e(who)+'</div>'+(isSystem?'<div class="bubble">'+e(displayContent)+'</div>':formatMessage(displayContent));
     const actionableGroupMessage=!isSystem&&['user','character'].includes(m.type);
     const latestEditableGroupMessage = actionableGroupMessage &&
@@ -8253,96 +8253,43 @@ function conversationTypingIndicatorHTML() {
 // Roleplay speaker prefix display. The message author remains the authenticated player.
 function parseRoleplaySegments(raw, roles = [], options = {}) {
   const text = String(raw ?? '');
-  const lines = text.split('\n');
   const segments = [];
-  let current = null;
   let foundPrefix = false;
-  const flush = () => {
-    if (current && current.text.length) segments.push(current);
-    current = null;
-  };
+  const lines = text.split(/\r?\n/u);
   for (const line of lines) {
-    // A standalone narration line closes the preceding speaker's turn.
-    // Following unprefixed dialogue returns to the actual message author,
-    // rather than inheriting a temporary supplementary speaker.
-    const standaloneNarration = /^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line);
-    if (standaloneNarration) {
-      flush();
-      const defaultRole = options.defaultRole;
-      current = defaultRole
-        ? {kind:'character',speakerName:String(defaultRole.name || '角色'),characterId:defaultRole.id || null,avatar:defaultRole.image || defaultRole.avatar_url || '',text:line}
-        : {kind:'user',speakerName:'',characterId:null,avatar:'',text:line};
+    if (!line.trim()) continue;
+    // Actions/narration are independent beats: they never inherit a speaker or avatar.
+    if (/^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line)) {
+      segments.push({kind:'narration',speakerName:'',characterId:null,avatar:'',text:line});
       continue;
     }
-    // Accept both “：夜辰：內容” and “夜辰：內容”.
-    // Without a leading colon, only treat an exact known character name as a speaker.
-    const bareRole = roles.find(role => String(role.name || '').trim() === line.trim());
-    if (bareRole) {
-      foundPrefix = true;
-      flush();
-      current = {kind:'character',speakerName:String(bareRole.name || '').trim(),characterId:bareRole.id || null,avatar:bareRole.image || bareRole.avatar_url || '',text:''};
+    const match = line.match(/^\s*([^:：\n]{1,40})[:：]\s*(.*)$/u);
+    if (!match || !match[1].trim()) {
+      // Legacy messages without an explicit speaker remain a plain bubble.
+      // Do not infer the author from the previous line or attach a default avatar.
+      segments.push({kind:options.isUser?'user':'plain',speakerName:'',characterId:null,avatar:'',text:line});
       continue;
     }
-    const match = line.match(/^\s*([：:]?)([^:：\n]{1,40})[:：]\s?(.*)$/u);
-    const speakerName = match?.[2]?.trim() || '';
-    const exact = match ? roles.filter(role => String(role.name || '').trim() === speakerName) : [];
-    // Player-authored roleplay can use the natural phrase “夜辰說：內容”.
-    // Only strip the trailing 說 when the remaining name exactly matches one
-    // known role, so ordinary text and similarly named characters stay intact.
+    const speakerName = match[1].trim();
+    const exact = roles.filter(role => String(role.name || '').trim() === speakerName);
     const spokenName = speakerName.replace(/\s*說$/u, '').trim();
-    const spokenMatches = match && !exact.length && spokenName !== speakerName
-      ? roles.filter(role => String(role.name || '').trim() === spokenName)
-      : [];
-    const knownRole = exact.length === 1 ? exact[0] : spokenMatches.length === 1 ? spokenMatches[0] : null;
-    const isExplicitPrefix = Boolean(match && (match[1] || options.allowUnknownSpeakers));
-    // Some group replies prepend narration before a role label, e.g.
-    // “聽見你的話，寒川（1016測試）回應：實際台詞”.
-    // Strip only when a known member name is followed by a recognized response marker.
-    const embeddedResponse = roles.map(role => {
-      const name = String(role.name || '').trim();
-      if (!name) return null;
-      const nameIndex = line.indexOf(name);
-      if (nameIndex < 0) return null;
-      const tail = line.slice(nameIndex + name.length);
-      const response = tail.match(/^[^:：\n]{0,40}?(?:回應|回答|說|表示)[:：]\s*(.*)$/u);
-      return response ? {role, text:response[1] || ''} : null;
-    }).filter(Boolean);
-    const embedded = embeddedResponse.length === 1 ? embeddedResponse[0] : null;
-    // In a single-character chat, an explicitly marked speaker still belongs
-    // to the active character even if the prompt uses an alias/role label.
-    const role = knownRole || (options.allowActiveAlias && isExplicitPrefix && roles.length === 1 ? roles[0] : null);
-    if (embedded) {
-      foundPrefix = true;
-      flush();
-      current = {
-        kind:'character',
-        speakerName:String(embedded.role.name || '').trim(),
-        characterId:embedded.role.id || null,
-        avatar:embedded.role.image || embedded.role.avatar_url || '',
-        text:embedded.text
-      };
-    } else if (match && (knownRole || isExplicitPrefix)) {
-      foundPrefix = true;
-      flush();
-      current = {
-        kind: role ? 'character' : 'temporary',
-        speakerName: knownRole?.name || speakerName,
-        characterId: role?.id || null,
-        avatar: role?.image || role?.avatar_url || '',
-        text: match[3] || ''
-      };
-    } else if (current) {
-      current.text += (current.text ? '\n' : '') + line;
-    } else {
-      const defaultRole = options.defaultRole;
-      current = defaultRole
-        ? {kind:'character',speakerName:String(defaultRole.name || '角色'),characterId:defaultRole.id || null,avatar:defaultRole.image || defaultRole.avatar_url || '',text:line}
-        : {kind:'user',speakerName:'',characterId:null,avatar:'',text:line};
-    }
+    const spokenMatches = exact.length ? [] : roles.filter(role => String(role.name || '').trim() === spokenName);
+    const role = exact.length === 1 ? exact[0] : spokenMatches.length === 1 ? spokenMatches[0] : null;
+    // A player may address their active character by an alias; AI-authored
+    // unknown names remain distinct supplementary speakers.
+    const activeAlias = !role && options.allowActiveAlias && roles.length === 1;
+    const resolved = role || (activeAlias ? roles[0] : null);
+    foundPrefix = true;
+    segments.push({
+      kind:resolved?'character':(options.allowUnknownSpeakers?'temporary':(options.isUser?'user':'plain')),
+      speakerName:resolved?.name || speakerName,
+      characterId:resolved?.id || null,
+      avatar:resolved?.image || resolved?.avatar_url || '',
+      text:match[2] || ''
+    });
   }
-  flush();
-  if (!foundPrefix && !options.defaultRole) return [{kind:'user',speakerName:'',characterId:null,avatar:'',text}];
-  return segments.filter(segment => segment.text.trim() || segment.speakerName);
+  if (!segments.length) return [{kind:options.isUser?'user':'plain',speakerName:'',characterId:null,avatar:'',text}];
+  return segments;
 }
 function renderCharacterSpeechSegments(raw, role = {}) {
   const name = String(role.name || '角色');
@@ -8390,37 +8337,24 @@ function renderMessageActionBar({id,copyAction,deleteAction,reportKind='',editAc
     '</div>';
 }
 function roleplaySegmentHTML(segment, options = {}) {
+  if (segment.kind === 'narration') {
+    const content=String(segment.text||'');
+    return '<div class="roleplay-segment is-action"><div class="narration">'+formatMessage(content)+'</div></div>';
+  }
+  if (segment.kind === 'plain') return formatMessage(segment.text || '');
   const name = segment.kind === 'user' ? (currentUser()?.nickname || '你') : segment.speakerName;
   const temporaryHue = [...String(name || '?')].reduce((hash, char) => (hash * 31 + char.codePointAt(0)) >>> 0, 7) % 360;
   const characterAvatar = segment.kind !== 'user' && segment.avatar
     ? '<img class="avatar" src="' + e(safeImage(segment.avatar)) + '" alt="">'
     : '<span class="avatar avatar-fallback' + (segment.kind === 'user' ? ' player-avatar' : segment.kind === 'temporary' ? ' temporary-speaker-avatar' : '') + '"' + (segment.kind === 'temporary' ? ' style="--speaker-hue:' + temporaryHue + '" aria-label="補充角色預設頭像"' : '') + '>' + e(segment.kind === 'user' ? '你' : [...String(name || '?')][0] || '?') + '</span>';
-  // The summon marker is a text label, not the player's profile photo.
-  const playerBadge = ''; // The visible badge is drawn by the wrapper's ::after pseudo-element.
-  const avatarHTML = options.summonedByPlayer && segment.kind === 'character'
-    ? '<span class="roleplay-avatar-wrap has-player-badge" aria-label="夜辰，你正在以此角色發言">' + characterAvatar + playerBadge + '</span>'
-    : characterAvatar;
   const typeClass = segment.kind === 'user' ? 'is-user' : segment.kind === 'character' ? 'is-character' : 'is-temporary';
-  // Split character speech around *actions*: every speech portion gets its own
-  // character heading/avatar, while the action remains narration between them.
-  if (segment.kind === 'character' || segment.kind === 'temporary') {
-    const speechTypeClass = segment.kind === 'temporary' ? 'is-temporary' : 'is-character';
-    const parts = String(segment.text || '').split(/(\*(?!\*)[\s\S]+?\*(?!\*))/gu).filter(Boolean);
-    if (parts.length > 1) {
-      let badgeUsed = false;
-      return parts.map(part => {
-        const isAction = /^\*(?!\*)[\s\S]+?\*(?!\*)$/u.test(part);
-        if (isAction) return '<div class="roleplay-segment is-action"><div class="narration">' + formatMessage(part) + '</div></div>';
-        const withBadge = segment.kind === 'character' && options.summonedByPlayer && !badgeUsed;
-        if (withBadge) badgeUsed = true;
-        const speechAvatar = withBadge
-          ? '<span class="roleplay-avatar-wrap has-player-badge" aria-label="夜辰，你正在以此角色發言">' + characterAvatar + playerBadge + '</span>'
-          : characterAvatar;
-        return '<div class="roleplay-segment ' + speechTypeClass + '"><div class="roleplay-segment-heading">' + speechAvatar + '<span>' + e(name) + '</span></div>' + formatMessage(part) + '</div>';
-      }).join('');
+  const parts = String(segment.text || '').split(/(\*(?!\*)[\s\S]+?\*(?!\*))/gu).filter(Boolean);
+  return parts.map(part => {
+    if (/^\*(?!\*)[\s\S]+?\*(?!\*)$/u.test(part)) {
+      return '<div class="roleplay-segment is-action"><div class="narration">' + formatMessage(part) + '</div></div>';
     }
-  }
-  return '<div class="roleplay-segment ' + typeClass + '"><div class="roleplay-segment-heading">' + avatarHTML + '<span>' + e(name) + '</span></div>' + formatMessage(segment.text) + '</div>';
+    return '<div class="roleplay-segment ' + typeClass + '"><div class="roleplay-segment-heading">' + characterAvatar + '<span>' + e(name) + '</span></div>' + formatMessage(part) + '</div>';
+  }).join('');
 }
 // Chat syntax helpers are UI validation only; they do not invoke or route an AI model.
 function parseMentionTarget(raw, roles = []) {
@@ -8480,12 +8414,12 @@ function renderMessages(scroll = true) {
           avatar:segment.avatar || roles.find(role => role.id === segment.characterId)?.image || ''
         }))
       : parseRoleplaySegments(displayText, roles, {allowActiveAlias:user,defaultRole:user?null:roles[0],allowUnknownSpeakers:!user});
-    const hasSpeaker = segments.some(segment => segment.kind !== 'user');
+    const hasSpeaker = segments.some(segment => segment.kind === 'character' || segment.kind === 'temporary');
     const summonedByPlayer = user && segments.some(segment => segment.kind === 'character');
     const contentHTML = hasSpeaker
       ? '<div class="roleplay-segments">' + segments.map(segment => roleplaySegmentHTML(segment, {summonedByPlayer})).join('') + '</div>'
       : !user
-        ? '<div class="roleplay-segments">' + renderCharacterSpeechSegments(displayText,{name:c.name,image:c.image || c.avatar_url || ''}) + '</div>'
+        ? '<div class="roleplay-segments">' + segments.map(segment=>roleplaySegmentHTML(segment)).join('') + '</div>'
         : '<div class="message-name">' + e(currentUser()?.nickname || '你') + '</div>' + formatMessage(displayText);
     const latestEditableMessage=isLatestEditableChatMessage(s.messages,m,'role',['user','assistant'],s.cloudSearchJump);
     const actionButtons=(m.role==='user'||m.role==='assistant')
