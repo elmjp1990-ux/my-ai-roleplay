@@ -8265,7 +8265,7 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
     // A standalone narration line closes the preceding speaker's turn.
     // Following unprefixed dialogue returns to the actual message author,
     // rather than inheriting a temporary supplementary speaker.
-    const standaloneNarration = /^\\s*(?:\\*(?!\\*)[\\s\\S]+?\\*(?!\\*)|\\*\\*[\\s\\S]+?\\*\\*)\\s*$/u.test(line);
+    const standaloneNarration = /^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line);
     if (standaloneNarration) {
       flush();
       const defaultRole = options.defaultRole;
