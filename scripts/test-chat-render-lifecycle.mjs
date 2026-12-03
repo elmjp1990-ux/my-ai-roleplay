@@ -107,6 +107,35 @@ test('a failing overlay extension does not block the base renderer', () => {
 const appHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const memoryAlbum = fs.readFileSync(new URL('../memory-album.js', import.meta.url), 'utf8');
 const encounterScene = fs.readFileSync(new URL('../encounter-scene.js', import.meta.url), 'utf8');
+const roleplayGuidelines = fs.readFileSync(new URL('../supabase/functions/_shared/roleplay-response-guidelines.ts', import.meta.url), 'utf8');
+
+test('AI dialogue requires an explicit speaker prefix and never inherits an avatar', () => {
+  const parserStart = appHtml.indexOf('function parseRoleplaySegments(');
+  const parserEnd = appHtml.indexOf('\\nfunction renderCharacterSpeechSegments', parserStart);
+  assert.ok(parserStart >= 0 && parserEnd > parserStart);
+  const parserSource = appHtml.slice(parserStart, parserEnd) + '\\nthis.parseRoleplaySegments = parseRoleplaySegments;';
+  const context = { String };
+  vm.runInNewContext(parserSource, context);
+  const roles = [{ id: 'main', name: '江辰遠', image: 'main.webp' }];
+  const segments = context.parseRoleplaySegments('你哥：喲……\\n*他抬起眼*\\n江辰遠：我來處理。', roles, { allowUnknownSpeakers: true });
+  assert.equal(segments[0].kind, 'temporary');
+  assert.equal(segments[0].speakerName, '你哥');
+  assert.equal(segments[1].kind, 'narration');
+  assert.equal(segments[2].kind, 'character');
+  assert.equal(segments[2].speakerName, '江辰遠');
+  const legacy = context.parseRoleplaySegments('這是舊版未標示人名的對白。', roles, { allowUnknownSpeakers: true });
+  assert.equal(legacy[0].kind, 'plain');
+  assert.equal(legacy[0].avatar, '');
+});
+
+test('single, group and Encounter use explicit names; Encounter labels only prefixed speech', () => {
+  assert.match(roleplayGuidelines, /每一句角色實際說出口的對白都必須獨立起行/);
+  assert.match(appHtml, /segments\.map\(segment=>roleplaySegmentHTML\(segment\)\)/);
+  assert.match(encounterScene, /const speakerPrefix=match\?match\[1\]\.trim\(\)\+'：':''/);
+  assert.match(encounterScene, /formattedBeat\.hasSpeech&&formattedBeat\.speakerName/);
+  assert.doesNotMatch(encounterScene, /formattedBeat\.hasSpeech\?'<span class="encounter-speaker-label">'+e\(speakerName\)/);
+});
+
 
 test('memory album background integrations use registered lifecycle hooks, not render wrappers', () => {
   assert.match(memoryAlbum, /register\('afterSingleConversation',\s*'memory-album\.single-background'/);
