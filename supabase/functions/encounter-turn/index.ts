@@ -606,7 +606,7 @@ Deno.serve(async (request) => {
     });
   }
 
-  const parsedOutput = parseEncounterTurnOutput(providerResult.text, asText(session.character_name) || asText(snapshot.name) || "角色");
+  const parsedOutput = parseEncounterTurnOutput(providerResult.text, asText(session.character_name) || asText(snapshot.name) || asText(snapshot.displayName) || asText(snapshot.display_name) || asText(snapshot.characterName) || "角色");
   const replyText = parsedOutput?.reply || "";
   if (!parsedOutput || !replyText || findPrivateContextLeak(providerResult.text, context.protectedContext, context.priorAssistantOutputs)) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_screening", failureCode: replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output", validationErrors: [replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output"] });
