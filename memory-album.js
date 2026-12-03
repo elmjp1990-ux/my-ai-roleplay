@@ -352,6 +352,6 @@ document.addEventListener('click',event=>{
       const message=rawMessage==='unauthorized'?'登入狀態需要重新確認，請重新登入後再試。':rawMessage==='account_deletion_pending'?'帳號刪除程序進行中，目前無法拍照。':rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage||'建立生成工作失敗，請稍後再試。';
       dialog.querySelector('[data-capture-status]').textContent='生成狀態：'+message;toast(message);
     }finally{if(button.isConnected){button.disabled=false;button.textContent=dialog.dataset.generationRequestId?'前往相簿查看進度':'生成　💎 20';}}
-  });;
+  });
 
 })();
