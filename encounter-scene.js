@@ -219,41 +219,48 @@ body.encounter-mode-active .chat-main.encounter-scene .composer-bottom-row{
     if(!source)return [];
     const paragraphs=source.split(/\n+/).map(x=>x.trim()).filter(Boolean);
     const beats=[];
-    const pushSentence=(text)=>{
+    const pushSentence=(text,speakerPrefix='')=>{
       const cleaned=String(text||'').replace(/^\s*[-•]+\s*/,'').trim();
       if(!cleaned)return;
+      const value=speakerPrefix? speakerPrefix+cleaned:cleaned;
       if(cleaned.length>58&&!cleaned.includes('*')){
         const clauses=cleaned.split(/(?<=[，,、；;：:])/u).map(x=>x.trim()).filter(Boolean);
         if(clauses.length>1){
           let chunk='';
           for(const clause of clauses){
-            if(chunk&&chunk.length+clause.length>48){beats.push(chunk);chunk=clause;}
+            if(chunk&&chunk.length+clause.length>48){beats.push((speakerPrefix||'')+chunk);chunk=clause;}
             else chunk+=clause;
           }
-          if(chunk)pushSentence(chunk);
+          if(chunk)beats.push((speakerPrefix||'')+chunk);
           return;
         }
-        for(let i=0;i<cleaned.length;i+=48)beats.push(cleaned.slice(i,i+48));
+        for(let i=0;i<cleaned.length;i+=48)beats.push((speakerPrefix||'')+cleaned.slice(i,i+48));
         return;
       }
-      beats.push(cleaned);
+      beats.push(value);
     };
     for(const paragraph of paragraphs){
-      const sentences=paragraph.match(/(?:\*(?!\*)[^*]*\*(?!\*)|[^。！？!?；;])+(?:[。！？!?；;」』”’"）)】]*)?/gu)||[paragraph];
+      const match=paragraph.match(/^([^:：\n]{1,40})[:：]\s*(.*)$/u);
+      const speakerPrefix=match?match[1].trim()+'：':'';
+      const body=match?match[2]:paragraph;
+      const sentences=body.match(/(?:\*(?!\*)[^*]*\*(?!\*)|[^。！？!?；;])+(?:[。！？!?；;」』”’"）)】]*)?/gu)||[body];
       for(const sentence of sentences){
-        // Keep stage directions and spoken dialogue as separate tap-to-advance beats.
-        // A response such as "*looks up*" followed by "The door is unlocked." must
-        // never render both parts on the same screen.
         const segments=sentence.split(/(\*(?!\*)[^*]+?\*(?!\*))/gu).filter(Boolean);
-        for(const segment of segments){
-          const part=segment.trim();
-          if(part)pushSentence(part);
-        }
+        for(const segment of segments){const part=segment.trim();if(part)pushSentence(part,speakerPrefix);}
       }
     }
     return beats;
   };
-  const encounterBeatMarkup=value=>{const parts=String(value||'').split(/(\*(?!\*)[^*]+?\*(?!\*))/gu).filter(Boolean),isNarration=p=>p[0]==='*'&&p[1]!=='*'&&p[p.length-1]==='*'&&p[p.length-2]!=='*';return{html:parts.map(p=>isNarration(p)?'<em>'+e(p.slice(1,-1))+'</em>':e(p)).join(''),hasSpeech:parts.some(p=>!isNarration(p)&&p.trim())};};
+  const encounterBeatMarkup=value=>{
+    const source=String(value||'');
+    const match=source.match(/^([^:：\n]{1,40})[:：]\s*(.*)$/u);
+    const speakerName=match?match[1].trim():'';
+    const body=match?match[2]:source;
+    const parts=body.split(/(\*(?!\*)[^*]+?\*(?!\*))/gu).filter(Boolean);
+    const isNarration=p=>p[0]==='*'&&p[1]!=='*'&&p[p.length-1]==='*'&&p[p.length-2]!=='*';
+    const hasSpeech=parts.some(p=>!isNarration(p)&&p.trim());
+    return{speakerName:hasSpeech?speakerName:'',html:parts.map(p=>isNarration(p)?'<em>'+e(p.slice(1,-1))+'</em>':e(p)).join(''),hasSpeech};
+  };
   const encounterTypingMarkup=(name)=>'<div class="encounter-typing-indicator" role="status" aria-live="polite"><span>'+e(name)+' 正在回覆...</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>';
   const applyEncounterDialogue=(panel,session)=>{
     const messages=panel?.querySelector('.messages');
@@ -295,7 +302,7 @@ body.encounter-mode-active .chat-main.encounter-scene .composer-bottom-row{
     const speakerName=String(speakerCharacter?.name||speakerCharacter?.display_name||speakerCharacter?.character_name||'角色').trim();
     const beat=beats[idx]||'';
     const formattedBeat=encounterBeatMarkup(beat);
-    const speakerLabel=formattedBeat.hasSpeech?'<span class="encounter-speaker-label">'+e(speakerName)+'</span>':'';
+    const speakerLabel=formattedBeat.hasSpeech&&formattedBeat.speakerName?'<span class="encounter-speaker-label">'+e(formattedBeat.speakerName)+'</span>':'';
     const replayButton=idx===beats.length-1?'<button type="button" class="encounter-dialogue-replay" data-action="encounter-replay-beat">再看一次</button>':'';
     const dialogueMarkup=beats.length
       ? '<div class="encounter-dialogue-stack"><div role="group" tabindex="0" class="encounter-dialogue-beat" data-action="encounter-next-beat" aria-label="相遇劇情內容，按 Enter 或空白鍵繼續">'+speakerLabel+'<span class="encounter-dialogue-text">'+formattedBeat.html+'</span><span class="encounter-dialogue-footer">'+replayButton+'<span class="encounter-dialogue-hint">'+(idx<beats.length-1?'點擊繼續　⌄':'劇情已讀完')+'</span></span></div></div>'
