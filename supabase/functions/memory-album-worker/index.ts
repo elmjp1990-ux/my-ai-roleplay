@@ -99,7 +99,30 @@ async function buildPrompt(admin: any, job: any) {
   ].filter(Boolean).join("\n\n");
 }
 
+async function cleanupTemporaryReference(admin: any, job: any): Promise<boolean> {
+  const ownerId=String(job.owner_id||""),path=String(job.user_reference_path||"");
+  if(!ownerId||!path.startsWith(ownerId+"/tmp/"))return true;
+  try{
+    await deleteR2Object(path);
+    await admin.from("memory_photo_generation_jobs").update({user_reference_path:null})
+      .eq("request_id",job.request_id).eq("owner_id",ownerId).in("status",["succeeded","failed"]);
+    return true;
+  }catch(error){
+    console.warn("temporary memory-photo reference cleanup will retry",String(error).slice(0,180));
+    return false;
+  }
+}
+
+async function cleanupTerminalTemporaryReferences(admin: any): Promise<void> {
+  const {data:jobs,error}=await admin.from("memory_photo_generation_jobs")
+    .select("request_id,owner_id,user_reference_path").in("status",["succeeded","failed"])
+    .not("user_reference_path","is",null).limit(20);
+  if(error)throw new Error("temporary_reference_cleanup_lookup_failed");
+  for(const job of jobs||[])await cleanupTemporaryReference(admin,job);
+}
+
 async function runOne(admin: any) {
+  await cleanupTerminalTemporaryReferences(admin);
   const { data: claimed, error: claimError } = await admin.rpc("claim_memory_photo_generation_job");
   if (claimError) throw new Error("job_claim_failed:" + claimError.message);
   const job = Array.isArray(claimed) ? claimed[0] : null;
@@ -125,9 +148,7 @@ async function runOne(admin: any) {
           throw new Error("memory_photo_recovery_settlement_unknown");
         }
       }
-      if (job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) {
-        await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
-      }
+      await cleanupTemporaryReference(admin,job);
       return { processed: true, status: "succeeded", request_id: requestId, recovered_existing_photo: true };
     }
     const apiKey = Deno.env.get("OPENROUTER_API_KEY");
@@ -140,7 +161,7 @@ async function runOne(admin: any) {
         body.input_references = [{ type: "image_url", image_url: { url: referencePath } }];
       } else {
         const reference = await getR2Object(referencePath);
-        if (reference.body.byteLength > 4 * 1024 * 1024) throw new Error("user_reference_too_large");
+        if (reference.body.byteLength > 750 * 1024) throw new Error("user_reference_too_large");
         body.input_references = [{ type: "image_url", image_url: { url: "data:" + reference.contentType + ";base64," + encodeBase64(reference.body) } }];
       }
     }
@@ -209,7 +230,7 @@ async function runOne(admin: any) {
         throw new Error("memory_photo_charge_settlement_failed");
       }
     }
-    if (job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
+    await cleanupTemporaryReference(admin,job);
     return { processed: true, status: "succeeded", request_id: requestId, model, image_bytes: bytes.byteLength, cost_usd: cost };
   } catch (error) {
     const errorName = error instanceof Error ? error.name : "";
@@ -225,7 +246,7 @@ async function runOne(admin: any) {
       p_retry: retry, p_error_code: retry ? null : message,
     });
     if (recordError) throw new Error("job_failure_record_failed:" + recordError.message);
-    if (!retry && job.user_reference_path && String(job.user_reference_path).startsWith(String(job.owner_id) + "/tmp/")) await deleteR2Object(String(job.user_reference_path)).catch(() => undefined);
+    if (!retry) await cleanupTemporaryReference(admin,job);
     return { processed: true, status: retry ? "queued" : "failed", request_id: requestId, model, error: message };
   }
 }
