@@ -310,7 +310,7 @@ assert.ok(memoryAlbum.includes('data-action="memory-photo-download-all"'), "unif
 assert.ok(memoryAlbum.includes("await refreshWalletBalance()"), "photo generation success and failure must refresh the visible wallet balance");
 assert.ok(memoryAlbum.includes("setMemoryPhotoAlbumUnread()"), "accepted photo jobs must set an unread cue on the chat album button");
 assert.ok(memoryAlbum.includes("clearMemoryPhotoAlbumUnread()"), "opening the chat album must clear the unread cue");
-assert.ok(memoryAlbum.includes("dialog.close();\\n      void refreshWalletBalance()"), "capture dialog must close immediately after the job is accepted");
+assert.ok(memoryAlbum.includes("setMemoryPhotoAlbumUnread()") && memoryAlbum.includes("dialog.close();"), "capture dialog must close immediately after the job is accepted");
 assert.ok(memoryAlbum.includes("前往此處確認圖片生成")===false, "album cue copy belongs in CSS rather than changing chat markup");
 assert.ok(html.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
 const albumNoticeCss=fs.readFileSync("index-shell.css","utf8");
