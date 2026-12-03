@@ -269,7 +269,7 @@ document.addEventListener('click',event=>{
     dialog.querySelectorAll('input[name="memoryCaptureMode"]').forEach(node=>node.addEventListener('change',()=>{const custom=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value==='custom';dialog.querySelector('#memoryCaptureDescription').disabled=!custom;}));
     const bindRemove=()=>dialog.querySelector('[data-capture-avatar-remove]')?.addEventListener('click',()=>{dialog.querySelector('#memoryCaptureAvatar').innerHTML='<label class="memory-capture-upload memory-capture-avatar-upload" for="memoryCaptureAvatarFile">＋</label><span class="memory-capture-avatar-label">上傳頭像</span>';dialog.querySelector('#memoryCaptureAvatarFile').value='';});
     bindRemove();
-    dialog.querySelector('#memoryCaptureAvatarFile')?.addEventListener('change',ev=>{const file=ev.target.files?.[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024){toast('頭像請使用 PNG、JPG 或 WebP，且不可超過 4 MB。');ev.target.value='';return;}const url=URL.createObjectURL(file);dialog.querySelector('#memoryCaptureAvatar').innerHTML='<div class="memory-capture-avatar-preview"><img src="'+url+'" alt="這次使用的頭像"><button type="button" class="memory-capture-avatar-remove" data-capture-avatar-remove aria-label="移除頭像" title="移除頭像">×</button></div><span class="memory-capture-avatar-label">這次使用的頭像</span>';bindRemove();});
+    dialog.querySelector('#memoryCaptureAvatarFile')?.addEventListener('change',ev=>{const file=ev.target.files?.[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12*1024*1024){toast('頭像請使用 PNG、JPG 或 WebP，且原始檔不可超過 12 MB，系統會自動壓縮後再提供給 AI。');ev.target.value='';return;}const url=URL.createObjectURL(file);dialog.querySelector('#memoryCaptureAvatar').innerHTML='<div class="memory-capture-avatar-preview"><img src="'+url+'" alt="這次使用的頭像"><button type="button" class="memory-capture-avatar-remove" data-capture-avatar-remove aria-label="移除頭像" title="移除頭像">×</button></div><span class="memory-capture-avatar-label">這次使用的頭像</span>';bindRemove();});
   });
   function setPendingMemoryPhotoRequest(dialog,requestId){
     dialog.dataset.generationRequestId=requestId;
@@ -285,7 +285,7 @@ document.addEventListener('click',event=>{
   }
   async function readCaptureReference(dialog){
     const file=dialog.querySelector('#memoryCaptureAvatarFile')?.files?.[0];
-    if(file)return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('頭像讀取失敗'));reader.readAsDataURL(file);});
+    if(file){const compressor=window.PoyozzImageCompression;if(!compressor?.compress)throw new Error('圖片壓縮功能尚未載入，請重新整理後再試。');const optimized=await compressor.compress(file,{maxEdge:1024,targetBytes:450*1024,maxOutputBytes:700*1024,minScale:.45,formats:[{type:'image/webp',qualities:[.84,.78,.72,.66]},{type:'image/jpeg',qualities:[.84,.78,.72,.66],background:'#fff'}],tooLargeError:'圖片壓縮後仍超過 700 KB，請改選較小的圖片。'});return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('頭像讀取失敗'));reader.readAsDataURL(optimized.blob);});}
     const image=dialog.querySelector('#memoryCaptureAvatar img');
     return image?.src||'';
   }
