@@ -3447,10 +3447,7 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
       if(!older){
         const suggestionHost=$('conversationSuggestions');
         if(suggestionHost)suggestionHost.innerHTML=conversationSuggestionsHTML(session);
-        // A page reload or route/render interruption can happen after the USER
-        // row and pendingTurn were durably saved but before the original click
-        // handler reaches executePendingChatTurn(). Resume that exact idempotent
-        // turn only after its transcript has been hydrated; never mint new IDs.
+        // Resume the saved idempotent turn after hydration if its USER row exists.
         if(session.pendingTurn && hasPendingUserMessage && !session.activeTurnInFlight &&
             currentUser()?.uid===userId && !clearedOrphanedPendingTurn){
           void runPendingChatTurn(session);
