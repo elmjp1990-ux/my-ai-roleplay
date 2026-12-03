@@ -135,6 +135,10 @@ assert.match(env, /return "";/,
   'a missing current and historical suggestion must remain blank rather than use a public template');
 assert.doesNotMatch(env, /我還想再聽你多說一點|那我們先把眼前這件事處理好|如果你願意，我想陪你一起確認/);
 // Exactly three suggestions are persisted on the assistant message and restored on reload.
+assert.match(edge,/async function fillMissingStorySuggestedReplies/);
+assert.match(edge,/turnEnvelope\.suggested_replies = await fillMissingStorySuggestedReplies\(admin, sessionId, turnEnvelope\.suggested_replies\)/);
+assert.match(edge,/admin\.from\("chat_messages"\)[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/,
+  'single chat must continue searching older assistant turns until each missing suggestion position is filled');
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries
 // explicitly marked important are promoted into the long-term MEMORY slot.
