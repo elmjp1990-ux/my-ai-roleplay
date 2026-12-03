@@ -45,7 +45,7 @@ Deno.test("partial phone updates are merged with prior state instead of rejectin
     phone_updates: [{ character_id: "b", notifications: [{ title: "工作", body: "會議延後" }] }],
   }), roster);
   assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.speeches[0].content, "有效角色發言");
+  assertEquals(result.envelope?.speeches[0].content, "夜辰：有效角色發言");
   assertEquals(result.envelope?.phoneUpdates, [
     { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "保留既有狀態" }] },
     { characterId: "b", notifications: [{ title: "💼公司訊息", body: "會議延後" }] },
@@ -200,7 +200,7 @@ Deno.test("accepts provider speech text field used by actual group generation", 
   }), roster);
   assertEquals(result.errorCode, null);
   assertEquals(result.envelope?.speeches[0].speakerId, "b");
-  assertEquals(result.envelope?.speeches[0].content, "*黎音抬起眼*黎音：我聽見了。");
+  assertEquals(result.envelope?.speeches[0].content, "*黎音抬起眼*\n黎音：我聽見了。");
 });
 
 Deno.test("labels group dialogue with its active speaker and preserves a narrated NPC speaker", () => {
