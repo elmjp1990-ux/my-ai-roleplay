@@ -323,11 +323,17 @@ Deno.test("normalizes only fresh unlabelled Story dialogue to the active charact
   const reply = [
     "*他抬眼看向妳。*",
     "你哥：我先去休息了。",
+    "*我哥擺了擺手，然後說*",
+    "我就不了，我太累了先去洗洗睡了。",
+    "*他回頭看向妳。*",
     "好了，應該能再戰一陣子了。",
   ].join("\n");
   assertEquals(normalizeStoryDialogueSpeaker(reply, "江辰遠"), [
     "*他抬眼看向妳。*",
     "你哥：我先去休息了。",
+    "*我哥擺了擺手，然後說*",
+    "你哥：我就不了，我太累了先去洗洗睡了。",
+    "*他回頭看向妳。*",
     "江辰遠：好了，應該能再戰一陣子了。",
   ].join("\n"));
 });
