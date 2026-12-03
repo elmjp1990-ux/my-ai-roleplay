@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const html = readFileSync("index.html", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
+const shellCss = readFileSync("index-shell.css", "utf8");
 const edge = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
 const env = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
 const phoneMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
@@ -23,17 +24,17 @@ assert.match(html, /if\(stateResult\.error\)[\s\S]*?else storyPhoneStates=/,
   'phone state snapshots must be kept when the world-state RPC fails');
 assert.match(html, /phoneReadErrors\.join\('；'\)/,
   'phone section failures must be reported independently instead of discarding all data');
-assert.match(html, /\.roleplay-segment\.is-character \{ max-width:min\(20em,100%\); \}/,
+assert.match(shellCss, /\.roleplay-segment\.is-character \{ max-width:min\(20em,100%\); \}/,
   'spoken dialogue containers must allow 18 full-width Chinese characters after bubble padding');
-assert.doesNotMatch(html, /\.roleplay-segment\.is-character,\.roleplay-segment\.is-action \{ width:100%; max-width:100%; \}/,
+assert.doesNotMatch(shellCss, /\.roleplay-segment\.is-character,\.roleplay-segment\.is-action \{ width:100%; max-width:100%; \}/,
   'dialogue and narration must not be collapsed into one shared width rule');
 assert.match(css,/\.message:has\(\.roleplay-segment\.is-action\)/,
   'mobile narration alone must expand to the full chat panel');
 assert.match(css,/\.roleplay-segment\.is-character/,'ordinary character dialogue must retain its independent bubble width');
 assert.match(chatFormatSpec,/手機版不再固定字數或 25em[\s\S]{0,80}自適應聊天室面板可用寬度/,
   'locked chat format spec must preserve adaptive full-width mobile narration rather than a fixed character count');
-assert.match(html,/max-width:min\(25em,100%\)/,'star-wrapped narration must retain its independent 25 CJK character line width');
-assert.match(html,/max-width:min\(20em,100%\)/,'dialogue bubbles must wrap at about 18 full-width Chinese characters');
+assert.match(shellCss,/max-width:min\(25em,100%\)/,'star-wrapped narration must retain its independent 25 CJK character line width');
+assert.match(shellCss,/max-width:min\(20em,100%\)/,'dialogue bubbles must wrap at about 18 full-width Chinese characters');
 assert.match(html, /select\('id,session_id,role,content,created_at,suggested_replies'\)/);
 assert.match(html, /message\.suggested_replies/);
 assert.match(html, /result\.suggestedReplies\).*result\.suggested_replies/s);
