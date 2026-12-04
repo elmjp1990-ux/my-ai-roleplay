@@ -517,6 +517,7 @@ assert.match(chatReadMigration,/mark_chat_session_read/);
 const groupPhoneFunction = fs.readFileSync('supabase/functions/group-chat-turn/index.ts', 'utf8');
 const groupPhoneParser = fs.readFileSync('supabase/functions/_shared/group-turn-envelope.ts', 'utf8');
 const groupPhoneUI = fs.readFileSync('phone-modal.js', 'utf8');
+const groupPhoneShell = fs.readFileSync('index.html', 'utf8');
 const groupPhoneStyles = fs.readFileSync('poyozz-ui.css', 'utf8');
 assert.match(groupPhoneMigration, /ADD COLUMN IF NOT EXISTS phone_notifications jsonb NOT NULL DEFAULT '\[\]'::jsonb/);
 assert.match(groupPhoneMigration, /p_phone_updates jsonb/);
@@ -530,9 +531,9 @@ assert.match(groupPhoneFunction, /phone_updates: parsed\.phoneUpdates/);
 assert.match(groupPhoneParser, /fallbackNotifications[\s\S]*prompts\.map[\s\S]*speaker\.phoneNotifications/);
 assert.match(groupPhoneUI, /noticeSources=isGroup[\s\S]*?character\.phoneNotifications[\s\S]*?group\.phoneNotificationsByCharacter/);
 assert.match(groupPhoneUI, /phone-device-head--group/);
-assert.match(groupPhoneUI,/loadGroupMembersWithPhoneNotifications/,
+assert.match(groupPhoneShell,/loadGroupMembersWithPhoneNotifications/,
   "group UI must read persisted phone notifications through a schema-cache-safe loader");
-assert.match(groupPhoneUI,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)/,
+assert.match(groupPhoneShell,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)/,
   "group UI must prefer persisted member notifications and retain the old snapshot fallback");
 assert.ok(groupPhoneUI.includes('const initialStoryTime=Date.now()'),
   'single and group phones must use current real-world time only as a temporary fallback');
