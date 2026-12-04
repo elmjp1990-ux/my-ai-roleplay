@@ -99,6 +99,13 @@ const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
 const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gi)]
   .map(match => match[1].replace("./", ""));
 assert.ok(linkedStylesheets.length >= 2, 'Linked stylesheets must be discoverable for static-output checks.');
+assert.ok(expectedFiles.includes('city-location-panel.css'), 'City location panel styles must remain in the deployment allowlist.');
+assert.doesNotMatch(html, /<link[^>]+city-location-panel\.css/i,
+  'City location panel styles must not be eagerly loaded on the initial page.');
+const cityMapSource = fs.readFileSync(path.join(root, 'city-map.js'), 'utf8');
+assert.ok(cityMapSource.includes("link.href='./city-location-panel.css'"), 'City map must load location panel styles on demand.');
+assert.ok(cityMapSource.includes('if(!await ensureCityLocationStyles())'), 'Location panel must wait for its stylesheet before opening.');
+assert.ok(cityMapSource.includes('cityLocationStylesPromise=null;resolve(false);'), 'A failed location panel stylesheet request must remain retryable.');
 assert.ok(expectedFiles.includes('phone-ui.css'), 'Phone modal styles must remain in the deployment allowlist.');
 assert.doesNotMatch(html, /<link[^>]+phone-ui\.css/i,
   'Phone modal styles must not be eagerly loaded on the initial page.');
