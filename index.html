@@ -5178,9 +5178,13 @@ function renderCommentLoadMoreButton(){
   }
 }
 function renderComments() {
+  const requestedPage = route.page;
+  const requestedId = route.id;
   const renderCommentsModule=window.PoyozzCommentRenderer?.render;
   if(typeof renderCommentsModule!=='function'){
-    void loadRuntimeModule('./comment-renderer.js').then(()=>renderComments()).catch(error=>{
+    void loadRuntimeModule('./comment-renderer.js').then(()=>{
+      if(route.page===requestedPage&&route.id===requestedId)renderComments();
+    }).catch(error=>{
       console.error('POYOZZ comment renderer module is unavailable.',error);
       const target=$('comments');
       if(target)target.innerHTML='<div class="empty">評論暫時無法載入，請稍後再試。</div>';
@@ -5324,6 +5328,7 @@ async function renderFollowedAuthors() {
     toast('喜愛作者暫時無法載入，請稍後再試。');
     return;
   }
+  if (route.page !== 'followed-authors') return;
   const renderFollowedAuthorsModule = window.PoyozzFollowedAuthors?.render;
   if (typeof renderFollowedAuthorsModule !== 'function') return;
   return renderFollowedAuthorsModule({
