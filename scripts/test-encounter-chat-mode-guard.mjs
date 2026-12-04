@@ -17,6 +17,7 @@ assert.match(guardMigration, /SET search_path = ['"]{2}/);
 assert.match(guardMigration, /NEW\.chat_mode IS DISTINCT FROM OLD\.chat_mode/);
 
 const frontend = fs.readFileSync("index.html", "utf8");
+const chatSessionSync = fs.readFileSync("chat-session-sync.js", "utf8");
 const linkedCss = [...frontend.matchAll(/<link[^>]+>/gi)].filter(match => /rel=["\']stylesheet["\']/i.test(match[0])).map(match => match[0].match(/href=["\']([^"\']+)["\']/i)?.[1]).filter(Boolean).map(file => fs.readFileSync(file.replace("./", ""), "utf8")).join("\n")
   // Include the location and character card CSS now loaded only after opening a map place.
   + "\n" + fs.readFileSync("city-location-panel.css", "utf8");
@@ -42,13 +43,13 @@ assert.match(cityMap, /live\.cloudPublic!==false&&live\.localOnly!==true/);
 assert.match(cityMap, /accessible\(live\)/);
 
 assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(priorSnapshot,'authorId') && priorSnapshot.authorId !== ''"));
-assert.ok(frontend.includes("snapshot.authorId === null || isUuid(snapshot.authorId)"));
+assert.ok(chatSessionSync.includes("snapshot.authorId === null || isUuid(snapshot.authorId)"));
 assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(canonical,'authorId') && canonical.authorId !== ''"));
 assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(snap,'authorId') ? snap.authorId : ''"));
 assert.ok(frontend.includes("creatorDisplayName:priorSnapshot.creatorDisplayName || character?.creatorDisplayName || ''"));
 assert.ok(frontend.includes("creatorHandleSnapshot:priorSnapshot.creatorHandleSnapshot || character?.creatorHandleSnapshot || ''"));
-assert.ok(frontend.includes("authorId:snapshot.authorId"));
-assert.ok(frontend.includes("creatorDisplayName:snapshot.creatorDisplayName ?? existingCharacter.creatorDisplayName ?? ''"));
+assert.ok(chatSessionSync.includes("authorId:snapshot.authorId"));
+assert.ok(chatSessionSync.includes("creatorDisplayName:snapshot.creatorDisplayName ?? existingCharacter.creatorDisplayName ?? ''"));
 assert.ok(frontend.includes("BY ${e(creatorAttribution)}"));
 assert.ok(frontend.includes("c.authorId ? `<button class=\"author-link\""));
 
@@ -270,7 +271,7 @@ assert.match(frontend, /async function createEncounterSession\(character\)/);
 assert.match(frontend, /functions\.invoke\(["']encounter-session["']/);
 assert.match(frontend, /const endpointName = s\.encounterMode \? ["']encounter-turn["'] : ["']chat-turn["']/);
 assert.ok(frontend.includes("function loadEncounterMemoryList(panel,session)"));
-assert.match(frontend, /encounter_place:session_data->>encounterPlace/);
+assert.match(chatSessionSync, /encounter_place:session_data->>encounterPlace/);
 assert.match(frontend, /相遇地點：/);
 assert.match(frontend, /canSavePrecreatedSession = s\.cloudOwned === true/);
 assert.match(frontend, /s\.encounterMode === true \|\| s\.storyMode === true/);
@@ -309,7 +310,7 @@ assert.match(frontend, /saved!==true\)throw new Error\('雲端未確認儲存結
 assert.match(frontend, /\.or\(['"]chat_mode\.eq\.encounter,session_data->>encounterMode\.eq\.true['"]\)/);
 assert.match(frontend, /item\.characterId === c\.id && !item\.archived && !isEncounterChatSession\(item\)/);
 assert.match(frontend, /const hasConversation=hasUserMessage\(s\)\|\|\(s\.cloudOwned&&s\.cloudHasUserMessage==null\)/);
-assert.match(frontend, /session_encounter_metadata:session_data->encounter/);
+assert.match(chatSessionSync, /session_encounter_metadata:session_data->encounter/);
 assert.match(frontend, /function isEncounterChatSession\(session\)/);
 assert.match(frontend, /session\?\.chatMode==='encounter'/);
 assert.match(frontend, /data\.encounter&&typeof data\.encounter==='object'/);
@@ -328,8 +329,8 @@ assert.match(frontend, /const characterId=session\.characterId\|\|sessionCharact
 assert.match(frontend, /function formatMessage\(text\)[\s\S]*?\[\\s\\S\]\+\?/);
 assert.match(linkedCss, /\.suggestion-first-message-hint \{ box-sizing:border-box; width:100%; margin:0; padding:7px 9px 9px; color:var\(--muted\); text-align:center; font-size:10px;/);
 assert.match(frontend, /!isEncounterChatSession\(s\)/);
-assert.match(frontend, /session_encounter_metadata:session_data->encounter/);
-assert.match(frontend, /row\.session_encounter_metadata\s*&&\s*typeof\s+row\.session_encounter_metadata\s*===\s*'object'/);
+assert.match(chatSessionSync, /session_encounter_metadata:session_data->encounter/);
+assert.match(chatSessionSync, /row\.session_encounter_metadata\s*&&\s*typeof\s+row\.session_encounter_metadata\s*===\s*'object'/);
 assert.match(frontend, /!isEncounterChatSession\(item\)/);
 assert.match(frontend, /!isEncounterChatSession\(candidate\)/);
 assert.match(frontend, /if \(!item \|\| !canAccessSessionCharacter\(item,sessionCharacter\(item\)\)\) break;/);

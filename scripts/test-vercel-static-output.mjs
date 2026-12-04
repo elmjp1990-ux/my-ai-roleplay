@@ -23,6 +23,7 @@ const fileBudgets = {
   'character-video.js': 14_000,
   'modal-renderer.js': 40_000,
   'phone-modal.js': 24_000,
+  'chat-session-sync.js': 22_000,
   'core-utils.js': 4_000,
   'city-map-clock.js': 5_000,
   'city-map.js': 60_000,

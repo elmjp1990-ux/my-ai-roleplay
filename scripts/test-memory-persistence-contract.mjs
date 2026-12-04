@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const html = readFileSync("index.html", "utf8");
+const chatSessionSync = readFileSync("chat-session-sync.js", "utf8");
 const promptContext = readFileSync("supabase/functions/_shared/prompt-context.ts", "utf8");
 const chatTurn = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
 const storySession = readFileSync("supabase/functions/story-session/index.ts", "utf8");
@@ -94,7 +95,7 @@ assert.match(cloudSave, /s\.cloudSessionDataLoaded\?\[\]:\['session_data'\]/,
 assert.match(cloudSave, /eq\('updated_at', expectedUpdatedAt\)/);
 assert.match(cloudSave, /s\.cloudUpdatedAt = sessionWrite\.data\.updated_at/);
 assert.match(cloudSave, /此聊天已在其他分頁或裝置更新/);
-assert.match(html, /cloudUpdatedAt:row\.updated_at \|\| null/);
+assert.match(chatSessionSync, /cloudUpdatedAt:row\.updated_at \|\| null/);
 assert.match(saveWrapper, /target\.cloudUpdatedAt = snapshot\.cloudUpdatedAt/);
 assert.match(clearWrapper, /saveChatSessionSafely\(latest\)/);
 

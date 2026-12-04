@@ -112,6 +112,7 @@ assert.match(endpoint, /sessionUpdatedAt/,
   "Encounter response must include the confirmed session version for the next client save");
 
 const frontend = fs.readFileSync("index.html", "utf8");
+const chatSessionSync = fs.readFileSync("chat-session-sync.js", "utf8");
 const linkedCss = [...frontend.matchAll(/<link[^>]+>/gi)]
   .filter(match => /rel=["']stylesheet["']/i.test(match[0]))
   .map(match => match[0].match(/href=["']([^"']+)["']/i)?.[1])
@@ -270,7 +271,7 @@ assert.match(cityMap, /Number\(row\.encounter_left_at\)>0/);
 assert.match(cityMap, /loadCloudChatSessions\(user,\{onlySessionId:candidate\.id,listPage:false\}\)/);
 assert.doesNotMatch(scene, /PoyozzEncounterSessionResume/);
 assert.match(frontend, /loadCloudChatSessions,/);
-assert.match(frontend, /encounter_summary:session_data->>encounterSummary/);
+assert.match(chatSessionSync, /session_encounter_summary:session_data->>encounterSummary/);
 assert.match(endpoint, /玩家與現場角色關係/);
 assert.match(endpoint, /suggested_replies/);
 assert.match(endpoint, /suggested_replies: parsedOutput\.suggestedReplies/);
