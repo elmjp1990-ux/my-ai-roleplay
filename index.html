@@ -969,7 +969,6 @@ async function loadCharacterPrimaryIllustrationAssets(characterIds, scopeUserId=
     const signedUrls=await characterIllustrationSignedUrlManager.getMany(paths);
     paths.forEach((path,index)=>{if(signedUrls[index])signedUrlByPath.set(path,signedUrls[index]);});
   }catch(error){
-    // A single inaccessible object must not prevent every other character portrait from loading.
     console.warn('角色立繪批次簽名網址失敗，改為逐張補取',error?.message);
   }
   const missingRows=rows.filter(row=>!signedUrlByPath.has(row.storage_path));
@@ -1037,9 +1036,7 @@ async function loadCharacterIllustrationAssets(characterIds, cleanupUserId=null)
   const ids=[...new Set((characterIds||[]).filter(Boolean))].sort();
   const result=new Map();
   if(!client||!ids.length)return result;
-  // Cleanup retries are owner-only. Public exploration must never trigger an author cleanup query.
   if(cleanupUserId)await retryCharacterIllustrationCleanup(cleanupUserId);
-  // Public and owner loaders can overlap; deduplicate identical metadata reads per auth scope.
   const scope=cleanupUserId||'public';
   const key=scope+':'+ids.join(',');
   let rowsPromise=characterIllustrationMetadataInflight.get(key);
@@ -2106,7 +2103,6 @@ if (characterError) {
 
   async function savePersonaPresets(account) {
     if (!account?.uid || !window.mySupabase) throw new Error('無法確認登入帳號或 Supabase 連線。');
-    // saveSupabaseProfile already verifies both private birthdate and persona data after the write.
     // Reuse that verified result instead of issuing a second identical private-profile RPC.
     await saveSupabaseProfile(account);
   }
@@ -2181,7 +2177,6 @@ const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 }[char]));
 const e = escapeHTML;
-// Roleplay template variables are presentation-only: never mutate saved character or chat data.
 function replaceRoleplayVariables(value, userName = '你', charName = '角色') {
   return String(value ?? '').replace(/\{\s*(USER|CHAR)\s*\}/giu, (_, token) =>
     token.toUpperCase() === 'USER' ? String(userName || '你') : String(charName || '角色')
@@ -3741,7 +3736,6 @@ async function executePendingChatTurn(s) {
     result?.error === 'encounter_character_unavailable' ||
     result?.error === 'encounter_session_required'
   ) {
-    // These Encounter guards run before reservation; remove the unsent turn and allow a clean retry.
     s.messages = s.messages.filter(message => message.id !== turn.userMessageId && message.id !== turn.assistantMessageId);
     delete s.pendingTurn;
     persist();
@@ -4426,7 +4420,6 @@ function render() {
     };
   }
   const previousCardVideos=captureCharacterCardVideos($('view'));
-  // Invalidate page-scoped list requests and observers only when route/account identity changes.
   window.PoyozzListPagination?.beginScope?.(route.page+':'+(route.id||'')+':'+(currentUser()?.uid||''));
   // Release map-owned timers and global listeners before any route render.
   // The map view may be re-rendered without a full page reload.
@@ -6796,7 +6789,6 @@ async function groupOpen(groupId) {
         sceneName:scenes.find(s=>s.id===m.scene_id)?.name||'目前場景'};
     });
     groupExpandedMemberId=null;
-    // Memory photo metadata and signed URLs are loaded only when the player opens background settings.
     const initialMessageRows=messageRes.data||[];
     g.historyHasMore=initialMessageRows.length===window.PoyozzListPagination.pageSize('messages');
     const oldestInitialMessage=initialMessageRows.at(-1);
@@ -6846,7 +6838,6 @@ async function groupOpen(groupId) {
     }
     g.sending=false;
     g.loading=false;g.openError='';g.failedGroupId=null;
-    // Paint the conversation as soon as its essential group, member, scene and message data is ready.
     // Diary synchronization is non-blocking and remains account/group guarded.
     if(!groupListWasLoaded)g.groupsLoaded=false;
     render();
@@ -6874,7 +6865,6 @@ async function groupOpen(groupId) {
         }
       })().catch(error=>console.warn('群組角色頭像批次載入失敗：',error?.message||error));
     }
-    // Legacy diary data is local-first and syncs only when the player opens the diary or edits it.
   } catch(error) {
     if(requestId!==g.openRequestId) return;
     g.loading=false;g.active=null;g.openError=groupFriendlyError(error)||'開啟群組失敗。';g.failedGroupId=groupId;
@@ -7654,7 +7644,6 @@ function renderGroupStatusShell({title,message,error=false,groupId=''}) {
     '<div class="row between" style="margin-top:7px"><span class="small muted">'+(error?'目前無法送出訊息':'正在載入群組資料')+'</span><button class="primary" type="button" disabled>送出</button></div></form></section></div>';
 }
 function renderGroupPrototype() {
-  // On mobile, opening a group must show the conversation pane instead of leaving the list in view.
   if (window.matchMedia && window.matchMedia('(max-width: 767px)').matches) hideList = true;
   groupResetForAccount(currentUser()?.uid||null);
   const g=groupPrototype;
@@ -8198,7 +8187,6 @@ function renderConversation() {
     const sessionId=s.id,owner=currentUser();
     if(s.cloudOwned&&owner?.uid===s.cloudOwnerUid){
       // Hydrate the authoritative updated_at/session_data before writing the read watermark.
-      // This prevents the first render of a stale list row from causing a false version conflict.
       void loadCloudChatSessions(owner,{onlySessionId:sessionId,listPage:false})
         .then(async()=>{
           const latest=state.sessions?.[sessionId];
@@ -8286,7 +8274,6 @@ function renderConversation() {
   window.PoyozzChatRenderLifecycle?.run('afterSingleConversation', { session: s, panel });
 }
 function formatMessage(text) {
-  // **...** and *...* are narration markers. Legacy single-asterisk *...* narration remains supported.
   // Single-asterisk narration may span multiple lines in character opening messages.
   return String(text).split(/(\*\*[\s\S]*?\*\*|\*(?!\*)[\s\S]+?\*(?!\*))/g).filter(Boolean).map(part => {
     const isDoubleNarration = part.startsWith('**') && part.endsWith('**') && part.length >= 4;
@@ -8463,7 +8450,6 @@ function renderMessages(scroll = true) {
     const user = m.role === 'user';
     const roles = [{id:c.id,name:c.name,image:c.image || c.avatar_url}];
     // Role prefixes can appear in AI replies as well as player-authored text.
-    // Previously only user messages were parsed, so an AI reply like “夜辰：...” never got its role avatar.
     const displayText = replaceRoleplayVariables(m.text, currentUser()?.nickname || '你', c.name);
     // Always derive presentation from the authoritative raw message text.
     // displaySegments may survive in legacy session_data after an edit and must
@@ -8788,7 +8774,6 @@ async function renderPhoneModal() {
     ?storyPhoneFieldTitles
     :(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]);
   const configuredFieldLimit=!isGroup&&session?.storyMode?5:8;
-  // Story phone events are fetched through the owner-checked RPC; never read the event table directly.
   let storyPhoneEvents=[];
   let storyPhoneStates=[];
   let storyMemorySummaries=null;
@@ -8824,7 +8809,6 @@ async function renderPhoneModal() {
           safePhoneRpc('get_story_world_state',{p_session_id:session.id}),
           safePhoneRpc('get_story_memory_summaries',{p_session_id:session.id})
         ]);
-        // Each phone section is independent: a missing world-state RPC must not hide valid notifications or snapshots.
         storyMemorySummaryError=summaryResult.error?String(summaryResult.error.message||'讀取 AI 回憶摘要失敗'):'';
         storyMemorySummaries=summaryResult.error?[]:(Array.isArray(summaryResult.data)?summaryResult.data:[]);
         const phoneReadErrors=[];
@@ -9864,7 +9848,6 @@ async function refreshDailyCheckinCard() {
     const {data,error}=await window.mySupabase.rpc('get_daily_checkin_status');
     if (error) {
       console.error('每日簽到狀態讀取失敗：',error);
-      // Keep the last successfully rendered status in place; do not flash back to a loading skeleton.
       if (!(window.dailyCheckinStatusCache?.uid === uid && window.dailyCheckinStatusCache?.data)) {
         card.innerHTML = '<h2 style="margin:0">每日簽到</h2><p class="small muted" style="margin:0">簽到狀態暫時無法讀取，請稍後重新整理。</p>';
       }
@@ -10514,7 +10497,6 @@ async function toggleChatSessionPin(sessionId) {
             }
             // 置頂只需更新 session_data.pinned；不要重傳訊息，避免無關的訊息同步失敗阻擋置頂。
             let updatedRow=null;
-            // Retry once when another device wins the optimistic update between our read and write.
             // Each retry re-reads session_data so unrelated chat metadata is never overwritten.
             for(let attempt=0;attempt<2;attempt++){
               const {data:cloudRow,error:readError}=await client.from('chat_sessions')
@@ -10543,7 +10525,6 @@ async function toggleChatSessionPin(sessionId) {
         }
         render();return;
 }
-/* Isolate chat-list pin clicks for both single and group rows before the delegated delete/menu router can see them. */
 document.addEventListener('click',event=>{
   const origin=event.target instanceof Element?event.target:event.target?.parentElement;
   const button=origin?.closest('[data-chat-list-pin]');
@@ -10687,7 +10668,6 @@ async function refreshCustomTagPicker() {
     if(error)throw error;
     usedTags=new Set((Array.isArray(data)?data:[]).map(normalizeCharacterTag).filter(validCharacterTag));
   }catch(error){
-    // Fail closed: if usage cannot be checked, keep options rather than hiding a tag still used by an unloaded card.
     console.warn('角色標籤使用狀態讀取失敗，暫不清除標籤',error?.message);
   }
   const isTagInUse=usedTags?tag=>usedTags.has(normalizeCharacterTag(tag)):()=>true;
@@ -11894,7 +11874,6 @@ document.addEventListener('click',async event => {
       case 'persona-picker-select': {
         if (!key) { toast('找不到這組人設，請重新整理後再試。'); break; }
         personaPickerSelection=key;
-        // Refresh the active picker so the selected card gets its blue frame and Apply is enabled.
         render();
         break;
       }
@@ -13351,7 +13330,6 @@ document.addEventListener('submit',function(event){
 
 
 <script id="poyozz-group-persona-preset">
-// Group persona selection uses the same saved-persona list as the chat's persona management UI.
 </script>
 
 <script src="./relationship-status-ui.js"></script>
