@@ -22,6 +22,7 @@ const fileBudgets = {
   'signed-url-manager.js': 8_000,
   'character-video.js': 14_000,
   'modal-renderer.js': 40_000,
+  'phone-modal.js': 24_000,
   'core-utils.js': 4_000,
   'city-map-clock.js': 5_000,
   'city-map.js': 60_000,
@@ -125,7 +126,14 @@ assert.ok(cityLocationPanelMapSource.includes("link.href='./city-location-panel.
 assert.ok(cityLocationPanelMapSource.includes('if(!await ensureCityLocationStyles())'), 'Location panel must wait for its stylesheet before opening.');
 assert.ok(cityLocationPanelMapSource.includes('cityLocationStylesPromise=null;resolve(false);'), 'A failed location panel stylesheet request must remain retryable.');
 assert.ok(expectedFiles.includes('modal-renderer.js'), 'Modal renderer must remain in the deployment allowlist.');
+assert.ok(expectedFiles.includes('phone-modal.js'), 'Phone modal renderer must remain in the deployment allowlist.');
 assert.ok(html.includes('<script src="./modal-renderer.js"></script>'), 'Modal renderer must load before the main app script.');
+assert.ok(html.includes('<script src="./phone-modal.js"></script>'), 'Phone modal renderer must load before the main app script.');
+assert.ok(html.indexOf('<script src="./modal-renderer.js"></script>') < html.indexOf('<script src="./phone-modal.js"></script>'));
+const phoneModalSource = fs.readFileSync(path.join(root, 'phone-modal.js'), 'utf8');
+assert.match(phoneModalSource, /function renderPhoneModal\(dependencies\)/);
+assert.match(phoneModalSource, /get_story_phone_state/);
+assert.match(sourceHtml, /window\.PoyozzPhoneModal/);
 assert.ok(html.indexOf('<script src="./list-pagination.js"></script>') < html.indexOf('<script src="./modal-renderer.js"></script>'));
 const modalRendererSource = fs.readFileSync(path.join(root, 'modal-renderer.js'), 'utf8');
 assert.match(modalRendererSource, /function render\(o, dependencies\)/);
