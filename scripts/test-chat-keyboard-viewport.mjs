@@ -7,7 +7,9 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   .filter(match => /rel=["']stylesheet["']/i.test(match[0]))
   .map(match => match[0].match(/href=["']([^"']+)["']/i)?.[1])
   .filter(Boolean)
-  .map(file => fs.readFileSync(file.replace('./', ''), 'utf8')).join('\n');
+  .map(file => fs.readFileSync(file.replace('./', ''), 'utf8')).join('\n')
+  // Include CSS deferred until a location/character panel is opened.
+  + '\n' + fs.readFileSync('city-location-panel.css', 'utf8');
 const encounterScene = fs.readFileSync("encounter-scene.js", "utf8");
 const encounterSceneCss = fs.readFileSync("encounter-scene.css", "utf8");
 const encounterHistory = fs.readFileSync("encounter-history.js", "utf8");
