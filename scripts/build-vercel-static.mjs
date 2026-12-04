@@ -137,8 +137,9 @@ for (const relativePath of runtimeFiles) {
     const css = fs.readFileSync(source, 'utf8');
     const minified = await transform(css, { loader: 'css', minify: true });
     fs.writeFileSync(destination, minified.code);
-  } else if (relativePath === 'memory-album.js') {
-    // This feature module is now large enough to minify at build time and preserve the static bundle budget.
+  } else if (/\\.js$/i.test(relativePath)) {
+    // Minify every shipped runtime module at build time. Keep readable source in Git;
+    // the deployed output receives the same ES2020-safe transform for all JS files.
     const js = fs.readFileSync(source, 'utf8');
     const minified = await transform(js, { loader: 'js', minify: true, target: 'es2020' });
     fs.writeFileSync(destination, minified.code);
