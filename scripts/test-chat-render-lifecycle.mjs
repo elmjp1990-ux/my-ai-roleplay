@@ -104,7 +104,7 @@ test('a failing overlay extension does not block the base renderer', () => {
   assert.equal(fallbackCalls, 1);
 });
 
-const appHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const appHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../chat-session-messages.js', import.meta.url), 'utf8');
 const memoryAlbum = fs.readFileSync(new URL('../memory-album.js', import.meta.url), 'utf8');
 const encounterScene = fs.readFileSync(new URL('../encounter-scene.js', import.meta.url), 'utf8');
 const roleplayGuidelines = fs.readFileSync(new URL('../supabase/functions/_shared/roleplay-response-guidelines.ts', import.meta.url), 'utf8');
