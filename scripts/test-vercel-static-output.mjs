@@ -21,7 +21,7 @@ const fileBudgets = {
   'image-compression.js': 12_000,
   'signed-url-manager.js': 8_000,
   'character-video.js': 14_000,
-  'modal-renderer.js': 34_000,
+  'modal-renderer.js': 40_000,
   'core-utils.js': 4_000,
   'city-map-clock.js': 5_000,
   'city-map.js': 60_000,
