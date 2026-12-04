@@ -2991,7 +2991,6 @@ async function loadChatSessionAuthorProfiles(uid, authorIds) {
         nickname:profile.nickname||profile.handle||'PersonaX 使用者',
         avatar:profile.avatar_url||'',bio:profile.bio||'',fans:Number(profile.follower_count||0)
       };
-      // Reuse this complete public-profile result if the same author page is opened later.
       publicAuthorProfileLoaded.add(profile.id);
     }
   }catch(error){console.warn('既有聊天作者資料載入失敗：',error?.message||error);}
@@ -3131,8 +3130,6 @@ async function loadCloudChatSessions(user, options = {}) {
       return;
     }
     const snapshotAuthorIds = [...new Set(sessions.map(row => row.character_snapshot_author_id).filter(Boolean))];
-    // Public author profiles are secondary to the chat list; fetch them in the background
-    // so a slow profile query cannot block the session list or first conversation render.
     if (snapshotAuthorIds.length) void loadChatSessionAuthorProfiles(user.id, snapshotAuthorIds);
     const latestDeletedSessions = readDeletedChatTombstones(user.id).sessions;
     const beforeFilterCount = sessions.length;
@@ -3149,7 +3146,6 @@ async function loadCloudChatSessions(user, options = {}) {
       if (row.character_snapshot_id && row.character_snapshot_id !== row.character_id) {
         console.error('雲端聊天角色快照 ID 不一致，已略過此聊天：', row.id); continue;
       }
-      // The chat list uses compact metadata; hydrate the full image-heavy snapshot only on open.
       const snapshot = {id:row.character_id,name:row.character_name||'角色',authorId:row.character_snapshot_author_id||'',visibility:'private',reviewStatus:'draft'};
       const existing = state.sessions[row.id];
       const opening = row.session_opening_message && typeof row.session_opening_message === 'object'
@@ -3215,7 +3211,6 @@ async function loadCloudChatSessions(user, options = {}) {
         cloudSnapshotNeedsRepair:!row.character_snapshot_id,
         cloudUpdatedAt:row.updated_at || null
       };
-      // Drop stale in-memory history tails too; the full transcript is fetched on demand.
       state.sessions[row.id]=compactCloudSessionForLocalStorage(state.sessions[row.id]);
       if (snapshot.id === row.character_id) {
         const existingCharacterIndex = state.characters.findIndex(character => character.id === row.character_id);
@@ -3864,8 +3859,6 @@ async function executePendingChatTurn(s) {
 
   persist();
   render();
-  // render() refreshes the Story relationship meter once through renderConversation().
-  // Avoid issuing a second owner-checked relationship RPC for the same settled turn.
   if(s.storyMode) storyPhoneRuntimeCache.delete(String(user.uid||'')+':'+s.id);
   await refreshWalletBalance();
 
@@ -3891,7 +3884,6 @@ function toast(text) {
     notice.className = 'hidden';
     notice.setAttribute('role', 'status');
   }
-  // Native dialog occupies the browser top layer, so place notifications inside it when open.
   if (modal?.open) {
     if (notice.parentElement !== modal) modal.appendChild(notice);
   } else if (notice.parentElement !== document.body) {
