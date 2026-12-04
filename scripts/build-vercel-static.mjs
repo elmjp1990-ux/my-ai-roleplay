@@ -86,6 +86,7 @@ const runtimeFiles = [
   'diary-ui.css',
   'wallet-ui.css',
   'store-shop.css',
+  'phone-ui.css',
   'group-author-forms.css',
   'group-wizard.css',
   'character-illustration-gallery.css',
