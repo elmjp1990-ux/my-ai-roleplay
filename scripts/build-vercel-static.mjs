@@ -73,6 +73,9 @@ fs.rmSync(routeSmokePath, { force: true });
 const runtimeFiles = [
   'index.html',
   'index-shell.css',
+  'group-chat-list.css',
+  'city-character-card.css',
+  'memory-photo-states.css',
   'policy-center.html',
   'wallet-ui.js',
   'chat-keyboard-viewport.js',
