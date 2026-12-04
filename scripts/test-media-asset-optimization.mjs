@@ -267,7 +267,7 @@ assert.ok(memoryPhotoCapture.includes(".86,.80,.74,.68,.62,.56,.50,.44,.38,.32,.
 assert.ok(memoryPhotoCapture.includes("file.size>2*1024*1024"), "uploaded AI avatar references must have a 2 MB source limit");
 assert.ok(memoryAlbum.includes("compressor.compress(sourceFile,{maxEdge:2048,targetBytes:500*1024,maxOutputBytes:1024*1024"), "AI-generated photos must be compressed to 500 KB target / 1 MB hard cap for download");
 assert.ok(memoryPhotoCapture.includes("readAsDataURL(optimized.blob)"), "player-uploaded reference images must be compressed before base64 encoding");
-assert.ok(memoryAlbum.includes("URL.revokeObjectURL(previous)"), "temporary avatar preview URLs must be revoked when removed or the dialog closes");
+assert.ok(memoryPhotoCapture.includes("URL.revokeObjectURL(previous)"), "temporary avatar preview URLs must be revoked when removed or the dialog closes");
 assert.ok(memoryPhotoCapture.includes("原始檔不可超過 2 MB，系統會自動壓縮至 700 KB 內再提供給 AI。"));
 assert.ok(memoryPhotoCapture.includes("return image?.src||''"), "account avatar URL should remain a URL and not be downloaded/re-uploaded");
 assert.ok(memoryAlbumEdge.includes("asText(body.user_reference,1024*1024)"));
