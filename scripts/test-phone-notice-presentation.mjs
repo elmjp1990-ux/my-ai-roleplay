@@ -12,6 +12,19 @@ const storyPrompt = fs.readFileSync('supabase/functions/chat-turn/index.ts', 'ut
 const groupTurnSource = fs.readFileSync('supabase/functions/group-chat-turn/index.ts', 'utf8');
 const memorySummaryWorker = fs.readFileSync('supabase/functions/_shared/story-memory-summary.ts', 'utf8');
 const chatReadMigration = fs.readFileSync('supabase/migrations/20261116130000_mark_chat_session_read_and_story_chat_paging.sql', 'utf8');
+
+const creatorEditorStart = html.indexOf('function renderPhoneSettingsFields(character, savedDraft) {');
+const creatorEditorEnd = html.indexOf('function saveEditorDraft()', creatorEditorStart);
+assert.ok(creatorEditorStart >= 0 && creatorEditorEnd > creatorEditorStart, 'Character creator phone notice editor must exist');
+const creatorEditorBlock = html.slice(creatorEditorStart, creatorEditorEnd);
+assert.match(creatorEditorBlock, /最多 8 則，至少保留 1 則/, 'Character creators must retain their custom one-to-eight notice configuration');
+assert.match(creatorEditorBlock, /data-phone-setting-action="add"/, 'Character creator must expose an add-notice control');
+assert.match(creatorEditorBlock, /data-phone-setting-action="remove"/, 'Character creator must expose a remove-notice control');
+assert.match(creatorEditorBlock, /visibleRows\.map\(\(row,index\)/, 'Character creator must render the saved custom rows rather than a fixed five-field template');
+assert.match(cityMap, /\.slice\(0,8\)\.map\(item =>/, 'Character notice normalization must preserve up to eight custom rows');
+assert.match(cityMap, /form\.querySelectorAll\('\[data-phone-setting-row\]'\)\.length/, 'Character notice saving must follow the number of editable rows');
+assert.match(html, /noticePrompts:[\s\S]{0,260}\.slice\(0,8\)/, 'Cloud character saves must persist up to eight custom notice rows');
+
 const generatedStart = phone.indexOf('  // Creator notice prompts guide AI generation only; never render raw instructions to players.');
 const generatedEnd = phone.indexOf('  const phoneHeader=', generatedStart);
 
@@ -134,16 +147,10 @@ assert.ok(!chatEntriesBlock.includes('last?.at'), 'Chat list must not reference 
 
 console.log('Phone notification UI hides creator prompts and renders generated notices only.');
 
-const editorStart = cityMap.indexOf('const normalizePhoneNoticeRows');
-const editorEnd = cityMap.indexOf('const editorCharacterFingerprint', editorStart);
-assert.ok(editorStart >= 0 && editorEnd > editorStart, 'Shared phone normalization helpers must exist in the extracted city-map module');
-const editorHelpers = cityMap.slice(editorStart, editorEnd) +
-  html.slice(html.indexOf('function renderPhoneSettingsFields'), html.indexOf('function saveEditorDraft()'));
-assert.match(editorHelpers, /\.slice\(0,5\)/, 'Phone editor must align with the fixed five-field Story contract');
-assert.match(editorHelpers, /phoneDisplay/);
-assert.match(editorHelpers, /phoneInstruction/);
-assert.match(editorHelpers, /fixedTitles/);
-assert.match(editorHelpers, /AI 內容生成指示/);
+assert.match(cityMap, /const normalizePhoneNoticeRows/);
+assert.match(cityMap, /\.slice\(0,8\)\.map\(item =>/);
+assert.match(creatorEditorBlock, /phoneDisplay/);
+assert.match(creatorEditorBlock, /phoneInstruction/);
 assert.match(html, /encounterScheduleDescription:String\(values\.get\('encounterScheduleDescription'\) \|\| ''\)/,
   'Editor draft must retain the schedule field');
 assert.match(html, /scheduleField\.dataset\.scheduleHydrated !== 'true'/,
@@ -170,16 +177,10 @@ assert.match(html, /expectedPhonePrompts/,
 
 console.log('Character editor preserves structured five-field phone settings.');
 
-assert.doesNotMatch(html, /data-phone-setting-action="add"|data-phone-setting-action="remove"/,
-  'Fixed Story Phone fields must not be dynamically added or removed');
-assert.match(html, /const fixedTitles = \[/,
-  'Author editor must lock the five canonical Story Phone field titles');
-
-const phoneEditor = html.slice(html.indexOf('function renderPhoneSettingsFields'), html.indexOf('function saveEditorDraft()'));
-assert.ok(phoneEditor.includes('fixedTitles'), 'Phone editor must use the five fixed field names');
-assert.ok(phoneEditor.includes('AI 內容生成指示'), 'Phone notice row must label the AI content instruction');
-assert.ok(phoneEditor.includes('fixedTitles.map'), 'Phone editor must always render all five fields');
-assert.ok(!phoneEditor.includes('新增通知'), 'Phone editor must not allow extra notification fields');
+assert.match(phoneBlock, /configuredFieldLimit=!isGroup&&session\?\.storyMode\?5:8;/,
+  'Story Phone presentation must remain limited to five fields while group phone can use up to eight');
+assert.match(phoneBlock, /configuredPhonePrompts\.slice\(0,configuredFieldLimit\)/,
+  'Story Phone must render only the bounded presentation fields');
 assert.ok(html.includes("primaryIllustrationName:f.get('primaryIllustrationName')"),
   'Primary illustration name must be included in the persisted personality profile');
 assert.ok(html.includes('draftIllustrations=draftIllustrations.slice(0,5).map'),
