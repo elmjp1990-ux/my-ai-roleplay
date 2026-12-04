@@ -187,6 +187,9 @@ const eagerCssTotals = eagerCssMetrics.reduce((totals, item) => ({
   gzipBytes: totals.gzipBytes + item.gzipBytes,
 }), { minifiedBytes: 0, gzipBytes: 0 });
 console.log('[CSS initial payload] ' + JSON.stringify({ files: eagerCssMetrics, totals: eagerCssTotals }));
+if (eagerCssTotals.gzipBytes > 34_000) {
+  throw new Error('Initial-page CSS gzip payload exceeds the 34 KB budget: ' + eagerCssTotals.gzipBytes + ' bytes.');
+}
 
 
 // Conservatively flag selectors whose class names do not occur anywhere in the
