@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 
 const html = readFileSync("index.html", "utf8");
+const phone = readFileSync("phone-modal.js", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
 const shellCss = readFileSync("index-shell.css", "utf8");
@@ -17,13 +18,13 @@ const memoryImportanceMigration = readFileSync("supabase/migrations/202611102055
 const memoryEditMigration = readFileSync("supabase/migrations/20261111143000_story_memory_summary_edit.sql", "utf8");
 const memoryBlankMigration = readFileSync("supabase/migrations/20261111144500_story_memory_summary_blank_state.sql", "utf8");
 
-assert.ok(html.includes("const [stateResult,worldStateResult,summaryResult]=await Promise.all(["));
-assert.match(html, /get_story_world_state/);
-assert.doesNotMatch(html, /get_story_phone_events|eventsResult/,
+assert.ok(phone.includes("const [stateResult,worldStateResult,summaryResult]=await Promise.all(["));
+assert.match(phone, /get_story_world_state/);
+assert.doesNotMatch(phone, /get_story_phone_events|eventsResult/,
   'Story Phone must not fetch or render historical event records');
-assert.match(html, /if\(stateResult\.error\)[\s\S]*?else storyPhoneStates=/,
+assert.match(phone, /if\(stateResult\.error\)[\s\S]*?else storyPhoneStates=/,
   'phone state snapshots must be kept when the world-state RPC fails');
-assert.match(html, /phoneReadErrors\.join\('；'\)/,
+assert.match(phone, /phoneReadErrors\.join\('；'\)/,
   'phone section failures must be reported independently instead of discarding all data');
 assert.match(shellCss, /\.roleplay-segment\.is-character \{ max-width:min\(20em,100%\); \}/,
   'spoken dialogue containers must allow 18 full-width Chinese characters after bubble padding');
@@ -125,18 +126,18 @@ assert.doesNotMatch(html, /AI 劇情回憶摘要 · 第 /);
 assert.doesNotMatch(html, /勾選「重大記憶」即可珍藏這段回憶/);
 
 // Story Phone is a fixed five-field latest-state panel with no history timeline.
-assert.match(html, /const extraStoryStates=!isGroup&&session\?\.storyMode\?\[\]:storyPhoneStates\.filter/);
-assert.match(html, /const storyEventHTML=''/);
+assert.match(phone, /const extraStoryStates=!isGroup&&session\?\.storyMode\?\[\]:storyPhoneStates\.filter/);
+assert.match(phone, /const storyEventHTML=''/);
 assert.doesNotMatch(html, /storyPhoneEvents\.filter/);
-assert.match(html, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML\]/,
+assert.match(phone, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML\]/,
   'Story Phone renders configured latest-state rows only');
-assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,configuredFieldLimit\)/);
+assert.match(phone, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,configuredFieldLimit\)/);
 
 // Cloud Story phone UI must use the authoritative per-field snapshots/events, not stale
 // session_data phoneNotifications that can make the same field appear to jump backwards.
-assert.match(html,/session\?\.storyMode&&session\?\.cloudOwned\s*\?\[\]/,
+assert.match(phone,/session\?\.storyMode&&session\?\.cloudOwned\s*\?\[\]/,
   'cloud Story phones must not mix legacy session phone snapshots into current state');
-assert.match(html,/body:String\(validState\?\.body\|\|generatedNotice\?\.body\|\|/s,
+assert.match(phone,/body:String\(validState\?\.body\|\|generatedNotice\?\.body\|\|/s,
   'the current field-indexed phone state must take precedence over legacy notice snapshots');
 // A settled assistant row is authoritative proof that the pending turn completed.
 assert.match(html,/hasSettledPendingAssistant[\s\S]*?clearedOrphanedPendingTurn=!!session\.pendingTurn&&\(!hasPendingUserMessage\|\|hasSettledPendingAssistant\)/,

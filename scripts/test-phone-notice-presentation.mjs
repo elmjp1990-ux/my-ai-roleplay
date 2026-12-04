@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const html = fs.readFileSync('index.html', 'utf8');
+const phone = fs.readFileSync('phone-modal.js', 'utf8');
 const uiStyles = fs.readFileSync('poyozz-ui.css', 'utf8') + '\n' + fs.readFileSync('phone-ui.css', 'utf8');
 const shellStyles = fs.readFileSync('index-shell.css', 'utf8');
 const cityMap = fs.readFileSync('city-map.js', 'utf8');
@@ -11,11 +12,11 @@ const storyPrompt = fs.readFileSync('supabase/functions/chat-turn/index.ts', 'ut
 const groupTurnSource = fs.readFileSync('supabase/functions/group-chat-turn/index.ts', 'utf8');
 const memorySummaryWorker = fs.readFileSync('supabase/functions/_shared/story-memory-summary.ts', 'utf8');
 const chatReadMigration = fs.readFileSync('supabase/migrations/20261116130000_mark_chat_session_read_and_story_chat_paging.sql', 'utf8');
-const generatedStart = html.indexOf('  // Creator notice prompts guide AI generation only; never render raw instructions to players.');
-const generatedEnd = html.indexOf('  const phoneHeader=', generatedStart);
+const generatedStart = phone.indexOf('  // Creator notice prompts guide AI generation only; never render raw instructions to players.');
+const generatedEnd = phone.indexOf('  const phoneHeader=', generatedStart);
 
 assert.ok(generatedStart >= 0 && generatedEnd > generatedStart, 'Phone notification rendering block must exist');
-const phoneBlock = html.slice(generatedStart, generatedEnd);
+const phoneBlock = phone.slice(generatedStart, generatedEnd);
 
 assert.match(phoneBlock, /const noticeSources=isGroup/);
 assert.match(phoneBlock,/let storyWorldState=isGroup/,'group and single phone must read the same in-world state shape');
@@ -86,7 +87,7 @@ assert.match(uiStyles, /\.phone-close-row\{[^}]*flex-shrink:0/,
   'Phone header, member switch, bar, and close control must remain fixed');
 assert.match(uiStyles, /\.phone-modal-backdrop\{[^}]*overscroll-behavior:contain/,
   'phone surface must contain touch overscroll');
-assert.match(html, /data-phone-action="close">關閉<\/button>/,
+assert.match(phone, /data-phone-action="close">關閉<\/button>/,
   'phone close control must be labeled 關閉 rather than 完成');
 assert.match(html, /function ensurePhoneModalHistoryGuard\(\)/,
   'opening the phone must add a history guard against browser-back gestures');
@@ -94,7 +95,7 @@ assert.match(html, /function closePhoneModalWithButton\(modal\)/,
   'the phone must release its history guard only through the explicit close control');
 assert.match(html, /if\(document\.querySelector\('\.phone-modal-backdrop'\)\)/,
   'popstate must keep the chat route while the phone panel remains open');
-assert.match(html, /if\(event\.target===modal\)return/,
+assert.match(phone, /if\(event\.target===modal\)return/,
   'tapping the backdrop must not dismiss the phone panel');
 assert.ok(!html.includes('.phone-notice-list{max-height:'), 'Phone must not trap scrolling in a nested notice list');
 assert.ok(html.includes('function firstSpokenDialoguePreview('), 'Chat preview must parse spoken dialogue separately from narration');
@@ -260,15 +261,15 @@ assert.match(memorySummaryWorker,/export async function processDueGroupMemorySum
 assert.doesNotMatch(html,/每 5 個已完成的群組回合，由 AI 整理一則/,'Group diary must not show internal batch progress or length hints');
 assert.match(html,/把重要的瞬間，好好收藏/,'Group diary heading must match single Story');
 assert.match(html,/目前還沒有日記產生，再多多聊天對話吧/,'Group diary uses the same no-entry message as single Story');
-assert.ok(html.includes('function phoneNoticeIconPresentation(value)'), 'configured phone notice title prefixes must select their own icon');
-assert.ok(html.includes("const icon=match?.[0]||'🔔'"), 'missing author icon must fall back to the bell');
+assert.ok(phone.includes('function phoneNoticeIconPresentation(value)'), 'configured phone notice title prefixes must select their own icon');
+assert.ok(phone.includes("const icon=match?.[0]||'🔔'"), 'missing author icon must fall back to the bell');
 assert.ok(html.includes('storyPhoneRuntimeCache.delete(String(user.uid)'), 'Story summary edit must use the scoped user id and refresh immediately');
 
 
-const phoneDedupStart=html.indexOf('const phoneContentKeys=');
-const phoneDedupEnd=html.indexOf('function phoneNoticeIconPresentation',phoneDedupStart);
+const phoneDedupStart=phone.indexOf('const phoneContentKeys=');
+const phoneDedupEnd=phone.indexOf('function phoneNoticeIconPresentation',phoneDedupStart);
 assert.ok(phoneDedupStart>=0&&phoneDedupEnd>phoneDedupStart,'Phone content deduplication must be part of the phone rendering path');
-const phoneDedup=html.slice(phoneDedupStart,phoneDedupEnd);
+const phoneDedup=phone.slice(phoneDedupStart,phoneDedupEnd);
 assert.match(phoneDedup,/normalize\('NFKC'\)/,'Phone content identity must normalize Unicode variants');
 assert.ok(phoneDedup.includes("replace(/\\s+/g,' ')"),'Phone content identity must collapse actual whitespace');
 assert.match(phoneDedup,/keys\.push\('body:'\+normalizedBody\)/,'Phone rows with alternate titles must still deduplicate identical meaningful bodies');
