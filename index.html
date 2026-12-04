@@ -8711,6 +8711,10 @@ function closePhoneModalWithButton(modal){
   history.back();
 }
 async function renderPhoneModal() {
+  if (!await ensurePoyozzPhoneStyles()) {
+    toast('手機樣式載入失敗，請重新開啟手機。');
+    return;
+  }
   document.querySelectorAll('.phone-modal-backdrop').forEach(node=>node.remove());
   const isGroup=route.page==='group',session=isGroup?null:currentSession(),group=isGroup?groupPrototype.active:null;
   if(isGroup&&!group){toast('請先開啟群組聊天。');return;} if(!isGroup&&!session){toast('請先開啟聊天。');return;}
@@ -9775,6 +9779,21 @@ function ensurePoyozzShopStyles() {
     document.head.appendChild(link);
   });
   return poyozzShopStylesPromise;
+}
+let poyozzPhoneStylesReady = false;
+let poyozzPhoneStylesPromise = null;
+function ensurePoyozzPhoneStyles() {
+  if (poyozzPhoneStylesReady) return Promise.resolve(true);
+  if (poyozzPhoneStylesPromise) return poyozzPhoneStylesPromise;
+  poyozzPhoneStylesPromise = new Promise(resolve => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = './phone-ui.css';
+    link.onload = () => { poyozzPhoneStylesReady = true; resolve(true); };
+    link.onerror = () => { poyozzPhoneStylesPromise = null; resolve(false); };
+    document.head.appendChild(link);
+  });
+  return poyozzPhoneStylesPromise;
 }
 function renderShop() {
   if (!poyozzShopStylesReady) {
