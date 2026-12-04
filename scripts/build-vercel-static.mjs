@@ -134,7 +134,7 @@ for (const relativePath of runtimeFiles) {
   const destination = path.join(outputDir, relativePath);
   if (relativePath === 'index.html') {
     const sourceHtml = fs.readFileSync(source, 'utf8');
-    const scriptPattern = /(<script\\b([^>]*)>)([\\s\\S]*?)(<\\/script>)/gi;
+    const scriptPattern = /(<script\b([^>]*)>)([\s\S]*?)(<\/script>)/gi;
     const scriptMatches = [...sourceHtml.matchAll(scriptPattern)];
     let outputHtml = sourceHtml;
     let inlineScriptSavings = 0;
@@ -142,8 +142,8 @@ for (const relativePath of runtimeFiles) {
     // browser globals, and every string literal; skip the rewrite unless bytes decrease.
     for (const match of scriptMatches.reverse()) {
       const [fullMatch, openingTag, attributes, body, closingTag] = match;
-      if (body.length < 10_000 || /\\bsrc\\s*=/i.test(attributes)) continue;
-      const scriptType = attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      if (body.length < 10_000 || /\bsrc\s*=/i.test(attributes)) continue;
+      const scriptType = attributes.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
       if (scriptType && !['text/javascript', 'application/javascript', 'module'].includes(scriptType)) continue;
       try {
         const result = await transform(body, { loader: 'js', minify: true, target: 'es2020' });
