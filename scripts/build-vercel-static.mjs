@@ -103,6 +103,7 @@ const runtimeFiles = [
   'modal-renderer.js',
   'phone-modal.js',
   'chat-session-sync.js',
+  'chat-session-messages.js',
   'core-utils.js',
   'city-map-clock.js',
   'city-map.js',

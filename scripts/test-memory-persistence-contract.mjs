@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-const html = readFileSync("index.html", "utf8");
+const html = readFileSync("index.html", "utf8") + "\n" + readFileSync("chat-session-messages.js", "utf8");
 const chatSessionSync = readFileSync("chat-session-sync.js", "utf8");
 const promptContext = readFileSync("supabase/functions/_shared/prompt-context.ts", "utf8");
 const chatTurn = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
