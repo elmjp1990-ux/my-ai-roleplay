@@ -9761,7 +9761,27 @@ function renderTopupMembershipCard(totalTwd,monthlyStatus='',showHistory=true){
   return '<section class="store-member-level-card store-member-level-lv'+tier.level+'"><div class="store-member-top"><div><small>MEMBER LEVEL</small><h2>'+tier.name+'</h2></div><div class="store-member-level-number">Lv'+tier.level+'</div></div><div class="store-member-progress-track"><div class="store-member-progress-fill" style="width:'+progress.toFixed(2)+'%"></div></div><div class="store-member-progress-caption"><strong>'+tierProgressLabel+'</strong><span>'+(tierNext?'Lv'+tierNext.level+' · '+tierNext.name:'MAX LEVEL')+'</span></div><div class="store-member-total"><span>累積儲值</span><strong>NT$'+topupTotal.toLocaleString()+'</strong></div>'+(monthlyStatus?'<div class="store-member-monthly-status">'+e(monthlyStatus)+'</div>':'')+(showHistory?'<button class="store-history-link store-member-history" data-action="ledger">儲值紀錄　↗</button>':'')+'</section>';
 }
 /* Account */
+let poyozzShopStylesReady = false;
+let poyozzShopStylesPromise = null;
+function ensurePoyozzShopStyles() {
+  if (poyozzShopStylesReady) return Promise.resolve(true);
+  if (poyozzShopStylesPromise) return poyozzShopStylesPromise;
+  poyozzShopStylesPromise = new Promise(resolve => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = './store-shop.css';
+    link.onload = () => { poyozzShopStylesReady = true; resolve(true); };
+    link.onerror = () => { poyozzShopStylesReady = true; resolve(false); };
+    document.head.appendChild(link);
+  });
+  return poyozzShopStylesPromise;
+}
 function renderShop() {
+  if (!poyozzShopStylesReady) {
+    $('view').innerHTML = '<div class="empty">正在載入商城…</div>';
+    void ensurePoyozzShopStyles().then(() => { if (route?.page === 'shop') renderShop(); });
+    return;
+  }
   const u=currentUser();
   if(u?.uid&&window.mySupabase&&window.__poyozzShopBonusLedgerUid!==u.uid){window.__poyozzShopBonusLedgerUid=u.uid;void loadWalletLedger('diamond').then(ok=>{if(ok&&state.account?.uid===u.uid&&route.page==='shop')renderShop();else if(!ok)window.__poyozzShopBonusLedgerUid=null;});}
   const diamonds=Number(u?.diamonds||0).toLocaleString();
