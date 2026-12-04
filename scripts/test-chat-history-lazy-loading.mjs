@@ -65,7 +65,7 @@ assert.match(hasUserHelper, /if\(session\?\.cloudHasUserMessage===false\)return 
 assert.ok(hasUserHelper.indexOf("cloudHasUserMessage===true") < hasUserHelper.indexOf("messages||[]"),
   "persisted marker should avoid scanning the entire transcript for chat-list rendering");
 
-const messageLoader = between("async function loadCloudSessionMessages(sessionId, options = {})", "async function saveChatSessionSafely");
+const messageLoader = fs.readFileSync("chat-session-messages.js", "utf8");
 assert.match(messageLoader, /options\.refresh !== true/,
   "an explicit refresh must bypass the already-loaded short circuit");
 assert.ok(messageLoader.includes("getVerifiedAuthUser(userId)"));
