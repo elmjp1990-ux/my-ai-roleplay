@@ -212,11 +212,13 @@ test('encounter mode no longer wraps or replaces base render functions', () => {
 
 
 const cityMap = fs.readFileSync(new URL('../city-map.js', import.meta.url), 'utf8');
+const cityMapClock = fs.readFileSync(new URL('../city-map-clock.js', import.meta.url), 'utf8');
 
 test('city map exposes teardown and releases its timer, listeners and videos', () => {
   assert.match(cityMap, /destroy:\s*destroyActiveMap/);
-  assert.match(cityMap, /clearInterval\(cityMapClock\)/);
-  assert.match(cityMap, /removeEventListener\('visibilitychange',\s*onVisibilityChange\)/);
+  assert.match(cityMap, /stopCityMapClock\(\)/);
+  assert.match(cityMapClock, /clearInterval\(clock\)/);
+  assert.match(cityMapClock, /removeEventListener\('visibilitychange',\s*onVisibilityChange\)/);
   assert.match(cityMap, /removeEventListener\('resize',\s*resizeHandler\)/);
   assert.match(cityMap, /characterVideoObserver\?\.unobserve\(video\)/);
   assert.match(cityMap, /releaseCharacterVideo\(video\)/);
