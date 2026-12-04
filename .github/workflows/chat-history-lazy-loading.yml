@@ -5,6 +5,7 @@ on:
     paths:
       - "index.html"
       - "encounter-scene.js"
+      - "memory-photo-capture.js"
       - "city-map.js"
       - "author-profile.js"
       - "comment-renderer.js"

@@ -7,6 +7,7 @@ on:
       - "image-compression.js"
       - "signed-url-manager.js"
       - "memory-album.js"
+      - "memory-photo-capture.js"
       - "encounter-scene.js"
       - "city-map.js"
       - "encounter-scene.js"

@@ -4,6 +4,7 @@ import fs from "node:fs";
 const html=fs.readFileSync("index.html","utf8");
 const compressor=fs.readFileSync("image-compression.js","utf8");
 const memoryAlbum=fs.readFileSync("memory-album.js","utf8");
+const memoryPhotoCapture=fs.readFileSync("memory-photo-capture.js","utf8");
 const shellCss=fs.readFileSync("index-shell.css","utf8");
 const encounterScene=fs.readFileSync("encounter-scene.js","utf8");
 assert.ok(html.includes('<script src="./memory-album.js"></script>'));
@@ -47,37 +48,37 @@ assert.ok(profileCompressor.includes("return compressed.dataUrl"));
 const memoryAlbumEdge=fs.readFileSync("supabase/functions/memory-album-r2/index.ts","utf8");
 const r2Adapter=fs.readFileSync("supabase/functions/_shared/r2-memory-storage.ts","utf8");
 const retentionMigration=fs.readFileSync("supabase/migrations/20261201180000_memory_album_r2_and_90_day_retention.sql","utf8");
-assert.ok(memoryAlbum.includes('data-action="memory-photo-capture"'));
+assert.ok(memoryPhotoCapture.includes('data-action="memory-photo-capture"'));
 assert.ok(memoryAlbum.includes('回憶相片將保存 90 天，請記得及時下載保存哦。'), "chat album title must retain the 90-day reminder");
 assert.doesNotMatch(memoryAlbum, /memory-album-toolbar/, "chat album must not repeat the 90-day reminder below its title");
-assert.ok(memoryAlbum.includes("將目前的畫面保留下來吧。</p>"));
-assert.ok(memoryAlbum.includes("可移除或上傳不同頭像，僅用於這次拍照。"));
-assert.equal((memoryAlbum.match(/>你的頭像<\/span>/g) || []).length, 1, "USER avatar label must appear once below the circular image");
-assert.ok(memoryAlbum.includes('alt="" aria-hidden="true"'), "avatar image alt text must not duplicate the visible label");
-assert.ok(memoryAlbum.includes("memory-capture-avatar-preview"));
-assert.ok(memoryAlbum.includes('aria-label="移除頭像"'));
-assert.ok(memoryAlbum.includes('memory-capture-avatar-label">你的頭像</span>'));
+assert.ok(memoryPhotoCapture.includes("將目前的畫面保留下來吧。</p>"));
+assert.ok(memoryPhotoCapture.includes("可移除或上傳不同頭像，僅用於這次拍照。"));
+assert.equal((memoryPhotoCapture.match(/>你的頭像<\/span>/g) || []).length, 1, "USER avatar label must appear once below the circular image");
+assert.ok(memoryPhotoCapture.includes('alt="" aria-hidden="true"'), "avatar image alt text must not duplicate the visible label");
+assert.ok(memoryPhotoCapture.includes("memory-capture-avatar-preview"));
+assert.ok(memoryPhotoCapture.includes('aria-label="移除頭像"'));
+assert.ok(memoryPhotoCapture.includes('memory-capture-avatar-label">你的頭像</span>'));
 assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("#memoryCaptureAvatar.memory-capture-avatar { display:flex!important; flex-direction:column!important; align-items:flex-start!important"), "USER avatar label and preview must align to the left");
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup"), "album must render a generation placeholder for a queued photo job");
 assert.ok(memoryAlbum.includes("watchMemoryPhotoGeneration"), "album must poll generation status without keeping the capture dialog open");
-assert.ok(memoryAlbum.includes("setMemoryPhotoAlbumUnread()") && memoryAlbum.includes("dialog.close();"), "capture dialog must close before compression and network work");
+assert.ok(memoryPhotoCapture.includes("setUnread();") && memoryPhotoCapture.includes("dialog.close();"), "capture dialog must close before compression and network work");
 assert.ok(memoryAlbum.includes("data-memory-photo-progress-bar") && memoryAlbum.includes("Math.min(95"), "album placeholder must animate progress until the job succeeds");
 assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("memory-photo-generating-orbit"), "album generation placeholder must animate while processing");
 
-assert.ok(memoryAlbum.includes("小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。"));
-assert.doesNotMatch(memoryAlbum, /固定風格：韓系精緻厚塗/, "capture dialog must not display a style prompt");
+assert.ok(memoryPhotoCapture.includes("小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。"));
+assert.doesNotMatch(memoryPhotoCapture, /固定風格：韓系精緻厚塗/, "capture dialog must not display a style prompt");
 assert.doesNotMatch(html, /class="chat-announcement"[^>]*data-action="nav"[^>]*data-page="album"/,
   "chat list must not show a second album entry above customer service");
 assert.equal((html.match(/data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"/g) || []).length, 2,
   "single and group chat headers must retain their album photo entry");
-assert.ok(memoryAlbum.includes("action:'start',chat_type:type,chat_id:chatId"));
+assert.ok(memoryPhotoCapture.includes("action:'start',chat_type:type,chat_id:chatId"));
 assert.ok(memoryAlbum.includes("action:'status',request_id:requestId"));
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup") && memoryAlbum.includes("watchMemoryPhotoGeneration"), "generation work must continue from the album without holding the capture dialog open");
 assert.ok(memoryAlbum.includes("poyozz-memory-photo-pending:"),
   "pending photo request IDs must survive dialog close/reopen and page reload");
-assert.ok(memoryAlbum.includes("setPendingMemoryPhotoRequest(dialog,requestId)"));
-assert.ok(memoryAlbum.includes("clearPendingMemoryPhotoRequest(dialog)"));
-assert.ok(memoryAlbum.includes("if([400,402,403,404].includes(Number(startError.context?.status)))"),
+assert.ok(memoryPhotoCapture.includes("setPendingMemoryPhotoRequest(dialog,requestId)"));
+assert.ok(memoryPhotoCapture.includes("clearPendingMemoryPhotoRequest(dialog)"));
+assert.ok(memoryPhotoCapture.includes("if([400,402,403,404].includes(Number(startError.context?.status)))"),
   "ambiguous start errors must preserve the idempotency key");
 assert.ok(memoryAlbum.includes("if(Number(statusError.context?.status)===404)"),
   "temporary auth/status errors must not clear a possibly charged request ID");
@@ -257,18 +258,18 @@ assert.ok(encounterSceneBytes<300*1024, "optimized encounter scene should remain
 console.log("Mobile image standards, video transcode, encounter-only media, and lazy memory-photo checks passed.");
 
 const memoryPhotoBilling=fs.readFileSync("supabase/migrations/20261202100000_memory_photo_generation_billing.sql","utf8");
-assert.ok(memoryAlbum.includes('data-action="memory-photo-generate-submit"'));
-assert.ok(memoryAlbum.includes("selected_character_ids:selectedIds"));
-assert.ok(memoryAlbum.includes("user_reference:reference"));
-assert.ok(memoryAlbum.includes("window.PoyozzImageCompression"));
-assert.ok(memoryAlbum.includes("maxEdge:1024,targetBytes:700*1024,maxOutputBytes:700*1024,minScale:.2,scaleFactor:.8"), "AI avatar references must progressively downscale to force a 700 KB output");
-assert.ok(memoryAlbum.includes(".86,.80,.74,.68,.62,.56,.50,.44,.38,.32,.26,.20"), "AI avatar references must include aggressive fallback quality steps");
-assert.ok(memoryAlbum.includes("file.size>2*1024*1024"), "uploaded AI avatar references must have a 2 MB source limit");
+assert.ok(memoryPhotoCapture.includes('data-action="memory-photo-generate-submit"'));
+assert.ok(memoryPhotoCapture.includes("selected_character_ids:selectedIds"));
+assert.ok(memoryPhotoCapture.includes("user_reference:reference"));
+assert.ok(memoryPhotoCapture.includes("window.PoyozzImageCompression"));
+assert.ok(memoryPhotoCapture.includes("maxEdge:1024,targetBytes:700*1024,maxOutputBytes:700*1024,minScale:.2,scaleFactor:.8"), "AI avatar references must progressively downscale to force a 700 KB output");
+assert.ok(memoryPhotoCapture.includes(".86,.80,.74,.68,.62,.56,.50,.44,.38,.32,.26,.20"), "AI avatar references must include aggressive fallback quality steps");
+assert.ok(memoryPhotoCapture.includes("file.size>2*1024*1024"), "uploaded AI avatar references must have a 2 MB source limit");
 assert.ok(memoryAlbum.includes("compressor.compress(sourceFile,{maxEdge:2048,targetBytes:500*1024,maxOutputBytes:1024*1024"), "AI-generated photos must be compressed to 500 KB target / 1 MB hard cap for download");
-assert.ok(memoryAlbum.includes("readAsDataURL(optimized.blob)"), "player-uploaded reference images must be compressed before base64 encoding");
-assert.ok(memoryAlbum.includes("URL.revokeObjectURL(previous)"), "temporary avatar preview URLs must be revoked when removed or the dialog closes");
-assert.ok(memoryAlbum.includes("原始檔不可超過 2 MB，系統會自動壓縮至 700 KB 內再提供給 AI。"));
-assert.ok(memoryAlbum.includes("return image?.src||''"), "account avatar URL should remain a URL and not be downloaded/re-uploaded");
+assert.ok(memoryPhotoCapture.includes("readAsDataURL(optimized.blob)"), "player-uploaded reference images must be compressed before base64 encoding");
+assert.ok(memoryPhotoCapture.includes("URL.revokeObjectURL(previous)"), "temporary avatar preview URLs must be revoked when removed or the dialog closes");
+assert.ok(memoryPhotoCapture.includes("原始檔不可超過 2 MB，系統會自動壓縮至 700 KB 內再提供給 AI。"));
+assert.ok(memoryPhotoCapture.includes("return image?.src||''"), "account avatar URL should remain a URL and not be downloaded/re-uploaded");
 assert.ok(memoryAlbumEdge.includes("asText(body.user_reference,1024*1024)"));
 assert.ok(memoryAlbumEdge.includes("bytes.byteLength>750*1024"), "API must reject uncompressed/oversized reference payloads");
 assert.ok(memoryPhotoWorker.includes("reference.body.byteLength > 750 * 1024"));
@@ -314,7 +315,7 @@ assert.ok(memoryPhotoBilling.includes("diamonds=diamonds-20"));
 assert.ok(memoryPhotoBilling.includes("memory_photo_generation_refund"));
 assert.ok(memoryPhotoBilling.includes("REVOKE ALL ON FUNCTION public.begin_memory_photo_generation"));
 
-assert.ok(memoryAlbum.includes("data-fixed=\"true\""), "single-chat capture character must stay locked");
+assert.ok(memoryPhotoCapture.includes("data-fixed=\"true\""), "single-chat capture character must stay locked");
 assert.ok(memoryAlbum.includes("loadAllMemoryPhotos({loadMore:true})"), "unified album must support pagination");
 assert.ok(memoryAlbum.includes("const pageSize=20;"), "unified album page size must match the signed URL batch limit");
 assert.ok(memoryAlbum.includes('data-action="memory-photo-open-all"'), "unified album image cards must expose an open action");
@@ -322,10 +323,10 @@ assert.ok(memoryAlbum.includes('data-action="memory-photo-download-all"'), "unif
 assert.ok(memoryAlbum.includes('data-action="memory-photo-open-all"'), "unified album image cards must expose an open action");
 assert.ok(memoryAlbum.includes("if(action==='memory-photo-open')"), "normalized unified album open action must enter the image viewer branch");
 assert.ok(memoryAlbum.includes('data-action="memory-photo-download-all"'), "unified album image cards must expose a download action");
-assert.ok(memoryAlbum.includes("await refreshWalletBalance()"), "photo generation success and failure must refresh the visible wallet balance");
-assert.ok(memoryAlbum.includes("setMemoryPhotoAlbumUnread()"), "accepted photo jobs must set an unread cue on the chat album button");
+assert.ok(memoryPhotoCapture.includes("await refreshWalletBalance()"), "photo generation success and failure must refresh the visible wallet balance");
+assert.ok(memoryPhotoCapture.includes("setUnread();"), "accepted photo jobs must set an unread cue on the chat album button");
 assert.ok(memoryAlbum.includes("clearMemoryPhotoAlbumUnread()"), "opening the chat album must clear the unread cue");
-assert.ok(memoryAlbum.indexOf("dialog.close();") < memoryAlbum.indexOf("await readCaptureReference(dialog)"), "capture dialog must close before slow image preparation");
+assert.ok(memoryPhotoCapture.indexOf("dialog.close();") < memoryPhotoCapture.indexOf("await readCaptureReference(dialog)"), "capture dialog must close before slow image preparation");
 assert.ok(memoryAlbum.includes("button.appendChild(dot)") && memoryAlbum.includes("button.appendChild(hint)"), "album unread dot and floating hint must be real DOM elements");
 assert.ok(memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "album unread hint copy must be attached to the album button");
 assert.ok(html.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");

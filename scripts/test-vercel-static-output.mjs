@@ -32,6 +32,7 @@ const fileBudgets = {
   'comment-renderer.js': 5_000,
   'custom-tag-picker.js': 5_000,
   'memory-album.js': 47_000,
+  'memory-photo-capture.js': 13_000,
   'poyozz-ui.css': 40_000,
   'policy-footer.css': 1_000,
   'memory-album.css': 4_500,
@@ -96,6 +97,18 @@ console.log('Vercel static output total before global budget check: ' + totalByt
 assert.ok(totalBytes <= 1_520_000, 'Vercel static output exceeds the 1.52 MB deployment budget: ' + totalBytes + ' bytes.');
 
 const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
+const memoryAlbumSource = fs.readFileSync(path.join(root, 'memory-album.js'), 'utf8');
+const memoryPhotoCaptureSource = fs.readFileSync(path.join(root, 'memory-photo-capture.js'), 'utf8');
+assert.ok(html.includes('<script src="./memory-photo-capture.js"></script>'),
+  'Memory photo capture workflow must load as its own runtime module.');
+assert.match(memoryAlbumSource, /PoyozzMemoryPhotoCapture\?\.install\(\{setUnread:setMemoryPhotoAlbumUnread\}\)/,
+  'Memory album must hand off its unread-state callback to the extracted capture module.');
+assert.doesNotMatch(memoryAlbumSource, /function captureDialogMarkup|memory-photo-generate-submit/,
+  'Capture dialog and generation event handlers must stay outside the album module.');
+assert.match(memoryPhotoCaptureSource, /memory-album-r2.*action:'start'/,
+  'Extracted capture module must preserve the existing async generation start request.');
+assert.match(memoryPhotoCaptureSource, /targetBytes:700\*1024/,
+  'Uploaded USER reference images must still be compressed to the 700 KB target.');
 const sourceHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gi)]
   .map(match => match[1].replace("./", ""));
