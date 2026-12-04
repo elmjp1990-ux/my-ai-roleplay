@@ -532,7 +532,24 @@ body.city-map-mode .city-map-bottom .nav-btn:focus-visible{
  renderCityPeopleStrip(activePlace);
  await loadCityPeoplePage(activePlace);
  };
- const openCityLocation=async(marker)=>{
+ let cityLocationStylesReady = false;
+let cityLocationStylesPromise = null;
+function ensureCityLocationStyles() {
+ if(cityLocationStylesReady)return Promise.resolve(true);
+ if(cityLocationStylesPromise)return cityLocationStylesPromise;
+ cityLocationStylesPromise=new Promise(resolve=>{
+  const link=document.createElement('link');
+  link.rel='stylesheet';
+  link.href='./city-location-panel.css';
+  link.onload=()=>{cityLocationStylesReady=true;resolve(true);};
+  link.onerror=()=>{cityLocationStylesPromise=null;resolve(false);};
+  document.head.appendChild(link);
+ });
+ return cityLocationStylesPromise;
+}
+const openCityLocation=async(marker)=>{
+ if(!await ensureCityLocationStyles()){toast('地點資訊樣式載入失敗，請重新點選地圖地點。');return;}
+
  const place=marker?.dataset?.place;
  if(!place||!locationModal)return;
  await loadCitySceneCatalog();

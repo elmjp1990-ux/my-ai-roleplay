@@ -36,7 +36,9 @@ const fileBudgets = {
   'policy-footer.css': 1_000,
   'memory-album.css': 4_500,
   'diary-ui.css': 3_000,
-  'wallet-ui.css': 45_000,
+  'wallet-ui.css': 3_000,
+  'store-shop.css': 24_000,
+  'phone-ui.css': 12_000,
   'group-author-forms.css': 2_000,
   'group-wizard.css': 3_000,
   'character-illustration-gallery.css': 1_500,
@@ -94,9 +96,55 @@ console.log('Vercel static output total before global budget check: ' + totalByt
 assert.ok(totalBytes <= 1_520_000, 'Vercel static output exceeds the 1.52 MB deployment budget: ' + totalBytes + ' bytes.');
 
 const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
+const sourceHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gi)]
   .map(match => match[1].replace("./", ""));
 assert.ok(linkedStylesheets.length >= 2, 'Linked stylesheets must be discoverable for static-output checks.');
+assert.ok(expectedFiles.includes('city-location-panel.css'), 'City location panel styles must remain in the deployment allowlist.');
+assert.doesNotMatch(html, /<link[^>]+city-location-panel\.css/i,
+  'City location panel styles must not be eagerly loaded on the initial page.');
+const cityLocationPanelMapSource = fs.readFileSync(path.join(root, 'city-map.js'), 'utf8');
+assert.ok(cityLocationPanelMapSource.includes("link.href='./city-location-panel.css'"), 'City map must load location panel styles on demand.');
+assert.ok(cityLocationPanelMapSource.includes('if(!await ensureCityLocationStyles())'), 'Location panel must wait for its stylesheet before opening.');
+assert.ok(cityLocationPanelMapSource.includes('cityLocationStylesPromise=null;resolve(false);'), 'A failed location panel stylesheet request must remain retryable.');
+assert.ok(expectedFiles.includes('phone-ui.css'), 'Phone modal styles must remain in the deployment allowlist.');
+assert.doesNotMatch(html, /<link[^>]+phone-ui\.css/i,
+  'Phone modal styles must not be eagerly loaded on the initial page.');
+assert.ok(sourceHtml.includes("link.href = './phone-ui.css'"), 'Phone modal must have an on-demand stylesheet loader.');
+assert.ok(sourceHtml.includes('if (!await ensurePoyozzPhoneStyles())'), 'Phone modal must wait for its stylesheet before rendering.');
+assert.ok(sourceHtml.includes('poyozzPhoneStylesPromise = null; resolve(false);'), 'A failed phone stylesheet request must remain retryable.');
+assert.ok(expectedFiles.includes('store-shop.css'), 'Shop styles must remain in the deployment allowlist.');
+assert.doesNotMatch(html, /<link[^>]+href=["']\.\/store-shop\.css["']/i,
+  'Shop styles must not be eagerly linked on the initial page.');
+assert.match(sourceHtml, /function ensurePoyozzShopStyles\(\)/,
+  'The shop stylesheet must have an on-demand loader.');
+assert.match(sourceHtml, /link\.href\s*=\s*['"]\.\/store-shop\.css['"]/,
+  'The shop stylesheet loader must target the deployed shop CSS file.');
+assert.match(sourceHtml, /if \(!poyozzShopStylesReady\)/,
+  'Shop markup must wait until the deferred stylesheet has loaded.');
+assert.match(sourceHtml, /link\.onerror = \(\) => \{ poyozzShopStylesPromise = null; resolve\(false\); \}/,
+  'A failed stylesheet request must remain retryable.');
+assert.match(sourceHtml, /商城樣式載入失敗，請重新嘗試/);
+assert.match(sourceHtml, /retryShopStyles/);
+const walletCssSource = fs.readFileSync(path.join(root, 'wallet-ui.css'), 'utf8');
+const storeCssSource = fs.readFileSync(path.join(root, 'store-shop.css'), 'utf8');
+assert.match(walletCssSource, /\.wallet-modal-cost/);
+assert.doesNotMatch(walletCssSource, /\.store-(?:package|night|shop|member)/,
+  'Store-only selectors must not remain in the eagerly loaded wallet stylesheet.');
+assert.match(storeCssSource, /\.store-shop-hero/);
+assert.match(storeCssSource, /\.store-crystal-package/);
+for (const legacySelector of [
+  'store-package-list', 'store-package-row', 'store-package-copy', 'store-package-main',
+  'store-package-amount', 'store-package-bonus', 'store-package-purchase', 'store-package-price',
+  'store-package-promo', 'store-night-gem', 'store-gem-orbit', 'store-gem-orbit-two',
+  'store-resource-grid', 'store-resource-card', 'store-resource-silver', 'store-bonus-seal',
+  'store-package-used-badge', 'store-shop-gem-showcase', 'store-crystal-svg',
+]) {
+  assert.doesNotMatch(storeCssSource, new RegExp('\\.' + legacySelector + '(?![\\w-])'),
+    'Unreferenced legacy shop selector must stay removed: ' + legacySelector);
+}
+assert.match(storeCssSource, /\.store-member-level-lv[0-5]/,
+  'Dynamic member-tier variants must remain available to the shop renderer.');
 
 const cssLinkOrder = ['index-shell.css', 'group-chat-list.css', 'city-character-card.css', 'memory-photo-states.css', 'poyozz-ui.css', 'policy-footer.css'];
 const cssLinkPositions = cssLinkOrder.map((file) => linkedStylesheets.indexOf(file));
@@ -123,27 +171,33 @@ assert.doesNotMatch(shellCssSource, /\.group-chat-entry|\.city-character-bookmar
 
 
 // Feature-only scripts stay in the static output but are fetched only on first use.
-const lazyRuntimeModules = ['custom-tag-picker.js', 'group-opening-presets.js'];
+const lazyRuntimeModules = ['custom-tag-picker.js', 'group-opening-presets.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'notifications-screen.js', 'encounter-history.js'];
 for (const module of lazyRuntimeModules) {
   assert.ok(expectedFiles.includes(module), 'Lazy runtime module must remain in the deployment allowlist: ' + module);
   assert.doesNotMatch(html, new RegExp(`<script\\b[^>]*\\bsrc="./${module}"`, 'i'),
     'Feature-only module must not be eagerly loaded by index.html: ' + module);
-  assert.ok(html.includes(module), 'Feature-only module must have an on-demand loader call: ' + module);
+  assert.ok(sourceHtml.includes(module), 'Feature-only module must have an on-demand loader call: ' + module);
 }
-assert.match(html, /function loadRuntimeModule\(src\)/,
+assert.match(sourceHtml, /function loadRuntimeModule\(src\)/,
   'Runtime module loader must be present in the main app script.');
-assert.match(html, /runtimeModuleLoadPromises\.has\(src\)/,
+assert.match(sourceHtml, /runtimeModuleLoadPromises\.has\(src\)/,
   'Concurrent requests for the same feature module must share one load promise.');
-assert.match(html, /runtimeModuleLoadPromises\.delete\(src\)/,
+assert.match(sourceHtml, /runtimeModuleLoadPromises\.delete\(src\)/,
   'A failed feature-module load must be retryable.');
-assert.match(html, /script\.onload\s*=\s*resolve/,
+assert.match(sourceHtml, /script\.onload\s*=\s*resolve/,
   'Feature-module loading must resolve only after the script loads.');
-assert.match(html, /script\.onerror\s*=/,
+assert.match(sourceHtml, /script\.onerror\s*=/,
   'Feature-module loading must expose a recoverable failure path.');
-assert.match(html, /await loadRuntimeModule\(['"]\.\/custom-tag-picker\.js['"]\)/,
+assert.match(sourceHtml, /await loadRuntimeModule\(['"]\.\/custom-tag-picker\.js['"]\)/,
   'Custom tag picker must load when its UI is opened.');
-assert.match(html, /await loadRuntimeModule\(['"]\.\/group-opening-presets\.js['"]\)/,
+assert.match(sourceHtml, /await loadRuntimeModule\(['"]\.\/group-opening-presets\.js['"]\)/,
   'Group opening presets must load only when the group inspiration action is used.');
+for (const module of ['followed-authors.js', 'author-profile.js', 'notifications-screen.js', 'encounter-history.js']) {
+  assert.ok(sourceHtml.includes("loadRuntimeModule('./" + module + "')"),
+    'Route-specific module must have an on-demand loader call: ' + module);
+}
+assert.ok(sourceHtml.includes("loadRuntimeModule('./comment-renderer.js')"),
+  'Comment renderer must load only when character comments are rendered.');
 
 const references = new Set();
 const addReference = (value) => {

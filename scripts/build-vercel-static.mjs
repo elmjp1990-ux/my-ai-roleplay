@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
 
 const root = process.cwd();
@@ -84,6 +85,8 @@ const runtimeFiles = [
   'memory-album.css',
   'diary-ui.css',
   'wallet-ui.css',
+  'store-shop.css',
+  'phone-ui.css',
   'group-author-forms.css',
   'group-wizard.css',
   'character-illustration-gallery.css',
@@ -129,16 +132,87 @@ for (const relativePath of runtimeFiles) {
     throw new Error('Vercel runtime source must be a regular, non-symlink file: ' + relativePath);
   }
   const destination = path.join(outputDir, relativePath);
-  if (/\.css$/i.test(relativePath)) {
+  if (relativePath === 'index.html') {
+    const sourceHtml = fs.readFileSync(source, 'utf8');
+    const lowerHtml = sourceHtml.toLowerCase();
+    const scriptMatches = [];
+    let cursor = 0;
+    // Walk actual HTML script elements. Do not regex-scan inside an inline script:
+    // its template strings may legitimately contain literal <script> markup.
+    while (cursor < sourceHtml.length) {
+      const nextOpen = lowerHtml.indexOf('<script', cursor);
+      const nextComment = lowerHtml.indexOf('<!--', cursor);
+      if (nextOpen < 0) break;
+      if (nextComment >= 0 && nextComment < nextOpen) {
+        const commentEnd = lowerHtml.indexOf('-->', nextComment + 4);
+        cursor = commentEnd < 0 ? sourceHtml.length : commentEnd + 3;
+        continue;
+      }
+      const nameEnd = nextOpen + 7;
+      if (/[\w:-]/.test(sourceHtml[nameEnd] || '')) {
+        cursor = nameEnd;
+        continue;
+      }
+      const openingEnd = sourceHtml.indexOf('>', nameEnd);
+      if (openingEnd < 0) break;
+      const closingStart = lowerHtml.indexOf('</script>', openingEnd + 1);
+      if (closingStart < 0) break;
+      const closingEnd = closingStart + '</script>'.length;
+      scriptMatches.push({
+        start: nextOpen,
+        fullMatch: sourceHtml.slice(nextOpen, closingEnd),
+        openingTag: sourceHtml.slice(nextOpen, openingEnd + 1),
+        attributes: sourceHtml.slice(nameEnd, openingEnd),
+        body: sourceHtml.slice(openingEnd + 1, closingStart),
+        closingTag: sourceHtml.slice(closingStart, closingEnd),
+      });
+      cursor = closingEnd;
+    }
+    let outputHtml = sourceHtml;
+    let inlineScriptSavings = 0;
+    // Minify only substantial classic inline scripts. Preserve HTML, readable source,
+    // browser globals, and every string literal; skip the rewrite unless bytes decrease.
+    for (const match of scriptMatches.reverse()) {
+      const { fullMatch, openingTag, attributes, body, closingTag } = match;
+      if (body.length < 10_000 || /\bsrc\s*=/i.test(attributes)) continue;
+      const scriptType = attributes.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      if (scriptType && !['text/javascript', 'application/javascript', 'module'].includes(scriptType)) continue;
+      try {
+        const result = await transform(body, { loader: 'js', minify: true, target: 'es2020' });
+        const beforeBytes = Buffer.byteLength(body);
+        const afterBytes = Buffer.byteLength(result.code);
+        if (afterBytes < beforeBytes) {
+          const start = match.start;
+          outputHtml = outputHtml.slice(0, start) + openingTag + result.code + closingTag + outputHtml.slice(start + fullMatch.length);
+          inlineScriptSavings += beforeBytes - afterBytes;
+        }
+      } catch (error) {
+        console.warn('[HTML inline JS] Kept an inline script unchanged because minification failed: ' + String(error));
+      }
+    }
+    fs.writeFileSync(destination, outputHtml);
+    console.log('[HTML inline JS] ' + JSON.stringify({
+      scriptBlocks: scriptMatches.length,
+      savedBytes: inlineScriptSavings,
+      sourceBytes: Buffer.byteLength(sourceHtml),
+      outputBytes: Buffer.byteLength(outputHtml),
+    }));
+  } else if (/\.css$/i.test(relativePath)) {
     // Minify deployed stylesheets at build time; source files remain readable/editable.
     const css = fs.readFileSync(source, 'utf8');
     const minified = await transform(css, { loader: 'css', minify: true });
     fs.writeFileSync(destination, minified.code);
-  } else if (relativePath === 'memory-album.js') {
-    // This feature module is now large enough to minify at build time and preserve the static bundle budget.
-    const js = fs.readFileSync(source, 'utf8');
-    const minified = await transform(js, { loader: 'js', minify: true, target: 'es2020' });
-    fs.writeFileSync(destination, minified.code);
+  } else if (/\.js$/i.test(relativePath)) {
+    // Preserve this Traditional-Chinese preset catalog as UTF-8: esbuild's JS
+    // minifier escapes its long text strings and makes the deployed file larger.
+    if (relativePath === 'group-opening-presets.js') {
+      fs.copyFileSync(source, destination);
+    } else {
+      // Minify runtime modules while keeping top-level browser globals intact.
+      const js = fs.readFileSync(source, 'utf8');
+      const minified = await transform(js, { loader: 'js', minify: true, target: 'es2020' });
+      fs.writeFileSync(destination, minified.code);
+    }
   } else {
     fs.copyFileSync(source, destination);
   }
@@ -156,5 +230,86 @@ for (const stylesheet of linkedStylesheets) {
     throw new Error('Linked stylesheet is missing from Vercel runtime allowlist: ' + stylesheet);
   }
 }
+
+// Report the actual deployed CSS payload, not only editable source sizes.
+// This is intentionally observational: it does not rewrite styles or alter cascade order.
+const cssMetrics = runtimeFiles
+  .filter((relativePath) => /\.css$/i.test(relativePath))
+  .map((relativePath) => {
+    const source = fs.readFileSync(path.join(root, relativePath));
+    const output = fs.readFileSync(path.join(outputDir, relativePath));
+    return {
+      file: relativePath,
+      sourceBytes: source.byteLength,
+      minifiedBytes: output.byteLength,
+      gzipBytes: gzipSync(output, { level: 9 }).byteLength,
+    };
+  })
+  .sort((a, b) => b.gzipBytes - a.gzipBytes);
+const cssTotals = cssMetrics.reduce((totals, item) => ({
+  sourceBytes: totals.sourceBytes + item.sourceBytes,
+  minifiedBytes: totals.minifiedBytes + item.minifiedBytes,
+  gzipBytes: totals.gzipBytes + item.gzipBytes,
+}), { sourceBytes: 0, minifiedBytes: 0, gzipBytes: 0 });
+console.log('[CSS payload] ' + JSON.stringify({ files: cssMetrics, totals: cssTotals }));
+
+const eagerCssMetrics = cssMetrics.filter(({ file }) => linkedStylesheets.includes(file));
+const eagerCssTotals = eagerCssMetrics.reduce((totals, item) => ({
+  minifiedBytes: totals.minifiedBytes + item.minifiedBytes,
+  gzipBytes: totals.gzipBytes + item.gzipBytes,
+}), { minifiedBytes: 0, gzipBytes: 0 });
+console.log('[CSS initial payload] ' + JSON.stringify({ files: eagerCssMetrics, totals: eagerCssTotals }));
+if (eagerCssTotals.gzipBytes > 34_000) {
+  throw new Error('Initial-page CSS gzip payload exceeds the 34 KB budget: ' + eagerCssTotals.gzipBytes + ' bytes.');
+}
+
+
+// Report shipped JavaScript payload after whitespace/syntax minification.
+// Identifier names are intentionally preserved because these classic scripts expose globals.
+const jsMetrics = runtimeFiles
+  .filter((relativePath) => /\.js$/i.test(relativePath))
+  .map((relativePath) => {
+    const source = fs.readFileSync(path.join(root, relativePath));
+    const output = fs.readFileSync(path.join(outputDir, relativePath));
+    return {
+      file: relativePath,
+      sourceBytes: source.byteLength,
+      minifiedBytes: output.byteLength,
+      gzipBytes: gzipSync(output, { level: 9 }).byteLength,
+    };
+  })
+  .sort((a, b) => b.gzipBytes - a.gzipBytes);
+const jsTotals = jsMetrics.reduce((totals, item) => ({
+  sourceBytes: totals.sourceBytes + item.sourceBytes,
+  minifiedBytes: totals.minifiedBytes + item.minifiedBytes,
+  gzipBytes: totals.gzipBytes + item.gzipBytes,
+}), { sourceBytes: 0, minifiedBytes: 0, gzipBytes: 0 });
+console.log('[JS payload] ' + JSON.stringify({ files: jsMetrics, totals: jsTotals }));
+
+// Conservatively flag selectors whose class names do not occur anywhere in the
+// shipped HTML/JS source. This is an audit only; no CSS is removed automatically.
+const runtimeSource = runtimeFiles
+  .filter((relativePath) => /\.(?:html|js)$/i.test(relativePath))
+  .map((relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8'))
+  .join('\n');
+const possiblyUnusedSelectors = [];
+for (const { file } of cssMetrics) {
+  const css = fs.readFileSync(path.join(root, file), 'utf8');
+  const rulePattern = /([^{}]+)\{([^{}]*)\}/g;
+  let match;
+  while ((match = rulePattern.exec(css))) {
+    const selector = match[1].trim();
+    if (!selector || selector.startsWith('@') || /^(?:[0-9.]+%\s*,?\s*)+$/.test(selector)) continue;
+    const classes = [...selector.matchAll(/\.([_a-zA-Z][\w-]*)/g)].map((item) => item[1]);
+    if (classes.length && classes.every((className) => !runtimeSource.includes(className))) {
+      possiblyUnusedSelectors.push({ file, selector });
+    }
+  }
+}
+console.log('[CSS usage audit] ' + JSON.stringify({
+  candidateCount: possiblyUnusedSelectors.length,
+  candidates: possiblyUnusedSelectors.slice(0, 100),
+  note: 'Candidates only; review dynamic class generation before removal.',
+}));
 
 console.log('Prepared Vercel static output with ' + runtimeFiles.length + ' runtime files.');
