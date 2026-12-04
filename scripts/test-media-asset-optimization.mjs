@@ -57,12 +57,12 @@ assert.ok(memoryAlbum.includes('alt="" aria-hidden="true"'), "avatar image alt t
 assert.ok(memoryAlbum.includes("memory-capture-avatar-preview"));
 assert.ok(memoryAlbum.includes('aria-label="移除頭像"'));
 assert.ok(memoryAlbum.includes('memory-capture-avatar-label">你的頭像</span>'));
-assert.ok(fs.readFileSync("index-shell.css","utf8").includes("#memoryCaptureAvatar.memory-capture-avatar { display:flex!important; flex-direction:column!important; align-items:flex-start!important"), "USER avatar label and preview must align to the left");
+assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("#memoryCaptureAvatar.memory-capture-avatar { display:flex!important; flex-direction:column!important; align-items:flex-start!important"), "USER avatar label and preview must align to the left");
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup"), "album must render a generation placeholder for a queued photo job");
 assert.ok(memoryAlbum.includes("watchMemoryPhotoGeneration"), "album must poll generation status without keeping the capture dialog open");
 assert.ok(memoryAlbum.includes("setMemoryPhotoAlbumUnread()") && memoryAlbum.includes("dialog.close();"), "capture dialog must close before compression and network work");
 assert.ok(memoryAlbum.includes("data-memory-photo-progress-bar") && memoryAlbum.includes("Math.min(95"), "album placeholder must animate progress until the job succeeds");
-assert.ok(fs.readFileSync("index-shell.css","utf8").includes("memory-photo-generating-orbit"), "album generation placeholder must animate while processing");
+assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("memory-photo-generating-orbit"), "album generation placeholder must animate while processing");
 
 assert.ok(memoryAlbum.includes("小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。"));
 assert.doesNotMatch(memoryAlbum, /固定風格：韓系精緻厚塗/, "capture dialog must not display a style prompt");
