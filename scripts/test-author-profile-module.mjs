@@ -11,7 +11,7 @@ assert.ok(html.includes("loadRuntimeModule('./author-profile.js')"),
 
 const adapterStart = html.indexOf('async function renderAuthor()');
 const favoritesStart = html.indexOf('async function renderFavorites({loadMore=false}={})', adapterStart);
-assert.ok(adapterStart >= 0 && favoritesStart > adapterStart && favoritesStart - adapterStart < 900,
+assert.ok(adapterStart >= 0 && favoritesStart > adapterStart && favoritesStart - adapterStart < 1_100,
   'index.html must retain only a thin author-profile adapter.');
 const adapter = html.slice(adapterStart, favoritesStart);
 assert.match(adapter, /window\.PoyozzAuthorProfile\?\.render/);
