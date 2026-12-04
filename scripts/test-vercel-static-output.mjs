@@ -40,6 +40,7 @@ const fileBudgets = {
   'memory-album.js': 47_000,
   'memory-photo-capture.js': 13_000,
   'poyozz-ui.css': 40_000,
+  'relationship-status.css': 3_000,
   'policy-footer.css': 1_000,
   'memory-album.css': 4_500,
   'diary-ui.css': 3_000,
