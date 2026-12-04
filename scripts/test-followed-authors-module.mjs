@@ -5,9 +5,9 @@ const html = fs.readFileSync('index.html', 'utf8');
 const moduleSource = fs.readFileSync('followed-authors.js', 'utf8');
 
 const moduleTag = '<script src="./followed-authors.js"></script>';
-assert.ok(html.includes(moduleTag), 'Followed authors module must be included in the page.');
-assert.ok(html.indexOf(moduleTag) < html.indexOf('function renderFollowedAuthors()'),
-  'Followed authors module must load before the app adapter can invoke it.');
+assert.ok(!html.includes(moduleTag), 'Followed authors module must not load during initial page parsing.');
+assert.ok(html.includes("loadRuntimeModule('./followed-authors.js')"),
+  'Followed authors module must load on demand when the followed-authors page is opened.');
 const adapterStart = html.indexOf('async function renderFollowedAuthors()');
 const charactersStart = html.indexOf('/* Characters */', adapterStart);
 assert.ok(adapterStart >= 0 && charactersStart > adapterStart && charactersStart - adapterStart < 900,
