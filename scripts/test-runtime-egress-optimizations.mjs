@@ -89,9 +89,9 @@ assert.match(groupSend,/responseBody\?\.status==='content_rejected'/,
 assert.match(groupSend,/g\.messages=\[\.\.\.\(g\.messages\|\|\[\]\),\.\.\.newMessages\.filter/,
   "new turn messages must append to the existing complete history");
 
-const phoneStart=html.indexOf("async function renderPhoneModal()");
-assert.notEqual(phoneStart,-1,"missing Story phone modal function");
-const phone=html.slice(phoneStart,phoneStart+18000);
+const phone=fs.readFileSync("phone-modal.js","utf8");
+assert.match(phone,/async function renderPhoneModal\(dependencies\)/,
+  "Story phone rendering must live in its extracted runtime module");
 assert.match(phone,/cacheIsFresh/);
 assert.match(phone,/Date\.now\(\)-cached\.fetchedAt<15000/);
 assert.match(phone,/storyPhoneRuntimeCache\.get\(cacheKey\)/);
