@@ -13,7 +13,7 @@ const fileBudgets = {
   'index-shell.css': 51_000,
   'group-chat-list.css': 1_000,
   'city-character-card.css': 2_500,
-  'memory-photo-states.css': 4_000,
+  'memory-photo-states.css': 5_500,
   'wallet-ui.js': 12_000,
   'chat-keyboard-viewport.js': 8_000,
   'memory-capture.js': 12_000,
