@@ -134,23 +134,55 @@ for (const relativePath of runtimeFiles) {
   const destination = path.join(outputDir, relativePath);
   if (relativePath === 'index.html') {
     const sourceHtml = fs.readFileSync(source, 'utf8');
-    const scriptPattern = /(<script\b([^>]*)>)([\s\S]*?)(<\/script>)/gi;
-    const scriptMatches = [...sourceHtml.matchAll(scriptPattern)];
+    const lowerHtml = sourceHtml.toLowerCase();
+    const scriptMatches = [];
+    let cursor = 0;
+    // Walk actual HTML script elements. Do not regex-scan inside an inline script:
+    // its template strings may legitimately contain literal <script> markup.
+    while (cursor < sourceHtml.length) {
+      const nextOpen = lowerHtml.indexOf('<script', cursor);
+      const nextComment = lowerHtml.indexOf('<!--', cursor);
+      if (nextOpen < 0) break;
+      if (nextComment >= 0 && nextComment < nextOpen) {
+        const commentEnd = lowerHtml.indexOf('-->', nextComment + 4);
+        cursor = commentEnd < 0 ? sourceHtml.length : commentEnd + 3;
+        continue;
+      }
+      const nameEnd = nextOpen + 7;
+      if (/[\\w:-]/.test(sourceHtml[nameEnd] || '')) {
+        cursor = nameEnd;
+        continue;
+      }
+      const openingEnd = sourceHtml.indexOf('>', nameEnd);
+      if (openingEnd < 0) break;
+      const closingStart = lowerHtml.indexOf('</script>', openingEnd + 1);
+      if (closingStart < 0) break;
+      const closingEnd = closingStart + '</script>'.length;
+      scriptMatches.push({
+        start: nextOpen,
+        fullMatch: sourceHtml.slice(nextOpen, closingEnd),
+        openingTag: sourceHtml.slice(nextOpen, openingEnd + 1),
+        attributes: sourceHtml.slice(nameEnd, openingEnd),
+        body: sourceHtml.slice(openingEnd + 1, closingStart),
+        closingTag: sourceHtml.slice(closingStart, closingEnd),
+      });
+      cursor = closingEnd;
+    }
     let outputHtml = sourceHtml;
     let inlineScriptSavings = 0;
     // Minify only substantial classic inline scripts. Preserve HTML, readable source,
     // browser globals, and every string literal; skip the rewrite unless bytes decrease.
     for (const match of scriptMatches.reverse()) {
-      const [fullMatch, openingTag, attributes, body, closingTag] = match;
-      if (body.length < 10_000 || /\bsrc\s*=/i.test(attributes)) continue;
-      const scriptType = attributes.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      const { fullMatch, openingTag, attributes, body, closingTag } = match;
+      if (body.length < 10_000 || /\\bsrc\\s*=/i.test(attributes)) continue;
+      const scriptType = attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
       if (scriptType && !['text/javascript', 'application/javascript', 'module'].includes(scriptType)) continue;
       try {
         const result = await transform(body, { loader: 'js', minify: true, target: 'es2020' });
         const beforeBytes = Buffer.byteLength(body);
         const afterBytes = Buffer.byteLength(result.code);
         if (afterBytes < beforeBytes) {
-          const start = match.index;
+          const start = match.start;
           outputHtml = outputHtml.slice(0, start) + openingTag + result.code + closingTag + outputHtml.slice(start + fullMatch.length);
           inlineScriptSavings += beforeBytes - afterBytes;
         }
