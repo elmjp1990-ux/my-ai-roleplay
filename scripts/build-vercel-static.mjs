@@ -159,13 +159,6 @@ for (const stylesheet of linkedStylesheets) {
   }
 }
 
-const eagerCssMetrics = cssMetrics.filter(({ file }) => linkedStylesheets.includes(file));
-const eagerCssTotals = eagerCssMetrics.reduce((totals, item) => ({
-  minifiedBytes: totals.minifiedBytes + item.minifiedBytes,
-  gzipBytes: totals.gzipBytes + item.gzipBytes,
-}), { minifiedBytes: 0, gzipBytes: 0 });
-console.log('[CSS initial payload] ' + JSON.stringify({ files: eagerCssMetrics, totals: eagerCssTotals }));
-
 // Report the actual deployed CSS payload, not only editable source sizes.
 // This is intentionally observational: it does not rewrite styles or alter cascade order.
 const cssMetrics = runtimeFiles
@@ -187,6 +180,14 @@ const cssTotals = cssMetrics.reduce((totals, item) => ({
   gzipBytes: totals.gzipBytes + item.gzipBytes,
 }), { sourceBytes: 0, minifiedBytes: 0, gzipBytes: 0 });
 console.log('[CSS payload] ' + JSON.stringify({ files: cssMetrics, totals: cssTotals }));
+
+const eagerCssMetrics = cssMetrics.filter(({ file }) => linkedStylesheets.includes(file));
+const eagerCssTotals = eagerCssMetrics.reduce((totals, item) => ({
+  minifiedBytes: totals.minifiedBytes + item.minifiedBytes,
+  gzipBytes: totals.gzipBytes + item.gzipBytes,
+}), { minifiedBytes: 0, gzipBytes: 0 });
+console.log('[CSS initial payload] ' + JSON.stringify({ files: eagerCssMetrics, totals: eagerCssTotals }));
+
 
 // Conservatively flag selectors whose class names do not occur anywhere in the
 // shipped HTML/JS source. This is an audit only; no CSS is removed automatically.
