@@ -36,7 +36,8 @@ const fileBudgets = {
   'policy-footer.css': 1_000,
   'memory-album.css': 4_500,
   'diary-ui.css': 3_000,
-  'wallet-ui.css': 45_000,
+  'wallet-ui.css': 3_000,
+  'store-shop.css': 42_000,
   'group-author-forms.css': 2_000,
   'group-wizard.css': 3_000,
   'character-illustration-gallery.css': 1_500,
@@ -97,6 +98,22 @@ const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
 const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gi)]
   .map(match => match[1].replace("./", ""));
 assert.ok(linkedStylesheets.length >= 2, 'Linked stylesheets must be discoverable for static-output checks.');
+assert.ok(expectedFiles.includes('store-shop.css'), 'Shop styles must remain in the deployment allowlist.');
+assert.doesNotMatch(html, /<link[^>]+href=["']\.\/store-shop\.css["']/i,
+  'Shop styles must not be eagerly linked on the initial page.');
+assert.match(html, /function ensurePoyozzShopStyles\(\)/,
+  'The shop stylesheet must have an on-demand loader.');
+assert.match(html, /link\.href\s*=\s*['"]\.\/store-shop\.css['"]/,
+  'The shop stylesheet loader must target the deployed shop CSS file.');
+assert.match(html, /if \(!poyozzShopStylesReady\)/,
+  'Shop markup must wait until the deferred stylesheet has loaded.');
+const walletCssSource = fs.readFileSync(path.join(root, 'wallet-ui.css'), 'utf8');
+const storeCssSource = fs.readFileSync(path.join(root, 'store-shop.css'), 'utf8');
+assert.match(walletCssSource, /\.wallet-modal-cost/);
+assert.doesNotMatch(walletCssSource, /\.store-(?:package|night|shop|member)/,
+  'Store-only selectors must not remain in the eagerly loaded wallet stylesheet.');
+assert.match(storeCssSource, /\.store-shop-hero/);
+assert.match(storeCssSource, /\.store-crystal-package/);
 
 const cssLinkOrder = ['index-shell.css', 'group-chat-list.css', 'city-character-card.css', 'memory-photo-states.css', 'poyozz-ui.css', 'policy-footer.css'];
 const cssLinkPositions = cssLinkOrder.map((file) => linkedStylesheets.indexOf(file));
