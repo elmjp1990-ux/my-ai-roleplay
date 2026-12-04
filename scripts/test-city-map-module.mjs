@@ -302,8 +302,8 @@ assert.match(cityMap, /if\(\(person\?\.\[key\]==null\|\|person\?\.\[key\]===''\)
 assert.match(cityMap, /renderCityCharacterCard\(cardPerson,0\)/);
 assert.match(linkedCss, /city-character-photo-column \.city-character-portrait\{[^}]*background:transparent!important/);
 const sleepingHelperSource = cityMap.slice(
-  cityMap.indexOf('const isSleepingSchedule='),
-  cityMap.indexOf('const isCurrentCityCharacterEligible='),
+  cityPresence.indexOf('const isSleepingSchedule='),
+  cityPresence.indexOf('const getCityPresence='),
 ).trim();
 const isSleepingSchedule = vm.runInNewContext(
   `(()=>{${sleepingHelperSource};return isSleepingSchedule})()`,
@@ -325,9 +325,9 @@ assert.equal(
 );
 assert.match(fixedSceneMigration, /marker_x\s*=\s*EXCLUDED\.marker_x/);
 assert.match(fixedSceneMigration, /marker_y\s*=\s*EXCLUDED\.marker_y/);
-assert.match(cityMap, /return schedules\.some\(row=>row\?\.location_key===sceneKey\)/,
+assert.match(cityPresence, /return schedules\.some\(row=>row\?\.location_key===sceneKey\)/,
   'Sleeping characters must remain visible in their current city scene.');
-assert.match(cityMap, /\.find\(item=>item\?\.location_key===sceneKey\)/,
+assert.match(cityPresence, /\.find\(item=>item\?\.location_key===sceneKey\)/,
   'The displayed status must use the current scene schedule even when the character is asleep.');
 assert.match(cityMap, /const meetControl=isSleepingSchedule[\s\S]*?熟睡中無法打擾/);
 assert.match(cityMap, /const left=.*meetControl/);
