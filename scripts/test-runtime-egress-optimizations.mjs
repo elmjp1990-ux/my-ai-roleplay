@@ -127,7 +127,7 @@ assert.match(authCoalescer,/verifiedAuthUserInflight\.delete\(expectedUid\)/,
 const ownerLoader=between("async function loadSupabaseCharacters(user,options={})","async function getCharacterIllustrationSignedUrl");
 assert.match(ownerLoader,/getVerifiedAuthUser\(user\.id\)/,
   "owner character hydration must use the shared verified-auth request");
-const cloudSessions=between("async function loadCloudChatSessions(user, options = {})","async function ");
+const cloudSessions=fs.readFileSync("chat-session-sync.js","utf8");
 assert.match(cloudSessions,/getVerifiedAuthUser\(user\.id\)/,
   "chat session hydration must use the shared verified-auth request");
 assert.doesNotMatch(ownerLoader,/client\.auth\.getUser\(\)/,
@@ -742,7 +742,7 @@ assert.match(queryOptimizationMigration,/get_encounter_character_schedules/);
 assert.match(queryOptimizationMigration,/SECURITY DEFINER/);
 
 
-const cloudSessionLoader=between("async function loadCloudChatSessions(user, options = {})","function captureChatScrollAnchor");
+const cloudSessionLoader=fs.readFileSync("chat-session-sync.js","utf8");
 assert.ok(cloudSessionLoader.includes("options.verifiedUser?.id===user.id"));
 assert.ok(cloudSessionLoader.includes("currentUser()?.uid!==user.id"));
 
