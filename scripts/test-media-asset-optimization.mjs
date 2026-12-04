@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const html=fs.readFileSync("index.html","utf8");
+const videoRuntime=fs.readFileSync("character-video.js","utf8");
 const compressor=fs.readFileSync("image-compression.js","utf8");
 const memoryAlbum=fs.readFileSync("memory-album.js","utf8");
 const memoryPhotoCapture=fs.readFileSync("memory-photo-capture.js","utf8");
@@ -153,14 +154,14 @@ assert.ok(chatDeleteWorker.includes("r2_delete_failed"));
 assert.doesNotMatch(chatDeleteWorker,/supabase\.storage\.from/,
   "chat deletion must not retain legacy Supabase Storage memory-photo cleanup");
 
-const videoCompressor=block("async function compressCharacterAvatarVideo","async function uploadCharacterAvatarVideo");
+const videoCompressor=block("async function compressCharacterAvatarVideo","async function uploadCharacterAvatarVideo",videoRuntime);
 assert.match(videoCompressor,/maxEdge<=960/);
 assert.match(videoCompressor,/videoBitsPerSecond:650000/);
 assert.match(videoCompressor,/captureStream\(24\)/);
 assert.match(videoCompressor,/blob\.size>2\*1024\*1024/);
 assert.match(videoCompressor,/new File\(\[blob\]/);
 assert.match(videoCompressor,/stream\.getTracks\(\)\.forEach/);
-const videoUploader=block("async function uploadCharacterAvatarVideo","// Visible character videos share");
+const videoUploader=block("async function uploadCharacterAvatarVideo","// Visible character videos share",videoRuntime);
 assert.match(videoUploader,/const optimized=await compressCharacterAvatarVideo\(file\)/);
 assert.match(videoUploader,/upload\(path,optimized/);
 assert.doesNotMatch(videoUploader,/upload\(path,file/);
