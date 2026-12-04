@@ -48,8 +48,9 @@ const fileBudgets = {
   'city-location-panel.css': 33_000,
   'chat-layout-shell.css': 1_500,
   'chat-keyboard-viewport.css': 1_000,
-  // Scene presentation is feature-rich; the global 1.5 MB budget still bounds total output.
-  'encounter-scene.js': 45_000,
+  // Scene behavior stays in JS; the presentation rules are independently cached CSS.
+  'encounter-scene.js': 18_000,
+  'encounter-scene-responsive.css': 30_000,
   'relationship-status-ui.js': 2_000,
   'encounter-scene.css': 5_000,
   'group-opening-presets.js': 16_000,
