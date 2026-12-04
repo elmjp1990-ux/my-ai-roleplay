@@ -5,9 +5,9 @@ const html = fs.readFileSync('index.html', 'utf8');
 const moduleSource = fs.readFileSync('comment-renderer.js', 'utf8');
 
 const moduleTag = '<script src="./comment-renderer.js"></script>';
-assert.ok(html.includes(moduleTag), 'Comment renderer module must be loaded.');
-assert.ok(html.indexOf(moduleTag) < html.indexOf('function renderComments()'),
-  'Comment renderer must load before the app adapter.');
+assert.ok(!html.includes(moduleTag), 'Comment renderer must not load during initial page parsing.');
+assert.ok(html.includes("loadRuntimeModule('./comment-renderer.js')"),
+  'Comment renderer must load on demand when comments are rendered.');
 
 const start = html.indexOf('function renderComments()');
 const end = html.indexOf('async function refreshAuthorFollowState', start);
