@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
   // Prevent the legacy Explore shell from flashing before the city-map module loads.
-  // Explicit #home remains the traditional Explore page.
   (() => {
     const initialPage = location.hash.slice(1).split(/[/?]/, 1)[0];
     if (!initialPage || initialPage === 'citymap') {
@@ -18,14 +17,11 @@
 <link rel="icon" type="image/webp" href="./LOGO_WEBICON.webp">
 
 <link rel="stylesheet" href="./index-shell.css">
+<link rel="stylesheet" href="./group-chat-list.css">
+<link rel="stylesheet" href="./city-character-card.css">
+<link rel="stylesheet" href="./memory-photo-states.css">
 <link rel="stylesheet" href="./poyozz-ui.css">
-<style id="poyozz-policy-footer-style">
-.poyozz-policy-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:18px 20px 92px;margin:0 auto;color:var(--muted);font-size:12px;text-align:center}
-.poyozz-policy-footer a{color:inherit;text-decoration:none}
-.poyozz-policy-footer a:hover{color:var(--text);text-decoration:underline}
-@media(min-width:768px){.poyozz-policy-footer{padding-bottom:24px}}
-#modal a[href*="policy-center"]{color:var(--text);text-decoration:underline;text-underline-offset:3px}
-</style>
+<link rel="stylesheet" href="./policy-footer.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <link rel="stylesheet" href="./city-map-ui.css">

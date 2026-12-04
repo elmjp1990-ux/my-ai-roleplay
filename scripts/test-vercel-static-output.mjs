@@ -11,6 +11,9 @@ const fileBudgets = {
   'encounter-default-scene.webp': 350_000,
   'index.html': 850_000,
   'index-shell.css': 51_000,
+  'group-chat-list.css': 1_000,
+  'city-character-card.css': 2_500,
+  'memory-photo-states.css': 5_500,
   'wallet-ui.js': 12_000,
   'chat-keyboard-viewport.js': 8_000,
   'memory-capture.js': 12_000,
@@ -30,6 +33,7 @@ const fileBudgets = {
   'custom-tag-picker.js': 5_000,
   'memory-album.js': 47_000,
   'poyozz-ui.css': 40_000,
+  'policy-footer.css': 1_000,
   'memory-album.css': 4_500,
   'diary-ui.css': 3_000,
   'wallet-ui.css': 45_000,
@@ -93,6 +97,30 @@ const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
 const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gi)]
   .map(match => match[1].replace("./", ""));
 assert.ok(linkedStylesheets.length >= 2, 'Linked stylesheets must be discoverable for static-output checks.');
+
+const cssLinkOrder = ['index-shell.css', 'group-chat-list.css', 'city-character-card.css', 'memory-photo-states.css', 'poyozz-ui.css', 'policy-footer.css'];
+const cssLinkPositions = cssLinkOrder.map((file) => linkedStylesheets.indexOf(file));
+assert.ok(cssLinkPositions.every((position) => position >= 0), 'Feature CSS files must be linked and included in the runtime output.');
+assert.ok(cssLinkPositions.every((position, index) => index === 0 || position > cssLinkPositions[index - 1]),
+  'Extracted feature CSS must preserve its original cascade order immediately after the shell stylesheet.');
+const shellCssSource = fs.readFileSync(path.join(root, 'index-shell.css'), 'utf8');
+const groupCssSource = fs.readFileSync(path.join(root, 'group-chat-list.css'), 'utf8');
+const cityCharacterCssSource = fs.readFileSync(path.join(root, 'city-character-card.css'), 'utf8');
+const memoryPhotoCssSource = fs.readFileSync(path.join(root, 'memory-photo-states.css'), 'utf8');
+assert.match(groupCssSource, /\.group-chat-entry/);
+assert.match(cityCharacterCssSource, /\.city-character-bookmark/);
+assert.match(cityCharacterCssSource, /@media\s*\(max-width:\s*600px\)/);
+assert.match(memoryPhotoCssSource, /#memoryCaptureAvatar/);
+assert.match(memoryPhotoCssSource, /\.memory-photo-generating-card/);
+assert.match(memoryPhotoCssSource, /\.memory-photo-unread-hint/);
+
+const policyFooterCssSource = fs.readFileSync(path.join(root, 'policy-footer.css'), 'utf8');
+assert.match(policyFooterCssSource, /\.poyozz-policy-footer/);
+assert.match(policyFooterCssSource, /#modal a\[href\*="policy-center"\]/);
+assert.doesNotMatch(html, /<style\b/i, 'Main HTML must not retain inline style blocks after policy footer extraction.');
+assert.doesNotMatch(shellCssSource, /\.group-chat-entry|\.city-character-bookmark|#memoryCaptureAvatar|\.memory-photo-generating-card|\.memory-photo-unread-hint/,
+  'Extracted feature selectors must have one stylesheet owner.');
+
 
 // Feature-only scripts stay in the static output but are fetched only on first use.
 const lazyRuntimeModules = ['custom-tag-picker.js', 'group-opening-presets.js'];

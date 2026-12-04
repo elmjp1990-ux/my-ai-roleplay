@@ -57,12 +57,12 @@ assert.ok(memoryAlbum.includes('alt="" aria-hidden="true"'), "avatar image alt t
 assert.ok(memoryAlbum.includes("memory-capture-avatar-preview"));
 assert.ok(memoryAlbum.includes('aria-label="移除頭像"'));
 assert.ok(memoryAlbum.includes('memory-capture-avatar-label">你的頭像</span>'));
-assert.ok(fs.readFileSync("index-shell.css","utf8").includes("#memoryCaptureAvatar.memory-capture-avatar { display:flex!important; flex-direction:column!important; align-items:flex-start!important"), "USER avatar label and preview must align to the left");
+assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("#memoryCaptureAvatar.memory-capture-avatar { display:flex!important; flex-direction:column!important; align-items:flex-start!important"), "USER avatar label and preview must align to the left");
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup"), "album must render a generation placeholder for a queued photo job");
 assert.ok(memoryAlbum.includes("watchMemoryPhotoGeneration"), "album must poll generation status without keeping the capture dialog open");
 assert.ok(memoryAlbum.includes("setMemoryPhotoAlbumUnread()") && memoryAlbum.includes("dialog.close();"), "capture dialog must close before compression and network work");
 assert.ok(memoryAlbum.includes("data-memory-photo-progress-bar") && memoryAlbum.includes("Math.min(95"), "album placeholder must animate progress until the job succeeds");
-assert.ok(fs.readFileSync("index-shell.css","utf8").includes("memory-photo-generating-orbit"), "album generation placeholder must animate while processing");
+assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("memory-photo-generating-orbit"), "album generation placeholder must animate while processing");
 
 assert.ok(memoryAlbum.includes("小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。"));
 assert.doesNotMatch(memoryAlbum, /固定風格：韓系精緻厚塗/, "capture dialog must not display a style prompt");
@@ -329,7 +329,7 @@ assert.ok(memoryAlbum.indexOf("dialog.close();") < memoryAlbum.indexOf("await re
 assert.ok(memoryAlbum.includes("button.appendChild(dot)") && memoryAlbum.includes("button.appendChild(hint)"), "album unread dot and floating hint must be real DOM elements");
 assert.ok(memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "album unread hint copy must be attached to the album button");
 assert.ok(html.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
-const albumNoticeCss=fs.readFileSync("index-shell.css","utf8");
+const albumNoticeCss=fs.readFileSync("memory-photo-states.css","utf8");
 assert.ok(albumNoticeCss.includes(".memory-photo-unread-dot") && albumNoticeCss.includes("background:#a879d8"), "unread album cue must show a POYOZZ purple dot");
 assert.ok(albumNoticeCss.includes(".memory-photo-unread-hint") && memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "unread album cue must float a small instruction below the icon");
 assert.ok(albumNoticeCss.includes("#memoryCaptureAvatar > *"), "USER avatar image/upload control must be forced to the left edge");
