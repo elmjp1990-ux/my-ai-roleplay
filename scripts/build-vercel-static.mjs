@@ -114,6 +114,7 @@ const runtimeFiles = [
   'encounter-scene.js',
   'relationship-status-ui.js',
   'encounter-scene.css',
+  'encounter-scene-responsive.css',
   'group-opening-presets.js',
   'LOGO_WEBICON.webp',
   'LOGO_WEBLOGO.webp',
