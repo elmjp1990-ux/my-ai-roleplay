@@ -20,6 +20,7 @@ const fileBudgets = {
   'chat-render-lifecycle.js': 8_000,
   'image-compression.js': 12_000,
   'signed-url-manager.js': 8_000,
+  'character-video.js': 14_000,
   'core-utils.js': 4_000,
   'city-map.js': 60_000,
   'character-editor-cloud.js': 8_000,
