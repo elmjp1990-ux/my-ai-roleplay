@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const html = fs.readFileSync("index.html", "utf8");
+const videoRuntime=fs.readFileSync("character-video.js","utf8");
 const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   .filter(match => /rel=["\']stylesheet["\']/i.test(match[0]))
   .map(match => match[0].match(/href=["\']([^"\']+)["\']/i)?.[1])
@@ -144,36 +145,36 @@ assert.match(html, /主要角色圖預覽/);
 assert.ok(html.includes("const characterVideoLoaders = new WeakMap()"));
 assert.ok(html.includes("characterVideoLoaders.set(video,load)"));
 assert.doesNotMatch(html, /characterVideoDebugSequence|videoDebugId|\[character-video\]/, "Temporary media diagnostics must not ship in production UI code");
-assert.ok(html.includes("scheduleCharacterVideoLoad(target)"));
-assert.ok(html.includes("const load=characterVideoLoaders.get(video)"));
+assert.ok(videoRuntime.includes("scheduleCharacterVideoLoad(target)"));
+assert.ok(videoRuntime.includes("const load=characterVideoLoaders.get(video)"));
 // Scrolling away or backgrounding pauses playback but preserves src and preload state;
 // changing preload while attached can restart the same full MP4 request.
-const pauseFnStart=html.indexOf("function pauseCharacterVideo(video){");
-const pauseFnEnd=html.indexOf("\n}",pauseFnStart);
-const pauseFn=html.slice(pauseFnStart,pauseFnEnd);
+const pauseFnStart=videoRuntime.indexOf("function pauseCharacterVideo(video){");
+const pauseFnEnd=videoRuntime.indexOf("\n}",pauseFnStart);
+const pauseFn=videoRuntime.slice(pauseFnStart,pauseFnEnd);
 assert.ok(pauseFn.includes("video.pause();"));
 assert.ok(!pauseFn.includes("video.preload="));
-assert.ok(html.includes("if(target.dataset.videoHydrated==='true'){if(target.paused)target.play().catch(()=>{});}"));
-assert.ok(html.includes("function releaseCharacterVideo(video){"));
+assert.ok(videoRuntime.includes("if(target.dataset.videoHydrated==='true'){if(target.paused)target.play().catch(()=>{});}"));
+assert.ok(videoRuntime.includes("function releaseCharacterVideo(video){"));
 // Assigning src already starts media loading; an immediate load() would restart a full-range request.
-const videoHydrationStart=html.indexOf("function hydrateCharacterVideo(video){");
-const videoLoadStart=html.indexOf("const load=async()=>{",videoHydrationStart);
-const videoLoadEnd=html.indexOf("\n  };",videoLoadStart);
-const videoLoadBlock=html.slice(videoLoadStart,videoLoadEnd);
+const videoHydrationStart=videoRuntime.indexOf("function hydrateCharacterVideo(video){");
+const videoLoadStart=videoRuntime.indexOf("const load=async()=>{",videoHydrationStart);
+const videoLoadEnd=videoRuntime.indexOf("\n  };",videoLoadStart);
+const videoLoadBlock=videoRuntime.slice(videoLoadStart,videoLoadEnd);
 assert.ok(videoLoadBlock.indexOf("video.preload='metadata';") < videoLoadBlock.indexOf("video.src=signedUrl;"));
 assert.ok(!videoLoadBlock.includes("video.load();"));
 
-assert.ok(html.includes("pauseCharacterVideo(target);"));
-assert.ok(html.includes("videos.forEach(video=>{"));
-assert.ok(html.includes("video.dataset.videoVisibilityEligible='false';"));
-assert.ok(html.includes("clearCharacterVideoVisibilityTimer(video);"));
-assert.ok(html.includes("pauseCharacterVideo(video);"));
+assert.ok(videoRuntime.includes("pauseCharacterVideo(target);"));
+assert.ok(videoRuntime.includes("videos.forEach(video=>{"));
+assert.ok(videoRuntime.includes("video.dataset.videoVisibilityEligible='false';"));
+assert.ok(videoRuntime.includes("clearCharacterVideoVisibilityTimer(video);"));
+assert.ok(videoRuntime.includes("pauseCharacterVideo(video);"));
 // Only a real pagehide releases the media source.
-assert.ok(html.includes("document.querySelectorAll('video[data-character-video]').forEach(releaseCharacterVideo);"));
+assert.ok(videoRuntime.includes("document.querySelectorAll('video[data-character-video]').forEach(releaseCharacterVideo);"));
 assert.ok(!html.includes("function stopCharacterVideo(video){"));
-assert.ok(html.includes("document.addEventListener('visibilitychange'"));
-assert.ok(html.includes("window.addEventListener('pagehide'"));
-assert.ok(html.includes("},{rootMargin:'0px',threshold:[0,0.15,0.35]}"));
+assert.ok(videoRuntime.includes("document.addEventListener('visibilitychange'"));
+assert.ok(videoRuntime.includes("window.addEventListener('pagehide'"));
+assert.ok(videoRuntime.includes("},{rootMargin:'0px',threshold:[0,0.15,0.35]}"));
  // Infinite-scroll appends only new cards so existing video DOM nodes remain attached.
 assert.ok(html.includes("function renderGrid({append=false}={})"));
 assert.ok(html.includes("const existingCardCount=append?grid.querySelectorAll(':scope > article.card').length:0;"));
