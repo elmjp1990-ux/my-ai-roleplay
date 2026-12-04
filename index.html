@@ -91,12 +91,7 @@
 <script src="./core-utils.js"></script>
 <script src="./city-map.js"></script>
 <script src="./character-editor-cloud.js"></script>
-<script src="./encounter-history.js"></script>
-<script src="./followed-authors.js"></script>
-<script src="./author-profile.js"></script>
-<script src="./comment-renderer.js"></script>
 <script src="./list-pagination.js"></script>
-<script src="./notifications-screen.js"></script>
 <script>
 'use strict';
 
@@ -5184,7 +5179,14 @@ function renderCommentLoadMoreButton(){
 }
 function renderComments() {
   const renderCommentsModule=window.PoyozzCommentRenderer?.render;
-  if(typeof renderCommentsModule!=='function')return;
+  if(typeof renderCommentsModule!=='function'){
+    void loadRuntimeModule('./comment-renderer.js').then(()=>renderComments()).catch(error=>{
+      console.error('POYOZZ comment renderer module is unavailable.',error);
+      const target=$('comments');
+      if(target)target.innerHTML='<div class="empty">評論暫時無法載入，請稍後再試。</div>';
+    });
+    return;
+  }
   const result=renderCommentsModule({
     $,state,route,currentUser,currentCharacter,author,avatar,e,timeText,cloudCommentHydrationCache
   });
@@ -5232,13 +5234,20 @@ async function refreshAuthorFollowState(authorId) {
   }
 }
 
-function renderAuthor() {
-  const renderAuthorModule = window.PoyozzAuthorProfile?.render;
-  if (typeof renderAuthorModule !== 'function') {
-    console.error('POYOZZ author-profile module is unavailable.');
-    toast('作者頁暫時無法載入，請重新整理後再試。');
+async function renderAuthor() {
+  const requestedAuthorId = route.id;
+  try {
+    if (typeof window.PoyozzAuthorProfile?.render !== 'function') {
+      await loadRuntimeModule('./author-profile.js');
+    }
+  } catch (error) {
+    console.error('POYOZZ author-profile module is unavailable.', error);
+    toast('作者頁暫時無法載入，請稍後再試。');
     return;
   }
+  if (route.page !== 'author' || route.id !== requestedAuthorId) return;
+  const renderAuthorModule = window.PoyozzAuthorProfile?.render;
+  if (typeof renderAuthorModule !== 'function') return;
   return renderAuthorModule({
     route, state, currentUser, author, isUuid,
     getSupabaseClient:() => window.mySupabase,
@@ -5306,12 +5315,17 @@ function renderFavoriteList(){
   }
 }
 async function renderFollowedAuthors() {
-  const renderFollowedAuthorsModule = window.PoyozzFollowedAuthors?.render;
-  if (typeof renderFollowedAuthorsModule !== 'function') {
-    console.error('POYOZZ followed-authors module is unavailable.');
-    toast('喜愛作者暫時無法載入，請重新整理後再試。');
+  try {
+    if (typeof window.PoyozzFollowedAuthors?.render !== 'function') {
+      await loadRuntimeModule('./followed-authors.js');
+    }
+  } catch (error) {
+    console.error('POYOZZ followed-authors module is unavailable.', error);
+    toast('喜愛作者暫時無法載入，請稍後再試。');
     return;
   }
+  const renderFollowedAuthorsModule = window.PoyozzFollowedAuthors?.render;
+  if (typeof renderFollowedAuthorsModule !== 'function') return;
   return renderFollowedAuthorsModule({
     $, currentUser, getRoute:() => route, getSupabaseClient:() => window.mySupabase,
     isUuid, state, author, ICON, e, avatar, card, persist, toast,
@@ -7154,6 +7168,9 @@ async function loadEncounterMemoryPage(list,session,pager){
   if(!client||!uid||session?.cloudOwnerUid!==uid)return;
   pager.loading=true;
   try{
+    if(typeof window.PoyozzEncounterHistory?.loadCloudHistory!=='function') {
+      await loadRuntimeModule('./encounter-history.js');
+    }
     const historyApi=window.PoyozzEncounterHistory;
     if(!historyApi?.loadCloudHistory)throw new Error('相遇紀錄模組尚未載入，請稍後重試。');
     const person=pager.historyPerson;
@@ -9910,13 +9927,19 @@ async function refreshDailyCheckinCard() {
   })().finally(() => { window.dailyCheckinStatusPromise = null; });
   return window.dailyCheckinStatusPromise;
 }
-function renderNotifications() {
-  const renderer = window.PoyozzNotifications?.render;
-  if (typeof renderer !== 'function') {
-    console.error('POYOZZ notifications module is unavailable.');
-    toast('系統通知暫時無法載入，請重新整理後再試。');
+async function renderNotifications() {
+  try {
+    if (typeof window.PoyozzNotifications?.render !== 'function') {
+      await loadRuntimeModule('./notifications-screen.js');
+    }
+  } catch (error) {
+    console.error('POYOZZ notifications module is unavailable.', error);
+    toast('系統通知暫時無法載入，請稍後再試。');
     return;
   }
+  if (route.page !== 'notifications') return;
+  const renderer = window.PoyozzNotifications?.render;
+  if (typeof renderer !== 'function') return;
   return renderer({
     route, state, $, e, timeText,
     PoyozzListPagination: window.PoyozzListPagination
