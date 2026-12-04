@@ -21,6 +21,7 @@ const fileBudgets = {
   'image-compression.js': 12_000,
   'signed-url-manager.js': 8_000,
   'character-video.js': 14_000,
+  'modal-renderer.js': 34_000,
   'core-utils.js': 4_000,
   'city-map-clock.js': 5_000,
   'city-map.js': 60_000,
@@ -123,6 +124,15 @@ const cityLocationPanelMapSource = fs.readFileSync(path.join(root, 'city-map.js'
 assert.ok(cityLocationPanelMapSource.includes("link.href='./city-location-panel.css'"), 'City map must load location panel styles on demand.');
 assert.ok(cityLocationPanelMapSource.includes('if(!await ensureCityLocationStyles())'), 'Location panel must wait for its stylesheet before opening.');
 assert.ok(cityLocationPanelMapSource.includes('cityLocationStylesPromise=null;resolve(false);'), 'A failed location panel stylesheet request must remain retryable.');
+assert.ok(expectedFiles.includes('modal-renderer.js'), 'Modal renderer must remain in the deployment allowlist.');
+assert.ok(html.includes('<script src="./modal-renderer.js"></script>'), 'Modal renderer must load before the main app script.');
+assert.ok(html.indexOf('<script src="./list-pagination.js"></script>') < html.indexOf('<script src="./modal-renderer.js"></script>'));
+const modalRendererSource = fs.readFileSync(path.join(root, 'modal-renderer.js'), 'utf8');
+assert.match(modalRendererSource, /function render\(o, dependencies\)/);
+assert.match(modalRendererSource, /case 'environment'/);
+assert.match(modalRendererSource, /case 'photo'/);
+assert.match(sourceHtml, /window\.PoyozzModalRenderer/);
+assert.match(sourceHtml, /setProfileImage:\s*value\s*=>\s*\{\s*profileImage\s*=\s*value;\s*\}/);
 assert.ok(expectedFiles.includes('character-video.js'), 'Character video runtime must remain in the deployment allowlist.');
 assert.ok(html.includes('<script src="./character-video.js"></script>'), 'Character video runtime must load before city-map consumers.');
 assert.ok(html.indexOf('<script src="./signed-url-manager.js"></script>') < html.indexOf('<script src="./character-video.js"></script>'));
@@ -260,6 +270,7 @@ const runtimeJs = [
   fs.readFileSync(path.join(outputDir, 'chat-render-lifecycle.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'image-compression.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'signed-url-manager.js'), 'utf8'),
+  fs.readFileSync(path.join(outputDir, 'modal-renderer.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'core-utils.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'city-map-clock.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'city-map.js'), 'utf8'),
@@ -291,7 +302,7 @@ for (const reference of references) {
   assert.ok(fs.existsSync(resolved) && fs.statSync(resolved).isFile(), 'Local runtime reference is missing from Vercel output: ' + reference);
 }
 
-for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-default-scene.webp', 'memory-capture.js', 'chat-render-lifecycle.js', 'image-compression.js', 'signed-url-manager.js', 'core-utils.js', 'city-map-clock.js', 'city-map.js', 'character-editor-cloud.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'custom-tag-picker.js', 'memory-album.js', 'encounter-scene.js', 'group-opening-presets.js']) {
+for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-default-scene.webp', 'memory-capture.js', 'chat-render-lifecycle.js', 'image-compression.js', 'signed-url-manager.js', 'modal-renderer.js', 'core-utils.js', 'city-map-clock.js', 'city-map.js', 'character-editor-cloud.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'custom-tag-picker.js', 'memory-album.js', 'encounter-scene.js', 'group-opening-presets.js']) {
   assert.ok(references.has('./' + required) || references.has('/' + required) || html.includes(required),
     'Required runtime asset must remain referenced: ' + required);
 }
