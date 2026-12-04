@@ -180,4 +180,30 @@ const cssTotals = cssMetrics.reduce((totals, item) => ({
 }), { sourceBytes: 0, minifiedBytes: 0, gzipBytes: 0 });
 console.log('[CSS payload] ' + JSON.stringify({ files: cssMetrics, totals: cssTotals }));
 
+// Conservatively flag selectors whose class names do not occur anywhere in the
+// shipped HTML/JS source. This is an audit only; no CSS is removed automatically.
+const runtimeSource = runtimeFiles
+  .filter((relativePath) => /\\.(?:html|js)$/i.test(relativePath))
+  .map((relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8'))
+  .join('\\n');
+const possiblyUnusedSelectors = [];
+for (const { file } of cssMetrics) {
+  const css = fs.readFileSync(path.join(root, file), 'utf8');
+  const rulePattern = /([^{}]+)\\{([^{}]*)\\}/g;
+  let match;
+  while ((match = rulePattern.exec(css))) {
+    const selector = match[1].trim();
+    if (!selector || selector.startsWith('@') || /^(?:[0-9.]+%\\s*,?\\s*)+$/.test(selector)) continue;
+    const classes = [...selector.matchAll(/\\.([_a-zA-Z][\\w-]*)/g)].map((item) => item[1]);
+    if (classes.length && classes.every((className) => !runtimeSource.includes(className))) {
+      possiblyUnusedSelectors.push({ file, selector });
+    }
+  }
+}
+console.log('[CSS usage audit] ' + JSON.stringify({
+  candidateCount: possiblyUnusedSelectors.length,
+  candidates: possiblyUnusedSelectors.slice(0, 100),
+  note: 'Candidates only; review dynamic class generation before removal.',
+}));
+
 console.log('Prepared Vercel static output with ' + runtimeFiles.length + ' runtime files.');
