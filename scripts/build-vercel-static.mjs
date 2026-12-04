@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
 
 const root = process.cwd();
@@ -156,5 +157,27 @@ for (const stylesheet of linkedStylesheets) {
     throw new Error('Linked stylesheet is missing from Vercel runtime allowlist: ' + stylesheet);
   }
 }
+
+// Report the actual deployed CSS payload, not only editable source sizes.
+// This is intentionally observational: it does not rewrite styles or alter cascade order.
+const cssMetrics = runtimeFiles
+  .filter((relativePath) => /\\.css$/i.test(relativePath))
+  .map((relativePath) => {
+    const source = fs.readFileSync(path.join(root, relativePath));
+    const output = fs.readFileSync(path.join(outputDir, relativePath));
+    return {
+      file: relativePath,
+      sourceBytes: source.byteLength,
+      minifiedBytes: output.byteLength,
+      gzipBytes: gzipSync(output, { level: 9 }).byteLength,
+    };
+  })
+  .sort((a, b) => b.gzipBytes - a.gzipBytes);
+const cssTotals = cssMetrics.reduce((totals, item) => ({
+  sourceBytes: totals.sourceBytes + item.sourceBytes,
+  minifiedBytes: totals.minifiedBytes + item.minifiedBytes,
+  gzipBytes: totals.gzipBytes + item.gzipBytes,
+}), { sourceBytes: 0, minifiedBytes: 0, gzipBytes: 0 });
+console.log('[CSS payload] ' + JSON.stringify({ files: cssMetrics, totals: cssTotals }));
 
 console.log('Prepared Vercel static output with ' + runtimeFiles.length + ' runtime files.');
