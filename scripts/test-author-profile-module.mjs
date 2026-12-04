@@ -5,11 +5,11 @@ const html = fs.readFileSync('index.html', 'utf8');
 const moduleSource = fs.readFileSync('author-profile.js', 'utf8');
 
 const moduleTag = '<script src="./author-profile.js"></script>';
-assert.ok(html.includes(moduleTag), 'Author profile module must be included in the page.');
-assert.ok(html.indexOf(moduleTag) < html.indexOf('function renderAuthor()'),
-  'Author profile module must load before the app adapter can invoke it.');
+assert.ok(!html.includes(moduleTag), 'Author profile module must not load during initial page parsing.');
+assert.ok(html.includes("loadRuntimeModule('./author-profile.js')"),
+  'Author profile module must load on demand when the author page is opened.');
 
-const adapterStart = html.indexOf('function renderAuthor()');
+const adapterStart = html.indexOf('async function renderAuthor()');
 const favoritesStart = html.indexOf('async function renderFavorites({loadMore=false}={})', adapterStart);
 assert.ok(adapterStart >= 0 && favoritesStart > adapterStart && favoritesStart - adapterStart < 900,
   'index.html must retain only a thin author-profile adapter.');
