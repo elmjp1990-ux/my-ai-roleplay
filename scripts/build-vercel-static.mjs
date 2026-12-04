@@ -101,6 +101,7 @@ const runtimeFiles = [
   'signed-url-manager.js',
   'core-utils.js',
   'city-map-clock.js',
+  'city-presence.js',
   'city-map.js',
   'character-editor-cloud.js',
   'encounter-history.js',
