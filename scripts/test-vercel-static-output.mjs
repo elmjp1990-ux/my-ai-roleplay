@@ -171,7 +171,7 @@ assert.doesNotMatch(shellCssSource, /\.group-chat-entry|\.city-character-bookmar
 
 
 // Feature-only scripts stay in the static output but are fetched only on first use.
-const lazyRuntimeModules = ['custom-tag-picker.js', 'group-opening-presets.js'];
+const lazyRuntimeModules = ['custom-tag-picker.js', 'group-opening-presets.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'notifications-screen.js', 'encounter-history.js'];
 for (const module of lazyRuntimeModules) {
   assert.ok(expectedFiles.includes(module), 'Lazy runtime module must remain in the deployment allowlist: ' + module);
   assert.doesNotMatch(html, new RegExp(`<script\\b[^>]*\\bsrc="./${module}"`, 'i'),
@@ -192,6 +192,12 @@ assert.match(sourceHtml, /await loadRuntimeModule\(['"]\.\/custom-tag-picker\.js
   'Custom tag picker must load when its UI is opened.');
 assert.match(sourceHtml, /await loadRuntimeModule\(['"]\.\/group-opening-presets\.js['"]\)/,
   'Group opening presets must load only when the group inspiration action is used.');
+for (const module of ['followed-authors.js', 'author-profile.js', 'notifications-screen.js', 'encounter-history.js']) {
+  assert.ok(sourceHtml.includes("loadRuntimeModule('./" + module + "')"),
+    'Route-specific module must have an on-demand loader call: ' + module);
+}
+assert.ok(sourceHtml.includes("loadRuntimeModule('./comment-renderer.js')"),
+  'Comment renderer must load only when character comments are rendered.');
 
 const references = new Set();
 const addReference = (value) => {
