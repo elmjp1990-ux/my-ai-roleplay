@@ -154,8 +154,8 @@ assert.ok(html.includes("if(Array.isArray(message.suggested_replies))normalized.
 assert.ok(html.includes("const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());"),
   'Story responses must preserve three positional slots rather than compacting later suggestions');
 
-// // Refresh Story relationship state once through renderConversation after settlement.
-assert.match(html, /render\(\);\s*\/\/ render\(\) refreshes the Story relationship meter once through renderConversation\(\)\./);
+// Refresh Story relationship state once through renderConversation after settlement.
+assert.match(html, /render\(\);\s*if\(s\.storyMode\) storyPhoneRuntimeCache\.delete/);
 assert.doesNotMatch(html, /await loadStoryRelationshipState\(s\)/,
   "settled Story turns must not issue a duplicate relationship RPC");
 assert.match(html, /function renderConversation\(\)[\s\S]*?if\s*\(s\.storyMode\)\s*void loadStoryRelationshipState\(s\)/);
