@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
   // Prevent the legacy Explore shell from flashing before the city-map module loads.
-  // Explicit #home remains the traditional Explore page.
   (() => {
     const initialPage = location.hash.slice(1).split(/[/?]/, 1)[0];
     if (!initialPage || initialPage === 'citymap') {
