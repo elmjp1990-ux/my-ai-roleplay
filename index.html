@@ -2603,6 +2603,7 @@ function compactCloudSessionForLocalStorage(session) {
   const {cloudRoleplayMeta:_cloudRoleplayMeta,...safeSession}=session;
   return {
     ...safeSession,
+    activeTurnInFlight:false,
     messages:[...kept.values()].sort((a,b)=>(Number(a.at)||0)-(Number(b.at)||0)||String(a.id).localeCompare(String(b.id))),
     cloudSessionDataLoaded:false,cloudMessagesLoaded:false,
     cloudHasMoreMessages:false,cloudOldestMessageCursor:null,
@@ -3257,11 +3258,14 @@ function restoreChatScrollAnchor(pane,anchor) {
     pane.scrollTop=anchor.scrollTop+Math.max(0,pane.scrollHeight-anchor.scrollHeight);
   }
 }
+const activeChatTurnSessionIds = new Set();
+
 async function loadCloudSessionMessages(sessionId, options = {}) {
   const client = window.mySupabase, userId = currentUser()?.uid;
   const session = state.sessions?.[sessionId];
   if (!client || !userId || !session?.cloudOwned || session.cloudOwnerUid !== userId) return false;
   if (readDeletedChatTombstones(userId).sessions[sessionId]) return false;
+  if (!activeChatTurnSessionIds.has(sessionId)) session.activeTurnInFlight=false;
   if (session.cloudMessagesLoading || (!options.older && session.cloudMessagesLoaded && options.refresh !== true)) return true;
   const older = options.older === true, messagesNode = $('messages');
   const previousAnchor = older ? captureChatScrollAnchor(messagesNode) : null;
@@ -3586,6 +3590,7 @@ async function runPendingChatTurn(s) {
   // Persisted pendingTurn can survive reloads. Only this transient flag
   // indicates that this page is actively invoking the AI right now.
   s.activeTurnInFlight = true;
+  activeChatTurnSessionIds.add(s.id);
   let timeoutId=null;
   let timedOut=false;
   try {
@@ -3618,6 +3623,7 @@ async function runPendingChatTurn(s) {
   } finally {
     if(timeoutId!==null)clearTimeout(timeoutId);
     s.activeTurnInFlight = false;
+    activeChatTurnSessionIds.delete(s.id);
     try { renderMessages(); }
     catch(renderError) { console.error('AI 回合結束後聊天室重繪失敗：',renderError); }
   }
