@@ -17,7 +17,9 @@ assert.match(guardMigration, /SET search_path = ['"]{2}/);
 assert.match(guardMigration, /NEW\.chat_mode IS DISTINCT FROM OLD\.chat_mode/);
 
 const frontend = fs.readFileSync("index.html", "utf8");
-const linkedCss = [...frontend.matchAll(/<link[^>]+>/gi)].filter(match => /rel=["\']stylesheet["\']/i.test(match[0])).map(match => match[0].match(/href=["\']([^"\']+)["\']/i)?.[1]).filter(Boolean).map(file => fs.readFileSync(file.replace("./", ""), "utf8")).join("\n");
+const linkedCss = [...frontend.matchAll(/<link[^>]+>/gi)].filter(match => /rel=["\']stylesheet["\']/i.test(match[0])).map(match => match[0].match(/href=["\']([^"\']+)["\']/i)?.[1]).filter(Boolean).map(file => fs.readFileSync(file.replace("./", ""), "utf8")).join("\n")
+  // Include the location and character card CSS now loaded only after opening a map place.
+  + "\n" + fs.readFileSync("city-location-panel.css", "utf8");
 const keyboardViewport = fs.readFileSync("chat-keyboard-viewport.js", "utf8");
 const cityMap = fs.readFileSync("city-map.js", "utf8");
 assert.doesNotMatch(frontend, /data-action="start-new-story"/);
