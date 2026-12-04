@@ -14,6 +14,7 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   + '\n' + fs.readFileSync('phone-ui.css', 'utf8');
 const cityMap = fs.readFileSync('city-map.js', 'utf8');
 const cityMapClock = fs.readFileSync('city-map-clock.js', 'utf8');
+const chatSessionSync = fs.readFileSync('chat-session-sync.js', 'utf8');
 const encounterHistory = fs.readFileSync('encounter-history.js', 'utf8');
 const fixedSceneMigration = fs.readFileSync('supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql', 'utf8');
 assert.match(html,/historyApi\.loadCloudHistory\(person,currentUser,client,\{append\}\)/,
@@ -42,8 +43,8 @@ assert.match(html, /<script src="\.\/city-map-clock\.js"><\/script>/);
 assert.match(html, /<script src="\.\/city-map\.js"><\/script>/);
 assert.ok(html.indexOf('<script src="./city-map-clock.js"></script>') < html.indexOf('<script src="./city-map.js"></script>'),
   'Taipei daylight clock module must load before the city map starts.');
-assert.match(html, /session_encounter_temporarily_left_at:session_data->>encounterTemporarilyLeftAt/);
-assert.match(html, /encounterTemporarilyLeftAt:Number\(row\.session_encounter_temporarily_left_at\)/);
+assert.match(chatSessionSync, /session_encounter_temporarily_left_at:session_data->>encounterTemporarilyLeftAt/);
+assert.match(chatSessionSync, /encounterTemporarilyLeftAt:Number\(row\.session_encounter_temporarily_left_at\)/);
 assert.match(cityMap, /get_encounter_character_affinity/);
 assert.match(cityMap, /findResumableEncounterSession=async/);
 assert.match(html, /function renderCityMapMVP\(\)\s*\{[\s\S]*?window\.PoyozzCityMap\?\.render/);
