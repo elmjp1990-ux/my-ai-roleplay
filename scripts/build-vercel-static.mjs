@@ -149,7 +149,7 @@ for (const relativePath of runtimeFiles) {
         continue;
       }
       const nameEnd = nextOpen + 7;
-      if (/[\\w:-]/.test(sourceHtml[nameEnd] || '')) {
+      if (/[\w:-]/.test(sourceHtml[nameEnd] || '')) {
         cursor = nameEnd;
         continue;
       }
@@ -174,8 +174,8 @@ for (const relativePath of runtimeFiles) {
     // browser globals, and every string literal; skip the rewrite unless bytes decrease.
     for (const match of scriptMatches.reverse()) {
       const { fullMatch, openingTag, attributes, body, closingTag } = match;
-      if (body.length < 10_000 || /\\bsrc\\s*=/i.test(attributes)) continue;
-      const scriptType = attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      if (body.length < 10_000 || /\bsrc\s*=/i.test(attributes)) continue;
+      const scriptType = attributes.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
       if (scriptType && !['text/javascript', 'application/javascript', 'module'].includes(scriptType)) continue;
       try {
         const result = await transform(body, { loader: 'js', minify: true, target: 'es2020' });
