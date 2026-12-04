@@ -1,0 +1,9 @@
+.group-chat-entry .group-chat-open{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:2px;cursor:pointer}
+.group-chat-entry .group-chat-copy{display:block;flex:1;min-width:0;overflow:hidden}
+.group-chat-entry .group-chat-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.group-chat-entry .group-chat-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group-chat-entry .group-chat-preview{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group-chat-entry .group-chat-date{flex:0 0 auto;white-space:nowrap}
+.group-chat-entry{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;border:0;background:transparent;}
+.group-chat-entry .select-chat{display:block;min-width:0;flex:1;}
+.group-chat-entry:focus-visible{outline:2px solid var(--accent,#7c6cf2);outline-offset:2px;}
