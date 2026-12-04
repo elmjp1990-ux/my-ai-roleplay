@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const html=fs.readFileSync("index.html","utf8");
+const modalRenderer=fs.readFileSync("modal-renderer.js","utf8");
 const uiCss=fs.readFileSync("poyozz-ui.css","utf8");
 const between=(start,end)=>{
   const from=html.indexOf(start),to=html.indexOf(end,from+start.length);
@@ -428,7 +429,7 @@ assert.match(latestEditHelper,/allowedTypes\.includes\(message\[typeField\]\)/);
 assert.match(latestEditHelper,/messages\.filter\(item=>item\[typeField\]===message\[typeField\]\)\.at\(-1\)/);
 assert.match(groupRenderer,/isLatestEditableChatMessage\(g\.messages,m,'type',\['user','character'\],g\.searchJump\)/);
 assert.match(singleRenderer,/isLatestEditableChatMessage\(s\.messages,m,'role',\['user','assistant'\],s\.cloudSearchJump\)/);
-assert.equal((html.match(/isLatestEditableChatMessage\(/g)||[]).length,7,
+assert.equal(((html+modalRenderer).match(/isLatestEditableChatMessage\(/g)||[]).length,7,
   'single and group render/edit handlers must share the same latest-message eligibility rule');
 const messageActionHelper=between('function renderMessageActionBar(','function roleplaySegmentHTML(');
 assert.match(messageActionHelper,/message-action-bar/);

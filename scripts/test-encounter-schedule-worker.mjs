@@ -6,6 +6,7 @@ const pipeline = fs.readFileSync("supabase/drafts/encounter-schedule-pipeline.sq
 const fixedSceneMigration = fs.readFileSync("supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql", "utf8");
 const batchSemantics = fs.readFileSync("supabase/migrations/20261117133525_encounter_schedule_batch_semantics.sql", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const modalRenderer = fs.readFileSync("modal-renderer.js", "utf8");
 const generator = fs.readFileSync("supabase/functions/_shared/encounter-schedule-generation.ts", "utf8");
 const sparseScheduleMigration = fs.readFileSync("supabase/migrations/20261118074655_encounter_schedules_allow_unavailable_windows.sql", "utf8");
 const publishedSceneResolverMigration = fs.readFileSync("supabase/migrations/20261118074708_resolve_only_published_encounter_scenes.sql", "utf8");
@@ -301,7 +302,7 @@ assert.doesNotMatch(weatherWorker, /reserve_chat_turn|settle_chat_turn/);
 assert.doesNotMatch(pipeline, /SELECT public\.schedule_encounter_schedule_organizer\(true\)/,
   "Migration draft must not activate the hosted cron job automatically");
 
-assert.match(html, /id="encounterScheduleTestTools"/);
+assert.match(modalRenderer, /id="encounterScheduleTestTools"/);
 assert.match(html, /functions\.invoke\('encounter-schedule-organizer',\{body:\{mode:'status'\}\}\)/);
 assert.match(html, /fetch\('\/api\/encounter-schedule-organizer'/);
 assert.match(html, /loadEncounterScheduleRepairOutputs/);
@@ -317,7 +318,7 @@ assert.match(html, /mode:'repair'/);
 assert.match(html, /repair-encounter-schedule-output/);
 assert.match(html, /不會再次呼叫 AI/);
 
-assert.match(html, /case 'environment':[\s\S]*?void loadEncounterScheduleTestTools\(\)/);
+assert.match(modalRenderer, /case 'environment':[\s\S]*?void loadEncounterScheduleTestTools\(\)/);
 assert.doesNotMatch(html, /kind==='album'&&CHAT_DATA_TEST_MODE/);
 
 console.log("Encounter schedule worker, conditional holidays, existing-scene-only rules, sparse encounter windows, weekly forecast weather, queue triggers, and throttling contracts passed.");
