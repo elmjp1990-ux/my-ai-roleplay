@@ -141,7 +141,7 @@ for (const relativePath of runtimeFiles) {
     // Minify every shipped runtime module at build time. Keep readable source in Git;
     // the deployed output receives the same ES2020-safe transform for all JS files.
     const js = fs.readFileSync(source, 'utf8');
-    const minified = await transform(js, { loader: 'js', minify: true, target: 'es2020' });
+    const minified = await transform(js, { loader: 'js', minifyWhitespace: true, minifySyntax: true, target: 'es2020' });
     fs.writeFileSync(destination, minified.code);
   } else {
     fs.copyFileSync(source, destination);
