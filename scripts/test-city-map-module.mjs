@@ -12,6 +12,7 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   + '\n' + fs.readFileSync('city-location-panel.css', 'utf8')
   + '\n' + fs.readFileSync('phone-ui.css', 'utf8');
 const cityMap = fs.readFileSync('city-map.js', 'utf8');
+const cityMapClock = fs.readFileSync('city-map-clock.js', 'utf8');
 const encounterHistory = fs.readFileSync('encounter-history.js', 'utf8');
 const fixedSceneMigration = fs.readFileSync('supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql', 'utf8');
 assert.match(html,/historyApi\.loadCloudHistory\(person,currentUser,client,\{append\}\)/,
@@ -36,7 +37,10 @@ assert.doesNotMatch(encounterHistory,/while\(true\)|\.limit\(200\)/,
   'City Encounter history must not eagerly fetch every page or 200 message previews');
 
 
+assert.match(html, /<script src="\.\/city-map-clock\.js"><\/script>/);
 assert.match(html, /<script src="\.\/city-map\.js"><\/script>/);
+assert.ok(html.indexOf('<script src="./city-map-clock.js"></script>') < html.indexOf('<script src="./city-map.js"></script>'),
+  'Taipei daylight clock module must load before the city map starts.');
 assert.match(html, /session_encounter_temporarily_left_at:session_data->>encounterTemporarilyLeftAt/);
 assert.match(html, /encounterTemporarilyLeftAt:Number\(row\.session_encounter_temporarily_left_at\)/);
 assert.match(cityMap, /get_encounter_character_affinity/);
@@ -82,7 +86,7 @@ for (const name of [
 }
 for (const contract of [
   'POYOZZ 城市地圖',
-  'taipeiSunTimes2025',
+  'PoyozzCityMapClock',
   'loadCityCharacterSchedules',
   'get_encounter_character_affinity',
   'city-character-meet',
@@ -92,6 +96,11 @@ for (const contract of [
 ]) {
   assert.ok(cityMap.includes(contract), 'Extracted city-map behavior is missing: ' + contract);
 }
+assert.match(cityMapClock, /taipeiSunTimes2025/);
+assert.match(cityMapClock, /timeZone: 'Asia\/Taipei'/);
+assert.match(cityMapClock, /setInterval\(update, 30000\)/);
+assert.match(cityMapClock, /removeEventListener\('visibilitychange', onVisibilityChange\)/);
+assert.match(cityMap, /stopCityMapClock\(\)/);
 
 const sceneLoaderDeclaration = cityMap.indexOf('const loadCitySceneCatalog=async()=>');
 const weatherLoaderDeclaration = cityMap.indexOf('const loadCityWeather=async()=>');
