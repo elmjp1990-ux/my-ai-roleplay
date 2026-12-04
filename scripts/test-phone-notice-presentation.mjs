@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const html = fs.readFileSync('index.html', 'utf8');
-const uiStyles = fs.readFileSync('poyozz-ui.css', 'utf8');
+const uiStyles = fs.readFileSync('poyozz-ui.css', 'utf8') + '\n' + fs.readFileSync('phone-ui.css', 'utf8');
 const shellStyles = fs.readFileSync('index-shell.css', 'utf8');
 const cityMap = fs.readFileSync('city-map.js', 'utf8');
 const editorCloud = fs.readFileSync('character-editor-cloud.js', 'utf8');
