@@ -9771,7 +9771,7 @@ function ensurePoyozzShopStyles() {
     link.rel = 'stylesheet';
     link.href = './store-shop.css';
     link.onload = () => { poyozzShopStylesReady = true; resolve(true); };
-    link.onerror = () => { poyozzShopStylesReady = true; resolve(false); };
+    link.onerror = () => { poyozzShopStylesPromise = null; resolve(false); };
     document.head.appendChild(link);
   });
   return poyozzShopStylesPromise;
@@ -9779,7 +9779,15 @@ function ensurePoyozzShopStyles() {
 function renderShop() {
   if (!poyozzShopStylesReady) {
     $('view').innerHTML = '<div class="empty">正在載入商城…</div>';
-    void ensurePoyozzShopStyles().then(() => { if (route?.page === 'shop') renderShop(); });
+    void ensurePoyozzShopStyles().then(loaded => {
+      if (route?.page !== 'shop') return;
+      if (loaded) {
+        renderShop();
+        return;
+      }
+      $('view').innerHTML = '<div class="empty">商城樣式載入失敗，請重新嘗試。<button id="retryShopStyles" type="button">重新載入</button></div>';
+      $('retryShopStyles')?.addEventListener('click', () => renderShop(), { once: true });
+    });
     return;
   }
   const u=currentUser();
