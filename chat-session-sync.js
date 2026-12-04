@@ -4,7 +4,7 @@
 
   async function load(user, options = {}, dependencies = {}) {
     const { currentUser, getVerifiedAuthUser, chatSessionListPager, chatListPaginationObserver, state, route, readDeletedChatTombstones, persist, render, loadChatSessionAuthorProfiles, cacheSessionsForUser, compactCloudSessionForLocalStorage, go, toast } = dependencies;
-}) {
+
   const client = window.mySupabase;
   if (!client || !user?.id) return;
   const onlySessionId = options.onlySessionId || null;
