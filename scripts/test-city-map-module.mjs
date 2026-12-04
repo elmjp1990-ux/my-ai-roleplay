@@ -7,7 +7,10 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   .filter(match => /rel=["']stylesheet["']/i.test(match[0]))
   .map(match => match[0].match(/href=["']([^"']+)["']/i)?.[1])
   .filter(Boolean)
-  .map(file => fs.readFileSync(file.replace('./', ''), 'utf8')).join('\n');
+  .map(file => fs.readFileSync(file.replace('./', ''), 'utf8')).join('\n')
+  // Include deferred stylesheets in source-level visual contract checks.
+  + '\n' + fs.readFileSync('city-location-panel.css', 'utf8')
+  + '\n' + fs.readFileSync('phone-ui.css', 'utf8');
 const cityMap = fs.readFileSync('city-map.js', 'utf8');
 const encounterHistory = fs.readFileSync('encounter-history.js', 'utf8');
 const fixedSceneMigration = fs.readFileSync('supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql', 'utf8');
