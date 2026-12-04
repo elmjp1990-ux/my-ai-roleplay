@@ -55,15 +55,20 @@
      </div>
    </section>`;
  };
- const normalizePhoneNoticeRows = value => (Array.isArray(value) ? value : []).slice(0,5).map(item => {
+ const normalizePhoneNoticeRows = value => (Array.isArray(value) ? value : []).slice(0,8).map(item => {
+   if(item&&typeof item==='object')return {
+     display:String(item.display??item.name??'').trim().slice(0,80),
+     instruction:String(item.instruction??item.prompt??'').trim().slice(0,150)
+   };
    const raw = String(item || "");
    const separator = raw.indexOf("|");
-   return separator < 0 ? { display: raw.trim(), instruction: "" }
-     : { display: raw.slice(0, separator).trim(), instruction: raw.slice(separator + 1).trim() };
+   return separator < 0 ? { display: raw.trim().slice(0,80), instruction: "" }
+     : { display: raw.slice(0, separator).trim().slice(0,80), instruction: raw.slice(separator + 1).trim().slice(0,150) };
  });
  const readPhoneNoticeRows = form => {
    const values = new FormData(form);
-   return Array.from({ length: 5 }, (_, index) => {
+   const count = Math.min(8, Math.max(1, form.querySelectorAll('[data-phone-setting-row]').length));
+   return Array.from({ length: count }, (_, index) => {
      const display = String(values.get("phoneDisplay" + index) || "").trim().slice(0, 80);
      const instruction = String(values.get("phoneInstruction" + index) || "").trim().slice(0, 150);
      return display || instruction ? display + " | " + instruction : "";
