@@ -109,12 +109,23 @@ const memoryAlbum = fs.readFileSync(new URL('../memory-album.js', import.meta.ur
 const encounterScene = fs.readFileSync(new URL('../encounter-scene.js', import.meta.url), 'utf8');
 const roleplayGuidelines = fs.readFileSync(new URL('../supabase/functions/_shared/roleplay-response-guidelines.ts', import.meta.url), 'utf8');
 
-test('persisted single-chat turns resume after transcript hydration without duplicate invocation', () => {
-  assert.ok(appHtml.includes('if(session.pendingTurn && hasPendingUserMessage && !session.activeTurnInFlight'));
+test('persisted single-chat turns resume before UI rendering and remain independent of renderer failures', () => {
+  const hydrationStart = appHtml.indexOf('// Start recovery before any UI rendering.');
+  const conversationRender = appHtml.indexOf('if(snapshotRequested)renderConversation();', hydrationStart);
+  assert.ok(hydrationStart >= 0 && conversationRender > hydrationStart);
+  assert.ok(appHtml.includes('if(!older && session.pendingTurn && hasPendingUserMessage && !session.activeTurnInFlight'));
   assert.ok(appHtml.includes('void runPendingChatTurn(session)'));
   assert.ok(appHtml.includes('if (!turn || s.activeTurnInFlight || !currentUser() || !window.mySupabase) return;'));
+  const turnStart = appHtml.indexOf('async function runPendingChatTurn(s)');
+  const turnEnd = appHtml.indexOf('async function executePendingChatTurn(s)', turnStart);
+  const turnSource = appHtml.slice(turnStart, turnEnd);
+  assert.ok(turnSource.indexOf('try {') < turnSource.indexOf('try { renderMessages(); }'));
+  assert.ok(turnSource.indexOf('try { renderMessages(); }') < turnSource.indexOf('const execution=executePendingChatTurn(s);'));
+  assert.match(turnSource, /catch\(renderError\)[\s\S]*?仍繼續呼叫 AI/);
+  assert.match(turnSource, /catch\(renderError\)[\s\S]*?AI 回合結束後聊天室重繪失敗/);
   assert.ok(appHtml.includes('Story AI 回合執行中斷，已保留待續回合'));
   assert.ok(appHtml.includes('turnId: turn.turnId'));
+  assert.match(appHtml, /persist\(\);\s*\/\/ runPendingChatTurn owns its best-effort repaint[\s\S]*?await runPendingChatTurn\(s\);/);
 });
 
 test('AI dialogue requires an explicit speaker prefix and never inherits an avatar', () => {
