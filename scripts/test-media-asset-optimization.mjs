@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const html=fs.readFileSync("index.html","utf8");
+const videoRuntime=fs.readFileSync("character-video.js","utf8");
 const compressor=fs.readFileSync("image-compression.js","utf8");
 const memoryAlbum=fs.readFileSync("memory-album.js","utf8");
 const memoryPhotoCapture=fs.readFileSync("memory-photo-capture.js","utf8");
@@ -153,14 +154,14 @@ assert.ok(chatDeleteWorker.includes("r2_delete_failed"));
 assert.doesNotMatch(chatDeleteWorker,/supabase\.storage\.from/,
   "chat deletion must not retain legacy Supabase Storage memory-photo cleanup");
 
-const videoCompressor=block("async function compressCharacterAvatarVideo","async function uploadCharacterAvatarVideo");
+const videoCompressor=block("async function compressCharacterAvatarVideo","async function uploadCharacterAvatarVideo",videoRuntime);
 assert.match(videoCompressor,/maxEdge<=960/);
 assert.match(videoCompressor,/videoBitsPerSecond:650000/);
 assert.match(videoCompressor,/captureStream\(24\)/);
 assert.match(videoCompressor,/blob\.size>2\*1024\*1024/);
 assert.match(videoCompressor,/new File\(\[blob\]/);
 assert.match(videoCompressor,/stream\.getTracks\(\)\.forEach/);
-const videoUploader=block("async function uploadCharacterAvatarVideo","// Visible character videos share");
+const videoUploader=block("async function uploadCharacterAvatarVideo","// Visible character videos share",videoRuntime);
 assert.match(videoUploader,/const optimized=await compressCharacterAvatarVideo\(file\)/);
 assert.match(videoUploader,/upload\(path,optimized/);
 assert.doesNotMatch(videoUploader,/upload\(path,file/);
@@ -206,10 +207,10 @@ assert.match(html,/src="\.\/LOGO_WEBICON\.webp"/);
 assert.doesNotMatch(html,/raw\.githubusercontent\.com\/elmjp1990-ux\/my-ai-roleplay\/main\/LOGO_WEB/);
 
 
-assert.match(html,/characterVideoSignedUrlManager=window\.PoyozzSignedUrlManager\.create/);
-assert.match(html,/cacheTtlMs:270000,refreshSkewMs:30000,maxEntries:100/);
+assert.match(videoRuntime,/characterVideoSignedUrlManager=window\.PoyozzSignedUrlManager\.create/);
+assert.match(videoRuntime,/cacheTtlMs:270000,refreshSkewMs:30000,maxEntries:100/);
 assert.match(html,/getCharacterVideoSignedUrl\(draftVideoPath\)/);
-assert.doesNotMatch(html,/characterVideoSignedUrlCache|characterVideoSignedUrlInflight/);
+assert.doesNotMatch(html+videoRuntime,/characterVideoSignedUrlCache|characterVideoSignedUrlInflight/);
 
 const memoryUrlAdapter=block("const memoryPhotoSignedUrlManager","const characterIllustrationMetadataInflight");
 assert.ok(memoryUrlAdapter.includes("window.PoyozzSignedUrlManager.create"));
@@ -243,7 +244,7 @@ assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:2
 
 const illustrationUploader=block("async function uploadCharacterIllustrationDataUrl","async function syncCharacterIllustrations");
 assert.match(illustrationUploader,/blob\.size>1\*1024\*1024/);
-assert.equal([...html.matchAll(/\.upload\(/g)].length,2,
+assert.equal([...(html+videoRuntime).matchAll(/\.upload\(/g)].length,2,
   "main application upload paths must stay covered by the image/video compression checks");
 assert.equal([...memoryAlbum.matchAll(/\.upload\(/g)].length,0,
   "memory photos must be AI-generated server-side and stored directly in private R2");

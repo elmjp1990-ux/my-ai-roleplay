@@ -1,10 +1,6 @@
 import fs from 'node:fs';
 
-const html = fs.readFileSync('index.html', 'utf8');
-const start = html.indexOf('const characterVideoSignedUrlManager');
-const end = html.indexOf('function normalizePersonalityProfile', start);
-if (start < 0 || end < 0) throw new Error('Character video loader block not found.');
-const source = html.slice(start, end);
+const source = fs.readFileSync('character-video.js', 'utf8');
 
 if (!source.includes("CHARACTER_VIDEO_VISIBILITY_DELAY_MS = 500")) {
   throw new Error('Video must wait 500ms after becoming meaningfully visible before signing or loading.');

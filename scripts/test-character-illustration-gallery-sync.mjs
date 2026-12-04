@@ -82,7 +82,7 @@ const data = index => ({
 }
 
 const syncStart = html.indexOf('async function syncCharacterIllustrations(character,userId) {');
-const syncEnd = html.indexOf('\nasync function compressCharacterAvatarVideo', syncStart);
+const syncEnd = html.indexOf('\nfunction normalizePersonalityProfile', syncStart);
 assert.notEqual(syncStart, -1);
 assert.ok(syncEnd > syncStart);
 const syncSource = html.slice(syncStart, syncEnd);

@@ -20,6 +20,7 @@ const fileBudgets = {
   'chat-render-lifecycle.js': 8_000,
   'image-compression.js': 12_000,
   'signed-url-manager.js': 8_000,
+  'character-video.js': 14_000,
   'core-utils.js': 4_000,
   'city-map-clock.js': 5_000,
   'city-map.js': 60_000,
@@ -122,6 +123,10 @@ const cityLocationPanelMapSource = fs.readFileSync(path.join(root, 'city-map.js'
 assert.ok(cityLocationPanelMapSource.includes("link.href='./city-location-panel.css'"), 'City map must load location panel styles on demand.');
 assert.ok(cityLocationPanelMapSource.includes('if(!await ensureCityLocationStyles())'), 'Location panel must wait for its stylesheet before opening.');
 assert.ok(cityLocationPanelMapSource.includes('cityLocationStylesPromise=null;resolve(false);'), 'A failed location panel stylesheet request must remain retryable.');
+assert.ok(expectedFiles.includes('character-video.js'), 'Character video runtime must remain in the deployment allowlist.');
+assert.ok(html.includes('<script src="./character-video.js"></script>'), 'Character video runtime must load before city-map consumers.');
+assert.ok(html.indexOf('<script src="./signed-url-manager.js"></script>') < html.indexOf('<script src="./character-video.js"></script>'));
+assert.ok(html.indexOf('<script src="./character-video.js"></script>') < html.indexOf('<script src="./city-map.js"></script>'));
 assert.ok(expectedFiles.includes('phone-ui.css'), 'Phone modal styles must remain in the deployment allowlist.');
 assert.doesNotMatch(html, /<link[^>]+phone-ui\.css/i,
   'Phone modal styles must not be eagerly loaded on the initial page.');
