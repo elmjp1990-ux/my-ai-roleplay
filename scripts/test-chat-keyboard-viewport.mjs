@@ -175,6 +175,11 @@ function createHarness({ visualViewport = true, encounter = false } = {}) {
 
 console.log("Passed: single, group, and encounter chat keyboard viewport behavior.");
 
+assert.match(html, /<link rel="stylesheet" href="\.\/relationship-status\.css">/, "Relationship chip styles must load on direct chat entry without opening a city panel");
+const relationshipCss = fs.readFileSync("relationship-status.css", "utf8");
+assert.match(relationshipCss, /\.poyozz-affinity-ui\.is-positive\{[^}]*--affinity-bg:linear-gradient/);
+assert.match(relationshipCss, /\.poyozz-affinity-ui\.is-negative\{[^}]*--affinity-bg:linear-gradient/);
+assert.match(relationshipCss, /\.poyozz-affinity-heart\{/);
 assert.match(linkedCss, /#storyRelationshipLabel\{display:inline-flex!important;align-items:center;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important\}/);
 assert.doesNotMatch(html, /character-status-label[^>]*>[\s\S]{0,120}公開中/);
 assert.match(encounterResponsiveCss, /chat-heading>\.row\.between\{[\s\S]{0,120}flex-wrap:nowrap!important/);
