@@ -99,6 +99,7 @@ const runtimeFiles = [
   'chat-render-lifecycle.js',
   'image-compression.js',
   'signed-url-manager.js',
+  'character-video.js',
   'core-utils.js',
   'city-map.js',
   'character-editor-cloud.js',
