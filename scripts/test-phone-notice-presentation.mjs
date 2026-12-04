@@ -87,7 +87,7 @@ assert.match(uiStyles, /\.phone-close-row\{[^}]*flex-shrink:0/,
   'Phone header, member switch, bar, and close control must remain fixed');
 assert.match(uiStyles, /\.phone-modal-backdrop\{[^}]*overscroll-behavior:contain/,
   'phone surface must contain touch overscroll');
-assert.match(html, /data-phone-action="close">關閉<\/button>/,
+assert.match(phone, /data-phone-action="close">關閉<\/button>/,
   'phone close control must be labeled 關閉 rather than 完成');
 assert.match(html, /function ensurePhoneModalHistoryGuard\(\)/,
   'opening the phone must add a history guard against browser-back gestures');
