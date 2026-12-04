@@ -10532,6 +10532,8 @@ async function toggleChatSessionPin(sessionId) {
         }
         render();return;
 }
+
+/* Isolate chat-list pin clicks before delete/menu delegation. */
 document.addEventListener('click',event=>{
   const origin=event.target instanceof Element?event.target:event.target?.parentElement;
   const button=origin?.closest('[data-chat-list-pin]');
