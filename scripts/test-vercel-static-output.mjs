@@ -37,7 +37,7 @@ const fileBudgets = {
   'memory-album.css': 4_500,
   'diary-ui.css': 3_000,
   'wallet-ui.css': 3_000,
-  'store-shop.css': 42_000,
+  'store-shop.css': 24_000,
   'group-author-forms.css': 2_000,
   'group-wizard.css': 3_000,
   'character-illustration-gallery.css': 1_500,
@@ -114,6 +114,18 @@ assert.doesNotMatch(walletCssSource, /\.store-(?:package|night|shop|member)/,
   'Store-only selectors must not remain in the eagerly loaded wallet stylesheet.');
 assert.match(storeCssSource, /\.store-shop-hero/);
 assert.match(storeCssSource, /\.store-crystal-package/);
+for (const legacySelector of [
+  'store-package-list', 'store-package-row', 'store-package-copy', 'store-package-main',
+  'store-package-amount', 'store-package-bonus', 'store-package-purchase', 'store-package-price',
+  'store-package-promo', 'store-night-gem', 'store-gem-orbit', 'store-gem-orbit-two',
+  'store-resource-grid', 'store-resource-card', 'store-resource-silver', 'store-bonus-seal',
+  'store-package-used-badge', 'store-shop-gem-showcase', 'store-crystal-svg',
+]) {
+  assert.doesNotMatch(storeCssSource, new RegExp('\\\\.' + legacySelector + '(?![\\\\w-])'),
+    'Unreferenced legacy shop selector must stay removed: ' + legacySelector);
+}
+assert.match(storeCssSource, /\.store-member-level-lv[0-5]/,
+  'Dynamic member-tier variants must remain available to the shop renderer.');
 
 const cssLinkOrder = ['index-shell.css', 'group-chat-list.css', 'city-character-card.css', 'memory-photo-states.css', 'poyozz-ui.css', 'policy-footer.css'];
 const cssLinkPositions = cssLinkOrder.map((file) => linkedStylesheets.indexOf(file));
