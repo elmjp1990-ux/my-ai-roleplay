@@ -138,11 +138,16 @@ for (const relativePath of runtimeFiles) {
     const minified = await transform(css, { loader: 'css', minify: true });
     fs.writeFileSync(destination, minified.code);
   } else if (/\.js$/i.test(relativePath)) {
-    // Minify every shipped runtime module at build time. Keep readable source in Git;
-    // the deployed output receives the same ES2020-safe transform for all JS files.
-    const js = fs.readFileSync(source, 'utf8');
-    const minified = await transform(js, { loader: 'js', minify: true, target: 'es2020' });
-    fs.writeFileSync(destination, minified.code);
+    // Preserve this Traditional-Chinese preset catalog as UTF-8: esbuild's JS
+    // minifier escapes its long text strings and makes the deployed file larger.
+    if (relativePath === 'group-opening-presets.js') {
+      fs.copyFileSync(source, destination);
+    } else {
+      // Minify runtime modules while keeping top-level browser globals intact.
+      const js = fs.readFileSync(source, 'utf8');
+      const minified = await transform(js, { loader: 'js', minify: true, target: 'es2020' });
+      fs.writeFileSync(destination, minified.code);
+    }
   } else {
     fs.copyFileSync(source, destination);
   }
