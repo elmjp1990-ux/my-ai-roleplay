@@ -12,6 +12,7 @@ on:
       - "index.html"
       - "index-shell.css"
       - "encounter-scene.js"
+      - "encounter-scene-responsive.css"
       - "encounter-history.js"
       - "city-map.js"
       - "scripts/test-city-map-module.mjs"
