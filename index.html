@@ -1695,7 +1695,7 @@ async function saveSupabaseCharacter(character, expectedUserId) {
       intro: character.intro || '',
       race: character.race || '',
       style: character.style || '',
-      phone_settings:character.phoneSettings && typeof character.phoneSettings==='object' ? {noticePrompts:(Array.isArray(character.phoneSettings.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings.notices)?character.phoneSettings.notices:[]).slice(0,5).map(x=>String(x).slice(0,230))} : {},
+      phone_settings:character.phoneSettings && typeof character.phoneSettings==='object' ? {noticePrompts:(Array.isArray(character.phoneSettings.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings.notices)?character.phoneSettings.notices:[]).slice(0,8).map(x=>String(x).slice(0,230))} : {},
       nsfw_workplace_warning: character.nsfwWorkplaceWarning === true,
       is_nsfw: character.isNSFW === true,
       tags: Array.isArray(character.tags) ? character.tags : [],
@@ -4731,36 +4731,31 @@ function readEditorDraft() {
 }
 function renderPhoneSettingsFields(character, savedDraft) {
   const draftPrompts = savedDraft?.phoneSettings?.noticePrompts;
-  const legacyDraftPrompts = String(savedDraft?.phoneNotices || '').split(/\\r?\\n/).map(value=>value.trim()).filter(Boolean);
+  const legacyDraftPrompts = String(savedDraft?.phoneNotices || '').split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
   const source = Array.isArray(draftPrompts) ? draftPrompts
     : legacyDraftPrompts.length ? legacyDraftPrompts
     : (Array.isArray(character.phoneSettings?.noticePrompts) ? character.phoneSettings.noticePrompts
       : Array.isArray(character.phoneSettings?.notices) ? character.phoneSettings.notices : []);
   const rows = window.PoyozzCityMap.normalizePhoneNoticeRows(source);
-  const fixedTitles = [
-    '💭 {CHAR}目前的想法',
-    '📨 最近收到的訊息',
-    '👔 {CHAR}衣著/姿勢',
-    '👗 {USER}衣著/姿勢',
-    '🗒️ {CHAR}代辦事項'
-  ];
-  const visibleRows = fixedTitles.map((display,index)=>({display,instruction:rows[index]?.instruction||''}));
+  const visibleRows = rows.length ? rows : [{display:'',instruction:''}];
   return '<div id="phoneSettingsEditor" class="stack" style="gap:10px">' +
-    '<p class="small muted">Story Phone 固定使用以下五個欄位；你可以修改每欄的 AI 內容生成指示，欄位名稱與順序不會變更。</p>' +
+    '<p class="small muted">每行設定 1 則手機通知：填寫「名稱」及「AI 內容生成指示」。可使用 {CHAR} 代表角色、{USER} 代表玩家；按「＋」新增、按「－」刪除，最多 8 則，至少保留 1 則。</p>' +
     '<div id="phoneSettingsRows" class="stack" style="gap:10px">' +
     visibleRows.map((row,index) =>
       '<div class="phone-setting-row stack" data-phone-setting-row style="gap:6px;padding:10px;border:1px solid var(--border);border-radius:12px">' +
-        '<strong>'+e(row.display)+'</strong>' +
-        '<input type="hidden" name="phoneDisplay'+index+'" value="'+e(row.display)+'">' +
-        '<label class="field"><span>AI 內容生成指示</span>' +
-          '<textarea name="phoneInstruction'+index+'" maxlength="150" rows="2" placeholder="補充這個欄位的生成規則">'+e(row.instruction)+'</textarea>' +
+        '<label class="field"><span>名稱</span>' +
+          '<input name="phoneDisplay'+index+'" maxlength="80" value="'+e(row.display)+'" placeholder="例如：💭 {CHAR}目前的想法">' +
         '</label>' +
+        '<label class="field"><span>AI 內容生成指示</span>' +
+          '<textarea name="phoneInstruction'+index+'" maxlength="150" rows="2" placeholder="輸入 AI 生成此通知內容的指示">'+e(row.instruction)+'</textarea>' +
+        '</label>' +
+        '<div class="row" style="justify-content:flex-end"><button type="button" class="secondary small" data-phone-setting-action="remove" '+(visibleRows.length<=1?'disabled':'')+'>－ 刪除</button></div>' +
       '</div>'
     ).join('') +
     '</div>' +
+    '<div class="row" style="justify-content:flex-start"><button type="button" class="secondary small" data-phone-setting-action="add" '+(visibleRows.length>=8?'disabled':'')+'>＋ 新增通知</button><span class="small muted">'+visibleRows.length+'/8</span></div>' +
   '</div>';
 }
-
 function saveEditorDraft() {
   const form = $('view')?.querySelector('form[data-form="character"]');
   const key = editorDraftKey();
