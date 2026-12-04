@@ -161,7 +161,7 @@ for (const stylesheet of linkedStylesheets) {
 // Report the actual deployed CSS payload, not only editable source sizes.
 // This is intentionally observational: it does not rewrite styles or alter cascade order.
 const cssMetrics = runtimeFiles
-  .filter((relativePath) => /\\.css$/i.test(relativePath))
+  .filter((relativePath) => /\.css$/i.test(relativePath))
   .map((relativePath) => {
     const source = fs.readFileSync(path.join(root, relativePath));
     const output = fs.readFileSync(path.join(outputDir, relativePath));
