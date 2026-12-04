@@ -3550,6 +3550,41 @@ async function clearCloudPendingTurn(s) {
   if (!saved) console.warn('清除雲端待處理回合標記失敗：同步未獲資料庫確認。');
 }
 
+async function recoverSettledPendingChatTurn(s, turn) {
+  const user=currentUser(),client=window.mySupabase;
+  if(!s||!turn?.assistantMessageId||!user||!client||s.cloudOwnerUid!==user.uid)return false;
+  try{
+    const {data,error}=await client.from('chat_messages')
+      .select('id,role,content,created_at,suggested_replies')
+      .eq('id',turn.assistantMessageId).eq('session_id',s.id).maybeSingle();
+    if(error)throw error;
+    if(!data||data.role!=='assistant'||!String(data.content||'').trim())return false;
+    const at=data.created_at?new Date(data.created_at).getTime():Date.now();
+    const suggestions=Array.isArray(data.suggested_replies)
+      ?Array.from({length:3},(_,index)=>String(data.suggested_replies[index]||'').trim()):[];
+    const existing=(s.messages||[]).find(message=>message.id===data.id);
+    if(existing){
+      existing.text=String(data.content);
+      existing.at=at;
+      existing.suggestedReplies=suggestions;
+    }else{
+      s.messages=[...(s.messages||[]),{id:data.id,role:'assistant',text:String(data.content),at,suggestedReplies:suggestions,cloudSynced:true}]
+        .sort((a,b)=>(Number(a.at)||0)-(Number(b.at)||0));
+    }
+    s.suggestedReplies=suggestions;
+    s.lastAssistantMessageAt=at;
+    if(s.pendingTurn?.turnId===turn.turnId)delete s.pendingTurn;
+    persist();
+    try{render();}catch(renderError){console.error('已完成回合的畫面同步失敗：',renderError);}
+    await saveChatSessionSafely(s);
+    await refreshWalletBalance();
+    return true;
+  }catch(error){
+    console.warn('查詢已完成 AI 回合失敗，保留原回合供安全重試：',error?.message||error);
+    return false;
+  }
+}
+
 async function runPendingChatTurn(s) {
   const turn = s?.pendingTurn;
   if (!turn || s.activeTurnInFlight || !currentUser() || !window.mySupabase) return;
@@ -3559,6 +3594,7 @@ async function runPendingChatTurn(s) {
   let timeoutId=null;
   let timedOut=false;
   try {
+    if(await recoverSettledPendingChatTurn(s,turn))return;
     // Rendering is best-effort only. Even if the chat DOM or an extension
     // fails to repaint, the already-persisted turn must still be invoked.
     try { renderMessages(); }
@@ -3571,9 +3607,12 @@ async function runPendingChatTurn(s) {
       })
     ]);
     if(timedOut&&s.pendingTurn?.turnId===turn.turnId){
-      toast('這次回覆仍在確認中，已停止持續顯示回覆動畫。請稍後再確認；再次送出會沿用同一回合，不會新增扣款。');
+      if(!(await recoverSettledPendingChatTurn(s,turn))){
+        toast('這次回覆仍在確認中，已停止持續顯示回覆動畫。請稍後再確認；再次送出會沿用同一回合，不會新增扣款。');
+      }
     }
   } catch(error) {
+    if(await recoverSettledPendingChatTurn(s,turn))return;
     // A UI-side exception after persistence must not silently strand the turn.
     // Keep its stable IDs so hydration/retry can safely resume it.
     console.error('Story AI 回合執行中斷，已保留待續回合：',error);
