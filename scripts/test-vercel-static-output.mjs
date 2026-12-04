@@ -122,6 +122,10 @@ const cityLocationPanelMapSource = fs.readFileSync(path.join(root, 'city-map.js'
 assert.ok(cityLocationPanelMapSource.includes("link.href='./city-location-panel.css'"), 'City map must load location panel styles on demand.');
 assert.ok(cityLocationPanelMapSource.includes('if(!await ensureCityLocationStyles())'), 'Location panel must wait for its stylesheet before opening.');
 assert.ok(cityLocationPanelMapSource.includes('cityLocationStylesPromise=null;resolve(false);'), 'A failed location panel stylesheet request must remain retryable.');
+assert.ok(expectedFiles.includes('character-video.js'), 'Character video runtime must remain in the deployment allowlist.');
+assert.ok(html.includes('<script src="./character-video.js"></script>'), 'Character video runtime must load before city-map consumers.');
+assert.ok(html.indexOf('<script src="./signed-url-manager.js"></script>') < html.indexOf('<script src="./character-video.js"></script>'));
+assert.ok(html.indexOf('<script src="./character-video.js"></script>') < html.indexOf('<script src="./city-map.js"></script>'));
 assert.ok(expectedFiles.includes('phone-ui.css'), 'Phone modal styles must remain in the deployment allowlist.');
 assert.doesNotMatch(html, /<link[^>]+phone-ui\.css/i,
   'Phone modal styles must not be eagerly loaded on the initial page.');
