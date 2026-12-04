@@ -2743,6 +2743,7 @@ async function loadCloudChatSessions(user, options = {}) {
   return window.PoyozzChatSessionSync.load(user, options, {
     currentUser,
     getVerifiedAuthUser,
+    isUuid,
     chatSessionListPager,
     chatListPaginationObserver,
     state,
