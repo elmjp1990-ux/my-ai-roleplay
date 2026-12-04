@@ -12,6 +12,7 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   + '\n' + fs.readFileSync('city-location-panel.css', 'utf8')
   + '\n' + fs.readFileSync('phone-ui.css', 'utf8');
 const cityMap = fs.readFileSync('city-map.js', 'utf8');
+const cityPresence = fs.readFileSync('city-presence.js', 'utf8');
 const cityMapClock = fs.readFileSync('city-map-clock.js', 'utf8');
 const encounterHistory = fs.readFileSync('encounter-history.js', 'utf8');
 const fixedSceneMigration = fs.readFileSync('supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql', 'utf8');
