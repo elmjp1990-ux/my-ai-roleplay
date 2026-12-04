@@ -14,6 +14,7 @@ on:
       - "scripts/test-runtime-egress-optimizations.mjs"
       - "scripts/test-group-creation-ui.mjs"
       - "index.html"
+      - "index-shell.css"
       - "scripts/test-group-memory-summary.mjs"
       - "supabase/tests/group-memory-summary-scenarios.sql"
 
@@ -21,6 +22,7 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "index-shell.css"
       - "supabase/tests/**"
       - "supabase/functions/group-chat-turn/**"
       - "supabase/functions/_shared/**"

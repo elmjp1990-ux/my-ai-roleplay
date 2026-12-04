@@ -2,7 +2,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { findPrivateContextLeak, preparePrivateContext } from "../_shared/private-context-guard.ts";
 import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } from "../_shared/character-ai-profile-prompt.ts";
-import { parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "../_shared/group-turn-envelope.ts";
+import { mergeGroupSuggestedReplies, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "../_shared/group-turn-envelope.ts";
 import { buildGroupMemoryContext, getGroupHistoryLimit, isCurrentGroupMemorySummary } from "../_shared/group-memory-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
@@ -40,13 +40,43 @@ function extractGroupSuggestedReplies(output: string): string[] {
     const lastFence = text.lastIndexOf("```");
     if (firstLine >= 0 && lastFence > firstLine) text = text.slice(firstLine + 1, lastFence).trim();
   }
+  let raw: unknown[] = [];
   try {
     const root = asRow(JSON.parse(text));
-    const raw = Array.isArray(root.suggested_replies) ? root.suggested_replies : [];
-    if (raw.length !== 3) return [];
-    const replies = raw.map((item: unknown) => asText(item));
-    return replies.every((reply: string) => Array.from(reply).length >= 30 && Array.from(reply).length <= 90 && reply.split("*").length >= 3) ? replies : [];
-  } catch { return []; }
+    raw = Array.isArray(root.suggested_replies) ? root.suggested_replies : [];
+  } catch { /* Suggestions are optional; preserve three empty positions for fallback. */ }
+  return mergeGroupSuggestedReplies(raw);
+}
+
+async function fillMissingGroupSuggestedReplies(
+  admin: any, groupId: string, userId: string, turnId: string, current: string[],
+): Promise<string[]> {
+  const replies = mergeGroupSuggestedReplies(current);
+  if (replies.every(Boolean)) return replies;
+  const pageSize = 100;
+  for (let offset = 0; replies.some((reply) => !reply); offset += pageSize) {
+    const { data, error } = await admin.from("chat_group_turns")
+      .select("suggested_replies")
+      .eq("group_id", groupId).eq("user_id", userId).eq("status", "completed")
+      .neq("id", turnId)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (error) {
+      console.warn("group_chat_turn_suggestion_history_lookup_failed", { code: error.code || "unknown" });
+      break;
+    }
+    const rows = Array.isArray(data) ? data : [];
+    for (const row of rows) {
+      const previous = Array.isArray(row.suggested_replies) ? row.suggested_replies : [];
+      for (let index = 0; index < 3; index += 1) {
+        if (!replies[index] && typeof previous[index] === "string" && previous[index].trim()) {
+          replies[index] = previous[index].trim();
+        }
+      }
+    }
+    if (rows.length < pageSize) break;
+  }
+  return replies;
 }
 function scheduleGroupMemorySummary(admin: any, groupId: string, userId: string, apiKey: string, conversationModel: string, conversationProvider: string) {
   const task = processDueGroupMemorySummary(admin, groupId, userId, apiKey, conversationModel, conversationProvider).catch((error) => {
@@ -476,7 +506,7 @@ Deno.serve(async (request) => {
 
   const envelopeResult = parseGroupTurnEnvelopeDetailed(provider.result.text, speakers, asText(group.player_name) || playerName);
   const parsed = envelopeResult.envelope;
-  const suggestedReplies = extractGroupSuggestedReplies(provider.result.text);
+  let suggestedReplies = extractGroupSuggestedReplies(provider.result.text);
   if (!parsed) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_parsing", failureCode: envelopeResult.errorCode || "invalid_group_turn_envelope", validationErrors: [envelopeResult.errorCode || "invalid_group_turn_envelope"] });
     console.warn("group_chat_turn_envelope_rejected", {
@@ -490,7 +520,8 @@ Deno.serve(async (request) => {
     console.info("group_chat_turn_metadata_warnings", { warningCount: envelopeResult.warningCount });
   }
 
-  await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null, metadata: { parsed_speech_count: parsed.speeches.length, suggested_reply_count: suggestedReplies.length } });
+  suggestedReplies = await fillMissingGroupSuggestedReplies(admin, groupId, user.id, turnId, suggestedReplies);
+  await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null, metadata: { parsed_speech_count: parsed.speeches.length, suggested_reply_count: suggestedReplies.filter(Boolean).length } });
   const speeches = parsed.speeches.map(item => ({ speaker_id: item.speakerId, content: item.content }));
   const phoneUpdatesForRpc = serializeGroupPhoneUpdatesForRpc(parsed.phoneUpdates);
   const { data: completed, error: completeError } = await admin.rpc("complete_group_chat_turn", {

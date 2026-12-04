@@ -3,6 +3,7 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync('index.html', 'utf8');
 const uiStyles = fs.readFileSync('poyozz-ui.css', 'utf8');
+const shellStyles = fs.readFileSync('index-shell.css', 'utf8');
 const cityMap = fs.readFileSync('city-map.js', 'utf8');
 const editorCloud = fs.readFileSync('character-editor-cloud.js', 'utf8');
 const phoneStateMigration = fs.readFileSync('supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql', 'utf8');
@@ -112,7 +113,7 @@ assert.match(html, /suggestedReplies:message\.suggestedReplies\.slice\(0,3\)/,
 assert.ok(html.includes('const preview=latestAssistantPreview(s)'), 'Single-chat list must not use the latest player message or narration');
 assert.ok(html.includes('firstSpokenDialoguePreview(item.preview.content)'), 'Group previews must also strip narration');
 assert.ok((html.includes('if(s.activeTurnInFlight)') || html.includes('if (s.activeTurnInFlight)') || html.includes('if(s.pendingTurn)') ) && html.includes('正在回覆'), 'Transient active turn must display a character reply indicator');
-assert.ok(html.includes('typing-dots') && html.includes('po-typing'), 'Reply indicator must animate its ellipsis');
+assert.ok(html.includes('typing-dots') && shellStyles.includes('.typing-dots i{') && shellStyles.includes('@keyframes po-typing'), 'Reply indicator must animate its ellipsis');
 assert.ok(!html.includes('🟢'), 'Reply indicator must not add a redundant green status dot');
 
 assert.ok(html.includes("return value||'你有新訊息'"), 'Narration-only assistant replies must show the new-message fallback');

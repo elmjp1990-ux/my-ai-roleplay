@@ -10,6 +10,7 @@ on:
       - "scripts/test-encounter-schedule-parser.mjs"
       - "scripts/test-encounter-chat-mode-guard.mjs"
       - "index.html"
+      - "index-shell.css"
       - "encounter-scene.js"
       - "encounter-history.js"
       - "city-map.js"
@@ -52,6 +53,11 @@ on:
       - "supabase/functions/_shared/openrouter-provider-policy.ts"
       - "supabase/functions/_shared/openrouter-provider-policy.test.ts"
       - "supabase/functions/character-profile-organization-worker/index.ts"
+      - "supabase/functions/memory-album-r2/**"
+      - "supabase/functions/memory-album-worker/**"
+      - "supabase/functions/expire-memory-album-photos/**"
+      - "supabase/functions/purge-chat-deletions/**"
+      - "supabase/functions/_shared/r2-memory-storage.ts"
       - "scripts/test-character-ai-profile-contract.mjs"
       - "supabase/functions/_shared/provider-failure-policy.ts"
       - "supabase/functions/_shared/chat-turn-claim.ts"
@@ -110,4 +116,4 @@ jobs:
       - name: Test Taiwan holiday and make-up workday parser
         run: deno test supabase/functions/_shared/taiwan-calendar.test.ts
       - name: Type-check Encounter and Character Profile Edge Functions
-        run: deno check supabase/functions/_shared/ai-generation-diagnostics.ts supabase/functions/chat-turn/index.ts supabase/functions/group-chat-turn/index.ts supabase/functions/encounter-turn/index.ts supabase/functions/encounter-evaluation-worker/index.ts supabase/functions/encounter-session/index.ts supabase/functions/encounter-session-state/index.ts supabase/functions/_shared/encounter-schedule-organizer-handler.ts supabase/functions/_shared/encounter-schedule-organizer-handler.integration.test.ts supabase/functions/encounter-schedule-organizer/index.ts supabase/functions/encounter-weather-sync/index.ts supabase/functions/encounter-taiwan-calendar-sync/index.ts supabase/functions/character-profile-organization-worker/index.ts
+        run: deno check supabase/functions/_shared/ai-generation-diagnostics.ts supabase/functions/chat-turn/index.ts supabase/functions/group-chat-turn/index.ts supabase/functions/encounter-turn/index.ts supabase/functions/encounter-evaluation-worker/index.ts supabase/functions/encounter-session/index.ts supabase/functions/encounter-session-state/index.ts supabase/functions/_shared/encounter-schedule-organizer-handler.ts supabase/functions/_shared/encounter-schedule-organizer-handler.integration.test.ts supabase/functions/encounter-schedule-organizer/index.ts supabase/functions/encounter-weather-sync/index.ts supabase/functions/encounter-taiwan-calendar-sync/index.ts supabase/functions/character-profile-organization-worker/index.ts supabase/functions/memory-album-r2/index.ts supabase/functions/memory-album-worker/index.ts supabase/functions/expire-memory-album-photos/index.ts supabase/functions/purge-chat-deletions/index.ts supabase/functions/_shared/r2-memory-storage.ts

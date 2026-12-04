@@ -13,7 +13,7 @@ const apiPackageJson = JSON.parse(fs.readFileSync("api/package.json", "utf8"));
 assert.match(route, /handleEncounterScheduleOrganizer/);
 assert.match(route, /from "\.\/_generated\/encounter-schedule-organizer-handler\.mjs";/, "Vercel route must import the build-generated handler bundle from inside api/");
 const vercelBuild = fs.readFileSync("scripts/build-vercel-static.mjs", "utf8");
-assert.match(vercelBuild, /import \{ build \} from [\x27"]esbuild[\x27"];/);
+assert.match(vercelBuild, /import\s*\{\s*build(?:\s*,\s*transform)?\s*\}\s*from\s*[\x27"]esbuild[\x27"];/);
 assert.match(vercelBuild, /entryPoints: \[path\.join\(root, [\x27"]supabase\/functions\/_shared\/encounter-schedule-organizer-handler\.ts[\x27"]\)\]/);
 assert.match(vercelBuild, /outfile: path\.join\(generatedApiDir, [\x27"]encounter-schedule-organizer-handler\.mjs[\x27"]\)/);
 assert.match(vercelBuild, /bundle: true/);

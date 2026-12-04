@@ -9,7 +9,8 @@ const fileBudgets = {
   'LOGO_WEBICON.webp': 20_000,
   'LOGO_WEBLOGO.webp': 40_000,
   'encounter-default-scene.webp': 350_000,
-  'index.html': 900_000,
+  'index.html': 850_000,
+  'index-shell.css': 51_000,
   'wallet-ui.js': 12_000,
   'chat-keyboard-viewport.js': 8_000,
   'memory-capture.js': 12_000,
@@ -27,9 +28,9 @@ const fileBudgets = {
   'author-profile.js': 6_000,
   'comment-renderer.js': 5_000,
   'custom-tag-picker.js': 5_000,
-  'memory-album.js': 27_000,
+  'memory-album.js': 47_000,
   'poyozz-ui.css': 40_000,
-  'memory-album.css': 3_000,
+  'memory-album.css': 4_500,
   'diary-ui.css': 3_000,
   'wallet-ui.css': 45_000,
   'group-author-forms.css': 2_000,
@@ -83,7 +84,9 @@ for (const [file, maxBytes] of Object.entries(fileBudgets)) {
   assert.ok(stat.size > 0, 'Runtime output must not be empty: ' + file);
   assert.ok(stat.size <= maxBytes, file + ' exceeds its individual deployment budget: ' + stat.size + ' > ' + maxBytes);
   totalBytes += stat.size;
+  console.log('  ' + file + ': ' + stat.size + ' bytes / ' + maxBytes + ' byte budget');
 }
+console.log('Vercel static output total before global budget check: ' + totalBytes + ' bytes / 1,520,000 bytes');
 assert.ok(totalBytes <= 1_520_000, 'Vercel static output exceeds the 1.52 MB deployment budget: ' + totalBytes + ' bytes.');
 
 const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');

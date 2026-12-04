@@ -5,6 +5,7 @@ on:
     paths:
       - 'deno.json'
       - 'index.html'
+      - 'index-shell.css'
       - 'supabase/functions/story-session/**'
       - 'supabase/functions/encounter-session/**'
       - 'supabase/migrations/20261116170000_preserve_group_character_avatar_snapshots.sql'

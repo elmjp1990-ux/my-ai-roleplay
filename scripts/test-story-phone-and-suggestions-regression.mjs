@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 
 const html = readFileSync("index.html", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
+const shellCss = readFileSync("index-shell.css", "utf8");
 const edge = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
 const env = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
 const phoneMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
@@ -23,21 +25,69 @@ assert.match(html, /if\(stateResult\.error\)[\s\S]*?else storyPhoneStates=/,
   'phone state snapshots must be kept when the world-state RPC fails');
 assert.match(html, /phoneReadErrors\.join\('；'\)/,
   'phone section failures must be reported independently instead of discarding all data');
-assert.match(html, /\.roleplay-segment\.is-character \{ max-width:min\(20em,100%\); \}/,
+assert.match(shellCss, /\.roleplay-segment\.is-character \{ max-width:min\(20em,100%\); \}/,
   'spoken dialogue containers must allow 18 full-width Chinese characters after bubble padding');
-assert.doesNotMatch(html, /\.roleplay-segment\.is-character,\.roleplay-segment\.is-action \{ width:100%; max-width:100%; \}/,
+assert.doesNotMatch(shellCss, /\.roleplay-segment\.is-character,\.roleplay-segment\.is-action \{ width:100%; max-width:100%; \}/,
   'dialogue and narration must not be collapsed into one shared width rule');
 assert.match(css,/\.message:has\(\.roleplay-segment\.is-action\)/,
   'mobile narration alone must expand to the full chat panel');
 assert.match(css,/\.roleplay-segment\.is-character/,'ordinary character dialogue must retain its independent bubble width');
 assert.match(chatFormatSpec,/手機版不再固定字數或 25em[\s\S]{0,80}自適應聊天室面板可用寬度/,
   'locked chat format spec must preserve adaptive full-width mobile narration rather than a fixed character count');
-assert.match(html,/max-width:min\(25em,100%\)/,'star-wrapped narration must retain its independent 25 CJK character line width');
-assert.match(html,/max-width:min\(20em,100%\)/,'dialogue bubbles must wrap at about 18 full-width Chinese characters');
+assert.match(shellCss,/max-width:min\(25em,100%\)/,'star-wrapped narration must retain its independent 25 CJK character line width');
+assert.match(shellCss,/max-width:min\(20em,100%\)/,'dialogue bubbles must wrap at about 18 full-width Chinese characters');
 assert.match(html, /select\('id,session_id,role,content,created_at,suggested_replies'\)/);
 assert.match(html, /message\.suggested_replies/);
 assert.match(html, /result\.suggestedReplies\).*result\.suggested_replies/s);
 assert.match(html, /function conversationSuggestionsHTML\(s\)/);
+assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = \{\}\)/,
+  'single and group chat must share the supplementary-speaker parser');
+assert.match(html,/options\.allowActiveAlias && roles\.length === 1/,
+  'only explicitly prefixed player-authored aliases may map to the active character');
+assert.match(html,/const isNpcSpeaker = \/\^\(\?:我哥\|你哥\|哥哥\|我姐\|你姐\|姐姐\|姊姊\|你姊\|我弟\|你弟\|弟弟\|我妹\|你妹\|妹妹\)\$\/u\.test\(speakerName\)/,
+  'explicit family/NPC labels must be excluded from active-character alias fallback');
+assert.doesNotMatch(html,/options\.defaultRole/,
+  "unprefixed legacy AI content must not inherit the message author's avatar");
+const parserStart=html.indexOf("function parseRoleplaySegments(raw, roles = [], options = {}) {");
+const parserEnd=html.indexOf("\nfunction renderCharacterSpeechSegments",parserStart);
+assert.ok(parserStart>=0&&parserEnd>parserStart,"Roleplay parser source must remain extractable for behavioral regression tests");
+const parserContext={};
+vm.runInNewContext(html.slice(parserStart,parserEnd),parserContext);
+const roleplayRole={id:"jiang",name:"江辰遠",image:"https://example.invalid/jiang.webp"};
+const parsedSpeakerRegression=parserContext.parseRoleplaySegments(
+  "*他聽見大門轉動的聲音。*\n你哥:喲，我們家大設計師又來當免費維修工了？\n*江辰遠頭也沒抬。*\n你妹的電腦，我不修誰修？\n江辰遠:我來處理。\n*他說完這話，才抬起頭。*",
+  [roleplayRole],
+  {allowUnknownSpeakers:true}
+).map(segment=>({kind:segment.kind,speakerName:segment.speakerName,text:segment.text}));
+assert.deepEqual(JSON.parse(JSON.stringify(parsedSpeakerRegression)),[
+  {kind:"narration",speakerName:"",text:"*他聽見大門轉動的聲音。*"},
+  {kind:"temporary",speakerName:"你哥",text:"喲，我們家大設計師又來當免費維修工了？"},
+  {kind:"narration",speakerName:"",text:"*江辰遠頭也沒抬。*"},
+  {kind:"plain",speakerName:"",text:"你妹的電腦，我不修誰修？"},
+  {kind:"character",speakerName:"江辰遠",text:"我來處理。"},
+  {kind:"narration",speakerName:"",text:"*他說完這話，才抬起頭。*"}
+],"Only named dialogue gets a speaker avatar; standalone actions never inherit speakers and legacy dialogue stays a plain bubble.");
+const nestedNpcRegression=parserContext.parseRoleplaySegments(
+  "江辰遠：我哥：我先走了。",
+  [roleplayRole],
+  {allowUnknownSpeakers:true}
+).map(segment=>({kind:segment.kind,speakerName:segment.speakerName,characterId:segment.characterId,avatar:segment.avatar,text:segment.text}));
+assert.deepEqual(JSON.parse(JSON.stringify(nestedNpcRegression)),[
+  {kind:"temporary",speakerName:"我哥",characterId:null,avatar:"",text:"我先走了。"}
+],"A nested NPC label must override a redundant active-character prefix and never inherit that character's avatar.");
+const playerNpcPrefixRegression=parserContext.parseRoleplaySegments(
+  "我哥:這句是哥哥說的，不是江辰遠。\n江辰遠:我來處理。",
+  [roleplayRole],
+  {allowActiveAlias:true,allowUnknownSpeakers:false}
+).map(segment=>({kind:segment.kind,speakerName:segment.speakerName,characterId:segment.characterId,avatar:segment.avatar,text:segment.text}));
+assert.deepEqual(JSON.parse(JSON.stringify(playerNpcPrefixRegression)),[
+  {kind:"temporary",speakerName:"我哥",characterId:null,avatar:"",text:"這句是哥哥說的，不是江辰遠。"},
+  {kind:"character",speakerName:"江辰遠",characterId:"jiang",avatar:"https://example.invalid/jiang.webp",text:"我來處理。"}
+],"Player-authored 我哥： dialogue must render as a supplementary NPC with no active-character avatar, while the actual character prefix keeps its avatar.");
+assert.match(html,/options\.allowUnknownSpeakers/,
+  'AI-prefixed supplementary names without a leading colon must still become independent speakers');
+assert.match(html,/temporary-speaker-avatar/,'unregistered speakers must receive their own deterministic fallback avatar');
+assert.match(shellCss,/temporary-speaker-avatar/,'supplementary-speaker avatars must have a distinct visual frame');
 assert.ok(html.includes('<details class="suggestions-panel"${replies.length>0?\' open\':\'\'}>'),
   'valid generated suggestions must automatically expand instead of remaining hidden in a collapsed panel');
 assert.match(html, /replies\.length>0\?' open':''/);
@@ -47,6 +97,25 @@ assert.match(html, /const hasPlayerMessage=typeof s\?\.hasUserMessageOverride===
   'shared suggestion renderer must accept the authoritative group player-turn state');
 assert.match(html, /hasUserMessageOverride:g\.turn>0/,
   'group chat must pass its real player-turn count instead of placeholder messages');
+assert.match(html,/parseRoleplaySegments\(displayContent,roleplayRoles,\{allowUnknownSpeakers:!isUser&&!isSystem\}\)/,
+  'group AI speeches must retain their roster speaker while supplementary names become temporary speakers');
+assert.match(html,/parseRoleplaySegments\(displayText, roles, \{allowActiveAlias:user,allowUnknownSpeakers:!user\}\)/,
+  'single AI speeches must not assign unknown supplementary speakers the active character avatar');
+assert.match(html,/const previousText=m\.text, wasEdited=!!m\.edited, previousDisplaySegments=m\.displaySegments/);
+assert.match(html,/m\.text=text;m\.edited=true;[\s\S]*?delete m\.displaySegments/,
+  'editing a player message must invalidate any in-memory display cache');
+assert.match(html,/const segments = parseRoleplaySegments\(displayText, roles, \{allowActiveAlias:user,allowUnknownSpeakers:!user\}\)/,
+  'single-chat display must always parse the current raw message instead of rendering cached segments');
+assert.doesNotMatch(html,/m\.displaySegments\.map\(segment/,
+  'legacy displaySegments must never override the latest edited raw message');
+assert.match(html,/const \{displaySegments:_staleDisplaySegments,\.\.\.safeMetadata\}=metadata/,
+  'cloud history hydration must discard legacy parsed display caches');
+assert.match(html,/const \{displaySegments:_staleDisplaySegments,\.\.\.safeMetadata\}=metadata&&typeof metadata==='object'\?metadata:\{\}/,
+  'session metadata writes must strip legacy parsed display caches');
+assert.doesNotMatch(html,/displaySegments:message\.displaySegments/,
+  'new session metadata must not persist derived display segments');
+assert.match(html,/if\(previousDisplaySegments===undefined\) delete m\.displaySegments;[\s\S]*?else m\.displaySegments=previousDisplaySegments/,
+  'a failed local save must restore the previous cached display segments together with the original text');
 assert.match(html, /\[\.\.\.\(s\.messages\|\|\[\]\)\]\.reverse\(\)\.find/);
 assert.match(html, /suggestionHost\.innerHTML=conversationSuggestionsHTML\(session\)/);
 assert.match(html, /id="conversationSuggestions"/);
@@ -85,8 +154,8 @@ assert.ok(html.includes("if(Array.isArray(message.suggested_replies))normalized.
 assert.ok(html.includes("const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());"),
   'Story responses must preserve three positional slots rather than compacting later suggestions');
 
-// // Refresh Story relationship state once through renderConversation after settlement.
-assert.match(html, /render\(\);\s*\/\/ render\(\) refreshes the Story relationship meter once through renderConversation\(\)\./);
+// Refresh Story relationship state once through renderConversation after settlement.
+assert.match(html, /render\(\);\s*if\(s\.storyMode\) storyPhoneRuntimeCache\.delete/);
 assert.doesNotMatch(html, /await loadStoryRelationshipState\(s\)/,
   "settled Story turns must not issue a duplicate relationship RPC");
 assert.match(html, /function renderConversation\(\)[\s\S]*?if\s*\(s\.storyMode\)\s*void loadStoryRelationshipState\(s\)/);
@@ -122,6 +191,10 @@ assert.match(env, /return "";/,
   'a missing current and historical suggestion must remain blank rather than use a public template');
 assert.doesNotMatch(env, /我還想再聽你多說一點|那我們先把眼前這件事處理好|如果你願意，我想陪你一起確認/);
 // Exactly three suggestions are persisted on the assistant message and restored on reload.
+assert.match(edge,/async function fillMissingStorySuggestedReplies/);
+assert.match(edge,/turnEnvelope\.suggested_replies = await fillMissingStorySuggestedReplies\(admin, sessionId, turnEnvelope\.suggested_replies\)/);
+assert.match(edge,/admin\.from\("chat_messages"\)[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/,
+  'single chat must continue searching older assistant turns until each missing suggestion position is filled');
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries
 // explicitly marked important are promoted into the long-term MEMORY slot.

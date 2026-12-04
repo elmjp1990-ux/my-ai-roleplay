@@ -64,6 +64,11 @@
         if(image&&typeof image.close==='function')image.close();
         else if(image&&'src'in image)image.src='';
       }
+    },
+    async compressSceneAsset(file){
+      if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('場景與地圖圖片僅支援 PNG、JPG 或 WebP。');
+      if(file.size>5*1024*1024)throw new Error('場景與地圖圖片原始檔不可超過 5 MB。');
+      return api.compress(file,{maxEdge:2048,targetBytes:1024*1024,maxOutputBytes:1536*1024,minScale:.5,scaleFactor:.9,formats:[{type:'image/webp',qualities:[.92,.88,.84,.80,.76,.72]},{type:'image/jpeg',qualities:[.90,.86,.82,.78,.74],background:'#fff'}],tooLargeError:'場景或地圖圖片壓縮後仍超過 1.5 MB，請改選較小的圖片。'});
     }
   };
   window.PoyozzImageCompression=Object.freeze(api);

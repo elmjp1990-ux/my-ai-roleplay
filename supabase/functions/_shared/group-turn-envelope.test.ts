@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
+import { mergeGroupSuggestedReplies, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
 
 const roster = [
   { id: "a", name: "夜辰", sceneId: "scene-1", sceneName: "客廳", phoneSettings: { noticePrompts: ["👔{CHAR}衣著/姿勢 | 角色目前狀態"] }, phoneNotifications: [{ title: "舊訊息", body: "保留既有狀態" }] },
@@ -32,7 +32,7 @@ Deno.test("omitted phone updates preserve prior states and never invalidate vali
     speeches: [{ speaker_id: "a", content: "有效角色發言" }],
   }), roster);
   assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.speeches[0].content, "有效角色發言");
+  assertEquals(result.envelope?.speeches[0].content, "夜辰：有效角色發言");
   assertEquals(result.envelope?.phoneUpdates, [
     { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "保留既有狀態" }] },
     { characterId: "b", notifications: [{ title: "💼公司訊息", body: "目前沒有足夠資訊" }] },
@@ -45,7 +45,7 @@ Deno.test("partial phone updates are merged with prior state instead of rejectin
     phone_updates: [{ character_id: "b", notifications: [{ title: "工作", body: "會議延後" }] }],
   }), roster);
   assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.speeches[0].content, "有效角色發言");
+  assertEquals(result.envelope?.speeches[0].content, "夜辰：有效角色發言");
   assertEquals(result.envelope?.phoneUpdates, [
     { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "保留既有狀態" }] },
     { characterId: "b", notifications: [{ title: "💼公司訊息", body: "會議延後" }] },
@@ -61,7 +61,7 @@ Deno.test("accepts omitted model titles for configured fields and rejects missin
     ],
   }), roster);
   assertEquals(mismatch.errorCode, null);
-  assertEquals(mismatch.envelope?.speeches[0].content, "有效角色發言");
+  assertEquals(mismatch.envelope?.speeches[0].content, "夜辰：有效角色發言");
   assertEquals(mismatch.envelope?.phoneUpdates[0].notifications[0].body, "保留既有狀態");
 
   const missingModelTitle = parseGroupTurnEnvelopeDetailed(JSON.stringify({
@@ -147,4 +147,91 @@ Deno.test("rejects output with no recoverable character content and invalid rost
   assertEquals(parseGroupTurnEnvelope("{not-json}", roster), null);
   assertEquals(parseGroupTurnEnvelope("", roster), null);
   assertEquals(parseGroupTurnEnvelope("   ", roster), null);
+});
+
+
+Deno.test("group suggestions fill each missing position from the newest prior valid turn", () => {
+  assertEquals(mergeGroupSuggestedReplies(
+    ["本輪第一則", "", "本輪第三則"],
+    [
+      ["上一輪第一則", "", "上一輪第三則"],
+      ["更早第一則", "更早第二則", "更早第三則"],
+    ],
+  ), ["本輪第一則", "更早第二則", "本輪第三則"]);
+});
+
+Deno.test("group suggestions preserve slots, trim values, and leave never-generated positions blank", () => {
+  assertEquals(mergeGroupSuggestedReplies(
+    ["  本輪第一則  ", null, ""],
+    [["舊第一則", "  舊第二則  "], ["更早第一則", "更早第二則", "更早第三則"]],
+  ), ["本輪第一則", "舊第二則", "更早第三則"]);
+  assertEquals(mergeGroupSuggestedReplies([], []), ["", "", ""]);
+});
+
+Deno.test("recovers dialogue when the JSON wrapper omits or corrupts the speaker id", () => {
+  const missingId = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_name: "黎音", content: "*她抬起頭*我在這裡。" }],
+  }), roster);
+  assertEquals(missingId.errorCode, null);
+  assertEquals(missingId.envelope?.speeches[0].speakerId, "b");
+  assertEquals(missingId.envelope?.speeches[0].speakerName, "黎音");
+
+  const malformedId = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "not-a-roster-id", content: "*夜辰放下杯子*我知道了。" }],
+  }), roster);
+  assertEquals(malformedId.errorCode, null);
+  assertEquals(malformedId.envelope?.speeches[0].speakerId, "a");
+});
+
+Deno.test("recovers usable text from a JSON reply field even when the expected envelope is absent", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    reply: "*黎音望向門口*我剛好也要出門。",
+    phone_updates: "provider omitted the expected array",
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.speeches[0].content, "*黎音望向門口*我剛好也要出門。");
+});
+
+Deno.test("accepts provider speech text field used by actual group generation", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "b", text: "*黎音抬起眼*我聽見了。" }],
+    phone_updates: [],
+    suggested_replies: ["選項一", "選項二", "選項三"],
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.speeches[0].speakerId, "b");
+  assertEquals(result.envelope?.speeches[0].content, "*黎音抬起眼*\n黎音：我聽見了。");
+});
+
+Deno.test("removes redundant active-character prefix before a nested NPC label", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "a", text: "夜辰：我哥：我先走了。" }],
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.speeches[0].content, "我哥：我先走了。");
+});
+
+Deno.test("labels group dialogue with its active speaker and preserves a narrated NPC speaker", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{
+      speaker_id: "a",
+      text: [
+        "*夜辰看了你一眼。*",
+        "你這反應倒是挺有趣。",
+        "*我哥擺了擺手，然後說*",
+        "我就不了，我太累了先去洗洗睡了。",
+        "*夜辰回頭看向你。*",
+        "那我陪你走一段。",
+      ].join("\n"),
+    }],
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.speeches[0].content, [
+    "*夜辰看了你一眼。*",
+    "夜辰：你這反應倒是挺有趣。",
+    "*我哥擺了擺手，然後說*",
+    "你哥：我就不了，我太累了先去洗洗睡了。",
+    "*夜辰回頭看向你。*",
+    "夜辰：那我陪你走一段。",
+  ].join("\n"));
 });

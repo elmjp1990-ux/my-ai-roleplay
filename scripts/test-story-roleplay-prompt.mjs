@@ -17,6 +17,8 @@ const requiredRules = [
   ["separate spoken dialogue from private thoughts", "只供 AI 理解劇情的內心話"],
   ["do not let characters read the player's mind", "不得讓角色直接引用、回應、猜中或表現得像讀心"],
   ["narration and actions use the UI single-asterisk syntax", "一律使用單星號 *...* 包覆"],
+  ["every dialogue line has exactly one speaker prefix", "每一行對白只能有一個發言者前綴"],
+  ["NPC dialogue must not inherit the active character prefix", "不可輸出「主角色：NPC：對白」這種雙重標籤"],
 ];
 for (const [label, phrase] of requiredRules) {
   assert.ok(prompt.includes(phrase), `Missing roleplay prompt rule: ${label}`);

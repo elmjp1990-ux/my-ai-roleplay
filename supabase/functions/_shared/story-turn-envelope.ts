@@ -83,6 +83,44 @@ const fallbackBodyForLabel = (label: string): string => {
   return "目前沒有足夠資訊";
 };
 
+/**
+ * Only normalizes freshly generated Story replies (this parser is not used to
+ * render stored history). Preserve explicit NPC speakers and narration; any
+ * otherwise-unlabelled spoken line belongs to the active character.
+ */
+function inferStoryNpcSpeakerFromNarration(line: string): string {
+  const narration = String(line || "").replace(/^\s*\*|\*\s*$/gu, "");
+  const match = narration.match(/(我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|我弟|你弟|弟弟|我妹|你妹|妹妹)(?=[^。！？!?]{0,36}(?:說|道|回答|回道|開口|問道|喊道))/u);
+  if (!match) return "";
+  return ({ "我哥": "你哥", "哥哥": "你哥", "我姐": "你姐", "姐姐": "你姐", "姊姊": "你姊", "我弟": "你弟", "弟弟": "你弟", "我妹": "你妹", "妹妹": "你妹" } as Record<string, string>)[match[1]] || match[1];
+}
+
+export function normalizeStoryDialogueSpeaker(reply: string, characterName: string): string {
+  const name = boundedText(characterName, 80);
+  if (!name) return reply;
+  let pendingNpcSpeaker = "";
+  return String(reply || "").split(/\r?\n/u).map((line) => {
+    if (!line.trim()) return line;
+    if (/^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line)) {
+      pendingNpcSpeaker = inferStoryNpcSpeakerFromNarration(line);
+      return line;
+    }
+    const explicitSpeaker = line.match(/^\s*([^:：\n]{1,40})[:：]\s*(.*)$/u);
+    if (explicitSpeaker) {
+      pendingNpcSpeaker = "";
+      const outerSpeaker = explicitSpeaker[1].trim();
+      const nestedNpc = explicitSpeaker[2].match(/^(我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹)[:：]\s*(.*)$/u);
+      // Some models double-prefix an NPC line with the active character name.
+      // The inner explicit NPC label is authoritative; do not attach the active avatar.
+      if (outerSpeaker === name && nestedNpc) return nestedNpc[1] + "：" + nestedNpc[2].trim();
+      return line;
+    }
+    const speaker = pendingNpcSpeaker || name;
+    pendingNpcSpeaker = "";
+    return speaker + "：" + line.trim();
+  }).join("\n");
+}
+
 const promptLabel = (prompt: string, characterName: string, playerName: string): string =>
   (prompt.split("|", 1)[0] || "").trim()
     .replace(/\{CHAR\}/g, characterName)
@@ -96,7 +134,7 @@ const promptLabel = (prompt: string, characterName: string, playerName: string):
  */
 export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOptions = {}): StoryTurnEnvelope {
   const fallback: StoryTurnEnvelope = {
-    reply: raw.trim(),
+    reply: normalizeStoryDialogueSpeaker(raw.trim(), options.characterName || ""),
     affinity_delta: 0,
     affinity_reason: "",
     phone_events: [],
@@ -115,7 +153,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   const value = asObject(parsed);
   if (!value) return fallback;
-  const reply = boundedText(value.reply, 12000);
+  const reply = normalizeStoryDialogueSpeaker(boundedText(value.reply, 12000), options.characterName || "");
   if (!reply) return fallback;
 
   const rawRelationshipEvent = asObject(value.relationship_event);

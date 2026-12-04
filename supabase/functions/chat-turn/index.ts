@@ -298,6 +298,36 @@ async function buildStoryMessages(
   };
 }
 
+async function fillMissingStorySuggestedReplies(admin: any, sessionId: string, current: unknown): Promise<string[]> {
+  const replies = Array.from({ length: 3 }, (_, index) =>
+    Array.isArray(current) && typeof current[index] === "string" ? current[index].trim() : ""
+  );
+  if (replies.every(Boolean)) return replies;
+  const pageSize = 100;
+  for (let offset = 0; replies.some((reply) => !reply); offset += pageSize) {
+    const { data, error } = await admin.from("chat_messages")
+      .select("suggested_replies")
+      .eq("session_id", sessionId).eq("role", "assistant").is("deleted_at", null)
+      .order("created_at", { ascending: false }).order("id", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (error) {
+      console.warn("story_turn_suggestion_history_lookup_failed", { code: error.code || "unknown" });
+      break;
+    }
+    const rows = Array.isArray(data) ? data : [];
+    for (const row of rows) {
+      const previous = Array.isArray(row.suggested_replies) ? row.suggested_replies : [];
+      for (let index = 0; index < 3; index += 1) {
+        if (!replies[index] && typeof previous[index] === "string" && previous[index].trim()) {
+          replies[index] = previous[index].trim();
+        }
+      }
+    }
+    if (rows.length < pageSize) break;
+  }
+  return replies;
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -740,6 +770,7 @@ Deno.serve(async (request) => {
     currentPhoneStates,
     previousSuggestedReplies,
   });
+  turnEnvelope.suggested_replies = await fillMissingStorySuggestedReplies(admin, sessionId, turnEnvelope.suggested_replies);
   await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
   const assistantRow = {
     id: assistantMessageId,

@@ -107,6 +107,67 @@ test('a failing overlay extension does not block the base renderer', () => {
 const appHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const memoryAlbum = fs.readFileSync(new URL('../memory-album.js', import.meta.url), 'utf8');
 const encounterScene = fs.readFileSync(new URL('../encounter-scene.js', import.meta.url), 'utf8');
+const roleplayGuidelines = fs.readFileSync(new URL('../supabase/functions/_shared/roleplay-response-guidelines.ts', import.meta.url), 'utf8');
+
+test('persisted single-chat turns resume before UI rendering and remain independent of renderer failures', () => {
+  const hydrationStart = appHtml.indexOf('// Start recovery before any UI rendering.');
+  const conversationRender = appHtml.indexOf('if(snapshotRequested)renderConversation();', hydrationStart);
+  assert.ok(hydrationStart >= 0 && conversationRender > hydrationStart);
+  assert.ok(appHtml.includes('if(!older && session.pendingTurn && hasPendingUserMessage && !session.activeTurnInFlight'));
+  assert.ok(appHtml.includes('void runPendingChatTurn(session)'));
+  assert.ok(appHtml.includes('if (!turn || s.activeTurnInFlight || !currentUser() || !window.mySupabase) return;'));
+  assert.match(appHtml,/const activeChatTurnSessionIds = new Set\(\)/);
+  assert.match(appHtml,/if \(!activeChatTurnSessionIds\.has\(sessionId\)\) session\.activeTurnInFlight=false/);
+  assert.match(appHtml,/activeTurnInFlight:false,/);
+  assert.match(appHtml,/activeChatTurnSessionIds\.add\(s\.id\)/);
+  assert.match(appHtml,/activeChatTurnSessionIds\.delete\(s\.id\)/);
+  const recoveryStart=appHtml.indexOf('async function recoverSettledPendingChatTurn(s, turn)');
+  const recoveryEnd=appHtml.indexOf('async function runPendingChatTurn(s)',recoveryStart);
+  assert.ok(recoveryStart>=0&&recoveryEnd>recoveryStart,'settled-turn recovery helper must be defined before invoking the provider');
+  const recoverySource=appHtml.slice(recoveryStart,recoveryEnd);
+  assert.match(recoverySource,/\.eq\('id',turn\.assistantMessageId\)\.eq\('session_id',s\.id\)\.maybeSingle\(\)/);
+  assert.match(recoverySource,/data\.role!=='assistant'/);
+  assert.match(recoverySource,/if\(s\.pendingTurn\?\.turnId===turn\.turnId\)delete s\.pendingTurn/);
+  assert.match(recoverySource,/await saveChatSessionSafely\(s\)/);
+  const turnStart = appHtml.indexOf('async function runPendingChatTurn(s)');
+  const turnEnd = appHtml.indexOf('async function executePendingChatTurn(s)', turnStart);
+  const turnSource = appHtml.slice(turnStart, turnEnd);
+  assert.ok(turnSource.indexOf('try {') < turnSource.indexOf('try { renderMessages(); }'));
+  assert.ok(turnSource.indexOf('try { renderMessages(); }') < turnSource.indexOf('const execution=executePendingChatTurn(s);'));
+  assert.match(turnSource, /catch\(renderError\)[\s\S]*?仍繼續呼叫 AI/);
+  assert.match(turnSource, /catch\(renderError\)[\s\S]*?AI 回合結束後聊天室重繪失敗/);
+  assert.ok(appHtml.includes('Story AI 回合執行中斷，已保留待續回合'));
+  assert.ok(appHtml.includes('turnId: turn.turnId'));
+  assert.match(appHtml, /persist\(\);\s*\/\/ runPendingChatTurn owns its best-effort repaint[\s\S]*?await runPendingChatTurn\(s\);/);
+});
+
+test('AI dialogue requires an explicit speaker prefix and never inherits an avatar', () => {
+  const parserStart = appHtml.indexOf('function parseRoleplaySegments(');
+  const parserEnd = appHtml.indexOf('function renderCharacterSpeechSegments', parserStart);
+  assert.ok(parserStart >= 0 && parserEnd > parserStart);
+  const parserSource = appHtml.slice(parserStart, parserEnd) + String.fromCharCode(10) + 'this.parseRoleplaySegments = parseRoleplaySegments;';
+  const context = { String };
+  vm.runInNewContext(parserSource, context);
+  const roles = [{ id: 'main', name: '江辰遠', image: 'main.webp' }];
+  const segments = context.parseRoleplaySegments(['你哥：喲……','*他抬起眼*','江辰遠：我來處理。'].join(String.fromCharCode(10)), roles, { allowUnknownSpeakers: true });
+  assert.equal(segments[0].kind, 'temporary');
+  assert.equal(segments[0].speakerName, '你哥');
+  assert.equal(segments[1].kind, 'narration');
+  assert.equal(segments[2].kind, 'character');
+  assert.equal(segments[2].speakerName, '江辰遠');
+  const legacy = context.parseRoleplaySegments('這是舊版未標示人名的對白。', roles, { allowUnknownSpeakers: true });
+  assert.equal(legacy[0].kind, 'plain');
+  assert.equal(legacy[0].avatar, '');
+});
+
+test('single, group and Encounter use explicit names; Encounter labels only prefixed speech', () => {
+  assert.match(roleplayGuidelines, /每一句角色實際說出口的對白都必須獨立起行/);
+  assert.match(appHtml, /segments\.map\(segment=>roleplaySegmentHTML\(segment\)\)/);
+  assert.match(encounterScene, /const speakerPrefix=match\?match\[1\]\.trim\(\)\+'：':''/);
+  assert.match(encounterScene, /formattedBeat\.hasSpeech&&formattedBeat\.speakerName/);
+  assert.doesNotMatch(encounterScene, /formattedBeat\.hasSpeech\?'<span class="encounter-speaker-label">'+e\(speakerName\)/);
+});
+
 
 test('memory album background integrations use registered lifecycle hooks, not render wrappers', () => {
   assert.match(memoryAlbum, /register\('afterSingleConversation',\s*'memory-album\.single-background'/);

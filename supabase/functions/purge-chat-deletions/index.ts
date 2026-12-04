@@ -1,6 +1,7 @@
 import { withSupabase } from "npm:@supabase/server@1";
 import { processChatDeletionJobs } from "../_shared/chat-deletion-job-worker.ts";
 import { processStorageDeletionJobs } from "../_shared/chat-deletion-worker.ts";
+import { deleteR2Object } from "../_shared/r2-memory-storage.ts";
 
 type Job = {
   job_id: string;
@@ -95,9 +96,16 @@ export default {
     const storageSummary = await processStorageDeletionJobs(
       (storageJobs ?? []) as Job[],
       {
-        removeObject: async (bucketId, objectPath) => {
-          const { error } = await supabase.storage.from(bucketId).remove([objectPath]);
-          return { error };
+        removeObject: async (_bucketId, objectPath) => {
+          // The existing durable deletion queue retains its historical bucket
+          // identifier as a logical namespace, but all new memory-photo bytes
+          // live exclusively in private R2.
+          try {
+            await deleteR2Object(objectPath);
+            return { error: null };
+          } catch {
+            return { error: { name: "r2_delete_failed" } };
+          }
         },
         markJob: async (jobId, success, errorCode) => {
           const { data, error } = await supabase.rpc(
