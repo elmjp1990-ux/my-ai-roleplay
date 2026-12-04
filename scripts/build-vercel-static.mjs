@@ -80,6 +80,7 @@ const runtimeFiles = [
   'wallet-ui.js',
   'chat-keyboard-viewport.js',
   'poyozz-ui.css',
+  'policy-footer.css',
   'memory-album.css',
   'diary-ui.css',
   'wallet-ui.css',
