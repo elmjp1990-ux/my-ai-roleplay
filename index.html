@@ -3442,15 +3442,17 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
     persist();
     if(clearedOrphanedPendingTurn)void saveChatSessionSafely(session);
     if(route.page==='conversation'&&route.id===sessionId){
+      // Start recovery before any UI rendering. A renderer exception must never
+      // prevent a persisted turn from reaching the idempotent chat-turn endpoint.
+      if(!older && session.pendingTurn && hasPendingUserMessage && !session.activeTurnInFlight &&
+          currentUser()?.uid===userId && !clearedOrphanedPendingTurn){
+        void runPendingChatTurn(session);
+      }
       if(snapshotRequested)renderConversation();
       else renderMessages(!older);
       if(!older){
         const suggestionHost=$('conversationSuggestions');
         if(suggestionHost)suggestionHost.innerHTML=conversationSuggestionsHTML(session);
-        if(session.pendingTurn && hasPendingUserMessage && !session.activeTurnInFlight &&
-            currentUser()?.uid===userId && !clearedOrphanedPendingTurn){
-          void runPendingChatTurn(session);
-        }
       }
       if(older&&$('messages'))requestAnimationFrame(()=>{
         if(route.page==='conversation'&&route.id===sessionId&&state.sessions?.[sessionId]===session&&currentUser()?.uid===userId)restoreChatScrollAnchor($('messages'),previousAnchor);
@@ -3559,10 +3561,13 @@ async function runPendingChatTurn(s) {
   // Persisted pendingTurn can survive reloads. Only this transient flag
   // indicates that this page is actively invoking the AI right now.
   s.activeTurnInFlight = true;
-  renderMessages();
   let timeoutId=null;
   let timedOut=false;
   try {
+    // Rendering is best-effort only. Even if the chat DOM or an extension
+    // fails to repaint, the already-persisted turn must still be invoked.
+    try { renderMessages(); }
+    catch(renderError) { console.error('AI 回合啟動前聊天室重繪失敗，仍繼續呼叫 AI：',renderError); }
     const execution=executePendingChatTurn(s);
     await Promise.race([
       execution,
@@ -3584,7 +3589,8 @@ async function runPendingChatTurn(s) {
   } finally {
     if(timeoutId!==null)clearTimeout(timeoutId);
     s.activeTurnInFlight = false;
-    renderMessages();
+    try { renderMessages(); }
+    catch(renderError) { console.error('AI 回合結束後聊天室重繪失敗：',renderError); }
   }
 }
 
@@ -12517,7 +12523,8 @@ const {
         drafts[s.id]='';
         $('messageInput').value='';
         persist();
-        renderMessages();
+        // runPendingChatTurn owns its best-effort repaint and must start even
+        // when the caller's message-list renderer is temporarily unavailable.
         await runPendingChatTurn(s);
         break;
       }
