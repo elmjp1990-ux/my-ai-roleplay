@@ -99,11 +99,11 @@ assert.ok(totalBytes <= 1_520_000, 'Vercel static output exceeds the 1.52 MB dep
 const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
 const memoryAlbumSource = fs.readFileSync(path.join(root, 'memory-album.js'), 'utf8');
 const memoryPhotoCaptureSource = fs.readFileSync(path.join(root, 'memory-photo-capture.js'), 'utf8');
-assert.match(html, /<script src=\"\.\/memory-photo-capture\.js\"><\\/script>/,
+assert.ok(html.includes('<script src="./memory-photo-capture.js"></script>'),
   'Memory photo capture workflow must load as its own runtime module.');
 assert.match(memoryAlbumSource, /PoyozzMemoryPhotoCapture\?\.install\(\{setUnread:setMemoryPhotoAlbumUnread\}\)/,
   'Memory album must hand off its unread-state callback to the extracted capture module.');
-assert.doesNotMatch(memoryAlbumSource, /function captureDialogMarkup|data-action=\\\"memory-photo-generate-submit\\\"/,
+assert.doesNotMatch(memoryAlbumSource, /function captureDialogMarkup|memory-photo-generate-submit/,
   'Capture dialog and generation event handlers must stay outside the album module.');
 assert.match(memoryPhotoCaptureSource, /memory-album-r2.*action:'start'/,
   'Extracted capture module must preserve the existing async generation start request.');
