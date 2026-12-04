@@ -244,7 +244,7 @@ assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:2
 
 const illustrationUploader=block("async function uploadCharacterIllustrationDataUrl","async function syncCharacterIllustrations");
 assert.match(illustrationUploader,/blob\.size>1\*1024\*1024/);
-assert.equal([...html.matchAll(/\.upload\(/g)].length,2,
+assert.equal([...(html+videoRuntime).matchAll(/\.upload\(/g)].length,2,
   "main application upload paths must stay covered by the image/video compression checks");
 assert.equal([...memoryAlbum.matchAll(/\.upload\(/g)].length,0,
   "memory photos must be AI-generated server-side and stored directly in private R2");
