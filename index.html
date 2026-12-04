@@ -8294,6 +8294,7 @@ function renderGroupOpeningContent(raw,roles=[]) {
 function conversationTypingIndicatorHTML() {
   return '<article class="message assistant-typing" role="status" aria-live="polite"><div class="message-content"><div class="typing-indicator"><span>對方正在回覆</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div></article>';
 }
+// **...** and *...* are narration markers. Legacy single-asterisk *...* narration remains supported.
 // Roleplay speaker prefix display. The message author remains the authenticated player.
 function parseRoleplaySegments(raw, roles = [], options = {}) {
   const text = String(raw ?? '');
