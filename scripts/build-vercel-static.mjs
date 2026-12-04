@@ -110,6 +110,7 @@ const runtimeFiles = [
   'comment-renderer.js',
   'custom-tag-picker.js',
   'memory-album.js',
+  'memory-photo-capture.js',
   'encounter-scene.js',
   'relationship-status-ui.js',
   'encounter-scene.css',
