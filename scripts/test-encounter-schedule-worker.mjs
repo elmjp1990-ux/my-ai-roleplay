@@ -318,7 +318,7 @@ assert.match(html, /mode:'repair'/);
 assert.match(html, /repair-encounter-schedule-output/);
 assert.match(html, /不會再次呼叫 AI/);
 
-assert.match(html, /case 'environment':[\s\S]*?void loadEncounterScheduleTestTools\(\)/);
+assert.match(modalRenderer, /case 'environment':[\s\S]*?void loadEncounterScheduleTestTools\(\)/);
 assert.doesNotMatch(html, /kind==='album'&&CHAT_DATA_TEST_MODE/);
 
 console.log("Encounter schedule worker, conditional holidays, existing-scene-only rules, sparse encounter windows, weekly forecast weather, queue triggers, and throttling contracts passed.");
