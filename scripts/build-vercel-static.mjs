@@ -183,18 +183,18 @@ console.log('[CSS payload] ' + JSON.stringify({ files: cssMetrics, totals: cssTo
 // Conservatively flag selectors whose class names do not occur anywhere in the
 // shipped HTML/JS source. This is an audit only; no CSS is removed automatically.
 const runtimeSource = runtimeFiles
-  .filter((relativePath) => /\\.(?:html|js)$/i.test(relativePath))
+  .filter((relativePath) => /\.(?:html|js)$/i.test(relativePath))
   .map((relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8'))
-  .join('\\n');
+  .join('\n');
 const possiblyUnusedSelectors = [];
 for (const { file } of cssMetrics) {
   const css = fs.readFileSync(path.join(root, file), 'utf8');
-  const rulePattern = /([^{}]+)\\{([^{}]*)\\}/g;
+  const rulePattern = /([^{}]+)\{([^{}]*)\}/g;
   let match;
   while ((match = rulePattern.exec(css))) {
     const selector = match[1].trim();
-    if (!selector || selector.startsWith('@') || /^(?:[0-9.]+%\\s*,?\\s*)+$/.test(selector)) continue;
-    const classes = [...selector.matchAll(/\\.([_a-zA-Z][\\w-]*)/g)].map((item) => item[1]);
+    if (!selector || selector.startsWith('@') || /^(?:[0-9.]+%\s*,?\s*)+$/.test(selector)) continue;
+    const classes = [...selector.matchAll(/\.([_a-zA-Z][\w-]*)/g)].map((item) => item[1]);
     if (classes.length && classes.every((className) => !runtimeSource.includes(className))) {
       possiblyUnusedSelectors.push({ file, selector });
     }
