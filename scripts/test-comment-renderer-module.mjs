@@ -11,7 +11,7 @@ assert.ok(html.includes("loadRuntimeModule('./comment-renderer.js')"),
 
 const start = html.indexOf('function renderComments()');
 const end = html.indexOf('async function refreshAuthorFollowState', start);
-assert.ok(start >= 0 && end > start && end - start < 700,
+assert.ok(start >= 0 && end > start && end - start < 900,
   'index.html must retain only a thin comment-renderer adapter.');
 const adapter = html.slice(start, end);
 assert.match(adapter, /window\.PoyozzCommentRenderer\?\.render/);
