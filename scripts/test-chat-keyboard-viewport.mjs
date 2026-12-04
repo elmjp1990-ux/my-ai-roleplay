@@ -12,6 +12,7 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   + '\n' + fs.readFileSync('city-location-panel.css', 'utf8');
 const encounterScene = fs.readFileSync("encounter-scene.js", "utf8");
 const encounterSceneCss = fs.readFileSync("encounter-scene.css", "utf8");
+const encounterResponsiveCss = fs.readFileSync("encounter-scene-responsive.css", "utf8");
 const encounterHistory = fs.readFileSync("encounter-history.js", "utf8");
 const style = linkedCss; // Keyboard viewport stylesheet is linked from index.html after extraction.
 const source = fs.readFileSync("chat-keyboard-viewport.js", "utf8");
@@ -22,35 +23,35 @@ assert.doesNotThrow(() => new Function(source), "keyboard viewport controller mu
 
 assert.match(style, /body\.conversation main/);
 assert.match(style, /body\.group-chat-page main/);
-assert.match(encounterScene, /top:0!important;bottom:auto!important/);
-assert.match(encounterScene, /height:78lvh!important/);
+assert.match(encounterResponsiveCss, /top:0!important;bottom:auto!important/);
+assert.match(encounterResponsiveCss, /height:78lvh!important/);
 assert.match(encounterSceneCss, /composer-bottom-row\{position:sticky/);
 assert.match(encounterSceneCss, /composer-icon-button,body\.encounter-mode-active/);
-assert.match(encounterScene, /bottom:var\(--poyozz-encounter-composer-height,190px\)!important/);
-assert.match(encounterScene, /bottom:0!important;max-height:calc\(var\(--poyozz-chat-viewport-height,100dvh\) - 72px\)!important/);
-assert.match(encounterScene, /encounterTypingPulse/);
+assert.match(encounterResponsiveCss, /bottom:var\(--poyozz-encounter-composer-height,190px\)!important/);
+assert.match(encounterResponsiveCss, /bottom:0!important;max-height:calc\(var\(--poyozz-chat-viewport-height,100dvh\) - 72px\)!important/);
+assert.match(encounterResponsiveCss, /encounterTypingPulse/);
 assert.match(encounterScene, /processEncounterSpriteBackdrop\(existingSprite,halfBodyImage\);\s*\}\s*\}else\{/,
   "The sprite source-change conditional must close before the no-art fallback branch");
-assert.match(encounterScene, /Canonical Encounter presentation stylesheet/);
+assert.match(encounterResponsiveCss, /Canonical Encounter presentation stylesheet/);
 assert.doesNotMatch(html, /<style id="encounter-mode-render-conflict-fix">/,
   "Encounter visual overrides must not remain in index.html");
 const htmlStyleBlocks=[...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(item=>item[1]).join("\n");
 assert.doesNotMatch(htmlStyleBlocks, /encounter-mode-active|encounter-scene/,
   "No Encounter-specific visual selectors may remain in index.html style blocks");
 assert.match(encounterScene, /\(r\+g\+b\)\/3>=140&&Math.max\(r,g,b\)-Math.min\(r,g,b\)<=42/);
-assert.match(encounterScene, /background:transparent!important/);
+assert.match(encounterResponsiveCss, /background:transparent!important/);
 assert.match(encounterScene, /image\.onerror=\(\)=>\{[\s\S]*?encounter-auto-bg-fallback/,
   "Portrait backdrop processing must gracefully mark cross-origin or canvas failures");
 assert.match(html, /data-action="encounter-temporary-leave"/);
 assert.doesNotMatch(html, /data-action="encounter-end-prompt"/);
 assert.match(html, /data-action="encounter-end-confirm"/);
-assert.match(encounterScene, /left:50%!important;right:auto!important;transform:translateX\(-50%\)!important/);
+assert.match(encounterResponsiveCss, /left:50%!important;right:auto!important;transform:translateX\(-50%\)!important/);
 assert.doesNotMatch(encounterScene, /\.encounter-character-sprite\{[^}]*right:-2%/);
 assert.match(html, /function conversationTypingIndicatorHTML/);
 assert.match(html, /activeTurnInFlight\)\$\('messages'\)\.insertAdjacentHTML\('beforeend',conversationTypingIndicatorHTML\(\)\)/);
 assert.match(html, /function conversationSuggestionsHTML/);
 assert.match(html, /latestAssistantSuggestions/);
-assert.match(encounterScene, /\.encounter-scene \.messages\{/);
+assert.match(encounterResponsiveCss, /\.encounter-scene \.messages\{/);
 assert.match(source, /baselineViewportHeight/);
 assert.match(source, /syncKeyboardState/);
 assert.match(source, /removeProperty\('--encounter-keyboard-offset'\)/);
