@@ -149,7 +149,7 @@ assert.ok(expectedFiles.includes('phone-ui.css'), 'Phone modal styles must remai
 assert.doesNotMatch(html, /<link[^>]+phone-ui\.css/i,
   'Phone modal styles must not be eagerly loaded on the initial page.');
 assert.ok(sourceHtml.includes("link.href = './phone-ui.css'"), 'Phone modal must have an on-demand stylesheet loader.');
-assert.ok(sourceHtml.includes('if (!await ensurePoyozzPhoneStyles())'), 'Phone modal must wait for its stylesheet before rendering.');
+assert.ok(phoneModalSource.includes('if (!await ensurePoyozzPhoneStyles())'), 'Phone modal must wait for its stylesheet before rendering.');
 assert.ok(sourceHtml.includes('poyozzPhoneStylesPromise = null; resolve(false);'), 'A failed phone stylesheet request must remain retryable.');
 assert.ok(expectedFiles.includes('store-shop.css'), 'Shop styles must remain in the deployment allowlist.');
 assert.doesNotMatch(html, /<link[^>]+href=["']\.\/store-shop\.css["']/i,
