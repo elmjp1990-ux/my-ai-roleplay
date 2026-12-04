@@ -159,6 +159,13 @@ for (const stylesheet of linkedStylesheets) {
   }
 }
 
+const eagerCssMetrics = cssMetrics.filter(({ file }) => linkedStylesheets.includes(file));
+const eagerCssTotals = eagerCssMetrics.reduce((totals, item) => ({
+  minifiedBytes: totals.minifiedBytes + item.minifiedBytes,
+  gzipBytes: totals.gzipBytes + item.gzipBytes,
+}), { minifiedBytes: 0, gzipBytes: 0 });
+console.log('[CSS initial payload] ' + JSON.stringify({ files: eagerCssMetrics, totals: eagerCssTotals }));
+
 // Report the actual deployed CSS payload, not only editable source sizes.
 // This is intentionally observational: it does not rewrite styles or alter cascade order.
 const cssMetrics = runtimeFiles
