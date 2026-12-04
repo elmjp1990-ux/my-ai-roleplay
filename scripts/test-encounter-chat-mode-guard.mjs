@@ -271,7 +271,7 @@ assert.match(frontend, /async function createEncounterSession\(character\)/);
 assert.match(frontend, /functions\.invoke\(["']encounter-session["']/);
 assert.match(frontend, /const endpointName = s\.encounterMode \? ["']encounter-turn["'] : ["']chat-turn["']/);
 assert.ok(frontend.includes("function loadEncounterMemoryList(panel,session)"));
-assert.match(frontend, /encounter_place:session_data->>encounterPlace/);
+assert.match(chatSessionSync, /encounter_place:session_data->>encounterPlace/);
 assert.match(frontend, /相遇地點：/);
 assert.match(frontend, /canSavePrecreatedSession = s\.cloudOwned === true/);
 assert.match(frontend, /s\.encounterMode === true \|\| s\.storyMode === true/);
@@ -310,7 +310,7 @@ assert.match(frontend, /saved!==true\)throw new Error\('雲端未確認儲存結
 assert.match(frontend, /\.or\(['"]chat_mode\.eq\.encounter,session_data->>encounterMode\.eq\.true['"]\)/);
 assert.match(frontend, /item\.characterId === c\.id && !item\.archived && !isEncounterChatSession\(item\)/);
 assert.match(frontend, /const hasConversation=hasUserMessage\(s\)\|\|\(s\.cloudOwned&&s\.cloudHasUserMessage==null\)/);
-assert.match(frontend, /session_encounter_metadata:session_data->encounter/);
+assert.match(chatSessionSync, /session_encounter_metadata:session_data->encounter/);
 assert.match(frontend, /function isEncounterChatSession\(session\)/);
 assert.match(frontend, /session\?\.chatMode==='encounter'/);
 assert.match(frontend, /data\.encounter&&typeof data\.encounter==='object'/);
@@ -329,8 +329,8 @@ assert.match(frontend, /const characterId=session\.characterId\|\|sessionCharact
 assert.match(frontend, /function formatMessage\(text\)[\s\S]*?\[\\s\\S\]\+\?/);
 assert.match(linkedCss, /\.suggestion-first-message-hint \{ box-sizing:border-box; width:100%; margin:0; padding:7px 9px 9px; color:var\(--muted\); text-align:center; font-size:10px;/);
 assert.match(frontend, /!isEncounterChatSession\(s\)/);
-assert.match(frontend, /session_encounter_metadata:session_data->encounter/);
-assert.match(frontend, /row\.session_encounter_metadata\s*&&\s*typeof\s+row\.session_encounter_metadata\s*===\s*'object'/);
+assert.match(chatSessionSync, /session_encounter_metadata:session_data->encounter/);
+assert.match(chatSessionSync, /row\.session_encounter_metadata\s*&&\s*typeof\s+row\.session_encounter_metadata\s*===\s*'object'/);
 assert.match(frontend, /!isEncounterChatSession\(item\)/);
 assert.match(frontend, /!isEncounterChatSession\(candidate\)/);
 assert.match(frontend, /if \(!item \|\| !canAccessSessionCharacter\(item,sessionCharacter\(item\)\)\) break;/);
