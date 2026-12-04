@@ -44,7 +44,7 @@ assert.doesNotMatch(groupOpen,/\.limit\(50\)/,
   "group initial history must not fetch fifty messages");
 assert.match(groupOpen,/oldestInitialMessage=initialMessageRows\.at\(-1\)/,
   "the first page must retain a stable cursor at its oldest fetched row");
-const singleHistory=between("async function loadCloudSessionMessages(sessionId, options = {})","const chatSessionSaveQueue =");
+const singleHistory=fs.readFileSync("chat-session-messages.js","utf8");
 assert.match(singleHistory,/pageSize\('messages'\)\|\|5/,
   "single Story and Encounter chats must initially hydrate only five messages per request");
 assert.match(singleHistory,/\.limit\(pageSize\)/,
@@ -453,7 +453,7 @@ assert.doesNotMatch(uiCss,/body\.group-chat-page \.message-content/,
 assert.match(groupRenderer,/roleplaySegmentHTML\(segment,\{summonedByPlayer\}\)/);
 assert.match(singleRenderer,/roleplaySegmentHTML\(segment, \{summonedByPlayer\}\)/,
   'single and group chat must share the same roleplay segment renderer rather than duplicate avatar logic');
-const scrollAnchorHelper=between('function captureChatScrollAnchor(pane)','async function loadCloudSessionMessages');
+const scrollAnchorHelper=between('function captureChatScrollAnchor(pane)','const chatSessionSaveQueue =');
 assert.match(scrollAnchorHelper,/pane\.scrollTop=anchor\.scrollTop\+Math\.max\(0,pane\.scrollHeight-anchor\.scrollHeight\)/,
   'prepending older messages must compensate for added content height when the original anchor is unavailable');
 assert.match(groupRenderer,/restoreChatScrollAnchor\(groupMessages,anchor\)/,
