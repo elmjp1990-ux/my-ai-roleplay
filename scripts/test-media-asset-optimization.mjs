@@ -208,9 +208,9 @@ assert.doesNotMatch(html,/raw\.githubusercontent\.com\/elmjp1990-ux\/my-ai-rolep
 
 
 assert.match(html,/characterVideoSignedUrlManager=window\.PoyozzSignedUrlManager\.create/);
-assert.match(html,/cacheTtlMs:270000,refreshSkewMs:30000,maxEntries:100/);
+assert.match(videoRuntime,/cacheTtlMs:270000,refreshSkewMs:30000,maxEntries:100/);
 assert.match(html,/getCharacterVideoSignedUrl\(draftVideoPath\)/);
-assert.doesNotMatch(html,/characterVideoSignedUrlCache|characterVideoSignedUrlInflight/);
+assert.doesNotMatch(html+videoRuntime,/characterVideoSignedUrlCache|characterVideoSignedUrlInflight/);
 
 const memoryUrlAdapter=block("const memoryPhotoSignedUrlManager","const characterIllustrationMetadataInflight");
 assert.ok(memoryUrlAdapter.includes("window.PoyozzSignedUrlManager.create"));
