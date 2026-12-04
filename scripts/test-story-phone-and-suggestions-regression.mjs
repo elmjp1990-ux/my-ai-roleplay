@@ -19,12 +19,12 @@ const memoryEditMigration = readFileSync("supabase/migrations/20261111143000_sto
 const memoryBlankMigration = readFileSync("supabase/migrations/20261111144500_story_memory_summary_blank_state.sql", "utf8");
 
 assert.ok(phone.includes("const [stateResult,worldStateResult,summaryResult]=await Promise.all(["));
-assert.match(html, /get_story_world_state/);
-assert.doesNotMatch(html, /get_story_phone_events|eventsResult/,
+assert.match(phone, /get_story_world_state/);
+assert.doesNotMatch(phone, /get_story_phone_events|eventsResult/,
   'Story Phone must not fetch or render historical event records');
-assert.match(html, /if\(stateResult\.error\)[\s\S]*?else storyPhoneStates=/,
+assert.match(phone, /if\(stateResult\.error\)[\s\S]*?else storyPhoneStates=/,
   'phone state snapshots must be kept when the world-state RPC fails');
-assert.match(html, /phoneReadErrors\.join\('；'\)/,
+assert.match(phone, /phoneReadErrors\.join\('；'\)/,
   'phone section failures must be reported independently instead of discarding all data');
 assert.match(shellCss, /\.roleplay-segment\.is-character \{ max-width:min\(20em,100%\); \}/,
   'spoken dialogue containers must allow 18 full-width Chinese characters after bubble padding');
@@ -126,12 +126,12 @@ assert.doesNotMatch(html, /AI 劇情回憶摘要 · 第 /);
 assert.doesNotMatch(html, /勾選「重大記憶」即可珍藏這段回憶/);
 
 // Story Phone is a fixed five-field latest-state panel with no history timeline.
-assert.match(html, /const extraStoryStates=!isGroup&&session\?\.storyMode\?\[\]:storyPhoneStates\.filter/);
-assert.match(html, /const storyEventHTML=''/);
+assert.match(phone, /const extraStoryStates=!isGroup&&session\?\.storyMode\?\[\]:storyPhoneStates\.filter/);
+assert.match(phone, /const storyEventHTML=''/);
 assert.doesNotMatch(html, /storyPhoneEvents\.filter/);
-assert.match(html, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML\]/,
+assert.match(phone, /const noticeContentHTML=\[configuredNoticeHTML,storyStateHTML\]/,
   'Story Phone renders configured latest-state rows only');
-assert.match(html, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,configuredFieldLimit\)/);
+assert.match(phone, /const configuredFieldIndexes=new Set\(configuredPhonePrompts\.slice\(0,configuredFieldLimit\)/);
 
 // Cloud Story phone UI must use the authoritative per-field snapshots/events, not stale
 // session_data phoneNotifications that can make the same field appear to jump backwards.
