@@ -95,7 +95,7 @@ assert.match(html, /function closePhoneModalWithButton\(modal\)/,
   'the phone must release its history guard only through the explicit close control');
 assert.match(html, /if\(document\.querySelector\('\.phone-modal-backdrop'\)\)/,
   'popstate must keep the chat route while the phone panel remains open');
-assert.match(html, /if\(event\.target===modal\)return/,
+assert.match(phone, /if\(event\.target===modal\)return/,
   'tapping the backdrop must not dismiss the phone panel');
 assert.ok(!html.includes('.phone-notice-list{max-height:'), 'Phone must not trap scrolling in a nested notice list');
 assert.ok(html.includes('function firstSpokenDialoguePreview('), 'Chat preview must parse spoken dialogue separately from narration');
