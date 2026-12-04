@@ -13,7 +13,6 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
 const encounterScene = fs.readFileSync("encounter-scene.js", "utf8");
 const encounterSceneCss = fs.readFileSync("encounter-scene.css", "utf8");
 const encounterResponsiveCss = fs.readFileSync("encounter-scene-responsive.css", "utf8");
-const encounterResponsiveCss = fs.readFileSync("encounter-scene-responsive.css", "utf8");
 const encounterHistory = fs.readFileSync("encounter-history.js", "utf8");
 const style = linkedCss; // Keyboard viewport stylesheet is linked from index.html after extraction.
 const source = fs.readFileSync("chat-keyboard-viewport.js", "utf8");
