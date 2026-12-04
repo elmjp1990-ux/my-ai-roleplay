@@ -116,6 +116,11 @@ test('persisted single-chat turns resume before UI rendering and remain independ
   assert.ok(appHtml.includes('if(!older && session.pendingTurn && hasPendingUserMessage && !session.activeTurnInFlight'));
   assert.ok(appHtml.includes('void runPendingChatTurn(session)'));
   assert.ok(appHtml.includes('if (!turn || s.activeTurnInFlight || !currentUser() || !window.mySupabase) return;'));
+  assert.match(appHtml,/const activeChatTurnSessionIds = new Set\(\)/);
+  assert.match(appHtml,/if \(!activeChatTurnSessionIds\.has\(sessionId\)\) session\.activeTurnInFlight=false/);
+  assert.match(appHtml,/activeTurnInFlight:false,/);
+  assert.match(appHtml,/activeChatTurnSessionIds\.add\(s\.id\)/);
+  assert.match(appHtml,/activeChatTurnSessionIds\.delete\(s\.id\)/);
   const recoveryStart=appHtml.indexOf('async function recoverSettledPendingChatTurn(s, turn)');
   const recoveryEnd=appHtml.indexOf('async function runPendingChatTurn(s)',recoveryStart);
   assert.ok(recoveryStart>=0&&recoveryEnd>recoveryStart,'settled-turn recovery helper must be defined before invoking the provider');
