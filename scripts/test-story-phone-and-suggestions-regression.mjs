@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 
 const html = readFileSync("index.html", "utf8");
+const phone = readFileSync("phone-modal.js", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
 const shellCss = readFileSync("index-shell.css", "utf8");
@@ -17,7 +18,7 @@ const memoryImportanceMigration = readFileSync("supabase/migrations/202611102055
 const memoryEditMigration = readFileSync("supabase/migrations/20261111143000_story_memory_summary_edit.sql", "utf8");
 const memoryBlankMigration = readFileSync("supabase/migrations/20261111144500_story_memory_summary_blank_state.sql", "utf8");
 
-assert.ok(html.includes("const [stateResult,worldStateResult,summaryResult]=await Promise.all(["));
+assert.ok(phone.includes("const [stateResult,worldStateResult,summaryResult]=await Promise.all(["));
 assert.match(html, /get_story_world_state/);
 assert.doesNotMatch(html, /get_story_phone_events|eventsResult/,
   'Story Phone must not fetch or render historical event records');
