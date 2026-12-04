@@ -81,6 +81,7 @@ const runtimeFiles = [
   'wallet-ui.js',
   'chat-keyboard-viewport.js',
   'poyozz-ui.css',
+  'relationship-status.css',
   'policy-footer.css',
   'memory-album.css',
   'diary-ui.css',

@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="./city-character-card.css">
 <link rel="stylesheet" href="./memory-photo-states.css">
 <link rel="stylesheet" href="./poyozz-ui.css">
+<link rel="stylesheet" href="./relationship-status.css">
 <link rel="stylesheet" href="./policy-footer.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -9128,8 +9129,8 @@ function renderModal(o) {
     refreshCustomTagPicker, setProfileImage: value => { profileImage = value; },
     safeImage, NAME_HELP, state, e, formatAccountDeletionDeadline,
     formatAccountDeletionPeriod, walletLedgerLoadError, timeText, $, visit,
-    groupPrototype, toast, personaPickerSelection, groupPersonaPickerSelection, key,
-    loadGroupDiaryMemories, isLatestEditableChatMessage, formatMessage,
+    groupPrototype, toast, personaPickerSelection, groupPersonaPickerSelection,
+    key: o?.id || null, loadGroupDiaryMemories, isLatestEditableChatMessage, formatMessage,
     renderArchives, renderArchive
   });
 }
