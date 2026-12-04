@@ -107,6 +107,10 @@ assert.match(html, /link\.href\s*=\s*['"]\.\/store-shop\.css['"]/,
   'The shop stylesheet loader must target the deployed shop CSS file.');
 assert.match(html, /if \(!poyozzShopStylesReady\)/,
   'Shop markup must wait until the deferred stylesheet has loaded.');
+assert.match(html, /link\.onerror = \(\) => \{ poyozzShopStylesPromise = null; resolve\(false\); \}/,
+  'A failed stylesheet request must remain retryable.');
+assert.match(html, /商城樣式載入失敗，請重新嘗試/);
+assert.match(html, /retryShopStyles/);
 const walletCssSource = fs.readFileSync(path.join(root, 'wallet-ui.css'), 'utf8');
 const storeCssSource = fs.readFileSync(path.join(root, 'store-shop.css'), 'utf8');
 assert.match(walletCssSource, /\.wallet-modal-cost/);
@@ -121,7 +125,7 @@ for (const legacySelector of [
   'store-resource-grid', 'store-resource-card', 'store-resource-silver', 'store-bonus-seal',
   'store-package-used-badge', 'store-shop-gem-showcase', 'store-crystal-svg',
 ]) {
-  assert.doesNotMatch(storeCssSource, new RegExp('\\\\.' + legacySelector + '(?![\\\\w-])'),
+  assert.doesNotMatch(storeCssSource, new RegExp('\\.' + legacySelector + '(?![\\w-])'),
     'Unreferenced legacy shop selector must stay removed: ' + legacySelector);
 }
 assert.match(storeCssSource, /\.store-member-level-lv[0-5]/,
