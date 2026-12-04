@@ -142,8 +142,8 @@ assert.match(html, /相遇模式立繪（最多 5 張）/);
 assert.match(html, /主要角色圖預覽/);
 
 // Lazy video observer must dispatch to each observed element through the dwell gate.
-assert.ok(html.includes("const characterVideoLoaders = new WeakMap()"));
-assert.ok(html.includes("characterVideoLoaders.set(video,load)"));
+assert.ok(videoRuntime.includes("const characterVideoLoaders = new WeakMap()"));
+assert.ok(videoRuntime.includes("characterVideoLoaders.set(video,load)"));
 assert.doesNotMatch(html, /characterVideoDebugSequence|videoDebugId|\[character-video\]/, "Temporary media diagnostics must not ship in production UI code");
 assert.ok(videoRuntime.includes("scheduleCharacterVideoLoad(target)"));
 assert.ok(videoRuntime.includes("const load=characterVideoLoaders.get(video)"));
@@ -207,9 +207,9 @@ assert.ok((html.match(/renderGrid\(\{append:true\}\);/g)||[]).length >= 2);
  // Discarded Explore and city portrait nodes must release their detached media resources.
  assert.ok(html.includes("existingVideosByCharacter.forEach(video=>{\n      characterVideoObserver?.unobserve(video);\n      releaseCharacterVideo(video);"));
  assert.match(cityMap, /else if\(previousCharacterVideo\)\{\s*characterVideoObserver\?\.unobserve\(previousCharacterVideo\);\s*releaseCharacterVideo\(previousCharacterVideo\);/);
- assert.ok(html.includes("video.dataset.videoObservePending='false';"));
- assert.ok(html.includes("window.addEventListener('pageshow',()=>{"));
- assert.ok(html.includes("void hydrateCharacterVideo(video);"));
+ assert.ok(videoRuntime.includes("video.dataset.videoObservePending='false';"));
+ assert.ok(videoRuntime.includes("window.addEventListener('pageshow',()=>{"));
+ assert.ok(videoRuntime.includes("void hydrateCharacterVideo(video);"));
  assert.ok(html.includes("if(previousDetailVideo){\n      characterVideoObserver?.unobserve(previousDetailVideo);\n      releaseCharacterVideo(previousDetailVideo);\n    }"));
 
 
