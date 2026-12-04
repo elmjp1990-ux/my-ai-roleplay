@@ -194,6 +194,28 @@ if (eagerCssTotals.gzipBytes > 34_000) {
 }
 
 
+// Report shipped JavaScript payload after whitespace/syntax minification.
+// Identifier names are intentionally preserved because these classic scripts expose globals.
+const jsMetrics = runtimeFiles
+  .filter((relativePath) => /\\.js$/i.test(relativePath))
+  .map((relativePath) => {
+    const source = fs.readFileSync(path.join(root, relativePath));
+    const output = fs.readFileSync(path.join(outputDir, relativePath));
+    return {
+      file: relativePath,
+      sourceBytes: source.byteLength,
+      minifiedBytes: output.byteLength,
+      gzipBytes: gzipSync(output, { level: 9 }).byteLength,
+    };
+  })
+  .sort((a, b) => b.gzipBytes - a.gzipBytes);
+const jsTotals = jsMetrics.reduce((totals, item) => ({
+  sourceBytes: totals.sourceBytes + item.sourceBytes,
+  minifiedBytes: totals.minifiedBytes + item.minifiedBytes,
+  gzipBytes: totals.gzipBytes + item.gzipBytes,
+}), { sourceBytes: 0, minifiedBytes: 0, gzipBytes: 0 });
+console.log('[JS payload] ' + JSON.stringify({ files: jsMetrics, totals: jsTotals }));
+
 // Conservatively flag selectors whose class names do not occur anywhere in the
 // shipped HTML/JS source. This is an audit only; no CSS is removed automatically.
 const runtimeSource = runtimeFiles
