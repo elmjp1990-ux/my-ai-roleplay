@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html=fs.readFileSync("index.html","utf8");
+const html=fs.readFileSync("index.html","utf8")+"\n"+fs.readFileSync("chat-session-messages.js","utf8");
 const modalRenderer=fs.readFileSync("modal-renderer.js","utf8");
 const uiCss=fs.readFileSync("poyozz-ui.css","utf8");
 const between=(start,end)=>{
