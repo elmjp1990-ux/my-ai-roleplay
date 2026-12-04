@@ -100,6 +100,7 @@ const runtimeFiles = [
   'image-compression.js',
   'signed-url-manager.js',
   'character-video.js',
+  'modal-renderer.js',
   'core-utils.js',
   'city-map-clock.js',
   'city-map.js',
