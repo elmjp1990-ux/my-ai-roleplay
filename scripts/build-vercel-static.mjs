@@ -132,7 +132,40 @@ for (const relativePath of runtimeFiles) {
     throw new Error('Vercel runtime source must be a regular, non-symlink file: ' + relativePath);
   }
   const destination = path.join(outputDir, relativePath);
-  if (/\.css$/i.test(relativePath)) {
+  if (relativePath === 'index.html') {
+    const sourceHtml = fs.readFileSync(source, 'utf8');
+    const scriptPattern = /(<script\\b([^>]*)>)([\\s\\S]*?)(<\\/script>)/gi;
+    const scriptMatches = [...sourceHtml.matchAll(scriptPattern)];
+    let outputHtml = sourceHtml;
+    let inlineScriptSavings = 0;
+    // Minify only substantial classic inline scripts. Preserve HTML, readable source,
+    // browser globals, and every string literal; skip the rewrite unless bytes decrease.
+    for (const match of scriptMatches.reverse()) {
+      const [fullMatch, openingTag, attributes, body, closingTag] = match;
+      if (body.length < 10_000 || /\\bsrc\\s*=/i.test(attributes)) continue;
+      const scriptType = attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      if (scriptType && !['text/javascript', 'application/javascript', 'module'].includes(scriptType)) continue;
+      try {
+        const result = await transform(body, { loader: 'js', minify: true, target: 'es2020' });
+        const beforeBytes = Buffer.byteLength(body);
+        const afterBytes = Buffer.byteLength(result.code);
+        if (afterBytes < beforeBytes) {
+          const start = match.index;
+          outputHtml = outputHtml.slice(0, start) + openingTag + result.code + closingTag + outputHtml.slice(start + fullMatch.length);
+          inlineScriptSavings += beforeBytes - afterBytes;
+        }
+      } catch (error) {
+        console.warn('[HTML inline JS] Kept an inline script unchanged because minification failed: ' + String(error));
+      }
+    }
+    fs.writeFileSync(destination, outputHtml);
+    console.log('[HTML inline JS] ' + JSON.stringify({
+      scriptBlocks: scriptMatches.length,
+      savedBytes: inlineScriptSavings,
+      sourceBytes: Buffer.byteLength(sourceHtml),
+      outputBytes: Buffer.byteLength(outputHtml),
+    }));
+  } else if (/\.css$/i.test(relativePath)) {
     // Minify deployed stylesheets at build time; source files remain readable/editable.
     const css = fs.readFileSync(source, 'utf8');
     const minified = await transform(css, { loader: 'css', minify: true });
