@@ -6,7 +6,9 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   .filter(match => /rel=["\']stylesheet["\']/i.test(match[0]))
   .map(match => match[0].match(/href=["\']([^"\']+)["\']/i)?.[1])
   .filter(Boolean)
-  .map(file => fs.readFileSync(file.replace("./", ""), "utf8")).join("\n");
+  .map(file => fs.readFileSync(file.replace("./", ""), "utf8")).join("\n")
+  // The city location panel is now loaded only after a map landmark is opened.
+  + "\n" + fs.readFileSync("city-location-panel.css", "utf8");
 const encounterScene = fs.readFileSync("encounter-scene.js", "utf8");
 const cityMap = fs.readFileSync("city-map.js", "utf8");
 const cityMapUiCss = fs.readFileSync("city-map-ui.css", "utf8");
