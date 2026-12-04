@@ -100,14 +100,11 @@ const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href
   .map(match => match[1].replace("./", ""));
 assert.ok(linkedStylesheets.length >= 2, 'Linked stylesheets must be discoverable for static-output checks.');
 assert.ok(expectedFiles.includes('phone-ui.css'), 'Phone modal styles must remain in the deployment allowlist.');
-assert.doesNotMatch(html, /<link[^>]+href=["']\\.\\/phone-ui\\.css["']/i,
+assert.doesNotMatch(html, /<link[^>]+phone-ui\.css/i,
   'Phone modal styles must not be eagerly loaded on the initial page.');
-assert.match(html, /link\\.href\\s*=\\s*['"]\\.\\/phone-ui\\.css['"]/,
-  'Phone modal must have an on-demand stylesheet loader.');
-assert.match(html, /if \\(!await ensurePoyozzPhoneStyles\\(\\)\\)/,
-  'Phone modal must wait for its stylesheet before rendering.');
-assert.match(html, /poyozzPhoneStylesPromise = null; resolve\\(false\\);/,
-  'A failed phone stylesheet request must remain retryable.');
+assert.ok(html.includes("link.href = './phone-ui.css'"), 'Phone modal must have an on-demand stylesheet loader.');
+assert.ok(html.includes('if (!await ensurePoyozzPhoneStyles())'), 'Phone modal must wait for its stylesheet before rendering.');
+assert.ok(html.includes('poyozzPhoneStylesPromise = null; resolve(false);'), 'A failed phone stylesheet request must remain retryable.');
 assert.ok(expectedFiles.includes('store-shop.css'), 'Shop styles must remain in the deployment allowlist.');
 assert.doesNotMatch(html, /<link[^>]+href=["']\.\/store-shop\.css["']/i,
   'Shop styles must not be eagerly linked on the initial page.');
