@@ -32,7 +32,7 @@ const upgradeMigration = between("const CHAT_HISTORY_CACHE_COMPACTION_KEY", "// 
 assert.match(upgradeMigration, /state\.sessions=compactSessionsForLocalStorage/);
 assert.match(persistWriter, /compactLocalStateForQuota\(baseSnapshot\)/);
 
-const sessionSync = between("async function loadCloudChatSessions(user, options = {})", "async function loadCloudSessionMessages");
+const sessionSync = fs.readFileSync("chat-session-sync.js", "utf8");
 assert.match(sessionSync, /from\(['"]chat_messages['"]\)/,
   "only legacy false markers are checked with a bounded owner-RLS query returning session IDs, not message content");
 assert.match(sessionSync, /falseMarkerSessionIds/);
