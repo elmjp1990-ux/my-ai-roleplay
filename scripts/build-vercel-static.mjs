@@ -137,7 +137,7 @@ for (const relativePath of runtimeFiles) {
     const css = fs.readFileSync(source, 'utf8');
     const minified = await transform(css, { loader: 'css', minify: true });
     fs.writeFileSync(destination, minified.code);
-  } else if (/\\.js$/i.test(relativePath)) {
+  } else if (/\.js$/i.test(relativePath)) {
     // Minify every shipped runtime module at build time. Keep readable source in Git;
     // the deployed output receives the same ES2020-safe transform for all JS files.
     const js = fs.readFileSync(source, 'utf8');
@@ -197,7 +197,7 @@ if (eagerCssTotals.gzipBytes > 34_000) {
 // Report shipped JavaScript payload after whitespace/syntax minification.
 // Identifier names are intentionally preserved because these classic scripts expose globals.
 const jsMetrics = runtimeFiles
-  .filter((relativePath) => /\\.js$/i.test(relativePath))
+  .filter((relativePath) => /\.js$/i.test(relativePath))
   .map((relativePath) => {
     const source = fs.readFileSync(path.join(root, relativePath));
     const output = fs.readFileSync(path.join(outputDir, relativePath));
