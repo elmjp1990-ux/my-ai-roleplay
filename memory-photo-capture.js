@@ -76,7 +76,7 @@
             const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:activeRequestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
             if(startError){if([400,402,403,404].includes(Number(startError.context?.status)))clearPendingMemoryPhotoRequest(dialog);throw startError;}
             if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){clearPendingMemoryPhotoRequest(dialog);throw new Error(startData?.error||'無法建立圖片生成工作。');}
-            const pendingKey='poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
+            const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
           }
           setUnread();
           void refreshWalletBalance().catch(walletRefreshError=>console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError));
