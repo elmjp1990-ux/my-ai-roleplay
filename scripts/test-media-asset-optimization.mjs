@@ -5,6 +5,7 @@ const html=fs.readFileSync("index.html","utf8");
 const videoRuntime=fs.readFileSync("character-video.js","utf8");
 const compressor=fs.readFileSync("image-compression.js","utf8");
 const memoryAlbum=fs.readFileSync("memory-album.js","utf8");
+const memoryPhotoGeneration=fs.readFileSync("memory-photo-generation.js","utf8");
 const memoryPhotoCapture=fs.readFileSync("memory-photo-capture.js","utf8");
 const shellCss=fs.readFileSync("index-shell.css","utf8");
 const encounterScene=fs.readFileSync("encounter-scene.js","utf8");
@@ -63,7 +64,7 @@ assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("#memoryCap
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup"), "album must render a generation placeholder for a queued photo job");
 assert.ok(memoryAlbum.includes("watchMemoryPhotoGeneration"), "album must poll generation status without keeping the capture dialog open");
 assert.ok(memoryPhotoCapture.includes("setUnread();") && memoryPhotoCapture.includes("dialog.close();"), "capture dialog must close before compression and network work");
-assert.ok(memoryAlbum.includes("data-memory-photo-progress-bar") && memoryAlbum.includes("Math.min(95"), "album placeholder must animate progress until the job succeeds");
+assert.ok(memoryPhotoGeneration.includes("data-memory-photo-progress-bar") && memoryPhotoGeneration.includes("Math.min(95"), "album placeholder must animate progress until the job succeeds");
 assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("memory-photo-generating-orbit"), "album generation placeholder must animate while processing");
 
 assert.ok(memoryPhotoCapture.includes("小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。"));
@@ -73,7 +74,7 @@ assert.doesNotMatch(html, /class="chat-announcement"[^>]*data-action="nav"[^>]*d
 assert.equal((html.match(/data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"/g) || []).length, 2,
   "single and group chat headers must retain their album photo entry");
 assert.ok(memoryPhotoCapture.includes("action:'start',chat_type:type,chat_id:chatId"));
-assert.ok(memoryAlbum.includes("action:'status',request_id:requestId"));
+assert.ok(memoryPhotoGeneration.includes("action: 'status', request_id: requestId"));
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup") && memoryAlbum.includes("watchMemoryPhotoGeneration"), "generation work must continue from the album without holding the capture dialog open");
 assert.ok(memoryAlbum.includes("poyozz-memory-photo-pending:"),
   "pending photo request IDs must survive dialog close/reopen and page reload");
@@ -83,7 +84,7 @@ assert.ok(memoryPhotoCapture.includes("if([400,402,403,404].includes(Number(star
   "ambiguous start errors must preserve the idempotency key");
 assert.ok(memoryAlbum.includes("if(Number(statusError.context?.status)===404)"),
   "temporary auth/status errors must not clear a possibly charged request ID");
-assert.ok(memoryAlbum.includes("if([401,403].includes(Number(statusError.context?.status)))throw statusError"),
+assert.ok(memoryPhotoGeneration.includes("if ([401, 403].includes(Number(statusError.context?.status))) throw statusError"),
   "authorization errors must stop polling while retaining the pending request ID");
 assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
 const memoryPhotoWorker=fs.readFileSync("supabase/functions/memory-album-worker/index.ts","utf8");
