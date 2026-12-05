@@ -19,7 +19,7 @@ function makeCard() {
   };
 }
 
-function setup(statusData) {
+function setup(statusData, invokeOverride = null) {
   const values = new Map();
   const storage = {
     getItem(key) { return values.get(key) ?? null; },
@@ -32,7 +32,7 @@ function setup(statusData) {
   const calls = { invoke: 0, balance: 0, albums: 0, messages: [], warnings: [] };
   const generation = create({
     currentUser: () => ({ uid: 'user-1' }),
-    getClient: () => ({ functions: { invoke: async () => { calls.invoke++; return { data: statusData, error: null }; } } }),
+    getClient: () => ({ functions: { invoke: invokeOverride || (async () => { calls.invoke++; return { data: statusData, error: null }; }) } }),
     pendingKey: () => 'pending-key',
     escapeHtml: value => String(value),
     refreshWalletBalance: async () => { calls.balance++; },
@@ -79,12 +79,14 @@ test('failed generation preserves the failure reason and refreshes wallet once',
 test('does not start duplicate polls for the same request', async () => {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
-  const { generation, mount, calls } = setup(null);
-  const client = { functions: { invoke: async () => { calls.invoke++; await gate; return { data: { status: 'failed' }, error: null }; } } };
-  const original = generation;
-  const pending = original.watch('single', 'chat-1', 'request-3', mount);
+  const { generation, mount, calls } = setup(null, async () => {
+    calls.invoke++;
+    await gate;
+    return { data: { status: 'failed' }, error: null };
+  });
+  const pending = generation.watch('single', 'chat-1', 'request-3', mount);
   await Promise.resolve();
-  const duplicate = original.watch('single', 'chat-1', 'request-3', mount);
+  const duplicate = generation.watch('single', 'chat-1', 'request-3', mount);
   await duplicate;
   assert.equal(calls.invoke, 1);
   release();
