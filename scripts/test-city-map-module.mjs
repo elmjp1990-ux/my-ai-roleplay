@@ -13,6 +13,7 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   + '\n' + fs.readFileSync('city-location-panel.css', 'utf8')
   + '\n' + fs.readFileSync('phone-ui.css', 'utf8');
 const cityMap = fs.readFileSync('city-map.js', 'utf8');
+const cityPresence = fs.readFileSync('city-presence.js', 'utf8');
 const cityMapClock = fs.readFileSync('city-map-clock.js', 'utf8');
 const chatSessionSync = fs.readFileSync('chat-session-sync.js', 'utf8');
 const encounterHistory = fs.readFileSync('encounter-history.js', 'utf8');
@@ -40,6 +41,8 @@ assert.doesNotMatch(encounterHistory,/while\(true\)|\.limit\(200\)/,
 
 
 assert.match(html, /<script src="\.\/city-map-clock\.js"><\/script>/);
+assert.match(html, /<script src="\.\/city-presence\.js"><\/script>/);
+assert.ok(html.indexOf('<script src="./city-map-clock.js"></script>') < html.indexOf('<script src="./city-presence.js"></script>') && html.indexOf('<script src="./city-presence.js"></script>') < html.indexOf('<script src="./city-map.js"></script>'), 'Presence helpers must load between the city clock and map runtime.');
 assert.match(html, /<script src="\.\/city-map\.js"><\/script>/);
 assert.ok(html.indexOf('<script src="./city-map-clock.js"></script>') < html.indexOf('<script src="./city-map.js"></script>'),
   'Taipei daylight clock module must load before the city map starts.');
@@ -161,12 +164,12 @@ assert.doesNotMatch(cityMap, /MAX_DYNAMIC_SCENE_MARKERS|data-dynamic-scene|cityD
 assert.doesNotMatch(cityMap, /Math\.hypot\(point\.x-x,point\.y-y\)<120/);
 assert.match(cityMap, /marker\.dataset\.place===key/);
 assert.doesNotMatch(cityMap, /cityPlaceAliases|getTaipeiClock/);
-assert.match(cityMap, /row=>row\?\.location_key===sceneKey/);
-assert.match(cityMap, /Array\.isArray\(character\.encounterSchedules\)/);
+assert.match(cityPresence, /row=>row\?\.location_key===sceneKey/);
+assert.match(cityPresence, /Array\.isArray\(character\.encounterSchedules\)/);
 assert.match(html, /rows\.push\(row\)/);
 assert.doesNotMatch(html, /encodeURIComponent\(String\(row\.scene_description/);
 assert.match(cityMap, /row\.event_label/);
-assert.match(cityMap, /row\?\.location_key===sceneKey/);
+assert.match(cityPresence, /row\?\.location_key===sceneKey/);
 assert.match(cityMap, /const cityPlaceNames=Object\.create\(null\)/);
 assert.match(cityMap, /const cityVenueScenes=Object\.create\(null\)/);
 assert.doesNotMatch(cityMap, /cityPlaceSubtitles|airport:\{icon:/);
@@ -302,9 +305,9 @@ assert.match(cityMap, /if\(\(person\?\.\[key\]==null\|\|person\?\.\[key\]===''\)
   'Null or empty schedule profile fields must fall back to the cached character profile.');
 assert.match(cityMap, /renderCityCharacterCard\(cardPerson,0\)/);
 assert.match(linkedCss, /city-character-photo-column \.city-character-portrait\{[^}]*background:transparent!important/);
-const sleepingHelperSource = cityMap.slice(
-  cityMap.indexOf('const isSleepingSchedule='),
-  cityMap.indexOf('const isCurrentCityCharacterEligible='),
+const sleepingHelperSource = cityPresence.slice(
+  cityPresence.indexOf('const isSleepingSchedule='),
+  cityPresence.indexOf('const getCityPresence='),
 ).trim();
 const isSleepingSchedule = vm.runInNewContext(
   `(()=>{${sleepingHelperSource};return isSleepingSchedule})()`,
@@ -326,9 +329,9 @@ assert.equal(
 );
 assert.match(fixedSceneMigration, /marker_x\s*=\s*EXCLUDED\.marker_x/);
 assert.match(fixedSceneMigration, /marker_y\s*=\s*EXCLUDED\.marker_y/);
-assert.match(cityMap, /return schedules\.some\(row=>row\?\.location_key===sceneKey\)/,
+assert.match(cityPresence, /return schedules\.some\(row=>row\?\.location_key===sceneKey\)/,
   'Sleeping characters must remain visible in their current city scene.');
-assert.match(cityMap, /\.find\(item=>item\?\.location_key===sceneKey\)/,
+assert.match(cityPresence, /\.find\(item=>item\?\.location_key===sceneKey\)/,
   'The displayed status must use the current scene schedule even when the character is asleep.');
 assert.match(cityMap, /const meetControl=isSleepingSchedule[\s\S]*?熟睡中無法打擾/);
 assert.match(cityMap, /const left=.*meetControl/);
