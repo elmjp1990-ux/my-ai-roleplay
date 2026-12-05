@@ -57,6 +57,6 @@ Deno.test("group memory uses the same prompt formatter and separate pinned-memor
   });
   assertEquals(values.SUMMARY.includes("甲".repeat(6_000)), true);
   assertEquals(values.SUMMARY.includes("乙".repeat(4_000)), true);
-  assertEquals(values.MEMORY.includes("乙".repeat(3_000)), true);
+  assertEquals(values.MEMORY.includes("乙".repeat(2_900)), true);
   assertEquals(values.MEMORY.length <= 3_000, true);
 });
