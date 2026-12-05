@@ -4,6 +4,7 @@ import { findPrivateContextLeak, preparePrivateContext } from "../_shared/privat
 import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } from "../_shared/character-ai-profile-prompt.ts";
 import { mergeGroupSuggestedReplies, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "../_shared/group-turn-envelope.ts";
 import { buildGroupMemoryContext, getGroupHistoryLimit, isCurrentGroupMemorySummary } from "../_shared/group-memory-context.ts";
+import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
@@ -217,7 +218,7 @@ Deno.serve(async (request) => {
   }
 
   const useSharedGroupMemory = asText(group.scene_mode) === "shared";
-  const [memberResult, sceneResult, playerResult, latestGroupMemoryResult, curatedGroupMemoryResult, completedGroupTurnCountResult] = await Promise.all([
+  const [memberResult, sceneResult, playerResult, groupMemoryResult, completedGroupTurnCountResult] = await Promise.all([
     admin.from("chat_group_members")
       .select("id,group_id,character_id,position,scene_id,character_snapshot,phone_notifications")
       .eq("group_id", groupId).order("position", { ascending: true }),
@@ -226,20 +227,11 @@ Deno.serve(async (request) => {
     admin.from("profiles").select("id,nickname,persona_presets").eq("id", user.id).maybeSingle(),
     useSharedGroupMemory
       ? admin.from("chat_group_memory_summaries")
-        .select("batch_number,summary,important,user_edited,processed_at")
+        .select("batch_number,summary,important,user_edited,processed_at,created_at")
         .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
         .eq("memory_state", "included")
-        .not("summary", "is", null)
-        .order("batch_number", { ascending: false }).limit(1).maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
-    useSharedGroupMemory
-      ? admin.from("chat_group_memory_summaries")
-        .select("batch_number,summary,important,user_edited,processed_at")
-        .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
-        .eq("memory_state", "included")
-        .or("important.eq.true,user_edited.eq.true")
-        .not("summary", "is", null)
-        .order("batch_number", { ascending: false }).limit(8)
+        .not("summary", "is", null).neq("summary", "")
+        .order("batch_number", { ascending: true })
       : Promise.resolve({ data: [], error: null }),
     useSharedGroupMemory
       ? admin.from("chat_group_turns")
@@ -247,21 +239,29 @@ Deno.serve(async (request) => {
         .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
       : Promise.resolve({ count: null, error: null }),
   ]);
-  const groupMemoryLookupFailed = Boolean(latestGroupMemoryResult.error || curatedGroupMemoryResult.error || completedGroupTurnCountResult.error);
+  const groupMemoryLookupFailed = Boolean(groupMemoryResult.error || completedGroupTurnCountResult.error);
   if (groupMemoryLookupFailed) {
     console.warn("group_chat_turn_memory_summary_lookup_failed", {
-      code: latestGroupMemoryResult.error?.code || curatedGroupMemoryResult.error?.code || completedGroupTurnCountResult.error?.code || "unknown",
+      code: groupMemoryResult.error?.code || completedGroupTurnCountResult.error?.code || "unknown",
     });
   }
-  const latestGroupMemory = latestGroupMemoryResult.error ? null : asRow(latestGroupMemoryResult.data);
-  const curatedGroupMemories = !curatedGroupMemoryResult.error && Array.isArray(curatedGroupMemoryResult.data)
-    ? curatedGroupMemoryResult.data
+  const groupMemoryRows = !groupMemoryResult.error && Array.isArray(groupMemoryResult.data)
+    ? groupMemoryResult.data.map(asRow)
     : [];
-  const groupMemoryContext = buildGroupMemoryContext(
-    asText(group.scene_mode),
-    latestGroupMemory,
-    curatedGroupMemories,
-  );
+  const latestGroupMemory = groupMemoryRows.at(-1) || null;
+  const groupMemoryContextData = buildGroupMemoryContext(asText(group.scene_mode), groupMemoryRows);
+  // Use the same prompt-variable formatter as one-to-one Story, including its
+  // separate 3,000-character pinned-memory budget and 10,000-character summary.
+  const groupMemoryPromptValues = buildPromptVariableValues({
+    sessionData: {
+      summary: groupMemoryContextData.summary,
+      memories: groupMemoryContextData.importantMemories,
+    },
+  });
+  const groupMemoryContext = [
+    groupMemoryPromptValues.SUMMARY ? "【長期群組記憶摘要】\\n" + groupMemoryPromptValues.SUMMARY : "",
+    groupMemoryPromptValues.MEMORY ? "【玩家珍藏／手動編輯的群組記憶】\\n" + groupMemoryPromptValues.MEMORY : "",
+  ].filter(Boolean).join("\\n\\n");
   const hasCurrentGroupMemorySummary = isCurrentGroupMemorySummary(
     latestGroupMemory,
     Number(completedGroupTurnCountResult.count || 0),
