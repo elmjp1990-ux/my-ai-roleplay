@@ -379,6 +379,10 @@ body.city-map-mode .city-map-bottom .nav-btn:focus-visible{
  }
  };
  const { isSleepingSchedule, getCityPresence } = global.PoyozzCityPresence;
+ const isCurrentCityCharacterEligible=(person)=>{
+ const live=(Array.isArray(state.characters)?state.characters:[]).find(item=>item?.id===person?.id);
+ return !!live&&live.visibility==='public'&&!live.deletedAt&&live.cloudPublic!==false&&live.localOnly!==true&&!String(live.id||'').startsWith('seed-')&&accessible(live);
+ };
  const cityPresenceByPlace={};
  const cityAvatarHydrationPending=new Set();
  void loadCitySceneCatalog();
