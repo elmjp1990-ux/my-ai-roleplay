@@ -70,7 +70,8 @@ Deno.test("injects the complete 10,000-character story summary into the final sy
   assertEquals(systemPrompt.endsWith("【回覆規則】"), true);
   assertEquals(systemPrompt.length, "【故事摘要】\n".length + 10_000 + "\n【回覆規則】".length);
 });
-\nDeno.test("formats structured creator personality without exposing private info", () => {
+
+Deno.test("formats structured creator personality without exposing private info", () => {
   const values = buildPromptVariableValues({
     character: {
       name: "Mira",
