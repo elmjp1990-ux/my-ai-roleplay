@@ -303,6 +303,7 @@ for (const stylesheet of linkedStylesheets) {
 // Literal local asset paths in inline and external runtime JavaScript.
 const runtimeJs = [
   html,
+  fs.readFileSync(path.join(outputDir, 'app.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'wallet-ui.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'chat-keyboard-viewport.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'memory-capture.js'), 'utf8'),
