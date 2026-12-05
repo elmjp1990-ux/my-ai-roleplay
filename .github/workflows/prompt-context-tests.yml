@@ -7,6 +7,8 @@ on:
       - "supabase/functions/_shared/prompt-variables.test.ts"
       - "supabase/functions/_shared/prompt-context.ts"
       - "supabase/functions/_shared/prompt-context.test.ts"
+      - "supabase/functions/_shared/story-memory-context.ts"
+      - "supabase/functions/_shared/story-memory-context.test.ts"
       - ".github/workflows/prompt-context-tests.yml"
   push:
     branches:
