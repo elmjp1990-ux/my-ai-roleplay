@@ -5,7 +5,7 @@ const source = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
 const groupSource = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
 const openRouterShared = readFileSync("supabase/functions/_shared/openrouter-chat-completions.ts", "utf8");
 const summary = readFileSync("supabase/functions/_shared/story-memory-summary.ts", "utf8");
-const memoryContext = readFileSync("supabase/functions/_shared/story-memory-context.ts", "utf8");
+const memoryContext = readFileSync("supabase/functions/_shared/story-memory-context.ts", "utf8");\nconst promptContext = readFileSync("supabase/functions/_shared/prompt-context.ts", "utf8");
 const migration = readFileSync("supabase/migrations/20261105223613_ai_model_usage_and_memory_summaries.sql", "utf8");
 const lengthGuidanceMigration = readFileSync("supabase/migrations/20261203100000_memory_summary_length_is_advisory.sql", "utf8");
 const capacityQueueMigration = readFileSync("supabase/migrations/20261203120000_story_memory_capacity_queue.sql", "utf8");
@@ -28,7 +28,7 @@ assert.match(source, /processDueStoryMemorySummary\(admin, session, user\.id, op
 assert.match(source, /eq\("memory_state", "included"\)/);
 assert.match(groupSource, /eq\("memory_state", "included"\)/);
 assert.match(source, /recordChatModelUsage\(admin/);
-assert.match(source, /buildStoryMemoryContext/);
+assert.match(source, /buildStoryMemoryContext/);\nassert.match(source, /"故事摘要：\\{SUMMARY\\}"/);\nassert.match(source, /sessionData\\.summary = memoryContext\\.summary/);\nassert.match(promptContext, /SUMMARY: str\\(session\\.summary\\)/, "the complete summary must bypass the separate 3,000-character pinned-memory cap");
 assert.match(memoryContext, /Keep the complete retained history up to the 10,000-character memory/);\nassert.match(memoryContext, /STORY_MEMORY_CONTEXT_LIMIT = 10_000/);
 assert.match(memoryContext, /importantMemories/);
 assert.match(source, /summaryResult\.data/);
