@@ -74,7 +74,7 @@ assert.doesNotMatch(html, /class="chat-announcement"[^>]*data-action="nav"[^>]*d
 assert.equal((html.match(/data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"/g) || []).length, 2,
   "single and group chat headers must retain their album photo entry");
 assert.ok(memoryPhotoCapture.includes("action:'start',chat_type:type,chat_id:chatId"));
-assert.ok(memoryPhotoGeneration.includes("action: 'status', request_id: requestId"));
+assert.ok(memoryPhotoGeneration.includes("action:'status',request_id:requestId"));
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup") && memoryAlbum.includes("watchMemoryPhotoGeneration"), "generation work must continue from the album without holding the capture dialog open");
 assert.ok(memoryAlbum.includes("poyozz-memory-photo-pending:"),
   "pending photo request IDs must survive dialog close/reopen and page reload");
@@ -82,9 +82,9 @@ assert.ok(memoryPhotoCapture.includes("setPendingMemoryPhotoRequest(dialog,reque
 assert.ok(memoryPhotoCapture.includes("clearPendingMemoryPhotoRequest(dialog)"));
 assert.ok(memoryPhotoCapture.includes("if([400,402,403,404].includes(Number(startError.context?.status)))"),
   "ambiguous start errors must preserve the idempotency key");
-assert.ok(memoryPhotoGeneration.includes("if (Number(statusError.context?.status) === 404)"),
+assert.ok(memoryPhotoGeneration.includes("if(Number(statusError.context?.status)===404)"),
   "temporary auth/status errors must not clear a possibly charged request ID");
-assert.ok(memoryPhotoGeneration.includes("if ([401, 403].includes(Number(statusError.context?.status))) throw statusError"),
+assert.ok(memoryPhotoGeneration.includes("if([401,403].includes(Number(statusError.context?.status)))throw statusError"),
   "authorization errors must stop polling while retaining the pending request ID");
 assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
 const memoryPhotoWorker=fs.readFileSync("supabase/functions/memory-album-worker/index.ts","utf8");
