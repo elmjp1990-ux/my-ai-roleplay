@@ -3,7 +3,7 @@ import fs from "node:fs";
 
 const html=fs.readFileSync("index.html","utf8");
 const app=fs.readFileSync("app.js","utf8");
-const appHtml=html+"\\n"+app;
+const appHtml=html+"\n"+app;
 const videoRuntime=fs.readFileSync("character-video.js","utf8");
 const compressor=fs.readFileSync("image-compression.js","utf8");
 const memoryAlbum=fs.readFileSync("memory-album.js","utf8");
@@ -18,7 +18,7 @@ assert.match(app, /loadRuntimeModule\('\.\/encounter-scene\.js'\)/,
   "Encounter presentation must load before rendering an Encounter conversation");
 assert.match(app, /window\.PoyozzEncounterSceneLoaded = true/);
 assert.ok(html.includes('<script src="./image-compression.js"></script>'));
-assert.ok(html.includes('data-action="chat-background-save">保存背景</button>'), "chat background overlay must expose an explicit save action");
+assert.ok(appHtml.includes('data-action="chat-background-save">保存背景</button>'), "chat background overlay must expose an explicit save action");
 assert.match(shellCss,/\.chat-settings-overlay\s*\{[^}]*position:\s*absolute[^}]*overflow-y:\s*auto/, "chat settings overlay must be contained by the chat viewport rather than clipped as a fixed descendant");
 assert.match(shellCss,/\.chat-settings-overlay \.chat-settings-save-row\s*\{[^}]*position:\s*sticky[^}]*flex:\s*0 0 auto/, "chat background save controls must remain visible at the bottom of the scroll viewport");
 assert.ok(compressor.includes("window.PoyozzImageCompression=Object.freeze(api)"));
