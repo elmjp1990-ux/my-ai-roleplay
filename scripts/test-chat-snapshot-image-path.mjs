@@ -3,7 +3,7 @@ import fs from 'node:fs';
 
 const story = fs.readFileSync('supabase/functions/story-session/index.ts','utf8');
 const encounter = fs.readFileSync('supabase/functions/encounter-session/index.ts','utf8');
-const html = fs.readFileSync('index.html','utf8');
+const html = fs.readFileSync('index.html','utf8') + '\n' + fs.readFileSync('app.js','utf8');
 const styles = fs.readFileSync('index-shell.css','utf8');
 
 for (const [name,source] of [['story',story],['encounter',encounter]]) {
