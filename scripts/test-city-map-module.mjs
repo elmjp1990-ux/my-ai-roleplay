@@ -164,12 +164,12 @@ assert.doesNotMatch(cityMap, /MAX_DYNAMIC_SCENE_MARKERS|data-dynamic-scene|cityD
 assert.doesNotMatch(cityMap, /Math\.hypot\(point\.x-x,point\.y-y\)<120/);
 assert.match(cityMap, /marker\.dataset\.place===key/);
 assert.doesNotMatch(cityMap, /cityPlaceAliases|getTaipeiClock/);
-assert.match(cityMap, /row=>row\?\.location_key===sceneKey/);
-assert.match(cityMap, /Array\.isArray\(character\.encounterSchedules\)/);
+assert.match(cityPresence, /row=>row\?\.location_key===sceneKey/);
+assert.match(cityPresence, /Array\.isArray\(character\.encounterSchedules\)/);
 assert.match(html, /rows\.push\(row\)/);
 assert.doesNotMatch(html, /encodeURIComponent\(String\(row\.scene_description/);
 assert.match(cityMap, /row\.event_label/);
-assert.match(cityMap, /row\?\.location_key===sceneKey/);
+assert.match(cityPresence, /row\?\.location_key===sceneKey/);
 assert.match(cityMap, /const cityPlaceNames=Object\.create\(null\)/);
 assert.match(cityMap, /const cityVenueScenes=Object\.create\(null\)/);
 assert.doesNotMatch(cityMap, /cityPlaceSubtitles|airport:\{icon:/);
