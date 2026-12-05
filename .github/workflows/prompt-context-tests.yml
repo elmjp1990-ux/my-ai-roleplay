@@ -28,4 +28,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run prompt context and variable tests
-        run: deno test --no-check supabase/functions/_shared/prompt-context.test.ts supabase/functions/_shared/prompt-variables.test.ts
+        run: deno test --no-check supabase/functions/_shared/prompt-context.test.ts supabase/functions/_shared/prompt-variables.test.ts supabase/functions/_shared/story-memory-context.test.ts
