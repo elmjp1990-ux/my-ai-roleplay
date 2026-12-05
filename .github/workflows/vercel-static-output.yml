@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "index.html"
+      - "index.html"\n      - "app.js"
       - "phone-modal.js"
       - "*.css"
       - "memory-capture.js"
