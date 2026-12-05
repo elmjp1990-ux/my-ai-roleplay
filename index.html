@@ -98,7 +98,7 @@
 <script src="./character-editor-cloud.js"></script>
 <script src="./list-pagination.js"></script>
 <script src="./modal-renderer.js"></script>
-<script src="./phone-modal.js"></script>
+
 <script src="./chat-session-sync.js"></script>
 <script src="./chat-session-messages.js"></script>
 <script>
@@ -8054,6 +8054,13 @@ function closePhoneModalWithButton(modal){
   history.back();
 }
 async function renderPhoneModal() {
+  try {
+    await loadRuntimeModule('./phone-modal.js');
+  } catch (error) {
+    console.error('POYOZZ phone renderer failed to load.', error);
+    toast('手機暫時無法載入，請重新整理後再試。');
+    return;
+  }
   const renderer = window.PoyozzPhoneModal;
   if (!renderer || typeof renderer.render !== 'function') {
     console.error('POYOZZ phone renderer is unavailable.');

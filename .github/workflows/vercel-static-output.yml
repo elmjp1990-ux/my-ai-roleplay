@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "phone-modal.js"
       - "*.css"
       - "memory-capture.js"
       - "chat-render-lifecycle.js"
@@ -73,6 +74,8 @@ jobs:
         run: node --check core-utils.js
       - name: Verify shared core utilities contract
         run: node scripts/test-core-utils-module.mjs
+      - name: Parse extracted phone modal module
+        run: node --check phone-modal.js
       - name: Parse extracted city map module
         run: node --check city-map.js
       - name: Parse extracted followed authors module
