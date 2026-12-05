@@ -144,11 +144,11 @@ assert.ok(cityLocationPanelMapSource.includes('cityLocationStylesPromise=null;re
 assert.ok(expectedFiles.includes('modal-renderer.js'), 'Modal renderer must remain in the deployment allowlist.');
 assert.ok(expectedFiles.includes('phone-modal.js'), 'Phone modal renderer must remain in the deployment allowlist.');
 assert.ok(html.includes('<script src="./modal-renderer.js"></script>'), 'Modal renderer must load before the main app script.');
-assert.doesNotMatch(html, /<script\\b[^>]*\\bsrc="\\.\\/phone-modal\\.js"/i,
+assert.doesNotMatch(html, /<script\b[^>]*\bsrc=["']\.\/phone-modal\.js["']/i,
   'Phone modal renderer must not be eagerly loaded on the initial page.');
-assert.match(sourceHtml, /await loadRuntimeModule\\(['"]\\.\\/phone-modal\\.js['"]\\)/,
+assert.match(sourceHtml, /await loadRuntimeModule\(['"]\.\/phone-modal\.js['"]\)/,
   'Phone modal renderer must load only when the phone UI is opened.');
-assert.ok(html.indexOf('<script src="./modal-renderer.js"></script>') < html.indexOf('<script src="./phone-modal.js"></script>'));
+assert.ok(html.includes('<script src="./modal-renderer.js"></script>'));
 const phoneModalSource = fs.readFileSync(path.join(root, 'phone-modal.js'), 'utf8');
 assert.match(phoneModalSource, /function renderPhoneModal\(dependencies\)/);
 assert.match(phoneModalSource, /get_story_phone_state/);
