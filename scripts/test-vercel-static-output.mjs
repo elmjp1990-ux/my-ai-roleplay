@@ -9,7 +9,8 @@ const fileBudgets = {
   'LOGO_WEBICON.webp': 20_000,
   'LOGO_WEBLOGO.webp': 40_000,
   'encounter-default-scene.webp': 350_000,
-  'index.html': 850_000,
+  'index.html': 18_000,
+  'app.js': 700_000,
   'index-shell.css': 51_000,
   'group-chat-list.css': 1_000,
   'city-character-card.css': 2_500,
@@ -131,6 +132,10 @@ assert.match(memoryPhotoGenerationSource, /statusData\?\.status\s*===\s*'succeed
 assert.match(memoryPhotoGenerationSource, /statusData\?\.status\s*===\s*'failed'/,
   'Extracted polling module must preserve failed generation handling.');
 const sourceHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const combinedAppSource = sourceHtml + '\\n' + appSource;
+assert.ok(html.includes('<script src="./app.js"></script>'), 'Main application must load from the extracted app.js file.');
+assert.doesNotMatch(html, /<script\\b(?![^>]*\\bsrc=)[^>]*>[\\s\\S]{10000,}<\\/script>/i, 'Index HTML must not retain a large inline application script.');
 const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gi)]
   .map(match => match[1].replace("./", ""));
 assert.ok(linkedStylesheets.length >= 2, 'Linked stylesheets must be discoverable for static-output checks.');
@@ -146,13 +151,13 @@ assert.ok(expectedFiles.includes('phone-modal.js'), 'Phone modal renderer must r
 assert.ok(html.includes('<script src="./modal-renderer.js"></script>'), 'Modal renderer must load before the main app script.');
 assert.doesNotMatch(html, /<script\b[^>]*\bsrc=["']\.\/phone-modal\.js["']/i,
   'Phone modal renderer must not be eagerly loaded on the initial page.');
-assert.match(sourceHtml, /await loadRuntimeModule\(['"]\.\/phone-modal\.js['"]\)/,
+assert.match(combinedAppSource, /await loadRuntimeModule\(['"]\.\/phone-modal\.js['"]\)/,
   'Phone modal renderer must load only when the phone UI is opened.');
 assert.ok(html.includes('<script src="./modal-renderer.js"></script>'));
 const phoneModalSource = fs.readFileSync(path.join(root, 'phone-modal.js'), 'utf8');
 assert.match(phoneModalSource, /function renderPhoneModal\(dependencies\)/);
 assert.match(phoneModalSource, /get_story_phone_state/);
-assert.match(sourceHtml, /window\.PoyozzPhoneModal/);
+assert.match(combinedAppSource, /window\.PoyozzPhoneModal/);
 assert.ok(html.indexOf('<script src="./list-pagination.js"></script>') < html.indexOf('<script src="./modal-renderer.js"></script>'));
 const modalRendererSource = fs.readFileSync(path.join(root, 'modal-renderer.js'), 'utf8');
 assert.match(modalRendererSource, /function render\(o, dependencies\)/);
@@ -165,8 +170,8 @@ assert.ok(modalRendererSource.includes("data-action=\"remove-session-confirm\"")
   modalRendererSource.includes("select.value=selected.background||'avatar'"),
   'The single chat-settings branch must retain current deletion confirmation, bounded photo options, and background selection behavior.');
 
-assert.match(sourceHtml, /window\.PoyozzModalRenderer/);
-assert.match(sourceHtml, /setProfileImage:\s*value\s*=>\s*\{\s*profileImage\s*=\s*value;\s*\}/);
+assert.match(combinedAppSource, /window\.PoyozzModalRenderer/);
+assert.match(combinedAppSource, /setProfileImage:\s*value\s*=>\s*\{\s*profileImage\s*=\s*value;\s*\}/);
 assert.ok(expectedFiles.includes('character-video.js'), 'Character video runtime must remain in the deployment allowlist.');
 assert.ok(html.includes('<script src="./character-video.js"></script>'), 'Character video runtime must load before city-map consumers.');
 assert.ok(html.indexOf('<script src="./signed-url-manager.js"></script>') < html.indexOf('<script src="./character-video.js"></script>'));
@@ -174,22 +179,22 @@ assert.ok(html.indexOf('<script src="./character-video.js"></script>') < html.in
 assert.ok(expectedFiles.includes('phone-ui.css'), 'Phone modal styles must remain in the deployment allowlist.');
 assert.doesNotMatch(html, /<link[^>]+phone-ui\.css/i,
   'Phone modal styles must not be eagerly loaded on the initial page.');
-assert.ok(sourceHtml.includes("link.href = './phone-ui.css'"), 'Phone modal must have an on-demand stylesheet loader.');
+assert.ok(combinedAppSource.includes("link.href = './phone-ui.css'"), 'Phone modal must have an on-demand stylesheet loader.');
 assert.ok(phoneModalSource.includes('if (!await ensurePoyozzPhoneStyles())'), 'Phone modal must wait for its stylesheet before rendering.');
-assert.ok(sourceHtml.includes('poyozzPhoneStylesPromise = null; resolve(false);'), 'A failed phone stylesheet request must remain retryable.');
+assert.ok(combinedAppSource.includes('poyozzPhoneStylesPromise = null; resolve(false);'), 'A failed phone stylesheet request must remain retryable.');
 assert.ok(expectedFiles.includes('store-shop.css'), 'Shop styles must remain in the deployment allowlist.');
 assert.doesNotMatch(html, /<link[^>]+href=["']\.\/store-shop\.css["']/i,
   'Shop styles must not be eagerly linked on the initial page.');
-assert.match(sourceHtml, /function ensurePoyozzShopStyles\(\)/,
+assert.match(combinedAppSource, /function ensurePoyozzShopStyles\(\)/,
   'The shop stylesheet must have an on-demand loader.');
-assert.match(sourceHtml, /link\.href\s*=\s*['"]\.\/store-shop\.css['"]/,
+assert.match(combinedAppSource, /link\.href\s*=\s*['"]\.\/store-shop\.css['"]/,
   'The shop stylesheet loader must target the deployed shop CSS file.');
-assert.match(sourceHtml, /if \(!poyozzShopStylesReady\)/,
+assert.match(combinedAppSource, /if \(!poyozzShopStylesReady\)/,
   'Shop markup must wait until the deferred stylesheet has loaded.');
-assert.match(sourceHtml, /link\.onerror = \(\) => \{ poyozzShopStylesPromise = null; resolve\(false\); \}/,
+assert.match(combinedAppSource, /link\.onerror = \(\) => \{ poyozzShopStylesPromise = null; resolve\(false\); \}/,
   'A failed stylesheet request must remain retryable.');
-assert.match(sourceHtml, /商城樣式載入失敗，請重新嘗試/);
-assert.match(sourceHtml, /retryShopStyles/);
+assert.match(combinedAppSource, /商城樣式載入失敗，請重新嘗試/);
+assert.match(combinedAppSource, /retryShopStyles/);
 const walletCssSource = fs.readFileSync(path.join(root, 'wallet-ui.css'), 'utf8');
 const storeCssSource = fs.readFileSync(path.join(root, 'store-shop.css'), 'utf8');
 assert.match(walletCssSource, /\.wallet-modal-cost/);
@@ -240,27 +245,27 @@ for (const module of lazyRuntimeModules) {
   assert.ok(expectedFiles.includes(module), 'Lazy runtime module must remain in the deployment allowlist: ' + module);
   assert.doesNotMatch(html, new RegExp(`<script\\b[^>]*\\bsrc="./${module}"`, 'i'),
     'Feature-only module must not be eagerly loaded by index.html: ' + module);
-  assert.ok(sourceHtml.includes(module), 'Feature-only module must have an on-demand loader call: ' + module);
+  assert.ok(combinedAppSource.includes(module), 'Feature-only module must have an on-demand loader call: ' + module);
 }
-assert.match(sourceHtml, /function loadRuntimeModule\(src\)/,
+assert.match(combinedAppSource, /function loadRuntimeModule\(src\)/,
   'Runtime module loader must be present in the main app script.');
-assert.match(sourceHtml, /runtimeModuleLoadPromises\.has\(src\)/,
+assert.match(combinedAppSource, /runtimeModuleLoadPromises\.has\(src\)/,
   'Concurrent requests for the same feature module must share one load promise.');
-assert.match(sourceHtml, /runtimeModuleLoadPromises\.delete\(src\)/,
+assert.match(combinedAppSource, /runtimeModuleLoadPromises\.delete\(src\)/,
   'A failed feature-module load must be retryable.');
-assert.match(sourceHtml, /script\.onload\s*=\s*resolve/,
+assert.match(combinedAppSource, /script\.onload\s*=\s*resolve/,
   'Feature-module loading must resolve only after the script loads.');
-assert.match(sourceHtml, /script\.onerror\s*=/,
+assert.match(combinedAppSource, /script\.onerror\s*=/,
   'Feature-module loading must expose a recoverable failure path.');
-assert.match(sourceHtml, /await loadRuntimeModule\(['"]\.\/custom-tag-picker\.js['"]\)/,
+assert.match(combinedAppSource, /await loadRuntimeModule\(['"]\.\/custom-tag-picker\.js['"]\)/,
   'Custom tag picker must load when its UI is opened.');
-assert.match(sourceHtml, /await loadRuntimeModule\(['"]\.\/group-opening-presets\.js['"]\)/,
+assert.match(combinedAppSource, /await loadRuntimeModule\(['"]\.\/group-opening-presets\.js['"]\)/,
   'Group opening presets must load only when the group inspiration action is used.');
 for (const module of ['followed-authors.js', 'author-profile.js', 'notifications-screen.js', 'encounter-history.js']) {
-  assert.ok(sourceHtml.includes("loadRuntimeModule('./" + module + "')"),
+  assert.ok(combinedAppSource.includes("loadRuntimeModule('./" + module + "')"),
     'Route-specific module must have an on-demand loader call: ' + module);
 }
-assert.ok(sourceHtml.includes("loadRuntimeModule('./comment-renderer.js')"),
+assert.ok(combinedAppSource.includes("loadRuntimeModule('./comment-renderer.js')"),
   'Comment renderer must load only when character comments are rendered.');
 
 const references = new Set();
