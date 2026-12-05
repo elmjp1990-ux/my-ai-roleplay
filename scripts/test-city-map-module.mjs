@@ -13,6 +13,7 @@ const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   + '\n' + fs.readFileSync('city-location-panel.css', 'utf8')
   + '\n' + fs.readFileSync('phone-ui.css', 'utf8');
 const cityMap = fs.readFileSync('city-map.js', 'utf8');
+const cityPresence = fs.readFileSync('city-presence.js', 'utf8');
 const cityMapClock = fs.readFileSync('city-map-clock.js', 'utf8');
 const chatSessionSync = fs.readFileSync('chat-session-sync.js', 'utf8');
 const encounterHistory = fs.readFileSync('encounter-history.js', 'utf8');
@@ -40,6 +41,8 @@ assert.doesNotMatch(encounterHistory,/while\(true\)|\.limit\(200\)/,
 
 
 assert.match(html, /<script src="\.\/city-map-clock\.js"><\/script>/);
+assert.match(html, /<script src="\.\/city-presence\.js"><\/script>/);
+assert.ok(html.indexOf('<script src="./city-map-clock.js"></script>') < html.indexOf('<script src="./city-presence.js"></script>') && html.indexOf('<script src="./city-presence.js"></script>') < html.indexOf('<script src="./city-map.js"></script>'), 'Presence helpers must load between the city clock and map runtime.');
 assert.match(html, /<script src="\.\/city-map\.js"><\/script>/);
 assert.ok(html.indexOf('<script src="./city-map-clock.js"></script>') < html.indexOf('<script src="./city-map.js"></script>'),
   'Taipei daylight clock module must load before the city map starts.');
@@ -302,9 +305,9 @@ assert.match(cityMap, /if\(\(person\?\.\[key\]==null\|\|person\?\.\[key\]===''\)
   'Null or empty schedule profile fields must fall back to the cached character profile.');
 assert.match(cityMap, /renderCityCharacterCard\(cardPerson,0\)/);
 assert.match(linkedCss, /city-character-photo-column \.city-character-portrait\{[^}]*background:transparent!important/);
-const sleepingHelperSource = cityMap.slice(
-  cityMap.indexOf('const isSleepingSchedule='),
-  cityMap.indexOf('const isCurrentCityCharacterEligible='),
+const sleepingHelperSource = cityPresence.slice(
+  cityPresence.indexOf('const isSleepingSchedule='),
+  cityPresence.indexOf('const getCityPresence='),
 ).trim();
 const isSleepingSchedule = vm.runInNewContext(
   `(()=>{${sleepingHelperSource};return isSleepingSchedule})()`,
