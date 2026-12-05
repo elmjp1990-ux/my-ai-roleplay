@@ -25,6 +25,10 @@ on:
       - "supabase/functions/_shared/prompt-context.test.ts"
       - "supabase/functions/_shared/story-memory-context.ts"
       - "supabase/functions/_shared/story-memory-context.test.ts"
+      - "supabase/functions/_shared/memory-context.ts"
+      - "supabase/functions/_shared/memory-context.test.ts"
+      - "supabase/functions/_shared/group-memory-context.ts"
+      - "supabase/functions/_shared/group-memory-context.test.ts"
       - ".github/workflows/prompt-context-tests.yml"
 
 jobs:
