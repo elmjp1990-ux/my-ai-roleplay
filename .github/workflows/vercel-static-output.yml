@@ -26,6 +26,8 @@ on:
       - "scripts/test-notifications-screen.mjs"
       - "supabase/migrations/20261126072000_explore_character_leaderboards.sql"
       - "memory-album.js"
+      - "memory-photo-generation.js"
+      - "scripts/test-memory-photo-generation.cjs"
       - "memory-photo-capture.js"
       - "supabase/functions/memory-album-r2/index.ts"
       - "supabase/functions/memory-album-worker/index.ts"
@@ -97,6 +99,10 @@ jobs:
         run: node --check notifications-screen.js
       - name: Verify extracted notifications screen contract
         run: node scripts/test-notifications-screen.mjs
+      - name: Parse memory photo generation module
+        run: node --check memory-photo-generation.js
+      - name: Verify memory photo generation polling contract
+        run: node --test scripts/test-memory-photo-generation.cjs
       - name: Parse memory album client module
         run: node --check memory-album.js
       - name: Parse memory photo capture module
