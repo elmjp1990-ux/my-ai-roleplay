@@ -144,7 +144,10 @@ assert.ok(cityLocationPanelMapSource.includes('cityLocationStylesPromise=null;re
 assert.ok(expectedFiles.includes('modal-renderer.js'), 'Modal renderer must remain in the deployment allowlist.');
 assert.ok(expectedFiles.includes('phone-modal.js'), 'Phone modal renderer must remain in the deployment allowlist.');
 assert.ok(html.includes('<script src="./modal-renderer.js"></script>'), 'Modal renderer must load before the main app script.');
-assert.ok(html.includes('<script src="./phone-modal.js"></script>'), 'Phone modal renderer must load before the main app script.');
+assert.doesNotMatch(html, /<script\\b[^>]*\\bsrc="\\.\\/phone-modal\\.js"/i,
+  'Phone modal renderer must not be eagerly loaded on the initial page.');
+assert.match(sourceHtml, /await loadRuntimeModule\\(['"]\\.\\/phone-modal\\.js['"]\\)/,
+  'Phone modal renderer must load only when the phone UI is opened.');
 assert.ok(html.indexOf('<script src="./modal-renderer.js"></script>') < html.indexOf('<script src="./phone-modal.js"></script>'));
 const phoneModalSource = fs.readFileSync(path.join(root, 'phone-modal.js'), 'utf8');
 assert.match(phoneModalSource, /function renderPhoneModal\(dependencies\)/);
@@ -232,7 +235,7 @@ assert.doesNotMatch(shellCssSource, /\.group-chat-entry|\.city-character-bookmar
 
 
 // Feature-only scripts stay in the static output but are fetched only on first use.
-const lazyRuntimeModules = ['custom-tag-picker.js', 'group-opening-presets.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'notifications-screen.js', 'encounter-history.js'];
+const lazyRuntimeModules = ['phone-modal.js', 'custom-tag-picker.js', 'group-opening-presets.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'notifications-screen.js', 'encounter-history.js'];
 for (const module of lazyRuntimeModules) {
   assert.ok(expectedFiles.includes(module), 'Lazy runtime module must remain in the deployment allowlist: ' + module);
   assert.doesNotMatch(html, new RegExp(`<script\\b[^>]*\\bsrc="./${module}"`, 'i'),
