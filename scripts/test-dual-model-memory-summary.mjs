@@ -34,7 +34,7 @@ assert.match(groupSource, /buildPromptVariableValues/);
 assert.match(groupSource, /groupMemoryPromptValues\.SUMMARY/);
 assert.match(groupSource, /groupMemoryPromptValues\.MEMORY/);
 assert.match(groupSource, /groupMemoryRows\.at\(-1\)/);
-assert.doesNotMatch(groupSource, /chat_group_memory_summaries[\\s\\S]{0,700}?\\.limit\\(1\\)/, "group context must read all retained summary batches, not only the latest");
+assert.doesNotMatch(groupSource, /chat_group_memory_summaries[\s\S]{0,700}?\.limit\(1\)/, "group context must read all retained summary batches, not only the latest");
 assert.match(source, /recordChatModelUsage\(admin/);
 assert.match(source, /buildStoryMemoryContext/);
 assert.ok(source.includes('"故事摘要：{SUMMARY}"'));
