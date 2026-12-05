@@ -7517,6 +7517,23 @@ function conversationSuggestionsHTML(s) {
 
 function renderConversation() {
   const s = currentSession();
+  if (s?.encounterMode === true && !window.PoyozzEncounterSceneLoaded && !window.PoyozzEncounterSceneLoadFailed) {
+    if (!window.PoyozzEncounterSceneLoading) {
+      window.PoyozzEncounterSceneLoading = loadRuntimeModule('./encounter-scene.js')
+        .then(() => {
+          window.PoyozzEncounterSceneLoaded = true;
+          renderConversation();
+        })
+        .catch(error => {
+          window.PoyozzEncounterSceneLoadFailed = true;
+          console.error('相遇場景模組載入失敗：', error);
+          toast('相遇場景暫時無法完整載入，請重新整理後再試。');
+          renderConversation();
+        })
+        .finally(() => { window.PoyozzEncounterSceneLoading = null; });
+    }
+    return;
+  }
   const c = sessionCharacter(s);
   const isConversationEntry = !!s && lastRenderedConversationId !== s.id;
   if (s) lastRenderedConversationId = s.id;
@@ -12151,7 +12168,7 @@ document.addEventListener('submit',function(event){
 </script>
 
 <script src="./relationship-status-ui.js"></script>
-<script src="./encounter-scene.js"></script>
+<!-- Encounter presentation is loaded on demand when an Encounter conversation opens. -->
 
 
 <link rel="stylesheet" href="./chat-layout-shell.css">
