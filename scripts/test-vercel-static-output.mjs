@@ -133,9 +133,9 @@ assert.match(memoryPhotoGenerationSource, /statusData\?\.status\s*===\s*'failed'
   'Extracted polling module must preserve failed generation handling.');
 const sourceHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-const combinedAppSource = sourceHtml + '\\n' + appSource;
+const combinedAppSource = sourceHtml + appSource;
 assert.ok(html.includes('<script src="./app.js"></script>'), 'Main application must load from the extracted app.js file.');
-assert.doesNotMatch(html, /<script\\b(?![^>]*\\bsrc=)[^>]*>[\\s\\S]{10000,}<\\/script>/i, 'Index HTML must not retain a large inline application script.');
+assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]{10000,}<\/script>/i, 'Index HTML must not retain a large inline application script.');
 const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gi)]
   .map(match => match[1].replace("./", ""));
 assert.ok(linkedStylesheets.length >= 2, 'Linked stylesheets must be discoverable for static-output checks.');
