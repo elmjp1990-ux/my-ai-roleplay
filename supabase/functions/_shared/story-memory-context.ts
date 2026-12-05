@@ -12,6 +12,7 @@ export type StoryImportantMemory = {
   at: number;
 };
 
+const STORY_MEMORY_CONTEXT_LIMIT = 10_000;
 const text = (value: unknown): string => typeof value === "string" ? value.trim() : "";
 
 export function buildStoryMemoryContext(rows: StoryMemoryRow[]): {
@@ -28,16 +29,21 @@ export function buildStoryMemoryContext(rows: StoryMemoryRow[]): {
     .filter((row) => row.summary)
     .sort((left, right) => left.batch - right.batch);
 
-  // Keep chronological order for narrative continuity. If the retained history
-  // ever exceeds the prompt budget, trim from the oldest end, not the newest.
-  const summaryRows = retained.map((row) => `【第${row.batch}批記憶】${row.summary}`);
-  while (summaryRows.length > 1 && summaryRows.join("\n").length > 6000) summaryRows.shift();
-  const joinedSummary = summaryRows.join("\n");
-  const summary = joinedSummary.length > 6000 ? joinedSummary.slice(-6000) : joinedSummary;
+  // The 10,000-character budget applies to actual summary text, not batch labels.
+  // Preserve all summary characters when they fit; only trim oldest whole batches
+  // when combined text exceeds the budget. A single oversized batch keeps its tail.
+  let summaryCharacters = retained.reduce((total, row) => total + row.summary.length, 0);
+  while (retained.length > 1 && summaryCharacters > STORY_MEMORY_CONTEXT_LIMIT) {
+    summaryCharacters -= retained[0].summary.length;
+    retained.shift();
+  }
+  if (retained.length === 1 && retained[0].summary.length > STORY_MEMORY_CONTEXT_LIMIT) {
+    retained[0].summary = retained[0].summary.slice(-STORY_MEMORY_CONTEXT_LIMIT);
+  }
 
+  const summary = retained.map((row) => `【第${row.batch}批記憶】${row.summary}`).join("\n");
   const importantMemories = retained
     .filter((row) => row.important)
     .map((row) => ({ text: row.summary, important: true as const, at: row.at }));
-
   return { summary, importantMemories };
 }
