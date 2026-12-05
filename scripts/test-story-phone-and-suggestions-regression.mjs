@@ -202,7 +202,7 @@ assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 assert.match(edge, /\.select\("batch_number,summary,processed_at,created_at,important"\)/);
 assert.match(edge, /sessionData\.memories = memoryContext\.importantMemories/);
 assert.match(edge, /sessionData\.memory = \[\]/);
-assert.match(edge, /never feed legacy player\/character quote/);
+assert.match(edge, /legacy quote cards are never injected/);
 assert.match(edge, /select\("id,content,suggested_replies"\)/);
 assert.match(suggestionMigration, /ADD COLUMN IF NOT EXISTS suggested_replies jsonb/);
 assert.match(suggestionMigration, /jsonb_array_length\(suggested_replies\) <= 3/);
