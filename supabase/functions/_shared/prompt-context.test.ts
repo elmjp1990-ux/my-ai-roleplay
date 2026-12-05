@@ -43,7 +43,7 @@ Deno.test("substitutes known tokens once and preserves unknown tokens", () => {
   assertEquals(applyPromptVariables("{CHAR}|{UNKNOWN}|{USER}", { ...values, USER: "{CHAR}" }), "Mira|{UNKNOWN}|{CHAR}");
 });
 
-Deno.test("caps memory at 3000 characters and excludes current message from history", () => {
+Deno.test("caps the separate pinned-memory field at 3000 characters and excludes current message from history", () => {
   const values = buildPromptVariableValues({
     sessionData: { memories: [{ summary: "x".repeat(3500) }] },
     messages: [
@@ -59,7 +59,18 @@ Deno.test("caps memory at 3000 characters and excludes current message from hist
   assertEquals(values.CHAT_HISTORY.includes("old answer"), true);
 });
 
-Deno.test("formats structured creator personality without exposing private info", () => {
+
+Deno.test("injects the complete 10,000-character story summary into the final system prompt", () => {
+  const completeSummary = "A".repeat(9_989) + "SUMMARY_END";
+  assertEquals(completeSummary.length, 10_000);
+  const values = buildPromptVariableValues({ sessionData: { summary: completeSummary } });
+  assertEquals(values.SUMMARY, completeSummary);
+  const systemPrompt = applyPromptVariables("【故事摘要】\\n{SUMMARY}\\n【回覆規則】", values);
+  assertEquals(systemPrompt.includes(completeSummary), true);
+  assertEquals(systemPrompt.endsWith("【回覆規則】"), true);
+  assertEquals(systemPrompt.length, "【故事摘要】\\n".length + 10_000 + "\\n【回覆規則】".length);
+});
+\nDeno.test("formats structured creator personality without exposing private info", () => {
   const values = buildPromptVariableValues({
     character: {
       name: "Mira",
@@ -143,6 +154,6 @@ Deno.test("story memory context ignores empty rows and caps oversized retained h
     { batch_number: 1, summary: "", important: true },
     { batch_number: 2, summary: "x".repeat(7000), important: false },
   ]);
-  assertEquals(context.summary.length <= 6000, true);
+  assertEquals(context.summary.includes("x".repeat(7000)), true);\n  assertEquals(context.summary.length > 7000, true);
   assertEquals(context.importantMemories.length, 0);
 });
