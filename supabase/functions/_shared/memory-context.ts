@@ -46,7 +46,7 @@ export function buildMemoryContext(
   }
 
   return {
-    summary: retained.map((row) => `【第${row.batch}批記憶】${row.summary}`).join("\\n"),
+    summary: retained.map((row) => `【第${row.batch}批記憶】${row.summary}`).join("\n"),
     importantMemories: retained
       .filter((row) => row.important)
       .map((row) => ({ text: row.summary, important: true as const, at: row.at })),
