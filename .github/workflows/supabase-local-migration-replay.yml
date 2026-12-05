@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "index.html"
+      - "app.js"
+      - ".github/workflows/supabase-local-migration-replay.yml"
       - "supabase/migrations/*.sql"
       - "supabase/drafts/replay-memory-album-billing-and-async-jobs.sql"
       - "supabase/operations/schedule-memory-album-generation.sql"
