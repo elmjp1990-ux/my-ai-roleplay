@@ -122,3 +122,27 @@ Deno.test("keeps an explicit current player correction alongside older memory fo
   assertEquals(values.USER_MESSAGE, "更正：我已搬到台中，之後請以台中為準。");
   assertEquals(values.CHAT_HISTORY.includes("更正：我已搬到台中"), false);
 });
+
+
+Deno.test("story memory context includes all retained batches in chronological order", async () => {
+  const { buildStoryMemoryContext } = await import("./story-memory-context.ts");
+  const context = buildStoryMemoryContext([
+    { batch_number: 11, summary: "第十一批：最新事件", important: false, processed_at: "2026-12-04T18:00:00Z" },
+    { batch_number: 5, summary: "第五月批：週六泡溫泉與工地勘查約定", important: false, processed_at: "2026-12-02T17:00:00Z" },
+    { batch_number: 6, summary: "第六批：等待泡完溫泉後一起吃點心", important: true, processed_at: "2026-12-02T18:00:00Z" },
+  ]);
+  assertEquals(context.summary.indexOf("週六泡溫泉與工地勘查約定") < context.summary.indexOf("最新事件"), true);
+  assertEquals(context.summary.includes("等待泡完溫泉後一起吃點心"), true);
+  assertEquals(context.importantMemories.length, 1);
+  assertEquals(context.importantMemories[0].text, "第六批：等待泡完溫泉後一起吃點心");
+});
+
+Deno.test("story memory context ignores empty rows and caps oversized retained history", async () => {
+  const { buildStoryMemoryContext } = await import("./story-memory-context.ts");
+  const context = buildStoryMemoryContext([
+    { batch_number: 1, summary: "", important: true },
+    { batch_number: 2, summary: "x".repeat(7000), important: false },
+  ]);
+  assertEquals(context.summary.length <= 6000, true);
+  assertEquals(context.importantMemories.length, 0);
+});

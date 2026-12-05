@@ -13,6 +13,7 @@ import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_
 import { buildRoleplayResponseGuidelines } from "../_shared/roleplay-response-guidelines.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhonePrompts } from "../_shared/story-phone-fields.ts";
+import { buildStoryMemoryContext } from "../_shared/story-memory-context.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,7 +38,7 @@ async function buildStoryMessages(
 ): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }>; previousSuggestedReplies: string[][] }> {
   const characterId = String(session.character_id);
   const relationshipScopeKey = asDbRow(session.session_data).affinityMode === "shared" ? "shared" : "story:" + String(session.id);
-  const [characterResult, profileResult, historyResult, summaryResult, importantMemoriesResult, relationshipResult, relationshipEventsResult] = await Promise.all([
+  const [characterResult, profileResult, historyResult, summaryResult, relationshipResult, relationshipEventsResult] = await Promise.all([
     admin.from("characters")
       .select("id,author_id,name,intro,style,gender,age,race,phone_settings,visibility,deleted_at")
       .eq("id", characterId)
@@ -52,20 +53,11 @@ async function buildStoryMessages(
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(10),
-    admin.from("ai_model_usage").select("summary")
+    admin.from("ai_model_usage").select("batch_number,summary,processed_at,created_at,important")
       .eq("session_id", String(session.id))
       .eq("generation_type", "memory_summary")
       .eq("status", "completed")
       .eq("memory_state", "included")
-      .not("summary", "is", null)
-      .neq("summary", "")
-      .order("batch_number", { ascending: false }).limit(1).maybeSingle(),
-    admin.from("ai_model_usage").select("batch_number,summary,processed_at,created_at")
-      .eq("session_id", String(session.id))
-      .eq("generation_type", "memory_summary")
-      .eq("status", "completed")
-      .eq("memory_state", "included")
-      .eq("important", true)
       .not("summary", "is", null)
       .neq("summary", "")
       .order("batch_number", { ascending: true }),
@@ -166,22 +158,15 @@ async function buildStoryMessages(
   sessionData.relationshipStatus = relationshipResolved ? relationshipStatus : "unresolved";
   sessionData.relationshipStage = asString(relationshipState.relationship_stage) || "first_meeting";
   sessionData.relationshipEvents = relationshipEvents;
-  const storedSummary = asString(summaryResult.data?.summary);
-  if (storedSummary) sessionData.summary = storedSummary;
-  // Story memory is AI-summary-only: never feed legacy player/character quote
-  // cards from session_data.memories back into the roleplay prompt.
-  // Only summaries explicitly marked important are promoted into MEMORY.
-  if (importantMemoriesResult.error) {
-    console.warn("story_important_memories_unavailable", {
-      code: typeof importantMemoriesResult.error.code === "string" ? importantMemoriesResult.error.code : "memory_read_failed",
-    });
-  }
-  const importantSummaryRows = Array.isArray(importantMemoriesResult.data) ? importantMemoriesResult.data : [];
-  sessionData.memories = importantSummaryRows.map((item: DbRow, index: number) => ({
-    text: asString(item.summary),
-    important: true,
-    at: Date.parse(asString(item.processed_at || item.created_at)) || Number(item.batch_number) || index,
-  })).filter((item: DbRow) => item.text);
+  // Feed every retained summary batch in chronological order. Reading only the
+  // newest batch caused older promises and shared events to disappear from the
+  // model context even though their rows were still retained in the database.
+  // Story memory remains AI-summary-only; legacy quote cards are never injected.
+  const memoryContext = buildStoryMemoryContext(
+    Array.isArray(summaryResult.data) ? summaryResult.data as DbRow[] : [],
+  );
+  if (memoryContext.summary) sessionData.summary = memoryContext.summary;
+  sessionData.memories = memoryContext.importantMemories;
   sessionData.memory = [];
   const values = buildPromptVariableValues({
     profile,
@@ -220,7 +205,7 @@ async function buildStoryMessages(
   const systemTemplate = [
     "你是 POYOZZ 互動故事中的角色扮演者。你的首要任務是持續、可信、細膩地扮演角色，讓玩家感覺自己正在與一個有連續人生、記憶和情感反應的角色互動。",
     "【語言與在地化】預設使用台灣繁體中文、台灣自然口語與符合台灣語境的用詞。先辨識玩家最新訊息主要使用的語言；若玩家持續使用其他語言，就自然切換成該語言及其常見的在地表達，不要混用不自然翻譯腔。專有名詞、角色口吻與故事世界設定保持一致。",
-    "【最高優先｜玩家回憶與互動連續性】每次回覆前先讀取並尊重重要記憶、故事摘要及近期對話。優先記住玩家親口說過的內容、承諾、偏好、重要人物、共同經歷、情緒反應、界線及尚未完成的事件；不可無故遺忘、改寫或否認。新訊息若與舊記憶衝突，先以玩家當下明確更正為準，並自然更新理解。不要把玩家尚未說過的想法、感受、台詞或行動當成事實。",
+    "【最高優先｜玩家回憶與互動連續性】每次回覆前先讀取並尊重重要記憶、完整故事摘要及近期對話。故事摘要依批次由舊至新排列；較早事件不代表已失效，不可只依賴最後一批摘要。優先記住玩家親口說過的內容、承諾、偏好、重要人物、共同經歷、情緒反應、界線及尚未完成的事件；不可無故遺忘、改寫或否認。明確約定在有證據顯示已完成、取消或更改前，一律視為仍待接續，不可自行當成已完成或略過。新訊息若與舊記憶衝突，先以玩家當下明確更正為準，並自然更新理解。不要把玩家尚未說過的想法、感受、台詞或行動當成事實。",
     "【玩家記憶資料】",
     "重要記憶：{MEMORY}",
     "故事摘要：{SUMMARY}",
