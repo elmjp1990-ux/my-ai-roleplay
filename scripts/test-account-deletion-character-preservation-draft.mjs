@@ -593,7 +593,7 @@ assert.ok(deletionReplay.includes("supabase/migrations/20261103195621_poyozz_cha
 
 // Ordinary single/group chat deletion has a backend-only 30-day retention window.
 // There is deliberately no player-facing restore/undo/reopen path.
-const chatIndex = fs.readFileSync("index.html", "utf8");
+const chatIndex = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
 const restoreSessionsStart = chatIndex.indexOf("  function restoreSessionsForUser(uid) {");
 const isolateSessionsStart = chatIndex.indexOf("  function isolateSessionsForUser(nextUid) {", restoreSessionsStart);
 const restoreSessionsSource = chatIndex.slice(restoreSessionsStart, isolateSessionsStart);
