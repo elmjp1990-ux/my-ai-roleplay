@@ -13,21 +13,37 @@ Deno.test("retains all summary batches in chronological order and promotes pinne
   assertEquals(context.importantMemories[0].text, "等待泡完溫泉後一起吃點心");
 });
 
-Deno.test("keeps the full 10,000-character context budget before trimming history", () => {
+Deno.test("preserves 10,000 actual summary characters plus batch labels", () => {
+  const fullSummary = "x".repeat(10_000);
+  const context = buildStoryMemoryContext([{ batch_number: 1, summary: fullSummary, important: false }]);
+  assertEquals(context.summary.includes(fullSummary), true);
+  assertEquals(context.summary.length > 10_000, true);
+});
+
+Deno.test("preserves multiple batches when their combined summary text fits 10,000 characters", () => {
   const context = buildStoryMemoryContext([
     { batch_number: 1, summary: "甲".repeat(5_000), important: false },
     { batch_number: 2, summary: "乙".repeat(4_000), important: false },
   ]);
   assertEquals(context.summary.includes("甲".repeat(5_000)), true);
   assertEquals(context.summary.includes("乙".repeat(4_000)), true);
-  assertEquals(context.summary.length, 9_000 + "【第1批記憶】".length + "【第2批記憶】".length + 1);
 });
 
-Deno.test("ignores empty summaries and bounds an oversized prompt to 10,000 characters", () => {
+Deno.test("trims oldest batches only when summary text exceeds 10,000 characters", () => {
+  const context = buildStoryMemoryContext([
+    { batch_number: 1, summary: "舊".repeat(2_000), important: false },
+    { batch_number: 2, summary: "新".repeat(9_000), important: false },
+  ]);
+  assertEquals(context.summary.includes("舊".repeat(2_000)), false);
+  assertEquals(context.summary.includes("新".repeat(9_000)), true);
+});
+
+Deno.test("ignores empty summaries and bounds a single oversized summary to 10,000 characters", () => {
   const context = buildStoryMemoryContext([
     { batch_number: 1, summary: "", important: true },
     { batch_number: 2, summary: "x".repeat(11_000), important: false },
   ]);
-  assertEquals(context.summary.length, 10_000);
+  assertEquals(context.summary.includes("x".repeat(10_000)), true);
+  assertEquals(context.summary.includes("x".repeat(10_001)), false);
   assertEquals(context.importantMemories.length, 0);
 });
