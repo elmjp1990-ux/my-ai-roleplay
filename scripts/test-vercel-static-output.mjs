@@ -38,7 +38,8 @@ const fileBudgets = {
   'author-profile.js': 6_000,
   'comment-renderer.js': 5_000,
   'custom-tag-picker.js': 5_000,
-  'memory-album.js': 47_000,
+  'memory-photo-generation.js': 6_000,
+  'memory-album.js': 43_000,
   'memory-photo-capture.js': 13_000,
   'poyozz-ui.css': 40_000,
   'relationship-status.css': 3_000,
@@ -118,6 +119,17 @@ assert.match(memoryPhotoCaptureSource, /memory-album-r2.*action:'start'/,
   'Extracted capture module must preserve the existing async generation start request.');
 assert.match(memoryPhotoCaptureSource, /targetBytes:700\*1024/,
   'Uploaded USER reference images must still be compressed to the 700 KB target.');
+const memoryPhotoGenerationSource = fs.readFileSync(path.join(root, 'memory-photo-generation.js'), 'utf8');
+assert.ok(html.includes('<script src="./memory-photo-generation.js"></script>'),
+  'Memory photo generation polling must load as its own runtime module.');
+assert.match(memoryAlbumSource, /PoyozzMemoryPhotoGeneration\.create\(/,
+  'Memory album must delegate background generation polling to its extracted module.');
+assert.doesNotMatch(memoryAlbumSource, /const activeMemoryPhotoPolls|async function watchMemoryPhotoGeneration/,
+  'Memory album must not retain the extracted generation polling implementation.');
+assert.match(memoryPhotoGenerationSource, /statusData\?\.status==='succeeded'/,
+  'Extracted polling module must preserve successful generation handling.');
+assert.match(memoryPhotoGenerationSource, /statusData\?\.status==='failed'/,
+  'Extracted polling module must preserve failed generation handling.');
 const sourceHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gi)]
   .map(match => match[1].replace("./", ""));
