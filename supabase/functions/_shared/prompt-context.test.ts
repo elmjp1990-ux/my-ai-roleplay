@@ -154,6 +154,7 @@ Deno.test("story memory context ignores empty rows and caps oversized retained h
     { batch_number: 1, summary: "", important: true },
     { batch_number: 2, summary: "x".repeat(7000), important: false },
   ]);
-  assertEquals(context.summary.includes("x".repeat(7000)), true);\n  assertEquals(context.summary.length > 7000, true);
+  assertEquals(context.summary.includes("x".repeat(7000)), true);
+  assertEquals(context.summary.length > 7000, true);
   assertEquals(context.importantMemories.length, 0);
 });
