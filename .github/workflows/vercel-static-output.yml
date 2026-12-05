@@ -40,6 +40,7 @@ on:
       - "supabase/operations/schedule-memory-album-generation.sql"
       - "encounter-scene.js"
       - "scripts/test-media-asset-optimization.mjs"
+      - "scripts/test-media-asset-optimization.mjs"
       - "scripts/test-signed-url-manager.mjs"
       - "scripts/test-chat-render-lifecycle.mjs"
       - ".github/workflows/chat-render-lifecycle.yml"
@@ -76,6 +77,8 @@ jobs:
         run: node scripts/test-core-utils-module.mjs
       - name: Parse extracted phone modal module
         run: node --check phone-modal.js
+      - name: Parse lazy-loaded Encounter presentation module
+        run: node --check encounter-scene.js
       - name: Parse extracted city map module
         run: node --check city-map.js
       - name: Parse extracted followed authors module
