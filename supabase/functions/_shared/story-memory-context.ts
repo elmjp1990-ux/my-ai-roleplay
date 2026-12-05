@@ -12,6 +12,7 @@ export type StoryImportantMemory = {
   at: number;
 };
 
+const STORY_MEMORY_CONTEXT_LIMIT = 10_000;
 const text = (value: unknown): string => typeof value === "string" ? value.trim() : "";
 
 export function buildStoryMemoryContext(rows: StoryMemoryRow[]): {
@@ -28,12 +29,15 @@ export function buildStoryMemoryContext(rows: StoryMemoryRow[]): {
     .filter((row) => row.summary)
     .sort((left, right) => left.batch - right.batch);
 
-  // Keep chronological order for narrative continuity. If the retained history
-  // ever exceeds the prompt budget, trim from the oldest end, not the newest.
+  // Include the complete retained history up to the 10,000-character memory
+  // budget. Only if the assembled context exceeds that budget do we trim the
+  // oldest whole batches first; a single oversized batch keeps its newest tail.
   const summaryRows = retained.map((row) => `【第${row.batch}批記憶】${row.summary}`);
-  while (summaryRows.length > 1 && summaryRows.join("\n").length > 6000) summaryRows.shift();
+  while (summaryRows.length > 1 && summaryRows.join("\n").length > STORY_MEMORY_CONTEXT_LIMIT) summaryRows.shift();
   const joinedSummary = summaryRows.join("\n");
-  const summary = joinedSummary.length > 6000 ? joinedSummary.slice(-6000) : joinedSummary;
+  const summary = joinedSummary.length > STORY_MEMORY_CONTEXT_LIMIT
+    ? joinedSummary.slice(-STORY_MEMORY_CONTEXT_LIMIT)
+    : joinedSummary;
 
   const importantMemories = retained
     .filter((row) => row.important)
