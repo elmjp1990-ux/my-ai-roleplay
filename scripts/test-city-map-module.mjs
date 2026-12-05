@@ -329,9 +329,9 @@ assert.equal(
 );
 assert.match(fixedSceneMigration, /marker_x\s*=\s*EXCLUDED\.marker_x/);
 assert.match(fixedSceneMigration, /marker_y\s*=\s*EXCLUDED\.marker_y/);
-assert.match(cityMap, /return schedules\.some\(row=>row\?\.location_key===sceneKey\)/,
+assert.match(cityPresence, /return schedules\.some\(row=>row\?\.location_key===sceneKey\)/,
   'Sleeping characters must remain visible in their current city scene.');
-assert.match(cityMap, /\.find\(item=>item\?\.location_key===sceneKey\)/,
+assert.match(cityPresence, /\.find\(item=>item\?\.location_key===sceneKey\)/,
   'The displayed status must use the current scene schedule even when the character is asleep.');
 assert.match(cityMap, /const meetControl=isSleepingSchedule[\s\S]*?熟睡中無法打擾/);
 assert.match(cityMap, /const left=.*meetControl/);
