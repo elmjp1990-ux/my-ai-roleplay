@@ -29,7 +29,7 @@ assert.match(source, /eq\("memory_state", "included"\)/);
 assert.match(groupSource, /eq\("memory_state", "included"\)/);
 assert.match(source, /recordChatModelUsage\(admin/);
 assert.match(source, /buildStoryMemoryContext/);
-assert.match(memoryContext, /Keep chronological order for narrative continuity/);
+assert.match(memoryContext, /Keep the complete retained history up to the 10,000-character memory/);\nassert.match(memoryContext, /STORY_MEMORY_CONTEXT_LIMIT = 10_000/);
 assert.match(memoryContext, /importantMemories/);
 assert.match(source, /summaryResult\.data/);
 assert.match(source, /order\("batch_number", \{ ascending: true \}\)/);
