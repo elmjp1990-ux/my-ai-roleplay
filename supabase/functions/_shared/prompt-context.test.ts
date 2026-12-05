@@ -65,10 +65,10 @@ Deno.test("injects the complete 10,000-character story summary into the final sy
   assertEquals(completeSummary.length, 10_000);
   const values = buildPromptVariableValues({ sessionData: { summary: completeSummary } });
   assertEquals(values.SUMMARY, completeSummary);
-  const systemPrompt = applyPromptVariables("【故事摘要】\\n{SUMMARY}\\n【回覆規則】", values);
+  const systemPrompt = applyPromptVariables("【故事摘要】\n{SUMMARY}\n【回覆規則】", values);
   assertEquals(systemPrompt.includes(completeSummary), true);
   assertEquals(systemPrompt.endsWith("【回覆規則】"), true);
-  assertEquals(systemPrompt.length, "【故事摘要】\\n".length + 10_000 + "\\n【回覆規則】".length);
+  assertEquals(systemPrompt.length, "【故事摘要】\n".length + 10_000 + "\n【回覆規則】".length);
 });
 \nDeno.test("formats structured creator personality without exposing private info", () => {
   const values = buildPromptVariableValues({
