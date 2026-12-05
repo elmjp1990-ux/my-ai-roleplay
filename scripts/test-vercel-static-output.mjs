@@ -155,6 +155,13 @@ const modalRendererSource = fs.readFileSync(path.join(root, 'modal-renderer.js')
 assert.match(modalRendererSource, /function render\(o, dependencies\)/);
 assert.match(modalRendererSource, /case 'environment'/);
 assert.match(modalRendererSource, /case 'photo'/);
+assert.equal((modalRendererSource.match(/case 'chat-settings':/g) || []).length, 1,
+  'Modal renderer must not retain unreachable duplicate chat-settings branches.');
+assert.ok(modalRendererSource.includes("data-action=\"remove-session-confirm\"") &&
+  modalRendererSource.includes("pageSize('memoryPhotos')") &&
+  modalRendererSource.includes("select.value=selected.background||'avatar'"),
+  'The single chat-settings branch must retain current deletion confirmation, bounded photo options, and background selection behavior.');
+
 assert.match(sourceHtml, /window\.PoyozzModalRenderer/);
 assert.match(sourceHtml, /setProfileImage:\s*value\s*=>\s*\{\s*profileImage\s*=\s*value;\s*\}/);
 assert.ok(expectedFiles.includes('character-video.js'), 'Character video runtime must remain in the deployment allowlist.');
