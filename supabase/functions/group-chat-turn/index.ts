@@ -261,7 +261,7 @@ Deno.serve(async (request) => {
   const groupMemoryContext = [
     groupMemoryPromptValues.SUMMARY ? "【長期群組記憶摘要】\\n" + groupMemoryPromptValues.SUMMARY : "",
     groupMemoryPromptValues.MEMORY ? "【玩家珍藏／手動編輯的群組記憶】\\n" + groupMemoryPromptValues.MEMORY : "",
-  ].filter(Boolean).join("\\n\\n");
+  ].filter(Boolean).join("\n\n");
   const hasCurrentGroupMemorySummary = isCurrentGroupMemorySummary(
     latestGroupMemory,
     Number(completedGroupTurnCountResult.count || 0),
