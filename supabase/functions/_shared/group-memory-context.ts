@@ -1,47 +1,24 @@
-export type GroupMemorySummaryRow = {
-  batch_number?: number | string | null;
-  summary?: unknown;
-  important?: unknown;
-  user_edited?: unknown;
-};
+import { buildMemoryContext, type MemorySummaryRow } from "./memory-context.ts";
+
+export type GroupMemorySummaryRow = MemorySummaryRow;
 
 export const GROUP_MEMORY_SUMMARY_INTERVAL = 5;
+
+// Group summaries are only visible in shared-scene mode. The memory assembly,
+// ordering, 10,000-character budget and important-memory promotion all live in
+// the same engine used by one-to-one Story.
+export function buildGroupMemoryContext(
+  sceneMode: string,
+  rows: readonly GroupMemorySummaryRow[],
+): ReturnType<typeof buildMemoryContext> {
+  if (sceneMode !== "shared") return { summary: "", importantMemories: [] };
+  return buildMemoryContext(rows, { promoteUserEdited: true });
+}
 
 const summaryText = (row: GroupMemorySummaryRow | null | undefined): string =>
   typeof row?.summary === "string" ? row.summary.trim() : "";
 
-const batchNumber = (row: GroupMemorySummaryRow): number =>
-  Number(row.batch_number);
-
-export function buildGroupMemoryContext(
-  sceneMode: string,
-  latestSummary: GroupMemorySummaryRow | null,
-  curatedSummaries: readonly GroupMemorySummaryRow[],
-): string {
-  // A group-wide summary has no per-scene visibility metadata. Never expose it
-  // to separate-scene characters, whose prompt must remain scene-isolated.
-  if (sceneMode !== "shared") return "";
-
-  const latestText = summaryText(latestSummary);
-  const latestBatch = latestSummary ? batchNumber(latestSummary) : Number.NaN;
-  const curated = curatedSummaries
-    .filter((item) => item.important === true || item.user_edited === true)
-    .filter((item) => Number.isInteger(batchNumber(item)) && batchNumber(item) > 0 && batchNumber(item) !== latestBatch)
-    .filter((item) => summaryText(item))
-    .slice(0, 8);
-
-  const sections: string[] = [];
-  if (latestText) {
-    sections.push("【長期群組記憶摘要】\n" + latestText);
-  }
-  if (curated.length) {
-    sections.push(
-      "【玩家珍藏／手動編輯的群組記憶】\n" +
-      curated.map((item) => "第 " + batchNumber(item) + " 批：" + summaryText(item)).join("\n"),
-    );
-  }
-  return sections.join("\n\n");
-}
+const batchNumber = (row: GroupMemorySummaryRow): number => Number(row.batch_number);
 
 export function isCurrentGroupMemorySummary(
   latestSummary: GroupMemorySummaryRow | null,
