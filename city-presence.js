@@ -9,10 +9,6 @@
   if(/待命|隨時.{0,8}(接聽|接電話|聯絡|回應)|保持.{0,8}(待命|開機)|手機.{0,12}(接聽|待命)|可.{0,4}(接聽|聯絡)|接聽電話/.test(status))return false;
   return /(睡著|睡着|睡覺|睡眠|睡夢|淺眠|入睡|睡去|午睡|補眠|就寢)/.test(status);
   };
-  const isCurrentCityCharacterEligible=(person)=>{
-  const live=(Array.isArray(state.characters)?state.characters:[]).find(item=>item?.id===person?.id);
-  return !!live&&live.visibility==='public'&&!live.deletedAt&&live.cloudPublic!==false&&live.localOnly!==true&&!String(live.id||'').startsWith('seed-')&&accessible(live);
-  };
   const getCityPresence=(place,sourceCharacters=state.characters)=>{
   const sceneKey=place;
   if(!sceneKey)return [];
