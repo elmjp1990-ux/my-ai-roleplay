@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 
-const frontend = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("chat-session-sync.js", "utf8") + "\n" + fs.readFileSync("chat-session-messages.js", "utf8");
+const frontend = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8") + "\n" + fs.readFileSync("chat-session-sync.js", "utf8") + "\n" + fs.readFileSync("chat-session-messages.js", "utf8");
 const chatTurn = fs.readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
 const phaseOne = fs.readFileSync(
   "supabase/migrations/20261104062017_move_character_personality_profile_to_private_info.sql",
