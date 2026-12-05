@@ -14,9 +14,9 @@ const encounterScene=fs.readFileSync("encounter-scene.js","utf8");
 assert.ok(html.includes('<script src="./memory-album.js"></script>'));
 assert.doesNotMatch(html, /<script src=["']\.\/encounter-scene\.js["']><\/script>/,
   "Encounter presentation must not be downloaded during the initial app boot");
-assert.match(html, /loadRuntimeModule\('\.\/encounter-scene\.js'\)/,
+assert.match(app, /loadRuntimeModule\('\.\/encounter-scene\.js'\)/,
   "Encounter presentation must load before rendering an Encounter conversation");
-assert.match(html, /window\.PoyozzEncounterSceneLoaded = true/);
+assert.match(app, /window\.PoyozzEncounterSceneLoaded = true/);
 assert.ok(html.includes('<script src="./image-compression.js"></script>'));
 assert.ok(html.includes('data-action="chat-background-save">保存背景</button>'), "chat background overlay must expose an explicit save action");
 assert.match(shellCss,/\.chat-settings-overlay\s*\{[^}]*position:\s*absolute[^}]*overflow-y:\s*auto/, "chat settings overlay must be contained by the chat viewport rather than clipped as a fixed descendant");
