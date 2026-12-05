@@ -126,9 +126,9 @@ assert.match(memoryAlbumSource, /PoyozzMemoryPhotoGeneration\.create\(/,
   'Memory album must delegate background generation polling to its extracted module.');
 assert.doesNotMatch(memoryAlbumSource, /const activeMemoryPhotoPolls|async function watchMemoryPhotoGeneration/,
   'Memory album must not retain the extracted generation polling implementation.');
-assert.match(memoryPhotoGenerationSource, /statusData\?\.status==='succeeded'/,
+assert.match(memoryPhotoGenerationSource, /statusData\?\.status\s*===\s*'succeeded'/,
   'Extracted polling module must preserve successful generation handling.');
-assert.match(memoryPhotoGenerationSource, /statusData\?\.status==='failed'/,
+assert.match(memoryPhotoGenerationSource, /statusData\?\.status\s*===\s*'failed'/,
   'Extracted polling module must preserve failed generation handling.');
 const sourceHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const linkedStylesheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/gi)]
@@ -327,7 +327,7 @@ for (const reference of references) {
   assert.ok(fs.existsSync(resolved) && fs.statSync(resolved).isFile(), 'Local runtime reference is missing from Vercel output: ' + reference);
 }
 
-for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-default-scene.webp', 'memory-capture.js', 'chat-render-lifecycle.js', 'image-compression.js', 'signed-url-manager.js', 'modal-renderer.js', 'core-utils.js', 'city-map-clock.js', 'city-presence.js', 'city-map.js', 'character-editor-cloud.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'custom-tag-picker.js', 'memory-album.js', 'encounter-scene.js', 'group-opening-presets.js']) {
+for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-default-scene.webp', 'memory-capture.js', 'chat-render-lifecycle.js', 'image-compression.js', 'signed-url-manager.js', 'modal-renderer.js', 'core-utils.js', 'city-map-clock.js', 'city-presence.js', 'city-map.js', 'character-editor-cloud.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'custom-tag-picker.js', 'memory-photo-generation.js', 'memory-album.js', 'encounter-scene.js', 'group-opening-presets.js']) {
   assert.ok(references.has('./' + required) || references.has('/' + required) || html.includes(required),
     'Required runtime asset must remain referenced: ' + required);
 }
