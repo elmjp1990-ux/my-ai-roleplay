@@ -30,10 +30,10 @@ export function buildStoryMemoryContext(rows: StoryMemoryRow[]): {
 
   // Keep chronological order for narrative continuity. If the retained history
   // ever exceeds the prompt budget, trim from the oldest end, not the newest.
-  const summary = retained
-    .map((row) => `【第${row.batch}批記憶】${row.summary}`)
-    .join("\\n")
-    .slice(-6000);
+  const summaryRows = retained.map((row) => `【第${row.batch}批記憶】${row.summary}`);
+  while (summaryRows.length > 1 && summaryRows.join("\n").length > 6000) summaryRows.shift();
+  const joinedSummary = summaryRows.join("\n");
+  const summary = joinedSummary.length > 6000 ? joinedSummary.slice(-6000) : joinedSummary;
 
   const importantMemories = retained
     .filter((row) => row.important)
