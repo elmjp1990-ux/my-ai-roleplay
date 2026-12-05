@@ -10,7 +10,7 @@ export const GROUP_MEMORY_SUMMARY_INTERVAL = 5;
 export function buildGroupMemoryContext(
   sceneMode: string,
   rows: readonly GroupMemorySummaryRow[],
-) {
+): ReturnType<typeof buildMemoryContext> {
   if (sceneMode !== "shared") return { summary: "", importantMemories: [] };
   return buildMemoryContext(rows, { promoteUserEdited: true });
 }
