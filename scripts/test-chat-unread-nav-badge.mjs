@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const html = fs.readFileSync('index.html', 'utf8');
+const html = fs.readFileSync('index.html', 'utf8') + '\n' + fs.readFileSync('app.js', 'utf8');
 const styles = fs.readFileSync('index-shell.css', 'utf8');
 const between = (start, end) => {
   const a = html.indexOf(start);
