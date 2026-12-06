@@ -31,7 +31,7 @@ assert.ok(memoryContext.includes('if (sceneMode !== "shared") return { summary: 
 assert.ok(memoryContext.includes("return sceneMode === \"shared\" && hasCurrentSummary && !lookupFailed ? 24 : 40;"));
 assert.match(edge,/admin\.rpc\("complete_group_chat_turn"/);
 assert.match(edge,/p_suggested_replies: suggestedReplies/,"group suggestions must be passed into the atomic completion transaction");
-const atomicGroupMigration=readFileSync("supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql","utf8");
+const atomicGroupMigration=fs.readFileSync("supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql","utf8");
 assert.match(atomicGroupMigration,/count\(DISTINCT lower\(btrim\(item\.value #>> '\{\}'\)\)\)/,"the database transaction must reject duplicate group suggestions");
 assert.match(helper,/export async function processDueGroupMemorySummary/);
 assert.match(lengthGuidanceMigration,/DROP CONSTRAINT IF EXISTS chat_group_memory_summaries_summary_check/);
