@@ -150,22 +150,17 @@ Deno.test("rejects output with no recoverable character content and invalid rost
 });
 
 
-Deno.test("group suggestions fill each missing position from the newest prior valid turn", () => {
+Deno.test("group suggestions never recycle prior-turn choices into a new turn", () => {
   assertEquals(mergeGroupSuggestedReplies(
     ["本輪第一則", "", "本輪第三則"],
-    [
-      ["上一輪第一則", "", "上一輪第三則"],
-      ["更早第一則", "更早第二則", "更早第三則"],
-    ],
-  ), ["本輪第一則", "更早第二則", "本輪第三則"]);
+  ), ["本輪第一則", "", "本輪第三則"]);
 });
 
-Deno.test("group suggestions preserve slots, trim values, and leave never-generated positions blank", () => {
+Deno.test("group suggestions preserve slots, trim values, and leave missing positions blank", () => {
   assertEquals(mergeGroupSuggestedReplies(
     ["  本輪第一則  ", null, ""],
-    [["舊第一則", "  舊第二則  "], ["更早第一則", "更早第二則", "更早第三則"]],
-  ), ["本輪第一則", "舊第二則", "更早第三則"]);
-  assertEquals(mergeGroupSuggestedReplies([], []), ["", "", ""]);
+  ), ["本輪第一則", "", ""]);
+  assertEquals(mergeGroupSuggestedReplies([]), ["", "", ""]);
 });
 
 Deno.test("recovers dialogue when the JSON wrapper omits or corrupts the speaker id", () => {
