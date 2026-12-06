@@ -5949,19 +5949,6 @@ async function groupLoadList(force=false,loadMore=false) {
   if(route.page==='group'&&!g.active)render();
   refreshChatEntryList();
 }
-async function loadGroupMembersWithPhoneNotifications(client,groupId) {
-  const result=await client.from('chat_group_members')
-    .select('id,group_id,character_id,position,scene_id,character_snapshot,phone_notifications')
-    .eq('group_id',groupId).order('position');
-  if(!result.error)return result;
-  const message=String(result.error.message||'');
-  if(result.error.code!=='PGRST204'&&result.error.code!=='42703'&&!/phone_notifications|schema cache/i.test(message))return result;
-  // Preview can still open existing groups before the phone-notification migration is applied.
-  return client.from('chat_group_members')
-    .select('id,group_id,character_id,position,scene_id,character_snapshot')
-    .eq('group_id',groupId).order('position');
-}
-
 async function groupOpen(groupId) {
   const g=groupPrototype;
   groupResetForAccount(currentUser()?.uid||null);
@@ -5986,7 +5973,7 @@ async function groupOpen(groupId) {
     let [groupRes,sceneRes,memberRes,messageRes,suggestionRes]=await groupWithTimeout(Promise.all([
       window.mySupabase.from('chat_groups').select('id,name,world_background,scene_mode,player_name,player_persona,world_character_id,background_mode,background_memory_photo_id,story_time,story_location,created_at,updated_at,archived_at').eq('id',groupId).single(),
       window.mySupabase.from('chat_group_scenes').select('id,group_id,name,description,position').eq('group_id',groupId).order('position'),
-      loadGroupMembersWithPhoneNotifications(window.mySupabase,groupId),
+      window.mySupabase.from('chat_group_members').select('id,group_id,character_id,position,scene_id,character_snapshot,phone_notifications').eq('group_id',groupId).order('position'),
       window.mySupabase.from('chat_group_messages').select('id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at').eq('group_id',groupId).is('deleted_at',null).order('created_at',{ascending:false}).order('sequence_no',{ascending:false}).order('id',{ascending:false}).limit(window.PoyozzListPagination.pageSize('messages')),
       window.mySupabase.from('chat_group_turns').select('id,status,failure_code,request_content,suggested_replies,created_at').eq('group_id',groupId).order('created_at',{ascending:false}).limit(1).maybeSingle()
     ]),15000,'群組資料讀取逾時，請檢查網路後重試。')
@@ -6019,8 +6006,7 @@ async function groupOpen(groupId) {
       const phoneSettings=useSnapshotForNonAuthor
         ?(snapshot.phoneSettings||snapshot.phone_settings||{})
         :(characterRow.phone_settings||snapshot.phoneSettings||snapshot.phone_settings||{});
-      const phoneNotifications=Array.isArray(m.phone_notifications)?m.phone_notifications:
-        Array.isArray(snapshot.phoneNotifications)?snapshot.phoneNotifications:[];
+      const phoneNotifications=Array.isArray(m.phone_notifications)?m.phone_notifications:[];
       return {...snapshot,id:displayId,characterId,characterSnapshotId:snapshotId,characterSnapshot:snapshot,displayId,
         avatar_url:snapshot.image||snapshot.avatar_url||snapshot.avatarUrl||snapshot.image_url||characterRow.avatar_url||'',
         primaryIllustrationPath:snapshot.imagePath||snapshot.primaryIllustrationPath||snapshot.primary_illustration_path||snapshot.image_path||'',
