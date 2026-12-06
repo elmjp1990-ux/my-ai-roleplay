@@ -970,17 +970,27 @@ Deno.serve(async (request) => {
     }
   }
 
-  const { data: storyEffects, error: storyEffectsError } = await admin.rpc("apply_story_turn_evaluation", {
-    p_turn_id: turnId,
-  });
-  if (storyEffectsError) {
-    phoneUpdateStatus = "apply_failed";
-    await admin.from("chat_turn_events").insert({
-      turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_apply_failed",
-      stage: "story_turn_effects", error_code: "evaluation_apply_failed",
-    });
-    console.error("Story turn evaluation apply failed:", storyEffectsError.message);
+  let storyEffectsResult = await admin.rpc("apply_story_turn_evaluation", { p_turn_id: turnId });
+  if (storyEffectsResult.error) {
+    const applyRetry = await admin.rpc("apply_story_turn_evaluation", { p_turn_id: turnId });
+    storyEffectsResult = applyRetry;
+    if (!applyRetry.error) {
+      if (phoneUpdateStatus === "queued") phoneUpdateStatus = "retry_recovered";
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_apply_recovered",
+        stage: "story_turn_effects", error_code: "evaluation_apply_retry_succeeded",
+      });
+    } else {
+      phoneUpdateStatus = "apply_failed";
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_apply_failed",
+        stage: "story_turn_effects", error_code: "evaluation_apply_retry_failed",
+      });
+      console.error("Story turn evaluation apply retry failed:", applyRetry.error.message);
+    }
   }
+  const storyEffects = storyEffectsResult.data;
+  const storyEffectsError = storyEffectsResult.error;
 
   let relationshipInitialization: Record<string, unknown> | null = null;
   const initializationCandidate = turnEnvelope.relationship_initialization;
