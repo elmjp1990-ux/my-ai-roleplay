@@ -48,9 +48,12 @@ jobs:
           const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
             .filter(match => !/\bsrc\s*=/.test(match[1]))
             .map(match => match[2]);
-          if (!blocks.length) {
-            console.error('No inline JavaScript blocks found.');
-            process.exit(1);
+          // The main application is now an external classic script; validate it directly.
+          const appCheck = spawnSync(process.execPath, ['--check', 'app.js'], { encoding: 'utf8' });
+          if (appCheck.status !== 0) {
+            console.error('Syntax error in app.js');
+            process.stderr.write(appCheck.stderr || appCheck.stdout || '');
+            process.exit(appCheck.status || 1);
           }
           for (let i = 0; i < blocks.length; i++) {
             const file = path.join('/tmp', 'personax-inline-' + i + '.js');
@@ -62,7 +65,7 @@ jobs:
               process.exit(result.status || 1);
             }
           }
-          console.log('Parsed ' + blocks.length + ' inline JavaScript blocks.');
+          console.log('Parsed ' + blocks.length + ' inline JavaScript blocks and app.js.');
           NODE
       - name: Verify chat unread badge and group reply refresh contract
         run: node scripts/test-chat-unread-nav-badge.mjs

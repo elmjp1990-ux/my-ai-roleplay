@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 
-const html = readFileSync("index.html", "utf8") + "\n" + readFileSync("chat-session-messages.js", "utf8");
+const html = readFileSync("index.html", "utf8") + "\n" + readFileSync("app.js", "utf8") + "\n" + readFileSync("chat-session-messages.js", "utf8");
 const phone = readFileSync("phone-modal.js", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");

@@ -5,7 +5,7 @@ import fs from "node:fs";
 const migration = fs.readFileSync("supabase/migrations/20261202130000_relationship_stage_and_status_memory.sql", "utf8");
 const initialRelationshipMigration = fs.readFileSync("supabase/migrations/20261202150000_initial_relationship_context_resolution.sql", "utf8");
 const sharedAffinityMigration = fs.readFileSync("supabase/migrations/20261120020000_encounter_per_turn_affinity.sql", "utf8");
-const frontend = fs.readFileSync("index.html", "utf8");
+const frontend = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
 const cityMap = fs.readFileSync("city-map.js", "utf8");
 const encounterScene = fs.readFileSync("encounter-scene.js", "utf8");
 const relationshipUi = fs.readFileSync("relationship-status-ui.js", "utf8");

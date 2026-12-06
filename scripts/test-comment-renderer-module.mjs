@@ -2,18 +2,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const html = fs.readFileSync('index.html', 'utf8');
+const appSource = html + '\n' + fs.readFileSync('app.js', 'utf8');
 const moduleSource = fs.readFileSync('comment-renderer.js', 'utf8');
 
 const moduleTag = '<script src="./comment-renderer.js"></script>';
 assert.ok(!html.includes(moduleTag), 'Comment renderer must not load during initial page parsing.');
-assert.ok(html.includes("loadRuntimeModule('./comment-renderer.js')"),
+assert.ok(appSource.includes("loadRuntimeModule('./comment-renderer.js')"),
   'Comment renderer must load on demand when comments are rendered.');
 
-const start = html.indexOf('function renderComments()');
-const end = html.indexOf('async function refreshAuthorFollowState', start);
+const start = appSource.indexOf('function renderComments()');
+const end = appSource.indexOf('async function refreshAuthorFollowState', start);
 assert.ok(start >= 0 && end > start && end - start < 900,
   'index.html must retain only a thin comment-renderer adapter.');
-const adapter = html.slice(start, end);
+const adapter = appSource.slice(start, end);
 assert.match(adapter, /window\.PoyozzCommentRenderer\?\.render/);
 assert.match(adapter, /cloudCommentHydrationCache/);
 

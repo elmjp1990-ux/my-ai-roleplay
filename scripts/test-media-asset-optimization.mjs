@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const html=fs.readFileSync("index.html","utf8");
+const app=fs.readFileSync("app.js","utf8");
+const appHtml=html+"\n"+app;
 const videoRuntime=fs.readFileSync("character-video.js","utf8");
 const compressor=fs.readFileSync("image-compression.js","utf8");
 const memoryAlbum=fs.readFileSync("memory-album.js","utf8");
@@ -12,11 +14,11 @@ const encounterScene=fs.readFileSync("encounter-scene.js","utf8");
 assert.ok(html.includes('<script src="./memory-album.js"></script>'));
 assert.doesNotMatch(html, /<script src=["']\.\/encounter-scene\.js["']><\/script>/,
   "Encounter presentation must not be downloaded during the initial app boot");
-assert.match(html, /loadRuntimeModule\('\.\/encounter-scene\.js'\)/,
+assert.match(app, /loadRuntimeModule\('\.\/encounter-scene\.js'\)/,
   "Encounter presentation must load before rendering an Encounter conversation");
-assert.match(html, /window\.PoyozzEncounterSceneLoaded = true/);
+assert.match(app, /window\.PoyozzEncounterSceneLoaded = true/);
 assert.ok(html.includes('<script src="./image-compression.js"></script>'));
-assert.ok(html.includes('data-action="chat-background-save">保存背景</button>'), "chat background overlay must expose an explicit save action");
+assert.ok(appHtml.includes('data-action="chat-background-save">保存背景</button>'), "chat background overlay must expose an explicit save action");
 assert.match(shellCss,/\.chat-settings-overlay\s*\{[^}]*position:\s*absolute[^}]*overflow-y:\s*auto/, "chat settings overlay must be contained by the chat viewport rather than clipped as a fixed descendant");
 assert.match(shellCss,/\.chat-settings-overlay \.chat-settings-save-row\s*\{[^}]*position:\s*sticky[^}]*flex:\s*0 0 auto/, "chat background save controls must remain visible at the bottom of the scroll viewport");
 assert.ok(compressor.includes("window.PoyozzImageCompression=Object.freeze(api)"));
@@ -25,29 +27,29 @@ assert.ok(compressor.includes("file.size>5*1024*1024"));
 assert.ok(compressor.includes("maxEdge:2048,targetBytes:1024*1024,maxOutputBytes:1536*1024"), "scene/map preset must preserve detail with 1 MB target / 1.5 MB hard cap at 2048 px");
 assert.ok(compressor.includes("createImageBitmap"));
 assert.ok(compressor.includes("URL.revokeObjectURL"));
-function block(start,end,source=html){
+function block(start,end,source=app){
   const a=source.indexOf(start),b=source.indexOf(end,a+start.length);
   assert.ok(a>=0&&b>a,"missing source block: "+start);
   return source.slice(a,b);
 }
 
-const imageCompressor=block("async function compressUploadImage","/* Chat sessions:");
+const imageCompressor=block("async function compressUploadImage","/* Chat sessions:",app);
 assert.ok(imageCompressor.includes("window.PoyozzImageCompression.compress(file"));
 assert.ok(imageCompressor.includes("maxEdge:Number(options.maxEdge)||1440"));
 assert.ok(imageCompressor.includes("targetBytes:Number(options.targetBytes)||500*1024"));
 assert.ok(imageCompressor.includes("maxOutputBytes:1*1024*1024"));
 assert.ok(imageCompressor.includes("maxInputBytes=Number(options.maxInputBytes)||15*1024*1024"));
-assert.ok(html.includes("maxEdge:1440,targetBytes:700*1024,maxInputBytes:5*1024*1024,preserveAlpha:true"), "character illustrations must target 700 KB with a 5 MB source limit");
-assert.ok(html.includes("角色立繪原始檔不可超過 5 MB"));
-assert.ok(html.includes("每張附加立繪原始檔不可超過 5 MB"));
-assert.ok(html.includes("blob.size>1*1024*1024"), "uploaded character illustrations must have a 1 MB output hard cap");
+assert.ok(app.includes("maxEdge:1440,targetBytes:700*1024,maxInputBytes:5*1024*1024,preserveAlpha:true"), "character illustrations must target 700 KB with a 5 MB source limit");
+assert.ok(app.includes("角色立繪原始檔不可超過 5 MB"));
+assert.ok(app.includes("每張附加立繪原始檔不可超過 5 MB"));
+assert.ok(app.includes("blob.size>1*1024*1024"), "uploaded character illustrations must have a 1 MB output hard cap");
 assert.ok(imageCompressor.includes("preserveAlpha"));
 assert.ok(imageCompressor.includes("return {...result,dataUrl}"));
-assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true})"), "character illustration uploads must not regress to the old 500 KB target");
-assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1600,targetBytes:500*1024,preserveAlpha:true})"));
-assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1800,targetBytes:700*1024,preserveAlpha:true})"));
+assert.ok(!app.includes("compressUploadImage(file,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true})"), "character illustration uploads must not regress to the old 500 KB target");
+assert.ok(!app.includes("compressUploadImage(file,{maxEdge:1600,targetBytes:500*1024,preserveAlpha:true})"));
+assert.ok(!app.includes("compressUploadImage(file,{maxEdge:1800,targetBytes:700*1024,preserveAlpha:true})"));
 
-const profileCompressor=block("async function compressProfileImage","// IMG-01:");
+const profileCompressor=block("async function compressProfileImage","// IMG-01:",app);
 assert.ok(profileCompressor.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,maxInputBytes:2*1024*1024,inputTooLargeError:'玩家頭像原始檔不可超過 2 MB。',preserveAlpha:true})"));
 assert.ok(profileCompressor.includes("return compressed.dataUrl"));
 
@@ -73,9 +75,9 @@ assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("memory-pho
 
 assert.ok(memoryPhotoCapture.includes("小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。"));
 assert.doesNotMatch(memoryPhotoCapture, /固定風格：韓系精緻厚塗/, "capture dialog must not display a style prompt");
-assert.doesNotMatch(html, /class="chat-announcement"[^>]*data-action="nav"[^>]*data-page="album"/,
+assert.doesNotMatch(appHtml, /class="chat-announcement"[^>]*data-action="nav"[^>]*data-page="album"/,
   "chat list must not show a second album entry above customer service");
-assert.equal((html.match(/data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"/g) || []).length, 2,
+assert.equal((appHtml.match(/data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"/g) || []).length, 2,
   "single and group chat headers must retain their album photo entry");
 assert.ok(memoryPhotoCapture.includes("action:'start',chat_type:type,chat_id:chatId"));
 assert.ok(memoryPhotoGeneration.includes("action:'status',request_id:requestId"));
@@ -193,7 +195,7 @@ assert.match(encounterLifecycle,/panel\.style\.setProperty\('--encounter-scene-p
 assert.match(encounterLifecycle,/void hydrateEncounterGalleryIllustration\(character\.id,selectedIllustrationId\|\|null\)/);
 assert.match(encounterLifecycle,/existingSprite\.dataset\.encounterSource!==halfBodyImage/);
 assert.match(encounterLifecycle,/defaultSceneImage='\.\/encounter-default-scene\.webp'/);
-assert.doesNotMatch(html,/installEncounterRenderWrapper|wrappedRenderConversation|wrappedRenderMessages/);
+assert.doesNotMatch(appHtml,/installEncounterRenderWrapper|wrappedRenderConversation|wrappedRenderMessages/);
 
 const groupOpen=block("async function groupOpen(groupId)","async function openGroupBackgroundSettings");
 assert.doesNotMatch(groupOpen,/from\('chat_memory_photos'\)/,
@@ -202,8 +204,8 @@ assert.match(groupOpen,/memoryPhotos:\[\]/);
 const groupBackgroundSettings=block("async function openGroupBackgroundSettings","function ");
 assert.match(groupBackgroundSettings,/from\('chat_memory_photos'\)/);
 assert.match(groupBackgroundSettings,/memoryPhotoSignedUrlManager\.getMany/);
-assert.match(html,/memoryPhotoSignedUrlManager\.getMany/);
-assert.doesNotMatch(html,/createSignedUrl\([^)]*\.storage_path/,
+assert.match(appHtml,/memoryPhotoSignedUrlManager\.getMany/);
+assert.doesNotMatch(appHtml,/createSignedUrl\([^)]*\.storage_path/,
   "all memory-photo signed URL callsites must use the shared UID/path cache");
 
 assert.match(html,/href="\.\/LOGO_WEBICON\.webp"/);
@@ -214,8 +216,8 @@ assert.doesNotMatch(html,/raw\.githubusercontent\.com\/elmjp1990-ux\/my-ai-rolep
 
 assert.match(videoRuntime,/characterVideoSignedUrlManager=window\.PoyozzSignedUrlManager\.create/);
 assert.match(videoRuntime,/cacheTtlMs:270000,refreshSkewMs:30000,maxEntries:100/);
-assert.match(html,/getCharacterVideoSignedUrl\(draftVideoPath\)/);
-assert.doesNotMatch(html+videoRuntime,/characterVideoSignedUrlCache|characterVideoSignedUrlInflight/);
+assert.match(appHtml,/getCharacterVideoSignedUrl\(draftVideoPath\)/);
+assert.doesNotMatch(appHtml+videoRuntime,/characterVideoSignedUrlCache|characterVideoSignedUrlInflight/);
 
 const memoryUrlAdapter=block("const memoryPhotoSignedUrlManager","const characterIllustrationMetadataInflight");
 assert.ok(memoryUrlAdapter.includes("window.PoyozzSignedUrlManager.create"));
@@ -249,7 +251,7 @@ assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:2
 
 const illustrationUploader=block("async function uploadCharacterIllustrationDataUrl","async function syncCharacterIllustrations");
 assert.match(illustrationUploader,/blob\.size>1\*1024\*1024/);
-assert.equal([...(html+videoRuntime).matchAll(/\.upload\(/g)].length,2,
+assert.equal([...(appHtml+videoRuntime).matchAll(/\.upload\(/g)].length,2,
   "main application upload paths must stay covered by the image/video compression checks");
 assert.equal([...memoryAlbum.matchAll(/\.upload\(/g)].length,0,
   "memory photos must be AI-generated server-side and stored directly in private R2");
@@ -335,7 +337,7 @@ assert.ok(memoryAlbum.includes("clearMemoryPhotoAlbumUnread()"), "opening the ch
 assert.ok(memoryPhotoCapture.indexOf("dialog.close();") < memoryPhotoCapture.indexOf("await readCaptureReference(dialog)"), "capture dialog must close before slow image preparation");
 assert.ok(memoryAlbum.includes("button.appendChild(dot)") && memoryAlbum.includes("button.appendChild(hint)"), "album unread dot and floating hint must be real DOM elements");
 assert.ok(memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "album unread hint copy must be attached to the album button");
-assert.ok(html.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
+assert.ok(appHtml.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
 const albumNoticeCss=fs.readFileSync("memory-photo-states.css","utf8");
 assert.ok(albumNoticeCss.includes(".memory-photo-unread-dot") && albumNoticeCss.includes("background:#a879d8"), "unread album cue must show a POYOZZ purple dot");
 assert.ok(albumNoticeCss.includes(".memory-photo-unread-hint") && memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "unread album cue must float a small instruction below the icon");

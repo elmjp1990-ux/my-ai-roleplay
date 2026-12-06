@@ -7,7 +7,7 @@ const anonKey = process.env.ANON_KEY;
 const serviceRoleKey = process.env.SERVICE_ROLE_KEY;
 assert.ok(apiUrl && anonKey && serviceRoleKey, "Local Supabase API_URL, ANON_KEY, SERVICE_ROLE_KEY are required");
 
-const indexHtml = fs.readFileSync("index.html", "utf8");
+const indexHtml = fs.readFileSync("index.html", "utf8") + "\\n" + fs.readFileSync("app.js", "utf8");
 const extractFunction = (source, signature) => {
   const start = source.indexOf(signature);
   assert.notEqual(start, -1, `Missing actual app function: ${signature}`);

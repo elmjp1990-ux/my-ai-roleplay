@@ -68,7 +68,7 @@ assert.ok(
   "The former exception allowing player-directed question endings must stay removed",
 );
 
-const uiSource = readFileSync("index.html", "utf8");
+const uiSource = readFileSync("index.html", "utf8") + "\n" + readFileSync("app.js", "utf8");
 assert.ok(
   uiSource.includes("Legacy single-asterisk *...* narration remains supported"),
   "The chat UI must preserve single-asterisk narration rendering",

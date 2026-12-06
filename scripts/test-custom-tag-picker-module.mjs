@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const html = fs.readFileSync('index.html', 'utf8');
+const appSource = html + '\n' + fs.readFileSync('app.js', 'utf8');
 const moduleSource = fs.readFileSync('custom-tag-picker.js', 'utf8');
 
 const moduleTag = '<script src="./custom-tag-picker.js"></script>';
 assert.ok(!html.includes(moduleTag), 'Custom tag picker must not be loaded during initial page parsing.');
 
-const start = html.indexOf('function refreshCustomTagPicker()');
-const end = html.indexOf('/* Delegated click actions */', start);
+const start = appSource.indexOf('function refreshCustomTagPicker()');
+const end = appSource.indexOf('/* Delegated click actions */', start);
 assert.ok(start >= 0 && end > start && end - start < 1500,
   'index.html must retain only a thin custom-tag-picker adapter.');
-const adapter = html.slice(start, end);
+const adapter = appSource.slice(start, end);
 assert.match(adapter, /await loadRuntimeModule\(['"]\.\/custom-tag-picker\.js['"]\)/,
   'Custom tag picker must load on first editor use.');
 assert.match(adapter, /window\.PoyozzCustomTagPicker/);

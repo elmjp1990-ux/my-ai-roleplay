@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
+const frontend = html + "\\n" + fs.readFileSync("app.js", "utf8");
 const videoRuntime=fs.readFileSync("character-video.js","utf8");
 const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   .filter(match => /rel=["\']stylesheet["\']/i.test(match[0]))
@@ -25,7 +26,7 @@ assert.match(modernContextMigration, /poyozz-encounter-schedule-v10-modern-conte
 
 
 // The author-facing field must accept ordinary prose, not a pipe-delimited schema.
-assert.match(html, /name="encounterScheduleDescription"/);
+assert.match(frontend, /name="encounterScheduleDescription"/);
 assert.match(html, /簡單描述角色平日、假日的生活作息/);
 assert.match(html, /不需要填寫固定格式或精確時段/);
 assert.doesNotMatch(html, /可直接用自然語言描述；不需要輸入星期代碼、時間格式或地點代碼。這份描述僅作者可查看。/);

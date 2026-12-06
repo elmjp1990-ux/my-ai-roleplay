@@ -2,18 +2,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const html = fs.readFileSync('index.html', 'utf8');
+const appSource = html + '\n' + fs.readFileSync('app.js', 'utf8');
 const moduleSource = fs.readFileSync('author-profile.js', 'utf8');
 
 const moduleTag = '<script src="./author-profile.js"></script>';
 assert.ok(!html.includes(moduleTag), 'Author profile module must not load during initial page parsing.');
-assert.ok(html.includes("loadRuntimeModule('./author-profile.js')"),
+assert.ok(appSource.includes("loadRuntimeModule('./author-profile.js')"),
   'Author profile module must load on demand when the author page is opened.');
 
-const adapterStart = html.indexOf('async function renderAuthor()');
-const favoritesStart = html.indexOf('async function renderFavorites({loadMore=false}={})', adapterStart);
+const adapterStart = appSource.indexOf('async function renderAuthor()');
+const favoritesStart = appSource.indexOf('async function renderFavorites({loadMore=false}={})', adapterStart);
 assert.ok(adapterStart >= 0 && favoritesStart > adapterStart && favoritesStart - adapterStart < 1_100,
   'index.html must retain only a thin author-profile adapter.');
-const adapter = html.slice(adapterStart, favoritesStart);
+const adapter = appSource.slice(adapterStart, favoritesStart);
 assert.match(adapter, /window\.PoyozzAuthorProfile\?\.render/);
 assert.match(adapter, /getSupabaseClient:\(\) => window\.mySupabase/);
 

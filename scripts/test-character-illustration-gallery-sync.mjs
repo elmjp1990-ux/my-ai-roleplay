@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync('index.html', 'utf8');
+const html = readFileSync('index.html', 'utf8') + '\n' + readFileSync('app.js', 'utf8');
 const migration = readFileSync(
   'supabase/migrations/20261031100000_character_illustration_storage.sql',
   'utf8'

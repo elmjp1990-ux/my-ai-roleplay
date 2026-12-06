@@ -4,7 +4,7 @@ import fs from "node:fs";
 const route = fs.readFileSync("api/encounter-schedule-organizer.ts", "utf8");
 const handler = fs.readFileSync("supabase/functions/_shared/encounter-schedule-organizer-handler.ts", "utf8");
 const edgeEntry = fs.readFileSync("supabase/functions/encounter-schedule-organizer/index.ts", "utf8");
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
 const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
 const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const tsconfig = JSON.parse(fs.readFileSync("tsconfig.json", "utf8"));

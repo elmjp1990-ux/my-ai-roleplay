@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html=fs.readFileSync("index.html","utf8")+"\n"+fs.readFileSync("chat-session-messages.js","utf8");
+const html=fs.readFileSync("index.html","utf8")+"\n"+fs.readFileSync("app.js","utf8")+"\n"+fs.readFileSync("chat-session-messages.js","utf8");
 const modalRenderer=fs.readFileSync("modal-renderer.js","utf8");
 const uiCss=fs.readFileSync("poyozz-ui.css","utf8");
 const between=(start,end)=>{
@@ -517,7 +517,7 @@ assert.match(chatReadMigration,/mark_chat_session_read/);
 const groupPhoneFunction = fs.readFileSync('supabase/functions/group-chat-turn/index.ts', 'utf8');
 const groupPhoneParser = fs.readFileSync('supabase/functions/_shared/group-turn-envelope.ts', 'utf8');
 const groupPhoneUI = fs.readFileSync('phone-modal.js', 'utf8');
-const groupPhoneShell = fs.readFileSync('index.html', 'utf8');
+const groupPhoneShell = fs.readFileSync('index.html', 'utf8') + '\n' + fs.readFileSync('app.js', 'utf8');
 const groupPhoneStyles = fs.readFileSync('poyozz-ui.css', 'utf8');
 assert.match(groupPhoneMigration, /ADD COLUMN IF NOT EXISTS phone_notifications jsonb NOT NULL DEFAULT '\[\]'::jsonb/);
 assert.match(groupPhoneMigration, /p_phone_updates jsonb/);
@@ -573,7 +573,7 @@ assert.match(html,/let limit = window\.PoyozzListPagination\?\.pageSize\('explor
 assert.match(paginationSizes,/messages:\s*5/,'single, Encounter, and group chat history must preserve five-message pages');
 assert.match(paginationSizes,/chatSearch:\s*10/,'Chat search results must use ten-row pages');
 assert.match(html,/const CHAT_SEARCH_PAGE_SIZE=window\.PoyozzListPagination\?\.pageSize\('chatSearch'\)\|\|10;/,'Chat search must use the shared ten-row page size');
-const ownerListSource=fs.readFileSync('index.html','utf8');
+const ownerListSource=fs.readFileSync('index.html','utf8')+'\n'+fs.readFileSync('app.js','utf8');
 const ownedCharacterPageLoaderSource=ownerListSource.slice(ownerListSource.indexOf('async function loadSupabaseCharacters(user'),ownerListSource.indexOf('const characterIllustrationSignedUrlManager'));
 assert.match(ownedCharacterPageLoaderSource,/\.range\(pager\.offset,pager\.offset\+pageSize-1\)/,
   'owned character details must be fetched in bounded server-side pages');
@@ -763,7 +763,7 @@ assert.doesNotMatch(followedAuthorModule,/renderGeneration|current\.total/,'foll
 assert.ok(!fs.existsSync('supabase/functions/_shared/group-speaker-output.ts'),'superseded group speaker parser must remain removed');
 
 
-const appIndexSource=fs.readFileSync('index.html','utf8');
+const appIndexSource=fs.readFileSync('index.html','utf8')+'\n'+fs.readFileSync('app.js','utf8');
 for(const [name,kind] of [['groupCharacterPickerPager','groupCharacterPicker'],['favoriteListPager','favorites'],['ownedCharacterPager','ownedCharacters']]) {
   assert.ok(appIndexSource.includes(`let ${name}=window.PoyozzListPagination.createState('${kind}'`), name + ' must use the shared pagination state');
 }

@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "app.js"
+      - "scripts/**"
       - "phone-modal.js"
       - "*.css"
       - "memory-capture.js"
@@ -77,6 +79,8 @@ jobs:
         run: node scripts/test-core-utils-module.mjs
       - name: Parse extracted phone modal module
         run: node --check phone-modal.js
+      - name: Parse extracted main application script
+        run: node --check app.js
       - name: Parse lazy-loaded Encounter presentation module
         run: node --check encounter-scene.js
       - name: Parse extracted city map module

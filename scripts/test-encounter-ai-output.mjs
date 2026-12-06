@@ -111,7 +111,7 @@ assert.match(endpoint, /select\("updated_at"\)\.maybeSingle\(\)/,
 assert.match(endpoint, /sessionUpdatedAt/,
   "Encounter response must include the confirmed session version for the next client save");
 
-const frontend = fs.readFileSync("index.html", "utf8");
+const frontend = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
 const chatSessionSync = fs.readFileSync("chat-session-sync.js", "utf8");
 const linkedCss = [...frontend.matchAll(/<link[^>]+>/gi)]
   .filter(match => /rel=["']stylesheet["']/i.test(match[0]))

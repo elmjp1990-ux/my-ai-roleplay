@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync('index.html', 'utf8');
+const html = readFileSync('index.html', 'utf8') + '\n' + readFileSync('app.js', 'utf8');
 const encounterScene = readFileSync('encounter-scene.js', 'utf8');
 assert.ok(html.includes('<script src="./signed-url-manager.js"></script>'));
 const helperStart = html.indexOf('const characterIllustrationSignedUrlManager');
