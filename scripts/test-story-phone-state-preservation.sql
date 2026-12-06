@@ -29,7 +29,8 @@ CREATE TABLE public.story_relationship_states (
   user_id uuid NOT NULL,
   affinity integer NOT NULL DEFAULT 0,
   relationship_stage text NOT NULL DEFAULT 'unknown',
-  turn_count_since_summary integer NOT NULL DEFAULT 0
+  turn_count_since_summary integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 CREATE TABLE public.story_phone_states (
   session_id uuid NOT NULL,
