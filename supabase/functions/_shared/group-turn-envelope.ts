@@ -109,7 +109,7 @@ function normalizeGroupDialogueSpeaker(reply: string, characterName: string): st
 
 function extractEmbeddedReplyText(text: string): string {
   for (const key of ["content", "reply", "text", "message", "output", "response"]) {
-    const pattern = new RegExp('"' + key + '"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"', "s");
+    const pattern = new RegExp('"' + key + '"\s*:\s*"((?:\\\\.|[^"\\\\])*)"', "s");
     const match = text.match(pattern);
     if (!match?.[1]) continue;
     try {
@@ -256,11 +256,11 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
   // Every accepted notification is matched to the owning character's configured field
   // by title or stable field index; absent fields retain that character's last saved state.
   const phoneById = new Map<string, GroupPhoneNotification[]>();
-  const normalizePhoneTitle = (value: unknown) => asText(value).replace(/[：:]\\s*$/u, "").trim();
+  const normalizePhoneTitle = (value: unknown) => asText(value).replace(/[：:]\s*$/u, "").trim();
   const configuredTitles = (speaker: GroupTurnSpeaker) => configuredPrompts(speaker).map((prompt) =>
     normalizePhoneTitle((prompt.split("|", 1)[0] || "")
-      .replace(/\\{CHAR\\}/g, speaker.name)
-      .replace(/\\{USER\\}/g, asText(playerName) || "玩家")
+      .replace(/\{CHAR\}/g, speaker.name)
+      .replace(/\{USER\}/g, asText(playerName) || "玩家")
       .slice(0, 80))
   );
   const addPhoneNotice = (speaker: GroupTurnSpeaker, rawNotice: unknown, preferredIndex: number) => {
