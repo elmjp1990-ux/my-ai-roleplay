@@ -11,10 +11,17 @@ export function buildFallbackSuggestedReplies(reply: string): string[] {
   const separator = Math.max(lastLine.lastIndexOf("："), lastLine.lastIndexOf(":"));
   const context = (separator >= 0 ? lastLine.slice(separator + 1) : lastLine).slice(-18).trim();
   const quoted = context ? "「" + context + "」" : "剛才的情節";
+  if (context) {
+    return [
+      "「關於" + context + "，我想再多聽你說一些，也想知道你當時真正的想法。」",
+      "「你剛才提到" + context + "，這件事後來有什麼進展？我想陪你一起弄清楚。」",
+      "「那我們就從" + context + "開始，慢慢把接下來的安排討論清楚吧。」",
+    ];
+  }
   return [
-    "回應" + quoted + "，說出自己的想法或感受。",
-    "順著" + quoted + "追問細節，讓角色繼續分享。",
-    "接續目前的場景，提出自己接下來想做的事。",
+    "「我想再多了解你剛才提到的事，也想聽聽你真正的想法。」",
+    "「你當時是怎麼想的？可以再跟我說說後來發生的事嗎？」",
+    "「那我們接下來一起把這件事安排好，慢慢討論清楚吧。」",
   ];
 }
 /** Canonical roleplay writing contract shared by single-character and group chats. */

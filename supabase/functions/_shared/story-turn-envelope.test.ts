@@ -123,7 +123,7 @@ Deno.test("suggested replies accept model text and fill every missing slot from 
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null, "第三則"] })).suggested_replies,
-    ["第一則", "順著「回覆」追問細節，讓角色繼續分享。", "接續目前的場景，提出自己接下來想做的事。"],
+    ["第一則", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "第二則", "第三則", "第四則"] })).suggested_replies,
@@ -131,15 +131,15 @@ Deno.test("suggested replies accept model text and fill every missing slot from 
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [] })).suggested_replies,
-    ["回應「回覆」，說出自己的想法或感受。", "順著「回覆」追問細節，讓角色繼續分享。", "接續目前的場景，提出自己接下來想做的事。"],
+    ["「關於回覆，我想再多聽你說一些，也想知道你當時真正的想法。」", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestedReplies: ["任意格式"] })).suggested_replies,
-    ["任意格式", "順著「回覆」追問細節，讓角色繼續分享。", "接續目前的場景，提出自己接下來想做的事。"],
+    ["任意格式", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestions: ["備選文字"] })).suggested_replies,
-    ["備選文字", "順著「回覆」追問細節，讓角色繼續分享。", "接續目前的場景，提出自己接下來想做的事。"],
+    ["備選文字", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
   );
 });
 
