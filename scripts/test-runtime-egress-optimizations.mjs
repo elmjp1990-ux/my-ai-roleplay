@@ -213,9 +213,9 @@ assert.match(groupEdge,/buildRoleplayResponseGuidelines\("group"\)/,"group chat 
 assert.match(sharedRoleplayGuidelines,/300～600 個中文字元/,"the shared long-reply target must be 300–600 Chinese characters");
 assert.match(sharedRoleplayGuidelines,/不可在 300 字前草率結束/,"normal roleplay turns must not end before 300 Chinese characters");
 assert.match(sharedRoleplayGuidelines,/一段動作／敘事 → 一段角色對白/,"roleplay output must alternate action narration and character dialogue in paired paragraphs");
-assert.match(sharedRoleplayGuidelines,/POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS = 3072/,"single and group chat must share one generous completion-token ceiling");
-assert.match(sharedRoleplayGuidelines,/篇幅是強烈生成目標，不是拒絕、重試、退款或丟棄回覆的條件/,"short but usable replies must still be persisted without length-based rejection");
-assert.match(sharedRoleplayGuidelines,/不得因不足 300 字而拒絕/,"short but usable replies must never be rejected for length");
+assert.match(sharedRoleplayGuidelines,/POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS = 4096/,"single and group chat must share one generous completion-token ceiling");
+assert.match(sharedRoleplayGuidelines,/篇幅是必須遵守的生成要求/,"short but usable replies must still be persisted without length-based rejection");
+assert.match(sharedRoleplayGuidelines,/不得用字數不足作為拒絕/,"short but usable replies must never be rejected for length");
 assert.match(sharedOpenRouter,/body\.max_tokens = Math\.floor\(Number\(options\.maxTokens\)\)/,"OpenRouter must apply only the optional output-token ceiling");
 assert.doesNotMatch(sharedOpenRouter,/min_tokens|minimum_tokens/,"the shared generation request must not set a minimum output-token requirement");
 assert.match(singleEdge,/maxTokens: POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS/,"single chat must use the shared completion-token ceiling");
