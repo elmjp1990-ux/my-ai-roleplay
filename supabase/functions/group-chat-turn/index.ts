@@ -428,7 +428,8 @@ Deno.serve(async (request) => {
       model: MODEL,
       timeoutMs: providerTimeoutMs,
       maxTokens: POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS,
-      responseFormat: { type: "json_object" },
+      // Keep group JSON structure prompt-driven; avoid the DeepInfra JSON-mode
+      // descriptor leak observed on DeepSeek V4 Flash roleplay completions.
     });
   } catch (error) {
     // The provider request has a firm 55-second deadline. If our own AbortController
