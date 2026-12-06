@@ -319,6 +319,40 @@ Deno.test("author-configured Story Phone fields map by explicit index and reject
 });
 
 
+Deno.test("generic Story Phone placeholders never overwrite prior meaningful field snapshots", () => {
+  const prompts = [
+    "💭 {CHAR}目前的想法|角色目前的想法",
+    "📨 最近收到的訊息|最新手機訊息",
+    "👔 {CHAR}衣著/姿勢|角色衣著",
+    "👗 {USER}衣著/姿勢|玩家衣著",
+    "🗒️ {CHAR}代辦事項|待辦",
+  ];
+  const previous = [
+    { field_index: 0, title: "💭江辰遠目前的想法", body: "他想著今天要陪Una去泡溫泉。" },
+    { field_index: 1, title: "📨最近收到的訊息", body: "工頭傳來明早八點集合的訊息。" },
+    { field_index: 2, title: "👔江辰遠衣著/姿勢", body: "淺灰色亞麻襯衫、深色休閒褲，正在車內開車。" },
+    { field_index: 3, title: "👗Una Kao衣著/姿勢", body: "Una Kao目前穿著粉色針織外套搭配杏色長裙" },
+    { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "1. 帶Una去泡溫泉；2. 確認工地勘查時間。" },
+  ];
+  const raw = JSON.stringify({
+    reply: "正常回覆",
+    phone_events: [
+      { field_index: 0, event_type: "notification", title: "💭江辰遠目前的想法", body: "目前沒有足夠資訊" },
+      { field_index: 1, event_type: "notification", title: "📨最近收到的訊息", body: "目前沒有新的手機訊息" },
+      { field_index: 2, event_type: "notification", title: "👔江辰遠衣著/姿勢", body: "目前沒有足夠資訊" },
+      { field_index: 3, event_type: "notification", title: "👗Una Kao衣著/姿勢", body: "目前沒有足夠資訊" },
+      { field_index: 4, event_type: "notification", title: "🗒️ 江辰遠代辦事項", body: "目前沒有待辦事項" },
+    ],
+  });
+  const parsed = parseStoryTurnEnvelope(raw, {
+    configuredPrompts: prompts,
+    characterName: "江辰遠",
+    playerName: "Una Kao",
+    currentPhoneStates: previous,
+  });
+  assertEquals(parsed.phone_events.map((event) => event.body), previous.map((state) => state.body));
+});
+
 Deno.test("relationship milestone candidates require both verbatim party confirmations", () => {
   const accepted = parseStoryTurnEnvelope(JSON.stringify({
     reply: "我也想和你正式交往。",
