@@ -6,16 +6,24 @@ export const STORY_PHONE_FIELD_TITLES = [
   "🗒️ {CHAR}代辦事項",
 ] as const;
 
+const MAX_STORY_PHONE_FIELDS = 8;
+
 /**
- * Story Phone is a fixed five-field status panel. Keep author-authored
- * instructions after "|" while normalizing display titles and field order.
+ * Story Phone rows are authored by the character creator (up to eight).
+ * Keep each author's title and generation instruction; defaults are used
+ * only when the character has not configured any rows.
  */
 export function buildStoryPhonePrompts(value: unknown): string[] {
   const source = Array.isArray(value) ? value : [];
-  return STORY_PHONE_FIELD_TITLES.map((title, index) => {
-    const raw = typeof source[index] === "string" ? source[index] as string : "";
-    const separator = raw.indexOf("|");
-    const instruction = separator >= 0 ? raw.slice(separator + 1).trim().slice(0, 150) : "";
-    return instruction ? title + " | " + instruction : title;
-  });
+  const configured = source.slice(0, MAX_STORY_PHONE_FIELDS)
+    .map((item) => typeof item === "string" ? item.trim() : "")
+    .filter(Boolean)
+    .map((raw) => {
+      const separator = raw.indexOf("|");
+      const title = (separator >= 0 ? raw.slice(0, separator) : raw).trim().slice(0, 80);
+      const instruction = separator >= 0 ? raw.slice(separator + 1).trim().slice(0, 350) : "";
+      return title ? (instruction ? title + " | " + instruction : title) : "";
+    })
+    .filter(Boolean);
+  return configured.length ? configured : [...STORY_PHONE_FIELD_TITLES];
 }
