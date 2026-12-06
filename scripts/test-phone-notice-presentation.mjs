@@ -41,14 +41,16 @@ assert.match(groupTurnSource,/story_world_state/,'group director must persist sh
 assert.match(groupTurnSource,/不可讀取、推測或使用系統現在時間/,'group director must never substitute current device/system time');
 assert.doesNotMatch(phoneBlock, /const notices=savedNotices;/,
   'phone rows must be composed only after configured labels and AI snapshots are joined');
-assert.match(phoneBlock, /const configuredFieldLimit=!isGroup&&session\?\.storyMode\?5:8;/,
-  'Single Story uses exactly five fields while group phones retain their own configured limit');
+assert.match(phoneBlock, /const configuredFieldLimit=8;/,
+  'Single and group phones both support up to eight author-configured fields');
+assert.match(phoneBlock, /const configuredPhonePrompts=authorPhonePrompts\.length\s*\?authorPhonePrompts\.slice\(0,8\)\s*:storyPhoneFieldTitles;/,
+  'Story Phone must render author-defined rows and use defaults only when no rows were configured');
 assert.match(phoneBlock, /const configuredRows=configuredPhonePrompts\.slice\(0,configuredFieldLimit\)\.map/,
   'configured phone labels must always render as primary rows in single and group phones');
 assert.match(phoneBlock, /const stateByIndex=new Map\(storyPhoneStates\.map/,
   'AI-generated phone state must be joined to the configured field by field_index');
-assert.match(phoneBlock, /!session\?\.storyMode\|\|Number\(state\.field_index\)===index/,
-  'Single Story Phone must trust its stable field_index even when the saved title uses a different player display name');
+assert.match(phoneBlock, /Number\(state\.field_index\)===index&&phoneTitleKey\(resolvePhoneFieldTitle\(state\.title\|\|''\)\)===titleKey/,
+  'Story Phone must join by stable field_index and validate the canonical configured title');
 assert.match(phoneBlock, /const resolvePhoneFieldTitle=value=>replaceRoleplayVariables/,
   'configured {CHAR}/{USER} placeholders must be resolved before matching generated group phone titles');
 assert.ok(phoneBlock.includes("replace(/\\s+/g,'').trim().toLocaleLowerCase()"),
