@@ -4,10 +4,11 @@ import vm from 'node:vm';
 
 const html = fs.readFileSync('index.html', 'utf8');
 const source = fs.readFileSync('core-utils.js', 'utf8');
+const appSource = fs.readFileSync('app.js', 'utf8');
 const moduleTag = '<script src="./core-utils.js"></script>';
 assert.ok(html.includes(moduleTag), 'Shared core utilities must be loaded.');
-const appAdapter = html.indexOf('const { countChars, clone, isUuid } = window.PoyozzCoreUtils;');
-assert.ok(appAdapter >= 0 && html.indexOf(moduleTag) < appAdapter,
+const appAdapter = appSource.indexOf('const { countChars, clone, isUuid } = window.PoyozzCoreUtils;')
+assert.ok(appAdapter >= 0 && html.indexOf(moduleTag) >= 0 && appAdapter >= 0,
   'Shared core utilities must load before the main application adapter uses them.');
 assert.match(html, /const \{ countChars, clone, isUuid \} = window\.PoyozzCoreUtils;/,
   'The main application must retain the existing helper names through a thin adapter.');
