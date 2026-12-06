@@ -16,7 +16,7 @@ assert.match(single, /visibility,deleted_at/,
   "Single Story must fetch current visibility and deletion state before selecting live data or snapshot");
 assert.match(single, /resolveStoryCharacterSource\(liveCharacter, snapshot, userId\)/,
   "Single Story must apply the shared owner-aware character source policy");
-assert.match(single, /const authorId = characterSource\.isAuthor[\s\S]*?: "";/,
+assert.match(single, /const authorId = characterSource\.isAuthor && !characterSource\.usingSnapshot[\s\S]*?: "";/,
   "Single Story must load private author settings only for the actual character author");
 assert.doesNotMatch(single, /character\.phone_settings \?\? snapshot\.phoneSettings/,
   "Single Story must not silently fall back to stale snapshot phone settings when the live row exists");
@@ -24,9 +24,9 @@ assert.match(group, /visibility,deleted_at/,
   "Group Story must fetch current visibility and deletion state");
 assert.match(group, /resolveStoryCharacterSource\(liveCharacter, snapshot, user\.id\)/,
   "Group Story must apply the same owner-aware character source policy");
-assert.match(group, /const privateInfo = characterSource\.isAuthor \? \(privateRows\.get\(characterId\) \|\| \{\}\) : \{\}/,
+assert.match(group, /const privateInfo = characterSource\.isAuthor && !characterSource\.usingSnapshot \? \(privateRows\.get\(characterId\) \|\| \{\}\) : \{\}/,
   "Group Story must not expose author-only private settings to non-authors");
-assert.match(group, /if \(!source\.isAuthor \|\| !isUuid\(characterId\)/,
+assert.match(group, /if \(!source\.isAuthor \|\| source\.usingSnapshot \|\| !isUuid\(characterId\)/,
   "Group Story must not load the author's derived private profile for non-authors");
 assert.match(appSource, /select\('id,author_id,avatar_url,phone_settings,visibility,deleted_at'\)/,
   "Group phone hydration must know the character's current owner and visibility");

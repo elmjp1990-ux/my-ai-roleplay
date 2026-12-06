@@ -88,7 +88,7 @@ async function buildStoryMessages(
 
   // Author-only private notes and derived profile must never be loaded into
   // a non-author player's Story context, even when service_role can read them.
-  const authorId = characterSource.isAuthor
+  const authorId = characterSource.isAuthor && !characterSource.usingSnapshot
     ? (asString(liveCharacter?.author_id) || asString(snapshot.authorId))
     : "";
   let privateInfo = "";

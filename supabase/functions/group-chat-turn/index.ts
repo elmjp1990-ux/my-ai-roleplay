@@ -246,7 +246,7 @@ Deno.serve(async (request) => {
   const scenes = new Map((sceneResult.data || []).map((scene: any) => [scene.id, scene]));
   const members = memberResult.data as any[];
   const characterIds = members.map(m => m.character_id).filter(isUuid);
-  const [historyResult, charactersResult, privateRowsResult, previousSuggestionsResult] = await Promise.all([
+  const [historyResult, charactersResult, previousSuggestionsResult] = await Promise.all([
     admin.from("chat_group_messages")
       .select("turn_id,scene_id,speaker_type,speaker_snapshot,content")
       .eq("group_id", groupId).is("deleted_at", null)
@@ -254,19 +254,32 @@ Deno.serve(async (request) => {
     characterIds.length ? admin.from("characters")
       .select("id,author_id,name,intro,style,gender,age,race,tags,phone_settings,visibility,deleted_at")
       .in("id", characterIds) : Promise.resolve({ data: [], error: null }),
-    characterIds.length ? admin.from("character_private_info")
-      .select("character_id,author_id,private_info,personality_profile")
-      .in("character_id", characterIds) : Promise.resolve({ data: [], error: null }),
     admin.from("chat_group_turns").select("suggested_replies")
       .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
       .neq("id", turnId).order("created_at", { ascending: false }).limit(3),
   ]);
-  if (historyResult.error || charactersResult.error || privateRowsResult.error) {
+  if (historyResult.error || charactersResult.error) {
     const refunded = await refund(admin, user.id, turnId, "character_context_lookup_failed");
     return json({ status: refunded.confirmed ? "refunded" : "needs_reconciliation", error: "character_context_unavailable", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
   }
 
   const characters = new Map((charactersResult.data || []).map((row: any) => [row.id, row]));
+  const authorPublicCharacterIds = members.flatMap((member: any) => {
+    const snapshot = asRow(member.character_snapshot);
+    const characterId = asText(member.character_id) || asText(snapshot.id);
+    const liveCharacter = characters.get(characterId) || null;
+    const source = resolveStoryCharacterSource(liveCharacter, snapshot, user.id);
+    return source.isAuthor && !source.usingSnapshot && isUuid(characterId) ? [characterId] : [];
+  });
+  const privateRowsResult = authorPublicCharacterIds.length
+    ? await admin.from("character_private_info")
+      .select("character_id,author_id,private_info,personality_profile")
+      .in("character_id", authorPublicCharacterIds)
+    : { data: [], error: null };
+  if (privateRowsResult.error) {
+    const refunded = await refund(admin, user.id, turnId, "character_private_context_lookup_failed");
+    return json({ status: refunded.confirmed ? "refunded" : "needs_reconciliation", error: "character_context_unavailable", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
+  }
   const privateRows = new Map((privateRowsResult.data || []).map((row: any) => [row.character_id, row]));
   const speakers: Speaker[] = [];
   const protectedContext: string[] = [];
@@ -278,7 +291,7 @@ Deno.serve(async (request) => {
     const liveCharacter = characters.get(characterId) || null;
     const source = resolveStoryCharacterSource(liveCharacter, snapshot, user.id);
     const character = source.character;
-    if (!source.isAuthor || !isUuid(characterId) || !asText(liveCharacter?.author_id)) return [characterId, null] as const;
+    if (!source.isAuthor || source.usingSnapshot || !isUuid(characterId) || !asText(liveCharacter?.author_id)) return [characterId, null] as const;
     const { data, error } = await admin.rpc("get_character_ai_profile_for_chat", {
       p_character_id: characterId, p_author_id: liveCharacter.author_id,
     });
@@ -293,7 +306,7 @@ Deno.serve(async (request) => {
     const liveCharacter = characters.get(characterId) || null;
     const characterSource = resolveStoryCharacterSource(liveCharacter, snapshot, user.id);
     const character = characterSource.character;
-    const privateInfo = characterSource.isAuthor ? (privateRows.get(characterId) || {}) : {};
+    const privateInfo = characterSource.isAuthor && !characterSource.usingSnapshot ? (privateRows.get(characterId) || {}) : {};
     const scene = scenes.get(member.scene_id) || {};
     const name = asText(character.name) || asText(snapshot.name) || "角色";
     if (!isUuid(characterId) || !name) continue;
