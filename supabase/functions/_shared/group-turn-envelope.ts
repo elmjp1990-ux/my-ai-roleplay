@@ -1,3 +1,5 @@
+import { buildStoryPhonePrompts } from "./story-phone-fields.ts";
+
 export type GroupTurnSpeaker = { id: string; name: string; sceneId?: string | null; sceneName?: string; phoneSettings?: Record<string, unknown>; phoneNotifications?: GroupPhoneNotification[] };
 export type GroupPhoneNotification = { title: string; body: string; field_index?: number };
 export type GroupTurnEnvelope = {
@@ -127,7 +129,7 @@ function configuredPrompts(speaker: GroupTurnSpeaker): string[] {
   const settings = asObject(speaker.phoneSettings);
   const raw = Array.isArray(settings.noticePrompts) ? settings.noticePrompts
     : Array.isArray(settings.notices) ? settings.notices : [];
-  return raw.map(asText).filter(Boolean).slice(0, 8);
+  return buildStoryPhonePrompts(raw);
 }
 
 function normalizePhoneTitle(value: unknown): string {
