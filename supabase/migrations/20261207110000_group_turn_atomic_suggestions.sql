@@ -73,8 +73,10 @@ BEGIN
     OR clock_timestamp() >= v_turn.processing_started_at + interval '55 seconds' THEN
     RAISE EXCEPTION 'group_turn_deadline_exceeded';
   END IF;
-  IF jsonb_typeof(p_suggested_replies) IS DISTINCT FROM 'array'
-    OR jsonb_array_length(p_suggested_replies) <> 3 THEN
+  IF jsonb_typeof(p_suggested_replies) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'invalid_group_suggested_replies' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_array_length(p_suggested_replies) <> 3 THEN
     RAISE EXCEPTION 'invalid_group_suggested_replies' USING ERRCODE = '22023';
   END IF;
   FOR v_suggestion IN

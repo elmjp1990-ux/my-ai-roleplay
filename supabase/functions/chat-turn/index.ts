@@ -935,7 +935,7 @@ Deno.serve(async (request) => {
   // If the first side-effect enqueue hit a transient database error, retry
   // once after settlement. The main reply remains successful either way;
   // this retry only recovers phone/affinity side effects and never recharges.
-  let phoneUpdateStatus: "queued" | "retry_recovered" | "retry_failed" = evaluationQueueError ? "retry_failed" : "queued";
+  let phoneUpdateStatus: "queued" | "retry_recovered" | "retry_failed" | "apply_failed" = evaluationQueueError ? "retry_failed" : "queued";
   if (evaluationQueueError) {
     const retryResult = await admin.rpc("queue_story_turn_evaluation", evaluationQueuePayload);
     evaluationQueueError = retryResult.error;
