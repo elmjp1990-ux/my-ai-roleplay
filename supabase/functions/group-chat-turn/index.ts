@@ -49,36 +49,6 @@ function extractGroupSuggestedReplies(output: string): string[] {
   return mergeGroupSuggestedReplies(raw);
 }
 
-async function fillMissingGroupSuggestedReplies(
-  admin: any, groupId: string, userId: string, turnId: string, current: string[],
-): Promise<string[]> {
-  const replies = mergeGroupSuggestedReplies(current);
-  if (replies.every(Boolean)) return replies;
-  const pageSize = 100;
-  for (let offset = 0; replies.some((reply) => !reply); offset += pageSize) {
-    const { data, error } = await admin.from("chat_group_turns")
-      .select("suggested_replies")
-      .eq("group_id", groupId).eq("user_id", userId).eq("status", "completed")
-      .neq("id", turnId)
-      .order("created_at", { ascending: false })
-      .range(offset, offset + pageSize - 1);
-    if (error) {
-      console.warn("group_chat_turn_suggestion_history_lookup_failed", { code: error.code || "unknown" });
-      break;
-    }
-    const rows = Array.isArray(data) ? data : [];
-    for (const row of rows) {
-      const previous = Array.isArray(row.suggested_replies) ? row.suggested_replies : [];
-      for (let index = 0; index < 3; index += 1) {
-        if (!replies[index] && typeof previous[index] === "string" && previous[index].trim()) {
-          replies[index] = previous[index].trim();
-        }
-      }
-    }
-    if (rows.length < pageSize) break;
-  }
-  return replies;
-}
 function scheduleGroupMemorySummary(admin: any, groupId: string, userId: string, apiKey: string, conversationModel: string, conversationProvider: string) {
   const task = processDueGroupMemorySummary(admin, groupId, userId, apiKey, conversationModel, conversationProvider).catch((error) => {
     console.error("Group memory summary background task failed:", error instanceof Error ? error.message : "unknown_error");
@@ -290,7 +260,7 @@ Deno.serve(async (request) => {
   const scenes = new Map((sceneResult.data || []).map((scene: any) => [scene.id, scene]));
   const members = memberResult.data as any[];
   const characterIds = members.map(m => m.character_id).filter(isUuid);
-  const [historyResult, charactersResult, privateRowsResult] = await Promise.all([
+  const [historyResult, charactersResult, privateRowsResult, previousSuggestionsResult] = await Promise.all([
     admin.from("chat_group_messages")
       .select("turn_id,scene_id,speaker_type,speaker_snapshot,content")
       .eq("group_id", groupId).is("deleted_at", null)
@@ -301,6 +271,9 @@ Deno.serve(async (request) => {
     characterIds.length ? admin.from("character_private_info")
       .select("character_id,author_id,private_info,personality_profile")
       .in("character_id", characterIds) : Promise.resolve({ data: [], error: null }),
+    admin.from("chat_group_turns").select("suggested_replies")
+      .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
+      .neq("id", turnId).order("created_at", { ascending: false }).limit(3),
   ]);
   if (historyResult.error || charactersResult.error || privateRowsResult.error) {
     const refunded = await refund(admin, user.id, turnId, "character_context_lookup_failed");
@@ -387,6 +360,13 @@ Deno.serve(async (request) => {
   const currentMessage = content === "__GROUP_CONTINUE__"
     ? "（玩家沒有輸入新文字，請自然延續目前場景，不要替玩家發言或決定行動。）"
     : content;
+  const previousGroupSuggestions = Array.isArray(previousSuggestionsResult.data)
+    ? previousSuggestionsResult.data.map((row: any) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
+      .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
+    : [];
+  if (previousSuggestionsResult.error) {
+    console.warn("group_chat_turn_previous_suggestions_lookup_failed", { code: previousSuggestionsResult.error.code || "unknown" });
+  }
   const player = asRow(playerResult.data);
   const playerName = asText(player.nickname) || "玩家";
   const worldAnchor = speakers.find(speaker => speaker.id === asText(group.world_character_id));
@@ -406,13 +386,14 @@ Deno.serve(async (request) => {
     "【玩家設定的初始開場情境】\n" + (initialOpeningContext || "（玩家未提供初始開場情境）") + "。這是玩家建立群組時提供的原始開場內容，必須視為故事已成立的共同上下文；不得重新生成、改寫或摘要開場。AI 只在玩家送出第一則訊息後才回覆，並須同時依據這段開場與本輪玩家訊息自然承接劇情。",
     ...(groupMemoryContext ? [groupMemoryContext] : []),
     "【近期群組對話】\n" + history.slice(-14000),
+    "【最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）】" + JSON.stringify(previousGroupSuggestions).slice(0, 1200),
     "【本輪玩家訊息】\n" + currentMessage,
     "【本輪角色選擇與發言規則】每輪由你自行判斷 1～3 名最適合回應的角色，不要求每個角色輪流發言，也不可為了湊人數讓所有人都說話。可以由一位角色回應，也可以讓角色之間自然互動。若玩家明確以 @角色名稱 指定對象，優先由該角色回應，但仍可在劇情確有必要時讓另一角色補充。未被選中的角色保持安靜，不要輸出空白發言。",
     "【角色卡遵循】每位角色只能以自己的角色卡、已知記憶、可觀察資訊和合理推論行動。不得混用人格、口吻或背景；不得擅自替另一角色決定內心或行為。角色可對玩家說話，也可彼此對話。分開場景的角色不得跨場景瞬間出現。",
     buildRoleplayResponseGuidelines("group"),
     "【群組建議回覆｜附屬資料】盡量產生三則繁體中文建議回覆，每則約 30～90 字，方向盡量不同。每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成：動作用單星號 *...* 包覆，對白使用自然口語並以「……」呈現；例如 *拿起手機回覆蘇清雅*「包廂已經確認好了，妳路上小心。」。不可只輸出命令式動作提示，不可只寫台詞；三則需提供不同互動方向。若本輪來不及或格式不完整，可省略，絕不可因此縮短、犧牲或取消角色 speeches。",
     "【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式：陣列中的每個角色物件都只能包含 character_id（群組角色精確 UUID）與 notifications（陣列）；notifications 每筆只能包含 title（與該角色手機欄位設定的標題完全一致）及 body（最新狀態）。格式範例：{\"phone_updates\":[{\"character_id\":\"角色 UUID\",\"notifications\":[{\"title\":\"👔角色衣著/姿勢\",\"body\":\"目前穿著深色襯衫，坐在窗邊。\"}]}]}。每位群組角色都必須有一筆 phone_updates，包含本輪未發言角色；依每位角色自己的欄位設定順序輸出所有欄位。禁止使用 notice、updates、notice_title、notice_body、speaker_id、characterName 等任何替代欄位，也禁止把 title/body 平鋪在角色物件上。欄位沒有新變化時仍輸出既有狀態，不可留空；不得把一位角色的資訊寫進另一位角色的欄位。",
-    "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 必須完整遵守上方唯一資料契約，不可省略；時間地點沒有變化時沿用既有值。suggested_replies 才是可省略的附屬資料；建議回覆盡量提供三則，但不得為了補齊建議回覆而犧牲角色內容。若輸出空間不足，優先完成角色 speeches，其次完成 phone_updates；仍不可改用任何舊通知格式。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
+    "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 必須完整遵守上方唯一資料契約，不可省略；時間地點沒有變化時沿用既有值。suggested_replies 必須提供 3 則緊扣本輪場景、角色互動與玩家最新訊息的不同回應方向；必須參考最近已顯示的建議回覆避免重複，不可照抄或只替換少數詞語。建議回覆屬於附屬資料，不得為了補齊建議回覆而犧牲角色 speeches 或 phone_updates。若輸出空間不足，優先完成角色 speeches，其次完成 phone_updates；仍不可改用任何舊通知格式。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
   ].join("\n\n");
 
   let provider;
@@ -534,7 +515,6 @@ Deno.serve(async (request) => {
     console.info("group_chat_turn_metadata_warnings", { warningCount: envelopeResult.warningCount });
   }
 
-  suggestedReplies = await fillMissingGroupSuggestedReplies(admin, groupId, user.id, turnId, suggestedReplies);
   await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null, metadata: { parsed_speech_count: parsed.speeches.length, suggested_reply_count: suggestedReplies.filter(Boolean).length } });
   const speeches = parsed.speeches.map(item => ({ speaker_id: item.speakerId, content: item.content }));
   const phoneUpdatesForRpc = serializeGroupPhoneUpdatesForRpc(parsed.phoneUpdates);
