@@ -195,6 +195,7 @@ assert.match(edge, /每個設定欄位恰好一筆，數量與順序完全一致
 // Story suggestions are specific to the current turn. Missing slots are repaired
 // from the current reply; older suggestions remain anti-repetition context only.
 assert.match(edge, /suggested_replies 每回合必須提供 3 則/);
+assert.match(edge, /phone_events.*field_id.*field_index/s, 'Single Story model output must carry the stable field id as well as the current order');
 assert.match(edge, /recentSuggestedReplies/);
 assert.match(edge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
 assert.doesNotMatch(edge, /fillMissingStorySuggestedReplies|previousSuggestedReplies/);
