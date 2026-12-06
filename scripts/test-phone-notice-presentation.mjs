@@ -43,8 +43,10 @@ assert.doesNotMatch(phoneBlock, /const notices=savedNotices;/,
   'phone rows must be composed only after configured labels and AI snapshots are joined');
 assert.match(phoneBlock, /const configuredFieldLimit=8;/,
   'Single and group phones both support up to eight author-configured fields');
-assert.match(phoneBlock, /const configuredPhonePrompts=authorPhonePrompts\.length\s*\?authorPhonePrompts\.slice\(0,8\)\s*:storyPhoneFieldTitles;/,
-  'Story Phone must render author-defined rows and use defaults only when no rows were configured');
+assert.match(phoneBlock, /const authorPhonePrompts=\(Array\.isArray\(character\.phoneSettings\?\.noticePrompts\)/,
+  'Story Phone must read the author's configured notice rows');
+assert.match(phoneBlock, /const configuredPhonePrompts=authorPhonePrompts\.length\?authorPhonePrompts:storyPhoneFieldTitles;/,
+  'Story Phone must use defaults only when no author rows were configured');
 assert.match(phoneBlock, /const configuredRows=configuredPhonePrompts\.slice\(0,configuredFieldLimit\)\.map/,
   'configured phone labels must always render as primary rows in single and group phones');
 assert.match(phoneBlock, /const stateByIndex=new Map\(storyPhoneStates\.map/,
