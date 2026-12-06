@@ -7106,12 +7106,10 @@ async function groupSendTurn() {
       };
     }
     if(Array.isArray(turnResult.phone_updates)){
-      g.active.phoneNotificationsByCharacter=g.active.phoneNotificationsByCharacter||{};
       for(const update of turnResult.phone_updates){
         const target=members.find(member=>String(member.characterId||member.id)===String(update.characterId));
         if(target&&Array.isArray(update.notifications)){
           target.phoneNotifications=update.notifications;
-          g.active.phoneNotificationsByCharacter[String(target.characterId||target.id)]=update.notifications;
         }
       }
     }
