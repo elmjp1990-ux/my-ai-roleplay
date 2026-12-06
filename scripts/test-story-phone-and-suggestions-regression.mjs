@@ -14,6 +14,10 @@ const groupEnvelope = readFileSync("supabase/functions/_shared/group-turn-envelo
 const groupEnvelopeTests = readFileSync("supabase/functions/_shared/group-turn-envelope.test.ts", "utf8");
 const phoneStatePreservationMigration = readFileSync("supabase/migrations/20261206115631_preserve_story_phone_state_on_omitted_metadata.sql", "utf8");
 const phoneMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
+const stablePhoneIdentityMigration = readFileSync("supabase/migrations/20261207090000_story_phone_stable_field_identity.sql", "utf8");
+const atomicGroupSuggestionMigration = readFileSync("supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql", "utf8");
+const phoneFields = readFileSync("supabase/functions/_shared/story-phone-fields.ts", "utf8");
+const phoneEditor = readFileSync("city-map.js", "utf8");
 const worldMigration = readFileSync("supabase/migrations/20261110235500_story_world_state_contextual_time_location.sql", "utf8");
 const suggestionMigration = readFileSync("supabase/migrations/20261111100000_story_suggested_replies_persistence.sql", "utf8");
 const eightFieldMigration = readFileSync("supabase/migrations/20261106140000_expand_story_phone_events_to_five_fields.sql", "utf8");
@@ -279,6 +283,12 @@ assert.match(html,/if\(!selected\)\{toast\('請先選擇一組人設。'\)/,'The
 assert.match(readFileSync('supabase/functions/_shared/roleplay-response-guidelines.ts','utf8'),/至少 320 個中文字元/,'Single and group main replies must explicitly target more than 300 Chinese characters');
 assert.match(env,/buildFallbackSuggestedReplies\(reply\)/,'Single Story must fill missing suggestions from the current reply');
 assert.match(groupEnvelope,/buildFallbackSuggestedReplies\(reply\)/,'Group chat must fill missing suggestions from the current speeches');
-assert.match(groupEnvelope,/indexedPrior/,'Group phone state must follow stable field_index after author title edits');
-assert.match(readFileSync('supabase/functions/_shared/story-phone-fields.ts','utf8'),/const explicitIndex = Number\.isInteger\(state\?\.field_index\)/,'Story phone state must map by stable field_index after author title edits');
+assert.match(groupEnvelope,/stablePrior/,'Group phone state must resolve by persistent field_id before legacy title matching');
+assert.match(phoneFields,/const idIndex = state\?\.field_id[\s\S]*?matchingTitleIndex/,'Single Story phone state must resolve by persistent field_id before title fallback');
+assert.match(phoneEditor,/phoneFieldId/,'Author editor must preserve the same field id when a title or order changes');
+assert.match(stablePhoneIdentityMigration,/ADD COLUMN IF NOT EXISTS field_id text/,'Story phone state rows must persist a stable field id');
+assert.match(stablePhoneIdentityMigration,/field_id = EXCLUDED\.field_id/,'Story phone upserts must persist the configured stable field id');
+assert.match(stablePhoneIdentityMigration,/IF jsonb_array_length\(v_eval\.phone_events\) > 0 THEN[\s\S]*?DELETE FROM public\.story_phone_states/,'Omitted phone metadata must preserve existing snapshots');
+assert.match(atomicGroupSuggestionMigration,/p_suggested_replies jsonb/,'Group suggestions must be accepted by the atomic completion RPC');
+assert.match(atomicGroupSuggestionMigration,/suggested_replies = p_suggested_replies/,'Group suggestions must be committed in the same transaction as speeches and phone snapshots');
 console.log('Group persona creation preserves manual text; saved presets require explicit selection and Apply.');
