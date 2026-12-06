@@ -33,23 +33,23 @@ function block(start,end,source=html){
   return source.slice(a,b);
 }
 
-const imageCompressor=block("async function compressUploadImage","/* Chat sessions:");
+const imageCompressor=block("async function compressUploadImage","/* Chat sessions:",app);
 assert.ok(imageCompressor.includes("window.PoyozzImageCompression.compress(file"));
 assert.ok(imageCompressor.includes("maxEdge:Number(options.maxEdge)||1440"));
 assert.ok(imageCompressor.includes("targetBytes:Number(options.targetBytes)||500*1024"));
 assert.ok(imageCompressor.includes("maxOutputBytes:1*1024*1024"));
 assert.ok(imageCompressor.includes("maxInputBytes=Number(options.maxInputBytes)||15*1024*1024"));
-assert.ok(html.includes("maxEdge:1440,targetBytes:700*1024,maxInputBytes:5*1024*1024,preserveAlpha:true"), "character illustrations must target 700 KB with a 5 MB source limit");
-assert.ok(html.includes("角色立繪原始檔不可超過 5 MB"));
-assert.ok(html.includes("每張附加立繪原始檔不可超過 5 MB"));
-assert.ok(html.includes("blob.size>1*1024*1024"), "uploaded character illustrations must have a 1 MB output hard cap");
+assert.ok(app.includes("maxEdge:1440,targetBytes:700*1024,maxInputBytes:5*1024*1024,preserveAlpha:true"), "character illustrations must target 700 KB with a 5 MB source limit");
+assert.ok(app.includes("角色立繪原始檔不可超過 5 MB"));
+assert.ok(app.includes("每張附加立繪原始檔不可超過 5 MB"));
+assert.ok(app.includes("blob.size>1*1024*1024"), "uploaded character illustrations must have a 1 MB output hard cap");
 assert.ok(imageCompressor.includes("preserveAlpha"));
 assert.ok(imageCompressor.includes("return {...result,dataUrl}"));
-assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true})"), "character illustration uploads must not regress to the old 500 KB target");
-assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1600,targetBytes:500*1024,preserveAlpha:true})"));
-assert.ok(!html.includes("compressUploadImage(file,{maxEdge:1800,targetBytes:700*1024,preserveAlpha:true})"));
+assert.ok(!app.includes("compressUploadImage(file,{maxEdge:1440,targetBytes:500*1024,preserveAlpha:true})"), "character illustration uploads must not regress to the old 500 KB target");
+assert.ok(!app.includes("compressUploadImage(file,{maxEdge:1600,targetBytes:500*1024,preserveAlpha:true})"));
+assert.ok(!app.includes("compressUploadImage(file,{maxEdge:1800,targetBytes:700*1024,preserveAlpha:true})"));
 
-const profileCompressor=block("async function compressProfileImage","// IMG-01:");
+const profileCompressor=block("async function compressProfileImage","// IMG-01:",app);
 assert.ok(profileCompressor.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,maxInputBytes:2*1024*1024,inputTooLargeError:'玩家頭像原始檔不可超過 2 MB。',preserveAlpha:true})"));
 assert.ok(profileCompressor.includes("return compressed.dataUrl"));
 
