@@ -16,6 +16,17 @@ export function mergeGroupSuggestedReplies(currentSuggestions: unknown): string[
   return Array.from({ length: 3 }, (_, index) => asText(current[index]));
 }
 
+export function parseGroupSuggestedReplies(raw: string): string[] {
+  const objectText = extractJsonObject(asText(raw));
+  if (!objectText) return ["", "", ""];
+  try {
+    const root = asObject(JSON.parse(objectText));
+    return mergeGroupSuggestedReplies(root?.suggested_replies);
+  } catch {
+    return ["", "", ""];
+  }
+}
+
 export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["phoneUpdates"]) {
   return updates.map(({ characterId, notifications }) => ({
     character_id: characterId,
