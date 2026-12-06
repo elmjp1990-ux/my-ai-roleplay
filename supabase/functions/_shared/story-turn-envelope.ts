@@ -165,6 +165,27 @@ const isPlayerAppearancePrompt = (prompt: string, label: string): boolean => {
   return refersToPlayer && refersToAppearance;
 };
 
+function extractStoryJsonObject(text: string): string {
+  let start = -1, depth = 0, inString = false, escaped = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (start < 0) {
+      if (char === "{") { start = index; depth = 1; }
+      continue;
+    }
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}" && --depth === 0) return text.slice(start, index + 1);
+  }
+  return "";
+}
+
 /**
  * Parses the single-call Story response envelope.
  * When author-configured phone fields exist, the server enforces their exact
@@ -186,7 +207,13 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return fallback;
+    const recoveredObject = extractStoryJsonObject(raw);
+    if (!recoveredObject) return fallback;
+    try {
+      parsed = JSON.parse(recoveredObject);
+    } catch {
+      return fallback;
+    }
   }
 
   const value = asObject(parsed);
