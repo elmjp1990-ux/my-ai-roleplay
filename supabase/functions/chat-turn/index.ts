@@ -503,7 +503,6 @@ Deno.serve(async (request) => {
   let characterName = "角色";
   let currentStoryWorldState: { story_time: string; story_location: string } | null = null;
   let currentPhoneStates: Array<{ field_index: number; title: string; body: string }> = [];
-  let previousSuggestedReplies: string[][] = [];
   try {
     const storyContext = await buildStoryMessages(admin, session, user.id, userMessageId, userMessage);
     messages = storyContext.messages;
@@ -515,7 +514,6 @@ Deno.serve(async (request) => {
     characterName = storyContext.characterName;
     currentStoryWorldState = storyContext.currentStoryWorldState;
     currentPhoneStates = storyContext.currentPhoneStates;
-    previousSuggestedReplies = storyContext.previousSuggestedReplies;
   } catch (error) {
     const code = String(error instanceof Error ? error.message : "story_context_failed").slice(0, 80);
     const released = await releaseGenerationClaim(admin, turnId, user.id);
