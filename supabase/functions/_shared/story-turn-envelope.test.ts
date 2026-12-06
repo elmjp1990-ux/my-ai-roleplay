@@ -178,7 +178,7 @@ Deno.test("player appearance evidence follows the author's custom field position
     reply: "角色注意到妳今天的穿著。",
   }), {
     configuredPrompts: prompts,
-    currentUserMessage: "*我穿著白色襯衫和深藍色長裙走進客廳*",
+    currentUserMessage: "*我穿著白色襯衫和深藍色長裙，走進客廳*",
     playerName: "Una",
     characterName: "江辰遠",
   });
