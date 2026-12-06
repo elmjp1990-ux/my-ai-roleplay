@@ -77,7 +77,7 @@
   const phoneTitleKey=value=>String(value||'')
     .replaceAll(phonePlayerName,'{USER}')
     .replaceAll('你','{USER}')
-    .replaceAll(character.name||'','{CHAR}')
+    .replaceAll(character.name?character.name:'\u0000','{CHAR}')
     .normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
   const noticeSources=isGroup
     ?[character.phoneNotifications]
