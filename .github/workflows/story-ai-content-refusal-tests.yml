@@ -3,6 +3,11 @@ name: Story AI content refusal tests
 on:
   pull_request:
     paths:
+      - "supabase/functions/_shared/roleplay-response-guidelines.ts"
+      - "supabase/functions/_shared/roleplay-response-guidelines.test.ts"
+      - "supabase/migrations/20261207090000_story_phone_stable_field_identity.sql"
+      - "supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql"
+      - "scripts/test-story-phone-and-suggestions-regression.mjs"
       - "supabase/functions/_shared/ai-provider-result.ts"
       - "supabase/functions/_shared/ai-provider-result.test.ts"
       - "supabase/functions/_shared/private-context-guard.ts"
@@ -75,6 +80,11 @@ on:
     branches:
       - main
     paths:
+      - "supabase/functions/_shared/roleplay-response-guidelines.ts"
+      - "supabase/functions/_shared/roleplay-response-guidelines.test.ts"
+      - "supabase/migrations/20261207090000_story_phone_stable_field_identity.sql"
+      - "supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql"
+      - "scripts/test-story-phone-and-suggestions-regression.mjs"
       - "supabase/functions/_shared/ai-provider-result.ts"
       - "supabase/functions/_shared/ai-provider-result.test.ts"
       - "supabase/functions/_shared/private-context-guard.ts"
@@ -261,8 +271,6 @@ jobs:
       - name: Verify roleplay prose, character agency and player point-of-view rules
         run: node scripts/test-story-roleplay-prompt.mjs
 
-      - name: Test shared roleplay continuation policy
-        run: deno test supabase/functions/_shared/roleplay-response-guidelines.test.ts
       - name: Verify phone UI never renders creator-only notification prompts
         run: node scripts/test-phone-notice-presentation.mjs
       - name: Verify Story author live-data and non-author snapshot access policy
@@ -276,6 +284,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Test shared roleplay continuation policy
+        run: deno test supabase/functions/_shared/roleplay-response-guidelines.test.ts
       - name: Type-check Story chat-turn Edge Function
         run: deno check supabase/functions/chat-turn/index.ts
       - name: Type-check Group Story chat-turn Edge Function

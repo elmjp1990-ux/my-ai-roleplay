@@ -42,7 +42,7 @@ INSERT INTO public.chat_group_members(group_id,character_id,position,character_s
 
 SET ROLE service_role;
 DO $$
-DECLARE r record; v_turn uuid; v_count integer; v_balance public.wallet_accounts%rowtype; v_phone jsonb;
+DECLARE r record; v_turn uuid; v_count integer; v_balance public.wallet_accounts%rowtype; v_phone jsonb; v_suggestions jsonb;
 BEGIN
   -- 2 members cost 6; consume 4 silver first and 2 diamonds second.
   SELECT * INTO r FROM public.reserve_group_chat_turn(
