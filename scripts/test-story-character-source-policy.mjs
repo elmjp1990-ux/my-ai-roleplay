@@ -10,8 +10,8 @@ const phone = fs.readFileSync("phone-modal.js", "utf8");
 
 assert.match(source, /liveCharacter \? liveAuthorId === userId : snapshotAuthorId === userId/,
   "Author identity must use the current character ownership row whenever it exists");
-assert.match(source, /!isAuthor && isPrivateOrDeleted/,
-  "Non-authors must switch to the existing session snapshot after private/deleted status");
+assert.match(source, /const usingSnapshot = !liveCharacter || isPrivateOrDeleted/,
+  "Every existing session, including the author’s, must switch to the creation snapshot after private/deleted status");
 assert.match(single, /visibility,deleted_at/,
   "Single Story must fetch current visibility and deletion state before selecting live data or snapshot");
 assert.match(single, /resolveStoryCharacterSource\(liveCharacter, snapshot, userId\)/,
@@ -30,8 +30,8 @@ assert.match(group, /if \(!source\.isAuthor \|\| !isUuid\(characterId\)/,
   "Group Story must not load the author's derived private profile for non-authors");
 assert.match(appSource, /select\('id,author_id,avatar_url,phone_settings,visibility,deleted_at'\)/,
   "Group phone hydration must know the character's current owner and visibility");
-assert.match(appSource, /useSnapshotForNonAuthor=!isCharacterAuthor&&\(!characterRow\.id\|\|characterRow\.visibility!=='public'\|\|Boolean\(characterRow\.deleted_at\)\)/,
-  "Non-author group phone panels must use the existing snapshot after privacy/deletion");
+assert.match(appSource, /useSnapshotForNonAuthor=!characterRow\.id\|\|characterRow\.visibility!=='public'\|\|Boolean\(characterRow\.deleted_at\)/,
+  "All group phone panels must use the existing snapshot after privacy/deletion");
 assert.match(phone, /const visibleFound=member\.useSnapshotForNonAuthor\?null:found/,
   "Cached live character data must not override the non-author group snapshot");
 

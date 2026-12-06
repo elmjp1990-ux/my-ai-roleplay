@@ -6026,7 +6026,7 @@ async function groupOpen(groupId) {
       const snapshotId=snapshot.id||characterId||null,displayId=characterId||snapshotId||m.id;
       const characterRow=characterById[characterId]||{};
       const isCharacterAuthor=characterRow.author_id===currentUser()?.uid;
-      const useSnapshotForNonAuthor=!isCharacterAuthor&&(!characterRow.id||characterRow.visibility!=='public'||Boolean(characterRow.deleted_at));
+      const useSnapshotForNonAuthor=!characterRow.id||characterRow.visibility!=='public'||Boolean(characterRow.deleted_at);
       const phoneSettings=useSnapshotForNonAuthor
         ?(snapshot.phoneSettings||snapshot.phone_settings||{})
         :(characterRow.phone_settings||snapshot.phoneSettings||snapshot.phone_settings||{});
