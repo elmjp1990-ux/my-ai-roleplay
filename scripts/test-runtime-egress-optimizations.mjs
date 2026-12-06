@@ -187,6 +187,8 @@ const groupEnvelope=fs.readFileSync("supabase/functions/_shared/group-turn-envel
 assert.match(sharedOpenRouter,/deepseek\/deepseek-v4-flash-20260423/,"single and group chat must share the approved DeepSeek V4 Flash model");
 assert.match(groupEdge,/parseGroupTurnEnvelopeDetailed\(provider\.result\.text, speakers, asText\(group\.player_name\)/,"group output parsing must use the actual player name for configured phone-field titles");
 assert.match(groupEdge,/phone_updates 必須完整遵守上方唯一資料契約/,"group phone metadata must follow the one canonical schema");
+assert.match(groupEdge,/群組建議回覆｜每回合必填/,"group suggestions must be mandatory every turn");
+assert.match(groupEdge,/phone_updates、story_world_state、suggested_replies 都是必填欄位/,"group metadata must be required rather than optional");
 assert.match(groupEdge,/故事世界狀態唯一資料契約/,"group turns must require the shared canonical story world-state schema");
 assert.match(groupEdge,/story_world_state 必須完整遵守上方唯一資料契約，不可省略/,"group world state must not be treated as optional metadata");
 assert.match(groupEnvelope,/asText\(rawWorldState\.story_time\)/,"group parser must read the canonical story_time field");

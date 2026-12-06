@@ -9,7 +9,7 @@ const sharedGuidelines = readFileSync("supabase/functions/_shared/roleplay-respo
 const prompt = source.slice(start, end) + "\\n" + sharedGuidelines;
 
 const requiredRules = [
-  ["main reply has first priority and targets at least 300 Chinese characters", "主回覆本身必須優先寫到至少 300 個中文字元"],
+  ["main reply targets 300–600 Chinese characters", "300～600 個中文字元"],
   ["single counts reply and group sums speeches", "群組計算所有 speeches.content 合計"],
   ["sidecar metadata must not take space from the main reply", "附屬資料不得搶走主回覆篇幅"],
   ["short replies are not rejected or refunded", "不得輸出空白，也不可灌水"],
@@ -58,6 +58,8 @@ assert.ok(
   "Reply endings must remain in-scene and must not instruct the player",
 );
 
+assert.ok(source.includes("suggested_replies 每回合必須提供恰好 3 則非空內容"), "Story must request three non-empty suggestions every turn");
+assert.ok(source.includes("phone_events 是每回合必要欄位，不得整個省略"), "Story Phone state must be required every turn");
 assert.ok(
   source.includes("每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制"),
   "Story suggestions should recommend 30–90 Chinese characters without validating length",
