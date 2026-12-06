@@ -60,9 +60,9 @@ const canonicalPhoneFieldTitle = (value: unknown, playerName: string, characterN
   const player = normalizePhoneFieldTitle(playerName);
   const character = normalizePhoneFieldTitle(characterName);
   if (player) title = title.replaceAll(player, "{user}");
-  title = title.replace(/(?:你|妳|玩家|\\{user\\})/gu, "{user}");
+  title = title.replace(/(?:你|妳|玩家|\{user\})/gu, "{user}");
   if (character) title = title.replaceAll(character, "{char}");
-  title = title.replace(/\\{char\\}/gu, "{char}");
+  title = title.replace(/\{char\}/gu, "{char}");
   return title;
 };
 
