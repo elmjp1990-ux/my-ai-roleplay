@@ -11,6 +11,7 @@ import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_
 import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS } from "../_shared/roleplay-response-guidelines.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
+import { buildStoryPhonePrompts } from "../_shared/story-phone-fields.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -307,7 +308,13 @@ Deno.serve(async (request) => {
     protectedContext.push(...rawPrivate.protectedValues);
     const personality = asText(asRow(privateInfo.personality_profile).personality) ||
       asText(asRow(privateInfo.personality_profile).personality_summary);
-    const phoneSettings = asRow(character.phone_settings ?? character.phoneSettings ?? {});
+    const rawPhoneSettings = asRow(character.phone_settings ?? character.phoneSettings ?? {});
+    const phoneSettings = {
+      ...rawPhoneSettings,
+      noticePrompts: buildStoryPhonePrompts(
+        Array.isArray(rawPhoneSettings.noticePrompts) ? rawPhoneSettings.noticePrompts : rawPhoneSettings.notices,
+      ),
+    };
     const rawPhoneNotifications = Array.isArray(member.phone_notifications) ? member.phone_notifications : [];
     const phoneNotifications = filterGroupPhoneNotificationsToConfiguredFields({
       id: characterId, name, phoneSettings,
