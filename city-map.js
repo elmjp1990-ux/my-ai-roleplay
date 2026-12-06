@@ -91,7 +91,7 @@
      String(c.name || ""), String(c.intro || ""), String(c.opening || ""),
      String(c.privateInfo || ""), String(c.style || ""),
      ["coreTraits", "values", "speechStyle", "behaviorRules", "boundaries", "relationshipPacing", "likes", "dislikes", "primaryIllustrationName"].map(key => String(profile[key] || "")),
-     (Array.isArray(phone.noticePrompts) ? phone.noticePrompts : Array.isArray(phone.notices) ? phone.notices : []).map(value => String(value))
+     (Array.isArray(phone.noticePrompts) ? phone.noticePrompts : Array.isArray(phone.notices) ? phone.notices : []).map(value => value && typeof value === 'object' ? JSON.stringify({id:value.id||value.field_id||'',display:value.display||value.name||'',instruction:value.instruction||value.prompt||''}) : String(value))
    ]);
    let hash = 2166136261;
    for (let index = 0; index < source.length; index++) hash = Math.imul(hash ^ source.charCodeAt(index), 16777619);

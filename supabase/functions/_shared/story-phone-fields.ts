@@ -16,7 +16,15 @@ const MAX_STORY_PHONE_FIELDS = 8;
 export function buildStoryPhonePrompts(value: unknown): string[] {
   const source = Array.isArray(value) ? value : [];
   const configured = source.slice(0, MAX_STORY_PHONE_FIELDS)
-    .map((item) => typeof item === "string" ? item.trim() : "")
+    .map((item) => {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        const row = item as Record<string, unknown>;
+        const title = String(row.display ?? row.name ?? "").trim().slice(0, 80);
+        const instruction = String(row.instruction ?? row.prompt ?? "").trim().slice(0, 350);
+        return title ? (instruction ? title + " | " + instruction : title) : "";
+      }
+      return typeof item === "string" ? item.trim() : "";
+    })
     .filter(Boolean)
     .map((raw) => {
       const separator = raw.indexOf("|");

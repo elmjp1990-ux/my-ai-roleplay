@@ -46,3 +46,14 @@ Deno.test("renamed or repurposed phone fields do not inherit a stale value by ar
     states, ["工作進度|只列未完成工作"], "角色", "玩家",
   ), []);
 });
+
+
+Deno.test("Story Phone accepts structured author rows while preserving title and generation instruction", () => {
+  assertEquals(buildStoryPhonePrompts([
+    { id: "field-a", display: "今日穿搭", instruction: "依照最新場景更新" },
+    { id: "field-b", display: "工作進度", instruction: "只列未完成工作" },
+  ]), [
+    "今日穿搭 | 依照最新場景更新",
+    "工作進度 | 只列未完成工作",
+  ]);
+});
