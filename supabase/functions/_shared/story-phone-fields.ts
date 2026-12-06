@@ -43,9 +43,10 @@ export function resolveStoryPhoneFieldTitle(prompt: string, characterName: strin
 }
 
 /**
- * Only feed saved state whose index AND resolved title still match the latest
- * author configuration. Deleted, reordered, or repurposed rows cannot leak
- * their previous contents into a different field's AI context.
+ * Match saved state by the configured field's canonical display identity.
+ * Array position is only a tie-breaker after title validation; it is never an
+ * identity. A reorder therefore follows the same field, while a renamed or
+ * repurposed field cannot inherit unrelated content from its old position.
  */
 export function filterStoryPhoneStatesToConfiguredPrompts(
   states: StoryPhoneStateSnapshot[],
@@ -59,13 +60,19 @@ export function filterStoryPhoneStatesToConfiguredPrompts(
   );
   const usedIndexes = new Set<number>();
   return source.flatMap((state) => {
+    const savedTitle = normalizeStoryPhoneTitle(state?.title);
+    const matchingTitleIndex = configuredTitles.findIndex((title, index) =>
+      title && title === savedTitle && !usedIndexes.has(index)
+    );
     const explicitIndex = Number.isInteger(state?.field_index) && state.field_index >= 0
       && state.field_index < configuredTitles.length ? state.field_index : null;
-    const matchingIndex = explicitIndex !== null
-      ? explicitIndex
-      : configuredTitles.findIndex((title, index) =>
-        title && title === normalizeStoryPhoneTitle(state?.title) && !usedIndexes.has(index)
-      );
+    // Exact title match wins even after reordering. Index may only resolve
+    // duplicate labels when the saved title also matches that indexed field.
+    const matchingIndex = matchingTitleIndex >= 0
+      ? matchingTitleIndex
+      : explicitIndex !== null && configuredTitles[explicitIndex] === savedTitle && !usedIndexes.has(explicitIndex)
+        ? explicitIndex
+        : -1;
     if (matchingIndex < 0 || usedIndexes.has(matchingIndex) || !state?.body) return [];
     usedIndexes.add(matchingIndex);
     return [{

@@ -315,3 +315,25 @@ Deno.test("does not interpret legacy notice or updates aliases as canonical grou
   assertEquals(result.errorCode, null);
   assertEquals(result.envelope?.phoneUpdates[0].notifications[0].body, "目前沒有足夠資訊");
 });
+
+Deno.test("group phone snapshots follow title across reorder and reject stale index-only matches", () => {
+  const speaker = {
+    id: "a", name: "夜辰",
+    phoneSettings: { noticePrompts: ["工作進度|只列未完成工作", "今日穿搭|依場景更新"] },
+    phoneNotifications: [
+      { field_index: 0, title: "今日穿搭", body: "深色襯衫" },
+      { field_index: 1, title: "工作進度", body: "完成報告" },
+    ],
+  };
+  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(speaker), [
+    { title: "工作進度", body: "完成報告", field_index: 0 },
+    { title: "今日穿搭", body: "深色襯衫", field_index: 1 },
+  ]);
+  const repurposed = {
+    ...speaker,
+    phoneSettings: { noticePrompts: ["私人行程|僅列目前行程", "今日穿搭|依場景更新"] },
+  };
+  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(repurposed), [
+    { title: "今日穿搭", body: "深色襯衫", field_index: 1 },
+  ]);
+});

@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { buildStoryPhonePrompts, STORY_PHONE_FIELD_TITLES } from "./story-phone-fields.ts";
+import { buildStoryPhonePrompts, filterStoryPhoneStatesToConfiguredPrompts, STORY_PHONE_FIELD_TITLES } from "./story-phone-fields.ts";
 
 Deno.test("Story Phone preserves up to eight author-defined titles and instructions in order", () => {
   assertEquals(buildStoryPhonePrompts([]), [...STORY_PHONE_FIELD_TITLES]);
@@ -23,4 +23,26 @@ Deno.test("Story Phone preserves up to eight author-defined titles and instructi
     "隨身物品 | 只列出目前帶在身上的物品",
     "特殊狀態 | 記錄當前重要狀態",
   ]);
+});
+
+
+Deno.test("saved phone values follow their configured title after reorder and never follow index alone", () => {
+  const states = [
+    { field_index: 0, title: "今日穿搭", body: "深色襯衫" },
+    { field_index: 1, title: "工作進度", body: "完成報告" },
+  ];
+  const reordered = filterStoryPhoneStatesToConfiguredPrompts(
+    states, ["工作進度|只列未完成工作", "今日穿搭|依場景更新"], "角色", "玩家",
+  );
+  assertEquals(reordered, [
+    { field_index: 0, title: "工作進度", body: "完成報告" },
+    { field_index: 1, title: "今日穿搭", body: "深色襯衫" },
+  ]);
+});
+
+Deno.test("renamed or repurposed phone fields do not inherit a stale value by array index", () => {
+  const states = [{ field_index: 0, title: "今日穿搭", body: "深色襯衫" }];
+  assertEquals(filterStoryPhoneStatesToConfiguredPrompts(
+    states, ["工作進度|只列未完成工作"], "角色", "玩家",
+  ), []);
 });

@@ -167,8 +167,15 @@ export function filterGroupPhoneNotificationsToConfiguredFields(
   const previous = Array.isArray(speaker.phoneNotifications) ? speaker.phoneNotifications : [];
   if (!prompts.length) return previous.slice(0, 8).filter((item) => asText(item.title) && asText(item.body));
   return prompts.flatMap((title, index) => {
-    const indexedPrior = previous.find((item) => Number.isInteger(item.field_index) && item.field_index === index);
-    const prior = indexedPrior ?? previous.find((item) => normalizePhoneTitle(item.title) === normalizePhoneTitle(title));
+    // Match by the configured title first so reorderings retain their own
+    // snapshots. An index is accepted only when its saved title also matches.
+    const titleKey = normalizePhoneTitle(title);
+    const titleMatch = previous.find((item) => normalizePhoneTitle(item.title) === titleKey);
+    const indexedPrior = previous.find((item) =>
+      Number.isInteger(item.field_index) && item.field_index === index &&
+      normalizePhoneTitle(item.title) === titleKey
+    );
+    const prior = titleMatch ?? indexedPrior;
     return prior && asText(prior.body) ? [{ title, body: asText(prior.body).slice(0, 500), field_index: index }] : [];
   });
 }
@@ -307,16 +314,18 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
     const matchedIndex = prompts.findIndex((configuredTitle) => normalizePhoneTitle(configuredTitle) === normalizePhoneTitle(title));
     const explicitIndex = typeof notice.field_index === "number" && Number.isInteger(notice.field_index)
       ? notice.field_index : null;
-    // field_index is the stable configured-row identity; title is display text.
-    const targetIndex = explicitIndex !== null ? explicitIndex : title ? matchedIndex : preferredIndex;
+    // The model's index is a position hint, never a durable field identity.
+    // A title mismatch means the model may be writing to a stale/reordered row.
+    const targetIndex = title ? matchedIndex : (explicitIndex ?? preferredIndex);
     if (prompts.length && (targetIndex < 0 || targetIndex >= prompts.length)) {
       warningCount += 1;
       return;
     }
-    if (title && matchedIndex < 0 && explicitIndex === null) {
+    if (title && matchedIndex < 0) {
       warningCount += 1;
       return;
     }
+    if (explicitIndex !== null && title && explicitIndex !== matchedIndex) warningCount += 1;
     const canonicalTitle = prompts[targetIndex] || title;
     if (!canonicalTitle) { warningCount += 1; return; }
     const slots = phoneById.get(speaker.id) || [];
