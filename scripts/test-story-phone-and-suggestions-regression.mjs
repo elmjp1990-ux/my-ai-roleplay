@@ -8,7 +8,11 @@ const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
 const shellCss = readFileSync("index-shell.css", "utf8");
 const edge = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
+const groupEdge = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
 const env = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
+const groupEnvelope = readFileSync("supabase/functions/_shared/group-turn-envelope.ts", "utf8");
+const groupEnvelopeTests = readFileSync("supabase/functions/_shared/group-turn-envelope.test.ts", "utf8");
+const phoneStatePreservationMigration = readFileSync("supabase/migrations/20261206190000_preserve_story_phone_state_on_omitted_metadata.sql", "utf8");
 const phoneMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
 const worldMigration = readFileSync("supabase/migrations/20261110235500_story_world_state_contextual_time_location.sql", "utf8");
 const suggestionMigration = readFileSync("supabase/migrations/20261111100000_story_suggested_replies_persistence.sql", "utf8");
@@ -174,6 +178,9 @@ assert.match(edge, /p_affinity_delta: turnEnvelope\.affinity_delta/);
 assert.match(edge, /affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估/);
 assert.match(affinityMigration, /v_affinity := GREATEST\(-100, LEAST\(100, v_state\.affinity \+ v_eval\.affinity_delta\)\)/);
 assert.match(phoneMigration, /turn_count_since_summary = mod\(turn_count_since_summary \+ 1, 5\)/);
+assert.match(phoneStatePreservationMigration, /IF jsonb_array_length\(v_eval\.phone_events\) > 0 THEN[\s\S]*?DELETE FROM public\.story_phone_states/);
+assert.match(phoneStatePreservationMigration, /WITH latest_meaningful AS/);
+assert.doesNotMatch(phoneStatePreservationMigration, /DELETE FROM public\.story_phone_states\s+WHERE session_id = v_eval\.session_id\s+AND field_index >= jsonb_array_length\(v_eval\.phone_events\);/);
 
 // The eight author-defined phone fields fit both the DB event index and payload limits.
 assert.match(eightFieldMigration, /jsonb_array_length\(COALESCE\(p_phone_events,/);
@@ -181,23 +188,24 @@ assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // DB range su
 assert.match(edge, /最多 8 筆；不得自行改成公版五欄/);
 assert.match(edge, /每個設定欄位恰好一筆，數量與順序完全一致/);
 
-// Story suggestions: word count and narration/dialogue are prompt guidance only;
-// preserve each position, and fill only blank positions from the same prior position.
-assert.match(edge, /suggested_replies 每回合請盡量提供 3 則(?=[\s\S]*?每則建議約 30～90 個中文字)(?=[\s\S]*?一段旁白)(?=[\s\S]*?一段角色對話)(?=[\s\S]*?不是硬性限制)[\s\S]*?不是硬性限制/);
-assert.match(edge, /previousSuggestedReplies: historyRows\.filter\(\(row: DbRow\) => row\.role === "assistant"\)[\s\S]*?\.slice\(\)\.reverse\(\)/);
-assert.match(edge, /\.select\("id,role,content,created_at,suggested_replies"\)/);
-assert.match(env, /Array\.from\(\{ length: 3 \}, \(_, index\) =>/);
-assert.match(env, /if \(typeof current === "string" && current\.trim\(\)\) return current\.trim\(\)/);
-assert.match(env, /const candidate = previous\[index\]/);
-assert.match(env, /if \(typeof candidate === "string" && candidate\.trim\(\)\) return candidate\.trim\(\)/);
-assert.match(env, /return "";/,
-  'a missing current and historical suggestion must remain blank rather than use a public template');
-assert.doesNotMatch(env, /我還想再聽你多說一點|那我們先把眼前這件事處理好|如果你願意，我想陪你一起確認/);
-// Exactly three suggestions are persisted on the assistant message and restored on reload.
-assert.match(edge,/async function fillMissingStorySuggestedReplies/);
-assert.match(edge,/turnEnvelope\.suggested_replies = await fillMissingStorySuggestedReplies\(admin, sessionId, turnEnvelope\.suggested_replies\)/);
-assert.match(edge,/admin\.from\("chat_messages"\)[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/,
-  'single chat must continue searching older assistant turns until each missing suggestion position is filled');
+// Story suggestions are specific to the current turn. Missing slots stay blank;
+// the model receives recent suggestions only as anti-repetition context.
+assert.match(edge, /suggested_replies 每回合必須提供 3 則/);
+assert.match(edge, /recentSuggestedReplies/);
+assert.match(edge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
+assert.doesNotMatch(edge, /fillMissingStorySuggestedReplies|previousSuggestedReplies/);
+assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
+assert.match(env, /const suggestedReplies = Array\.from\(\{ length: 3 \}, \(_, index\) =>/);
+assert.doesNotMatch(env, /previousSuggestionSets|const candidate = previous/);
+assert.match(env, /missing model output stays blank rather than looking like a fresh update/);
+assert.match(groupEdge, /previousSuggestionsResult/);
+assert.match(groupEdge, /previousGroupSuggestions/);
+assert.match(groupEdge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
+assert.match(groupEdge, /suggested_replies 必須提供 3 則/);
+assert.doesNotMatch(groupEdge, /fillMissingGroupSuggestedReplies/);
+assert.match(groupEnvelope, /never recycle older turns/);
+assert.doesNotMatch(groupEnvelope, /previousSuggestionSets/);
+assert.match(groupEnvelopeTests, /never recycle prior-turn choices/);
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries
 // explicitly marked important are promoted into the long-term MEMORY slot from the retained summary rows.
