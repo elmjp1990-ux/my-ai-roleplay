@@ -44,14 +44,14 @@ assert.match(encounterResponsiveCss, /background:transparent!important/);
 assert.match(encounterScene, /image\.onerror=\(\)=>\{[\s\S]*?encounter-auto-bg-fallback/,
   "Portrait backdrop processing must gracefully mark cross-origin or canvas failures");
 assert.match(frontend, /data-action="encounter-temporary-leave"/);
-assert.doesNotMatch(html, /data-action="encounter-end-prompt"/);
+assert.doesNotMatch(frontend, /data-action="encounter-end-prompt"/);
 assert.match(frontend, /data-action="encounter-end-confirm"/);
 assert.match(encounterResponsiveCss, /left:50%!important;right:auto!important;transform:translateX\(-50%\)!important/);
 assert.doesNotMatch(encounterScene, /\.encounter-character-sprite\{[^}]*right:-2%/);
-assert.match(html, /function conversationTypingIndicatorHTML/);
-assert.match(html, /activeTurnInFlight\)\$\('messages'\)\.insertAdjacentHTML\('beforeend',conversationTypingIndicatorHTML\(\)\)/);
-assert.match(html, /function conversationSuggestionsHTML/);
-assert.match(html, /latestAssistantSuggestions/);
+assert.match(frontend, /function conversationTypingIndicatorHTML/);
+assert.match(frontend, /activeTurnInFlight\)\$\('messages'\)\.insertAdjacentHTML\('beforeend',conversationTypingIndicatorHTML\(\)\)/);
+assert.match(frontend, /function conversationSuggestionsHTML/);
+assert.match(frontend, /latestAssistantSuggestions/);
 assert.match(encounterResponsiveCss, /\.encounter-scene \.messages\{/);
 assert.match(source, /baselineViewportHeight/);
 assert.match(source, /syncKeyboardState/);
@@ -182,7 +182,7 @@ assert.match(relationshipCss, /\.poyozz-affinity-ui\.is-positive\{[^}]*--affinit
 assert.match(relationshipCss, /\.poyozz-affinity-ui\.is-negative\{[^}]*--affinity-bg:linear-gradient/);
 assert.match(relationshipCss, /\.poyozz-affinity-heart\{/);
 assert.match(linkedCss, /#storyRelationshipLabel\{display:inline-flex!important;align-items:center;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important\}/);
-assert.doesNotMatch(html, /character-status-label[^>]*>[\s\S]{0,120}公開中/);
+assert.doesNotMatch(frontend, /character-status-label[^>]*>[\s\S]{0,120}公開中/);
 assert.match(encounterResponsiveCss, /chat-heading>\.row\.between\{[\s\S]{0,120}flex-wrap:nowrap!important/);
 assert.match(encounterResponsiveCss, /composer-bottom-row\{display:flex!important;align-items:center!important;justify-content:space-between!important/);
 assert.match(encounterResponsiveCss, /composer-icon-button,[\s\S]{0,150}visibility:visible!important/);
@@ -196,7 +196,7 @@ assert.match(encounterResponsiveCss, /\.chat-heading>\.row\.between>\.row:last-c
 assert.match(encounterResponsiveCss, /encounter-character-sprite[\s\S]{0,220}bottom:0!important/);
 assert.match(encounterResponsiveCss, /composer-bottom-row\{[\s\S]{0,120}transform:translateY\(-6px\)!important/);
 assert.match(linkedCss, /\.poyozz-affinity-ui\{box-sizing:border-box!important;width:calc\(5\.5em \+ 30px\)!important/);
-assert.match(html, /chat-identity-copy[\s\S]{0,350}storyRelationshipLabel/);
+assert.match(frontend, /chat-identity-copy[\s\S]{0,350}storyRelationshipLabel/);
 assert.match(linkedCss, /poyozz-affinity-ui\.story\{padding:3px 4px!important;font-size:10px!important/);
 assert.match(encounterHistory, /hasPlayer\.has\(r\.id\)/);
 assert.match(encounterHistory, /\.not\('content','ilike','%POYOZZ_ENCOUNTER_DISCOVERY_EVENT%'\)/);
