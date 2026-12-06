@@ -252,24 +252,68 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
   }
   if (!speeches.length) return { envelope: null, errorCode: parsedJson ? "no_valid_speeches" : "empty_or_unrecoverable_output", warningCount };
 
+  // Accept both the current per-character envelope and legacy flat notice
+  // records emitted by earlier prompts/models (speaker_id + notice_title/body,
+  // or title/body rows). Resolve legacy titles against each character's own
+  // configured prompt labels so one malformed member never drops other updates.
   const phoneById = new Map<string, GroupPhoneNotification[]>();
-  if (!Array.isArray(root.phone_updates)) {
-    warningCount += 1;
-  } else {
-    for (const item of root.phone_updates) {
-      const row = asObject(item);
-      const characterId = asText(row.character_id);
-      const speaker = byId.get(characterId);
-      if (!speaker || phoneById.has(characterId) || !Array.isArray(row.notifications)) {
-        warningCount += 1;
-        continue;
-      }
-      const notifications = row.notifications.slice(0, 8).map((rawNotice: unknown) => {
-        const notice = asObject(rawNotice);
-        return { title: asText(notice.title).slice(0, 80), body: asText(notice.body).slice(0, 500) };
-      });
-      phoneById.set(characterId, notifications);
+  const configuredTitles = (speaker: GroupTurnSpeaker) => configuredPrompts(speaker).map((prompt) =>
+    (prompt.split("|", 1)[0] || "").trim()
+      .replace(/\{CHAR\}/g, speaker.name)
+      .replace(/\{USER\}/g, asText(playerName) || "玩家")
+      .slice(0, 80)
+  );
+  const addPhoneNotice = (speaker: GroupTurnSpeaker, rawNotice: unknown, preferredIndex?: number) => {
+    const notice = asObject(rawNotice);
+    const title = asText(notice.title) || asText(notice.notice_title);
+    const body = asText(notice.body) || asText(notice.notice_body);
+    if (!body) { warningCount += 1; return; }
+    const prompts = configuredTitles(speaker);
+    const matchedIndex = prompts.findIndex((configuredTitle) => configuredTitle === title);
+    const index = matchedIndex >= 0 ? matchedIndex : preferredIndex;
+    const normalized = { title: title.slice(0, 80), body: body.slice(0, 500) };
+    if (prompts.length) {
+      const slots = phoneById.get(speaker.id) || Array.from({ length: prompts.length }, () => ({ title: "", body: "" }));
+      const targetIndex = index !== undefined && index >= 0 && index < prompts.length
+        ? index
+        : slots.findIndex((slot) => !slot.body);
+      if (targetIndex < 0) { warningCount += 1; return; }
+      slots[targetIndex] = normalized;
+      phoneById.set(speaker.id, slots);
+      if (matchedIndex < 0 && title) warningCount += 1;
+      return;
     }
+    const existing = phoneById.get(speaker.id) || [];
+    if (index === undefined || index >= existing.length) existing.push(normalized);
+    else existing[index] = normalized;
+    phoneById.set(speaker.id, existing.slice(0, 8));
+  };
+  const rawPhoneUpdates = Array.isArray(root.phone_updates) ? root.phone_updates : [];
+  if (!Array.isArray(root.phone_updates)) warningCount += 1;
+  for (const item of rawPhoneUpdates) {
+    const row = asObject(item);
+    const speakerId = asText(row.character_id) || asText(row.speaker_id) ||
+      asText(row.characterId) || asText(row.speakerId);
+    const speakerName = asText(row.character_name) || asText(row.speaker_name) ||
+      asText(row.characterName) || asText(row.speakerName);
+    const speaker = byId.get(speakerId) || speakers.find((candidate) => candidate.name === speakerName) || null;
+    if (Array.isArray(row.notifications)) {
+      if (!speaker) { warningCount += 1; continue; }
+      row.notifications.slice(0, 8).forEach((notice: unknown, index: number) => addPhoneNotice(speaker, notice, index));
+      continue;
+    }
+    const hasFlatNotice = Boolean(asText(row.title) || asText(row.notice_title) || asText(row.body) || asText(row.notice_body));
+    if (!hasFlatNotice) { warningCount += 1; continue; }
+    if (speaker) {
+      addPhoneNotice(speaker, row);
+      continue;
+    }
+    // Legacy flat rows often omit a character id but retain the exact title
+    // configured on the owning character card. Apply only to matching fields.
+    const title = asText(row.title) || asText(row.notice_title);
+    const matches = speakers.filter((candidate) => configuredTitles(candidate).includes(title));
+    if (!matches.length) { warningCount += 1; continue; }
+    for (const candidate of matches) addPhoneNotice(candidate, row);
   }
 
   const phoneUpdates: GroupTurnEnvelope["phoneUpdates"] = speakers.map((speaker) => {
@@ -284,7 +328,7 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
           .slice(0, 80);
         const candidate = supplied[index];
         const body = asText(candidate?.body).slice(0, 500) || previous[index]?.body || fallbackBodyForLabel(configuredTitle);
-        if (!candidate?.body || !candidate.title || supplied.length !== prompts.length) warningCount += 1;
+        if (!candidate?.body) warningCount += 1;
         return { title: configuredTitle || candidate?.title || `手機資訊${index + 1}`, body };
       });
       if (supplied.length > prompts.length) warningCount += 1;
