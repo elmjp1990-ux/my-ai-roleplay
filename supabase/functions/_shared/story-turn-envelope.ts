@@ -138,7 +138,7 @@ const promptLabel = (prompt: string, characterName: string, playerName: string):
 const isPlayerAppearancePrompt = (prompt: string, label: string): boolean => {
   const instruction = prompt.includes("|") ? prompt.slice(prompt.indexOf("|") + 1) : "";
   const source = (label + " " + instruction).toLocaleLowerCase();
-  const refersToPlayer = /玩家|你的|妳的|player|\\buser\\b|\\byou\\b/u.test(source);
+  const refersToPlayer = /玩家|你的|妳的|player|\buser\b|\byou\b/u.test(source);
   const refersToAppearance = /衣著|衣着|穿著|穿着|服裝|服饰|穿搭|姿勢|姿势|外觀|外貌|appearance|outfit|clothing|posture/u.test(source);
   return refersToPlayer && refersToAppearance;
 };
