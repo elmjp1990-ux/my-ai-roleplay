@@ -27,7 +27,7 @@ assert.ok(compressor.includes("file.size>5*1024*1024"));
 assert.ok(compressor.includes("maxEdge:2048,targetBytes:1024*1024,maxOutputBytes:1536*1024"), "scene/map preset must preserve detail with 1 MB target / 1.5 MB hard cap at 2048 px");
 assert.ok(compressor.includes("createImageBitmap"));
 assert.ok(compressor.includes("URL.revokeObjectURL"));
-function block(start,end,source=html){
+function block(start,end,source=app){
   const a=source.indexOf(start),b=source.indexOf(end,a+start.length);
   assert.ok(a>=0&&b>a,"missing source block: "+start);
   return source.slice(a,b);
