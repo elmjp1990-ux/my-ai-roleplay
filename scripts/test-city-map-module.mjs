@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html = fs.readFileSync('index.html', 'utf8');
+const appSource = html + '\n' + fs.readFileSync('app.js', 'utf8');
 const modalRenderer = fs.readFileSync('modal-renderer.js', 'utf8');
 const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   .filter(match => /rel=["']stylesheet["']/i.test(match[0]))
@@ -18,11 +19,11 @@ const cityMapClock = fs.readFileSync('city-map-clock.js', 'utf8');
 const chatSessionSync = fs.readFileSync('chat-session-sync.js', 'utf8');
 const encounterHistory = fs.readFileSync('encounter-history.js', 'utf8');
 const fixedSceneMigration = fs.readFileSync('supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql', 'utf8');
-assert.match(html,/historyApi\.loadCloudHistory\(person,currentUser,client,\{append\}\)/,
+assert.match(appSource,/historyApi\.loadCloudHistory\(person,currentUser,client,\{append\}\)/,
   'Encounter Diary must share the exact session-history loader with the city map');
-assert.match(html,/historyApi\.previewText\(record\)/,
+assert.match(appSource,/historyApi\.previewText\(record\)/,
   'Encounter Diary must share the same fifty-character preview formatter as the city map');
-assert.doesNotMatch(html,/select\('id,summary,occurred_at,metadata'\)/,
+assert.doesNotMatch(appSource,/select\('id,summary,occurred_at,metadata'\)/,
   'Encounter diary list and detail pages must not transfer unused metadata JSON');
 assert.match(encounterHistory,/const N=10/);
 assert.match(encounterHistory,/\.range\(offset,offset\+N-1\)/,
@@ -50,11 +51,11 @@ assert.match(chatSessionSync, /session_encounter_temporarily_left_at:session_dat
 assert.match(chatSessionSync, /encounterTemporarilyLeftAt:Number\(row\.session_encounter_temporarily_left_at\)/);
 assert.match(cityMap, /get_encounter_character_affinity/);
 assert.match(cityMap, /findResumableEncounterSession=async/);
-assert.match(html, /function renderCityMapMVP\(\)\s*\{[\s\S]*?window\.PoyozzCityMap\?\.render/);
-assert.ok(html.indexOf('<script src="./city-map.js"></script>') < html.indexOf('function renderCityMapMVP()'),
+assert.match(appSource, /function renderCityMapMVP\(\)\s*\{[\s\S]*?window\.PoyozzCityMap\?\.render/);
+assert.ok(html.indexOf('<script src="./city-map.js"></script>') < appSource.indexOf('function renderCityMapMVP()'),
   'City map module must load before the main application can invoke it.');
-const wrapperStart = html.indexOf('function renderCityMapMVP()');
-const initializationStart = html.indexOf('/* Initialization */', wrapperStart);
+const wrapperStart = appSource.indexOf('function renderCityMapMVP()');
+const initializationStart = appSource.indexOf('/* Initialization */', wrapperStart);
 assert.ok(wrapperStart >= 0 && initializationStart > wrapperStart && initializationStart - wrapperStart < 1200,
   'index.html must retain only the small city-map dependency adapter, not the extracted implementation.');
 
@@ -166,8 +167,8 @@ assert.match(cityMap, /marker\.dataset\.place===key/);
 assert.doesNotMatch(cityMap, /cityPlaceAliases|getTaipeiClock/);
 assert.match(cityPresence, /row=>row\?\.location_key===sceneKey/);
 assert.match(cityPresence, /Array\.isArray\(character\.encounterSchedules\)/);
-assert.match(html, /rows\.push\(row\)/);
-assert.doesNotMatch(html, /encodeURIComponent\(String\(row\.scene_description/);
+assert.match(appSource, /rows\.push\(row\)/);
+assert.doesNotMatch(appSource, /encodeURIComponent\(String\(row\.scene_description/);
 assert.match(cityMap, /row\.event_label/);
 assert.match(cityPresence, /row\?\.location_key===sceneKey/);
 assert.match(cityMap, /const cityPlaceNames=Object\.create\(null\)/);
@@ -207,16 +208,16 @@ assert.match(linkedCss, /animation:poyozz-city-rain 1\.25s linear infinite/, 'Ra
 const ageTextMigration=fs.readFileSync('supabase/migrations/20261121100000_character_age_as_text.sql','utf8');
 assert.match(ageTextMigration,/ALTER COLUMN age TYPE text/);
 assert.match(ageTextMigration,/USING age::text/);
-assert.match(html,/const age = ageValue \|\| null/);
-assert.match(html,/ageValue\.length > 25/);
-assert.match(html,/select\('visibility, age, first_published_at/);
-assert.match(html,/String\(savedCharacter\.age \?\? ''\) !== ageValue/);
-assert.match(html,/name="age" type="text" maxlength="25"/);
-assert.match(html,/age: row\.age == null \? '' : String\(row\.age\)/);
+assert.match(appSource,/const age = ageValue \|\| null/);
+assert.match(appSource,/ageValue\.length > 25/);
+assert.match(appSource,/select\('visibility, age, first_published_at/);
+assert.match(appSource,/String\(savedCharacter\.age \?\? ''\) !== ageValue/);
+assert.match(appSource,/name="age" type="text" maxlength="25"/);
+assert.match(appSource,/age: row\.age == null \? '' : String\(row\.age\)/);
 
 console.log('City map module extraction, fixed A–N scene anchors, descriptive character age, cached weather, CSS rain fallback, and dependency contract passed.');
 
-assert.match(html,/get_encounter_character_schedules/);
+assert.match(appSource,/get_encounter_character_schedules/);
 assert.doesNotMatch(cityMap,/hydrateCitySchedule/);
 assert.ok(cityMap.includes("const schedules=await loadCityCharacterSchedules(items.map(person=>person.id))"));
 assert.ok(!cityMap.includes("Promise.all(items.map(hydrateCitySchedule)"));
