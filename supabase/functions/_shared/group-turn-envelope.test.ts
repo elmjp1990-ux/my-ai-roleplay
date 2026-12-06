@@ -34,7 +34,7 @@ Deno.test("omitted phone updates preserve prior states and never invalidate vali
   assertEquals(result.errorCode, null);
   assertEquals(result.envelope?.speeches[0].content, "夜辰：有效角色發言");
   assertEquals(result.envelope?.phoneUpdates, [
-    { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "保留既有狀態" }] },
+    { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "目前沒有足夠資訊" }] },
     { characterId: "b", notifications: [{ title: "💼公司訊息", body: "目前沒有足夠資訊" }] },
   ]);
 });
@@ -47,7 +47,7 @@ Deno.test("partial phone updates are merged with prior state instead of rejectin
   assertEquals(result.errorCode, null);
   assertEquals(result.envelope?.speeches[0].content, "夜辰：有效角色發言");
   assertEquals(result.envelope?.phoneUpdates, [
-    { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "保留既有狀態" }] },
+    { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "目前沒有足夠資訊" }] },
     { characterId: "b", notifications: [{ title: "💼公司訊息", body: "會議延後" }] },
   ]);
 });
@@ -62,7 +62,7 @@ Deno.test("accepts omitted model titles for configured fields and rejects missin
   }), roster);
   assertEquals(mismatch.errorCode, null);
   assertEquals(mismatch.envelope?.speeches[0].content, "夜辰：有效角色發言");
-  assertEquals(mismatch.envelope?.phoneUpdates[0].notifications[0].body, "保留既有狀態");
+  assertEquals(mismatch.envelope?.phoneUpdates[0].notifications[0].body, "目前沒有足夠資訊");
 
   const missingModelTitle = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "有效角色發言" }],
@@ -86,7 +86,7 @@ Deno.test("accepts omitted model titles for configured fields and rejects missin
   }), roster);
   assertEquals(missingBody.errorCode, null);
   assertEquals(missingBody.envelope?.phoneUpdates, [
-    { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "保留既有狀態" }] },
+    { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "目前沒有足夠資訊" }] },
     { characterId: "b", notifications: [{ title: "💼公司訊息", body: "目前沒有足夠資訊" }] },
   ]);
 
@@ -290,5 +290,5 @@ Deno.test("does not interpret legacy notice or updates aliases as canonical grou
     phone_updates: [{ character_id: "a", notice: [{ title: "👔夜辰衣著/姿勢", body: "不應被讀取" }] }],
   }), roster);
   assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.phoneUpdates[0].notifications[0].body, "保留既有狀態");
+  assertEquals(result.envelope?.phoneUpdates[0].notifications[0].body, "目前沒有足夠資訊");
 });
