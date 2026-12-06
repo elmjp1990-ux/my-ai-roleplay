@@ -548,7 +548,9 @@ Deno.serve(async (request) => {
       model,
       timeoutMs: GENERATION_TIMEOUT_MS,
       maxTokens: POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS,
-      responseFormat: { type: "json_object" },
+      // DeepInfra returned the literal JSON-mode descriptor as completion content
+      // for DeepSeek V4 Flash. Keep the envelope contract in the prompt and parser,
+      // but do not send response_format for roleplay generation.
     });
   } catch (error) {
     const code = error instanceof Error && error.name === "AbortError"
