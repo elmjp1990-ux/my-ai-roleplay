@@ -32,7 +32,11 @@ assert.match(appSource, /select\('id,author_id,avatar_url,phone_settings,visibil
   "Group phone hydration must know the character's current owner and visibility");
 assert.match(appSource, /useSnapshotForNonAuthor=!characterRow\.id\|\|characterRow\.visibility!=='public'\|\|Boolean\(characterRow\.deleted_at\)/,
   "All group phone panels must use the existing snapshot after privacy/deletion");
-assert.match(phone, /const visibleFound=member\.useSnapshotForNonAuthor\?null:found/,
+assert.match(phone, /const visibleFound=member\.useSnapshotForNonAuthor\?null:found/);
+assert.match(phone, /const canUseLive=live&&!live\.deleted_at&&live\.visibility==='public'/,
+  "Phone modal must freeze both author and player views to the snapshot after a character becomes private or deleted");
+assert.doesNotMatch(phone, /live\.author_id===uid\|\|\(!live\.deleted_at&&live\.visibility==='public'\)/,
+  "Author ownership must not bypass the public snapshot boundary for existing sessions");
   "Cached live character data must not override the non-author group snapshot");
 
 console.log("Story character source policy protects private/deleted snapshots and keeps author live data.");

@@ -34,8 +34,9 @@
       const client=window.mySupabase;
       const {data:{user},error:authError}=await client.auth.getUser();
       if(authError||!user||user.id!==uid)throw new Error('登入狀態已變更，請重新開啟群組。');
-      // Refresh each member's public/author-visible phone settings from the live
-      // character row; never replace a non-author's frozen private/deleted snapshot.
+      // Existing conversations follow live settings only while the character remains
+      // public. Once hidden, private, unpublished, or deleted, every participant
+      // (including the author) keeps the session's frozen snapshot.
       const memberIds=members.map(member=>String(member.id||member.characterId||member.character_id||'')).filter(isUuid);
       if(memberIds.length){
         const liveResult=await client.from('characters')
@@ -45,7 +46,7 @@
           const liveById=new Map((Array.isArray(liveResult.data)?liveResult.data:[]).map(row=>[String(row.id),row]));
           members=members.map(member=>{
             const live=liveById.get(String(member.id||member.characterId||member.character_id||''));
-            const canUseLive=live&&(live.author_id===uid||(!live.deleted_at&&live.visibility==='public'));
+            const canUseLive=live&&!live.deleted_at&&live.visibility==='public';
             return canUseLive?{...member,name:live.name||member.name,phoneSettings:live.phone_settings||{}}:member;
           });
         }
@@ -85,8 +86,8 @@
       ?(sessionRole.phoneSettings||sessionRole.phone_settings||{})
       :(savedRole?.phoneSettings||savedRole?.phone_settings||sessionRole.phoneSettings||sessionRole.phone_settings||{})};
     // Local character cards can be stale after an author edits phone fields.
-    // Refresh only fields the current player is allowed to see; private/deleted
-    // characters for non-authors continue using the session snapshot above.
+    // Refresh only publicly visible fields. Private/deleted characters use the
+    // session snapshot for everyone, including the author.
     if(window.mySupabase&&isUuid(character.id)){
       try{
         const client=window.mySupabase;
@@ -95,7 +96,7 @@
           const {data:live,error}=await client.from('characters')
             .select('id,author_id,name,phone_settings,visibility,deleted_at')
             .eq('id',character.id).maybeSingle();
-          if(!error&&live&&(live.author_id===uid||(!live.deleted_at&&live.visibility==='public'))){
+          if(!error&&live&&!live.deleted_at&&live.visibility==='public'){
             character={...character,name:live.name||character.name,phoneSettings:live.phone_settings||{}};
           }
         }
