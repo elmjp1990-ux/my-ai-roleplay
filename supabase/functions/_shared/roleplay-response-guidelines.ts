@@ -19,9 +19,9 @@ export function buildFallbackSuggestedReplies(reply: string): string[] {
     ];
   }
   return [
-    "「我想再多了解你剛才提到的事，也想聽聽你真正的想法。」",
-    "「你當時是怎麼想的？可以再跟我說說後來發生的事嗎？」",
-    "「那我們接下來一起把這件事安排好，慢慢討論清楚吧。」",
+    "「我想再多了解你剛才提到的事，也想聽聽你真正的想法，可以嗎？」",
+    "「你當時是怎麼想的？可以再跟我說說後來發生的事嗎，我想聽。」",
+    "「那我們接下來一起把這件事安排好，再慢慢討論清楚，好嗎？」",
   ];
 }
 /** Canonical roleplay writing contract shared by single-character and group chats. */
@@ -78,7 +78,7 @@ export function ensureThreeDistinctRoleplaySuggestions(values: unknown[], reply:
     const rawCandidate = values[index];
     const candidate = typeof rawCandidate === "string" ? rawCandidate.trim() : "";
     const candidateKey = keyOf(candidate);
-    if (candidate && !seen.has(candidateKey)) {
+    if (candidate.length >= 30 && candidate.length <= 90 && !seen.has(candidateKey)) {
       result.push(candidate);
       seen.add(candidateKey);
       continue;

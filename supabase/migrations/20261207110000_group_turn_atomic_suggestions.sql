@@ -81,7 +81,7 @@ BEGIN
     SELECT CASE WHEN jsonb_typeof(item.value) = 'string' THEN item.value #>> '{}' ELSE NULL END
     FROM jsonb_array_elements(p_suggested_replies) AS item(value)
   LOOP
-    IF v_suggestion IS NULL OR char_length(btrim(v_suggestion)) NOT BETWEEN 1 AND 240 THEN
+    IF v_suggestion IS NULL OR char_length(btrim(v_suggestion)) NOT BETWEEN 30 AND 90 THEN
       RAISE EXCEPTION 'invalid_group_suggested_reply' USING ERRCODE = '22023';
     END IF;
   END LOOP;
