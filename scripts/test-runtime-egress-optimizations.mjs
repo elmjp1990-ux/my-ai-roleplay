@@ -197,7 +197,8 @@ assert.match(singleEnvelope,/extractExplicitPlayerAppearance/,"single-chat phone
 assert.match(singleEnvelope,/index === explicitPlayerAppearanceIndex && explicitPlayerAppearance/,"explicit player outfit evidence must update the author-configured player appearance field even when model phone_events are omitted");
 assert.match(singleEdge,/phone_events 是每回合必要欄位，不得整個省略/,"single-chat prompt must require the full Story Phone state payload on every turn");
 assert.match(singleEdge,/最多 8 筆；不得自行改成公版五欄/,"single-chat Story Phone must follow author-defined fields rather than a fixed template");
-assert.match(groupEdge,/responseFormat: \{ type: "json_object" \}/,"group generation must request JSON mode from OpenRouter");
+assert.doesNotMatch(singleEdge,/responseFormat: \\{ type: "json_object" \\}/,"single roleplay generation must not send JSON mode because DeepInfra returned the format descriptor as dialogue");
+assert.doesNotMatch(groupEdge,/responseFormat: \\{ type: "json_object" \\}/,"group roleplay generation must use the same prompt-driven JSON transport as single chat");
 assert.match(groupEnvelope,/fallbackNotifications/,"missing group phone fields must preserve prior state or use safe defaults");
 assert.match(groupEnvelope,/Array\.isArray\(row\.notifications\)/,"group phone parsing must accept only the canonical notifications array");
 assert.doesNotMatch(groupEnvelope,/row\.updates|row\.notice|notice_title|notice_body/,"legacy group phone payload aliases must be removed");
