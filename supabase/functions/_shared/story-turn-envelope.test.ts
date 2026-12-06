@@ -44,6 +44,12 @@ Deno.test("legacy plain text remains a reply without inferred effects or fabrica
   });
 });
 
+Deno.test("recovers fresh Story suggestions from prose-wrapped JSON", () => {
+  const parsed = parseStoryTurnEnvelope('以下是本輪結果：\n```json\n{"reply":"角色回覆","suggested_replies":["新選項一","新選項二","新選項三"]}\n```');
+  assertEquals(parsed.reply, "角色回覆");
+  assertEquals(parsed.suggested_replies, ["新選項一", "新選項二", "新選項三"]);
+});
+
 Deno.test("out-of-range affinity is neutralized and invalid phone events are dropped", () => {
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "回覆",
