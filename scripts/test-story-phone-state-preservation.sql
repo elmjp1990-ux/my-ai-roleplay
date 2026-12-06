@@ -94,13 +94,15 @@ VALUES (
 \i supabase/migrations/20261206115631_preserve_story_phone_state_on_omitted_metadata.sql
 \i supabase/migrations/20261207090000_story_phone_stable_field_identity.sql
 
-DO $$
+DO $
+DECLARE v_count integer; v_body text; v_field_id text;
 BEGIN
-  IF (SELECT count(*) FROM public.story_phone_states) <> 1
-     OR (SELECT body FROM public.story_phone_states WHERE field_index = 0) <> '仍記得昨晚一起散步。' THEN
+  SELECT count(*) INTO v_count FROM public.story_phone_states;
+  SELECT body, field_id INTO v_body, v_field_id FROM public.story_phone_states WHERE field_index = 0;
+  IF v_count <> 1 OR v_body <> '仍記得昨晚一起散步。' THEN
     RAISE EXCEPTION 'phone state backfill did not restore the latest meaningful field';
   END IF;
-  IF (SELECT field_id FROM public.story_phone_states WHERE field_index = 0) <> 'legacy-0' THEN
+  IF v_field_id <> 'legacy-0' THEN
     RAISE EXCEPTION 'legacy phone state did not receive a migration identity';
   END IF;
   IF EXISTS (SELECT 1 FROM public.story_phone_states WHERE field_index = 1) THEN
@@ -122,13 +124,15 @@ VALUES (
 );
 SELECT public.apply_story_turn_evaluation('30000000-0000-4000-8000-000000000002');
 
-DO $$
+DO $
+DECLARE v_body text;
 BEGIN
-  IF (SELECT body FROM public.story_phone_states WHERE field_index = 0) <> '仍記得昨晚一起散步。' THEN
+  SELECT body INTO v_body FROM public.story_phone_states WHERE field_index = 0;
+  IF v_body <> '仍記得昨晚一起散步。' THEN
     RAISE EXCEPTION 'an omitted phone_events array erased an existing snapshot';
   END IF;
 END
-$$;
+$;
 
 -- A non-empty shorter field list still removes fields the author actually removed.
 INSERT INTO public.chat_turn_charges(turn_id,status)
@@ -143,14 +147,15 @@ VALUES (
 );
 SELECT public.apply_story_turn_evaluation('30000000-0000-4000-8000-000000000003');
 
-DO $$
+DO $
+DECLARE v_count integer; v_body text; v_field_id text;
 BEGIN
-  IF (SELECT count(*) FROM public.story_phone_states) <> 1
-     OR (SELECT body FROM public.story_phone_states WHERE field_index = 0) <> '今天開始新的工作。'
-     OR (SELECT field_id FROM public.story_phone_states WHERE field_index = 0) <> 'field-thoughts' THEN
+  SELECT count(*) INTO v_count FROM public.story_phone_states;
+  SELECT body, field_id INTO v_body, v_field_id FROM public.story_phone_states WHERE field_index = 0;
+  IF v_count <> 1 OR v_body <> '今天開始新的工作。' OR v_field_id <> 'field-thoughts' THEN
     RAISE EXCEPTION 'non-empty field list did not update current field and remove trailing author fields';
   END IF;
 END
-$$;
+$;
 
 ROLLBACK;
