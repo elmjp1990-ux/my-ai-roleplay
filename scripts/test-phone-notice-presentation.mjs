@@ -179,7 +179,7 @@ assert.match(editorCloud, /state\.requestId===requestId/,
 assert.match(html, /expectedPhonePrompts/,
   'Phone settings must be verified against the saved database row');
 
-console.log('Character editor preserves structured five-field phone settings.');
+console.log('Character editor preserves author-defined phone settings.');
 
 assert.match(phoneBlock, /const configuredFieldLimit=8;/,
   'Story and group phones must support up to eight author-defined fields');
