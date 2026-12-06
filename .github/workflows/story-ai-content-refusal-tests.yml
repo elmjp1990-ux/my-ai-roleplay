@@ -287,7 +287,7 @@ jobs:
         run: deno test supabase/functions/_shared/story-turn-envelope.test.ts
       - name: Test author live-data and non-author snapshot access policy
         run: deno test supabase/functions/_shared/story-character-source.test.ts
-      - name: Test fixed five-field Story Phone contract
+      - name: Test author-configurable Story Phone contract
         run: deno test supabase/functions/_shared/story-phone-fields.test.ts
       - name: Run provider result normalization tests
         run: deno test supabase/functions/_shared/ai-provider-result.test.ts
