@@ -431,7 +431,7 @@ Deno.serve(async (request) => {
   });
   if (reserveError) {
     const message = String(reserveError.message || "");
-    const cooldown = message.match(/roleplay_(?:generation_cooldown|provider_circuit_open):(\\d+)/);
+    const cooldown = message.match(/roleplay_(?:generation_cooldown|provider_circuit_open):(\d+)/);
     if (cooldown) {
       const retryAfterSeconds = Math.max(1, Number(cooldown[1]) || 60);
       return json({
