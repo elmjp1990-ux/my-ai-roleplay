@@ -2,17 +2,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const html = fs.readFileSync('index.html', 'utf8');
+const appSource = html + '\n' + fs.readFileSync('app.js', 'utf8');
 const moduleSource = fs.readFileSync('followed-authors.js', 'utf8');
 
 const moduleTag = '<script src="./followed-authors.js"></script>';
 assert.ok(!html.includes(moduleTag), 'Followed authors module must not load during initial page parsing.');
-assert.ok(html.includes("loadRuntimeModule('./followed-authors.js')"),
+assert.ok(appSource.includes("loadRuntimeModule('./followed-authors.js')"),
   'Followed authors module must load on demand when the followed-authors page is opened.');
-const adapterStart = html.indexOf('async function renderFollowedAuthors()');
-const charactersStart = html.indexOf('/* Characters */', adapterStart);
+const adapterStart = appSource.indexOf('async function renderFollowedAuthors()');
+const charactersStart = appSource.indexOf('/* Characters */', adapterStart);
 assert.ok(adapterStart >= 0 && charactersStart > adapterStart && charactersStart - adapterStart < 900,
   'index.html must retain only a thin followed-authors adapter.');
-assert.match(html.slice(adapterStart, charactersStart), /window\.PoyozzFollowedAuthors\?\.render/);
+assert.match(appSource.slice(adapterStart, charactersStart), /window\.PoyozzFollowedAuthors\?\.render/);
 
 assert.match(moduleSource, /global\.PoyozzFollowedAuthors = Object\.freeze/);
 assert.match(moduleSource, /async render\(dependencies\)/);
@@ -43,9 +44,9 @@ assert.match(moduleSource, /createState\('followedAuthors'/, 'Followed authors m
 assert.doesNotMatch(moduleSource, /renderGeneration|current\.total/, 'Unused pagination generation and total-count state must stay removed.');
 
 
-const authorPreviewLoader = html.slice(
-  html.indexOf("async function loadPublicAuthorLatestCharacters"),
-  html.indexOf("let publicCharactersLoadPromise", html.indexOf("async function loadPublicAuthorLatestCharacters"))
+const authorPreviewLoader = appSource.slice(
+  appSource.indexOf("async function loadPublicAuthorLatestCharacters"),
+  appSource.indexOf("let publicCharactersLoadPromise", appSource.indexOf("async function loadPublicAuthorLatestCharacters"))
 );
 assert.match(authorPreviewLoader, /client\.rpc\('get_public_author_latest_characters'/);
 assert.match(authorPreviewLoader, /offset\+=10/);
