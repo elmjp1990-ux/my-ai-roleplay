@@ -208,11 +208,11 @@ assert.match(groupEnvelope,/buildStoryPhonePrompts\(raw\)/, "group phone parsing
 assert.match(groupEnvelope,/configuredPrompts\(speaker\)\.map/, "group phone fields must retain author-defined ordering");
 assert.match(singleEdge,/buildRoleplayResponseGuidelines\("single"\)/,"single chat must use the canonical shared roleplay response contract");
 assert.match(groupEdge,/buildRoleplayResponseGuidelines\("group"\)/,"group chat must use the same canonical roleplay response contract");
-assert.match(sharedRoleplayGuidelines,/450～650 字元/,"the shared long-reply target must prefer 450–650 characters");
-assert.match(sharedRoleplayGuidelines,/通常應努力達到至少 300 字元/,"the shared long-reply guidance should strongly prefer at least 300 characters");
+assert.match(sharedRoleplayGuidelines,/300～600 個中文字元/,"the shared long-reply target must be 300–600 Chinese characters");
+assert.match(sharedRoleplayGuidelines,/不可在 300 字前草率結束/,"normal roleplay turns must not end before 300 Chinese characters");
 assert.match(sharedRoleplayGuidelines,/一段動作／敘事 → 一段角色對白/,"roleplay output must alternate action narration and character dialogue in paired paragraphs");
 assert.match(sharedRoleplayGuidelines,/POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS = 3072/,"single and group chat must share one generous completion-token ceiling");
-assert.match(sharedRoleplayGuidelines,/不是最低門檻/,"response length must be a target, never a minimum acceptance gate");
+assert.match(sharedRoleplayGuidelines,/篇幅是強烈生成目標，不是拒絕、重試、退款或丟棄回覆的條件/,"short but usable replies must still be persisted without length-based rejection");
 assert.match(sharedRoleplayGuidelines,/不得因不足 300 字而拒絕/,"short but usable replies must never be rejected for length");
 assert.match(sharedOpenRouter,/body\.max_tokens = Math\.floor\(Number\(options\.maxTokens\)\)/,"OpenRouter must apply only the optional output-token ceiling");
 assert.doesNotMatch(sharedOpenRouter,/min_tokens|minimum_tokens/,"the shared generation request must not set a minimum output-token requirement");
