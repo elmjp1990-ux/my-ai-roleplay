@@ -75,9 +75,9 @@ assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("memory-pho
 
 assert.ok(memoryPhotoCapture.includes("小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。"));
 assert.doesNotMatch(memoryPhotoCapture, /固定風格：韓系精緻厚塗/, "capture dialog must not display a style prompt");
-assert.doesNotMatch(html, /class="chat-announcement"[^>]*data-action="nav"[^>]*data-page="album"/,
+assert.doesNotMatch(appHtml, /class="chat-announcement"[^>]*data-action="nav"[^>]*data-page="album"/,
   "chat list must not show a second album entry above customer service");
-assert.equal((html.match(/data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"/g) || []).length, 2,
+assert.equal((appHtml.match(/data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"/g) || []).length, 2,
   "single and group chat headers must retain their album photo entry");
 assert.ok(memoryPhotoCapture.includes("action:'start',chat_type:type,chat_id:chatId"));
 assert.ok(memoryPhotoGeneration.includes("action:'status',request_id:requestId"));
@@ -195,7 +195,7 @@ assert.match(encounterLifecycle,/panel\.style\.setProperty\('--encounter-scene-p
 assert.match(encounterLifecycle,/void hydrateEncounterGalleryIllustration\(character\.id,selectedIllustrationId\|\|null\)/);
 assert.match(encounterLifecycle,/existingSprite\.dataset\.encounterSource!==halfBodyImage/);
 assert.match(encounterLifecycle,/defaultSceneImage='\.\/encounter-default-scene\.webp'/);
-assert.doesNotMatch(html,/installEncounterRenderWrapper|wrappedRenderConversation|wrappedRenderMessages/);
+assert.doesNotMatch(appHtml,/installEncounterRenderWrapper|wrappedRenderConversation|wrappedRenderMessages/);
 
 const groupOpen=block("async function groupOpen(groupId)","async function openGroupBackgroundSettings");
 assert.doesNotMatch(groupOpen,/from\('chat_memory_photos'\)/,
@@ -204,8 +204,8 @@ assert.match(groupOpen,/memoryPhotos:\[\]/);
 const groupBackgroundSettings=block("async function openGroupBackgroundSettings","function ");
 assert.match(groupBackgroundSettings,/from\('chat_memory_photos'\)/);
 assert.match(groupBackgroundSettings,/memoryPhotoSignedUrlManager\.getMany/);
-assert.match(html,/memoryPhotoSignedUrlManager\.getMany/);
-assert.doesNotMatch(html,/createSignedUrl\([^)]*\.storage_path/,
+assert.match(appHtml,/memoryPhotoSignedUrlManager\.getMany/);
+assert.doesNotMatch(appHtml,/createSignedUrl\([^)]*\.storage_path/,
   "all memory-photo signed URL callsites must use the shared UID/path cache");
 
 assert.match(html,/href="\.\/LOGO_WEBICON\.webp"/);
@@ -216,8 +216,8 @@ assert.doesNotMatch(html,/raw\.githubusercontent\.com\/elmjp1990-ux\/my-ai-rolep
 
 assert.match(videoRuntime,/characterVideoSignedUrlManager=window\.PoyozzSignedUrlManager\.create/);
 assert.match(videoRuntime,/cacheTtlMs:270000,refreshSkewMs:30000,maxEntries:100/);
-assert.match(html,/getCharacterVideoSignedUrl\(draftVideoPath\)/);
-assert.doesNotMatch(html+videoRuntime,/characterVideoSignedUrlCache|characterVideoSignedUrlInflight/);
+assert.match(appHtml,/getCharacterVideoSignedUrl\(draftVideoPath\)/);
+assert.doesNotMatch(appHtml+videoRuntime,/characterVideoSignedUrlCache|characterVideoSignedUrlInflight/);
 
 const memoryUrlAdapter=block("const memoryPhotoSignedUrlManager","const characterIllustrationMetadataInflight");
 assert.ok(memoryUrlAdapter.includes("window.PoyozzSignedUrlManager.create"));
@@ -251,7 +251,7 @@ assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:2
 
 const illustrationUploader=block("async function uploadCharacterIllustrationDataUrl","async function syncCharacterIllustrations");
 assert.match(illustrationUploader,/blob\.size>1\*1024\*1024/);
-assert.equal([...(html+videoRuntime).matchAll(/\.upload\(/g)].length,2,
+assert.equal([...(appHtml+videoRuntime).matchAll(/\.upload\(/g)].length,2,
   "main application upload paths must stay covered by the image/video compression checks");
 assert.equal([...memoryAlbum.matchAll(/\.upload\(/g)].length,0,
   "memory photos must be AI-generated server-side and stored directly in private R2");
@@ -337,7 +337,7 @@ assert.ok(memoryAlbum.includes("clearMemoryPhotoAlbumUnread()"), "opening the ch
 assert.ok(memoryPhotoCapture.indexOf("dialog.close();") < memoryPhotoCapture.indexOf("await readCaptureReference(dialog)"), "capture dialog must close before slow image preparation");
 assert.ok(memoryAlbum.includes("button.appendChild(dot)") && memoryAlbum.includes("button.appendChild(hint)"), "album unread dot and floating hint must be real DOM elements");
 assert.ok(memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "album unread hint copy must be attached to the album button");
-assert.ok(html.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
+assert.ok(appHtml.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
 const albumNoticeCss=fs.readFileSync("memory-photo-states.css","utf8");
 assert.ok(albumNoticeCss.includes(".memory-photo-unread-dot") && albumNoticeCss.includes("background:#a879d8"), "unread album cue must show a POYOZZ purple dot");
 assert.ok(albumNoticeCss.includes(".memory-photo-unread-hint") && memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "unread album cue must float a small instruction below the icon");
