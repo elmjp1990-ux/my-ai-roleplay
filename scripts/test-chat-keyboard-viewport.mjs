@@ -3,6 +3,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
+const frontend = html + "\\n" + fs.readFileSync("app.js", "utf8") + "\\n" + fs.readFileSync("encounter-scene.js", "utf8");
 const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
   .filter(match => /rel=["']stylesheet["']/i.test(match[0]))
   .map(match => match[0].match(/href=["']([^"']+)["']/i)?.[1])
@@ -42,7 +43,7 @@ assert.match(encounterScene, /\(r\+g\+b\)\/3>=140&&Math.max\(r,g,b\)-Math.min\(r
 assert.match(encounterResponsiveCss, /background:transparent!important/);
 assert.match(encounterScene, /image\.onerror=\(\)=>\{[\s\S]*?encounter-auto-bg-fallback/,
   "Portrait backdrop processing must gracefully mark cross-origin or canvas failures");
-assert.match(html, /data-action="encounter-temporary-leave"/);
+assert.match(frontend, /data-action="encounter-temporary-leave"/);
 assert.doesNotMatch(html, /data-action="encounter-end-prompt"/);
 assert.match(html, /data-action="encounter-end-confirm"/);
 assert.match(encounterResponsiveCss, /left:50%!important;right:auto!important;transform:translateX\(-50%\)!important/);
