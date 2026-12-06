@@ -240,6 +240,13 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       const candidate = indexedCandidate ?? (positionalCandidate && typeof (positionalCandidate as StoryPhoneEvent & { field_index?: number }).field_index !== "number"
         ? positionalCandidate
         : undefined);
+      if (index === 3 && explicitPlayerAppearance) {
+        return {
+          event_type: "notification",
+          title: label,
+          body: `${playerName}目前穿著${explicitPlayerAppearance}`,
+        };
+      }
       const candidateHasWrongTitle = candidate && normalizePhoneFieldTitle(candidate.title) !== normalizePhoneFieldTitle(label);
       const explicitPlayerMessage = explicitSend && candidate?.event_type === "message";
       if (!candidate || (candidateHasWrongTitle && !explicitPlayerMessage) || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
@@ -252,13 +259,6 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
           event_type: "notification",
           title: label,
           body: priorState ? boundedText(priorState.body, 600) : fallbackBodyForLabel(label),
-        };
-      }
-      if (index === 3 && explicitPlayerAppearance) {
-        return {
-          event_type: "notification",
-          title: label,
-          body: `${playerName}目前穿著${explicitPlayerAppearance}`,
         };
       }
       const candidateBody = candidate.body || fallbackBodyForLabel(label);
