@@ -176,6 +176,15 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/current-state-schema.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/verify-current-state-schema-fixture.sql
 
+      - name: Replay and behavior-test shared roleplay generation retry circuit
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Disposable local Supabase only. The SQL harness rolls back its user,
+          # retry counters, provider circuit state, and all test writes.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261206112125_roleplay_generation_retry_circuit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-roleplay-generation-retry-circuit.sql
+
       - name: Replay and behavior-test AI memory album billing and async jobs
         shell: bash
         run: |
