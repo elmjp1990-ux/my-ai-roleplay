@@ -181,11 +181,18 @@ const groupEdge=fs.readFileSync("supabase/functions/group-chat-turn/index.ts","u
 const groupMigration=fs.readFileSync("supabase/migrations/20261114180000_group_ai_single_orchestrator.sql","utf8");
 const sharedOpenRouter=fs.readFileSync("supabase/functions/_shared/openrouter-chat-completions.ts","utf8");
 const singleEdge=fs.readFileSync("supabase/functions/chat-turn/index.ts","utf8");
+const singleEnvelope=fs.readFileSync("supabase/functions/_shared/story-turn-envelope.ts","utf8");
 const sharedRoleplayGuidelines=fs.readFileSync("supabase/functions/_shared/roleplay-response-guidelines.ts","utf8");
 const groupEnvelope=fs.readFileSync("supabase/functions/_shared/group-turn-envelope.ts","utf8");
 assert.match(sharedOpenRouter,/deepseek\/deepseek-v4-flash-20260423/,"single and group chat must share the approved DeepSeek V4 Flash model");
 assert.match(groupEdge,/parseGroupTurnEnvelopeDetailed\(provider\.result\.text, speakers, asText\(group\.player_name\)/,"group output parsing must use the actual player name for configured phone-field titles");
 assert.match(groupEdge,/phone_updates 必須完整遵守上方唯一資料契約/,"group phone metadata must follow the one canonical schema");
+assert.match(groupEdge,/故事世界狀態唯一資料契約/,"group turns must require the shared canonical story world-state schema");
+assert.match(groupEdge,/story_world_state 必須完整遵守上方唯一資料契約，不可省略/,"group world state must not be treated as optional metadata");
+assert.match(groupEnvelope,/asText\(rawWorldState\.story_time\)/,"group parser must read the canonical story_time field");
+assert.doesNotMatch(groupEnvelope,/rawWorldState\.time|rawWorldState\.location/,"group parser must not retain legacy world-state aliases");
+assert.match(singleEdge,/failureStage: "envelope_validation", failureCode: "invalid_story_envelope"/,"invalid single-chat JSON envelopes must be rejected before persistence");
+assert.match(singleEnvelope,/if \(!reply\) return \{ \.\.\.fallback, reply: "" \}/,"a JSON control object without reply must never be surfaced as dialogue");
 assert.match(groupEdge,/responseFormat: \{ type: "json_object" \}/,"group generation must request JSON mode from OpenRouter");
 assert.match(groupEnvelope,/fallbackNotifications/,"missing group phone fields must preserve prior state or use safe defaults");
 assert.match(groupEnvelope,/Array\.isArray\(row\.notifications\)/,"group phone parsing must accept only the canonical notifications array");

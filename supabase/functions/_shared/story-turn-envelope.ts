@@ -154,7 +154,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   const value = asObject(parsed);
   if (!value) return fallback;
   const reply = normalizeStoryDialogueSpeaker(boundedText(value.reply, 12000), options.characterName || "");
-  if (!reply) return fallback;
+  if (!reply) return { ...fallback, reply: "" };
 
   const rawRelationshipEvent = asObject(value.relationship_event);
   const relationshipEventType = boundedText(rawRelationshipEvent?.event_type, 40);

@@ -391,7 +391,8 @@ Deno.serve(async (request) => {
     "玩家稱呼：" + (asText(group.player_name) || playerName) + "。玩家人設：" + asText(group.player_persona) + "。玩家是劇情主導者；絕不可替玩家創作台詞、思想、感受、決定或未描述的行動。",
     "【角色卡】\n" + profileSections.join("\n\n").slice(0, 24000),
     "【群組場景模式】" + asText(group.scene_mode) + "。shared 代表角色處於同一共同場景；separate 代表每位角色只知道自己所屬場景。近期對話每行都有場景 ID；separate 模式下，角色只能依自己所屬場景的訊息回應，除非對話已合理建立資訊傳遞，否則不可引用其他場景的即時事件。",
-    "【遊戲時間與地點】目前故事時間：" + (asText(group.story_time) || "尚未確認") + "；目前故事地點：" + (asText(group.story_location) || "尚未確認") + "。這是劇情內的世界狀態，不是現實時間或手機裝置時間；只能依故事事件推進，不可讀取、推測或使用系統現在時間。若尚未有足夠線索，保留空字串，不可用現實時間補值。",
+    "【遊戲時間與地點】目前故事時間：" + (asText(group.story_time) || "尚未確認") + "；目前故事地點：" + (asText(group.story_location) || "尚未確認") + "。這是劇情內的世界狀態，不是現實時間或手機裝置時間；只能依故事事件推進，不可讀取、推測或使用系統現在時間。每回合都要依近期對話與本輪行動檢查是否經過時間或移動場景；有明確變化就更新，沒有變化就沿用目前值。若目前值尚未確認，依開場及對話線索合理推定，不可用現實時間補值。",
+    "【故事世界狀態唯一資料契約】每回合必須輸出 story_world_state，格式固定為 {\"story_time\":\"故事內日期時間\",\"story_location\":\"玩家目前所在的故事場景\"}。兩欄都必須有值；沒有變化時原樣沿用目前狀態，有移動或時間推進時更新對應欄位。只允許 story_time 與 story_location，不可使用 current_time、current_location、time、location 等其他欄名。",
     "【玩家設定的初始開場情境】\n" + (initialOpeningContext || "（玩家未提供初始開場情境）") + "。這是玩家建立群組時提供的原始開場內容，必須視為故事已成立的共同上下文；不得重新生成、改寫或摘要開場。AI 只在玩家送出第一則訊息後才回覆，並須同時依據這段開場與本輪玩家訊息自然承接劇情。",
     ...(groupMemoryContext ? [groupMemoryContext] : []),
     "【近期群組對話】\n" + history.slice(-14000),
@@ -401,7 +402,7 @@ Deno.serve(async (request) => {
     buildRoleplayResponseGuidelines("group"),
     "【群組建議回覆｜附屬資料】盡量產生三則繁體中文建議回覆，每則約 30～90 字，方向盡量不同。每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成：動作用單星號 *...* 包覆，對白使用自然口語並以「……」呈現；例如 *拿起手機回覆蘇清雅*「包廂已經確認好了，妳路上小心。」。不可只輸出命令式動作提示，不可只寫台詞；三則需提供不同互動方向。若本輪來不及或格式不完整，可省略，絕不可因此縮短、犧牲或取消角色 speeches。",
     "【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式：陣列中的每個角色物件都只能包含 character_id（群組角色精確 UUID）與 notifications（陣列）；notifications 每筆只能包含 title（與該角色手機欄位設定的標題完全一致）及 body（最新狀態）。格式範例：{\"phone_updates\":[{\"character_id\":\"角色 UUID\",\"notifications\":[{\"title\":\"👔角色衣著/姿勢\",\"body\":\"目前穿著深色襯衫，坐在窗邊。\"}]}]}。每位群組角色都必須有一筆 phone_updates，包含本輪未發言角色；依每位角色自己的欄位設定順序輸出所有欄位。禁止使用 notice、updates、notice_title、notice_body、speaker_id、characterName 等任何替代欄位，也禁止把 title/body 平鋪在角色物件上。欄位沒有新變化時仍輸出既有狀態，不可留空；不得把一位角色的資訊寫進另一位角色的欄位。",
-    "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 與 suggested_replies 才是可省略的附屬資料；故事時間地點未知時不可編造，建議回覆盡量提供三則，但不得為了補齊建議回覆而犧牲角色內容。若輸出空間不足，優先完成角色 speeches，其次完成 phone_updates；仍不可改用任何舊通知格式。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
+    "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 必須完整遵守上方唯一資料契約，不可省略；時間地點沒有變化時沿用既有值。suggested_replies 才是可省略的附屬資料；建議回覆盡量提供三則，但不得為了補齊建議回覆而犧牲角色內容。若輸出空間不足，優先完成角色 speeches，其次完成 phone_updates；仍不可改用任何舊通知格式。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
   ].join("\n\n");
 
   let provider;

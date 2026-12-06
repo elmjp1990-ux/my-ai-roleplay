@@ -25,6 +25,14 @@ Deno.test("parses a valid reply and bounded side effects", () => {
   });
 });
 
+Deno.test("does not treat a JSON control object without reply as character dialogue", () => {
+  const parsed = parseStoryTurnEnvelope('{ "type": "json_object" }');
+  assertEquals(parsed.reply, "");
+  assertEquals(parsed.affinity_delta, 0);
+  assertEquals(parsed.phone_events, []);
+  assertEquals(parsed.story_world_state, null);
+});
+
 Deno.test("legacy plain text remains a reply without inferred effects or fabricated suggestions", () => {
   assertEquals(parseStoryTurnEnvelope("自然的角色回覆"), {
     reply: "自然的角色回覆",

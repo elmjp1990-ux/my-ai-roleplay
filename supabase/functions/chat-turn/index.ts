@@ -756,6 +756,45 @@ Deno.serve(async (request) => {
     currentPhoneStates,
     previousSuggestedReplies,
   });
+  if (!turnEnvelope.reply.trim()) {
+    await updateAiGenerationDiagnostic(admin, diagnosticId, {
+      status: "failed", failureStage: "envelope_validation", failureCode: "invalid_story_envelope",
+    });
+    await recordUsage(null, "failed");
+    await admin.from("chat_turn_events").insert({
+      turn_id: turnId, user_id: user.id, event_type: "provider_invalid_envelope",
+      stage: "envelope_validation", error_code: "invalid_story_envelope",
+    });
+    const { data: refunded, error: refundError } = await admin.rpc("refund_chat_turn", {
+      p_user_id: user.id,
+      p_turn_id: turnId,
+      p_assistant_message_id: assistantMessageId,
+      p_failure_code: "provider_content_rejected",
+    });
+    if (refundError) {
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "needs_reconciliation",
+        stage: "invalid_envelope_refund", error_code: "refund_rpc_failed",
+      });
+      return json({ status: "needs_reconciliation", error: "invalid_envelope_refund_unknown", retryAllowed: false }, 503);
+    }
+    const refundResult = Array.isArray(refunded) ? refunded[0] : refunded;
+    if (refundResult?.status !== "refunded") {
+      return json({ status: "needs_reconciliation", error: "invalid_envelope_refund_unconfirmed", retryAllowed: false }, 503);
+    }
+    await admin.from("chat_turn_events").insert({
+      turn_id: turnId, user_id: user.id, event_type: "refunded",
+      stage: "envelope_validation", error_code: "invalid_story_envelope",
+    });
+    return json({
+      status: "provider_error_refunded",
+      error: "invalid_story_envelope",
+      balance: {
+        silver_coins: refundResult.balance_silver,
+        diamonds: refundResult.balance_diamonds,
+      },
+    });
+  }
   turnEnvelope.suggested_replies = await fillMissingStorySuggestedReplies(admin, sessionId, turnEnvelope.suggested_replies);
   await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
   const assistantRow = {

@@ -244,11 +244,20 @@ Deno.test("accepts only the canonical group phone_updates notifications contract
       character_id: "a",
       notifications: [{ title: "👔夜辰衣著/姿勢", body: "夜辰穿著深色襯衫，站在客廳窗邊。" }],
     }],
-    story_world_state: { time: "2026-11-16 19:30", location: "蘇清雅的辦公室" },
+    story_world_state: { story_time: "2026-11-16 19:30", story_location: "蘇清雅的辦公室" },
   }), roster);
   assertEquals(result.errorCode, null);
   assertEquals(result.envelope?.phoneUpdates[0].notifications[0].body, "夜辰穿著深色襯衫，站在客廳窗邊。");
   assertEquals(result.envelope?.storyWorldState, { storyTime: "2026-11-16 19:30", storyLocation: "蘇清雅的辦公室" });
+});
+
+Deno.test("does not interpret current_time/current_location aliases as canonical group world state", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "a", content: "有效角色發言" }],
+    story_world_state: { current_time: "2026-11-16 19:30", current_location: "百貨公司火鍋店" },
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.storyWorldState, null);
 });
 
 Deno.test("does not interpret legacy notice or updates aliases as canonical group phone updates", () => {

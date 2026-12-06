@@ -318,8 +318,8 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
   });
 
   const rawWorldState = asObject(root.story_world_state);
-  const storyTime = (asText(rawWorldState.story_time) || asText(rawWorldState.time)).slice(0, 80);
-  const storyLocation = (asText(rawWorldState.story_location) || asText(rawWorldState.location)).slice(0, 120);
+  const storyTime = asText(rawWorldState.story_time).slice(0, 80);
+  const storyLocation = asText(rawWorldState.story_location).slice(0, 120);
   return {
     envelope: {
       speeches,
