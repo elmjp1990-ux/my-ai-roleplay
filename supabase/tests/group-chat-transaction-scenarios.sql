@@ -72,10 +72,10 @@ BEGIN
     '10000000-0000-4000-8000-000000000001', v_turn,
     '[{"speaker_id":"30000000-0000-4000-8000-000000000001","content":"completed reply"}]'::jsonb,
     '[{"character_id":"30000000-0000-4000-8000-000000000001","notifications":[{"title":"最新訊息","body":"客戶確認會議時間。"}]},{"character_id":"30000000-0000-4000-8000-000000000002","notifications":[{"title":"待辦事項","body":"目前沒有待辦事項"}]}]'::jsonb,
-    '["第一個方向","第二個方向","第三個方向"]'::jsonb
+    '["我想先了解這次安排背後的原因，再一起確認接下來最重要的步驟。","如果你願意，我們可以先把目前的疑問整理清楚，再決定下一步怎麼做。","我想陪你一起處理眼前的事情，也想知道你最在意的是哪個部分，可以嗎？"]'::jsonb
   ) <> 'completed' THEN RAISE EXCEPTION 'completion did not settle'; END IF;
   SELECT suggested_replies INTO v_suggestions FROM public.chat_group_turns WHERE id = v_turn;
-  IF v_suggestions <> '["第一個方向","第二個方向","第三個方向"]'::jsonb THEN
+  IF v_suggestions <> '["我想先了解這次安排背後的原因，再一起確認接下來最重要的步驟。","如果你願意，我們可以先把目前的疑問整理清楚，再決定下一步怎麼做。","我想陪你一起處理眼前的事情，也想知道你最在意的是哪個部分，可以嗎？"]'::jsonb THEN
     RAISE EXCEPTION 'group suggestions were not committed atomically with the turn: %', v_suggestions;
   END IF;
   SELECT phone_notifications INTO v_phone FROM public.chat_group_members
