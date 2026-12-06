@@ -77,12 +77,20 @@ BEGIN
     OR jsonb_array_length(p_suggested_replies) <> 3 THEN
     RAISE EXCEPTION 'invalid_group_suggested_replies' USING ERRCODE = '22023';
   END IF;
-  FOR v_suggestion IN SELECT item.value #>> '{}' FROM jsonb_array_elements(p_suggested_replies) AS item(value)
+  FOR v_suggestion IN
+    SELECT CASE WHEN jsonb_typeof(item.value) = 'string' THEN item.value #>> '{}' ELSE NULL END
+    FROM jsonb_array_elements(p_suggested_replies) AS item(value)
   LOOP
     IF v_suggestion IS NULL OR char_length(btrim(v_suggestion)) NOT BETWEEN 1 AND 240 THEN
       RAISE EXCEPTION 'invalid_group_suggested_reply' USING ERRCODE = '22023';
     END IF;
   END LOOP;
+  IF (
+    SELECT count(DISTINCT lower(btrim(item.value #>> '{}')))
+    FROM jsonb_array_elements(p_suggested_replies) AS item(value)
+  ) <> 3 THEN
+    RAISE EXCEPTION 'duplicate_group_suggested_replies' USING ERRCODE = '22023';
+  END IF;
 
   IF jsonb_typeof(p_speeches) IS DISTINCT FROM 'array'
     OR jsonb_array_length(p_speeches) NOT BETWEEN 1 AND 3 THEN
