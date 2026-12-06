@@ -237,84 +237,12 @@ Deno.test("labels group dialogue with its active speaker and preserves a narrate
 });
 
 
-Deno.test("recovers legacy speaker_id plus notice_title and notice_body phone updates", () => {
-  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
-    speeches: [{ speaker_id: "a", content: "有效角色發言" }],
-    phone_updates: [{
-      speaker_id: "a",
-      notice_title: "👔夜辰衣著/姿勢",
-      notice_body: "夜辰穿著深色襯衫，站在客廳窗邊。",
-    }],
-  }), roster);
-  assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.phoneUpdates, [
-    { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "夜辰穿著深色襯衫，站在客廳窗邊。" }] },
-    { characterId: "b", notifications: [{ title: "💼公司訊息", body: "目前沒有足夠資訊" }] },
-  ]);
-});
-
-Deno.test("maps legacy flat title/body phone rows to each matching character field independently", () => {
-  const legacyRoster = [
-    {
-      id: "a", name: "顧言",
-      phoneSettings: { noticePrompts: ["💭{CHAR}目前的想法 | 心裡話", "👔{CHAR}衣著/姿勢 | 當前狀態"] },
-      phoneNotifications: [{ title: "舊想法", body: "保留舊狀態" }, { title: "舊衣著", body: "保留舊衣著" }],
-    },
-    {
-      id: "b", name: "蘇清雅",
-      phoneSettings: { noticePrompts: ["💬{CHAR}心裡話 | 心裡話", "💼公司訊息 | 公司通知"] },
-      phoneNotifications: [],
-    },
-  ];
-  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
-    speeches: [{ speaker_id: "a", content: "有效角色發言" }],
-    phone_updates: [
-      { title: "💭顧言目前的想法", body: "她剛才的反應讓我有些在意。" },
-      { title: "💼公司訊息", body: "下午會議延後到三點。" },
-      { title: "玩家衣著/姿勢", body: "這筆未對應任何角色欄位，不能污染角色手機。" },
-    ],
-  }), legacyRoster);
-  assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.phoneUpdates, [
-    {
-      characterId: "a",
-      notifications: [
-        { title: "💭顧言目前的想法", body: "她剛才的反應讓我有些在意。" },
-        { title: "👔顧言衣著/姿勢", body: "保留舊衣著" },
-      ],
-    },
-    {
-      characterId: "b",
-      notifications: [
-        { title: "💬蘇清雅心裡話", body: "目前沒有足夠資訊" },
-        { title: "💼公司訊息", body: "下午會議延後到三點。" },
-      ],
-    },
-  ]);
-});
-
-Deno.test("one malformed legacy phone notice does not block another character update", () => {
-  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
-    speeches: [{ speaker_id: "a", content: "有效角色發言" }],
-    phone_updates: [
-      { speaker_id: "a", notice_title: "👔夜辰衣著/姿勢", notice_body: "" },
-      { speaker_id: "b", title: "💼公司訊息", body: "新的會議通知。" },
-    ],
-  }), roster);
-  assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.phoneUpdates, [
-    { characterId: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "保留既有狀態" }] },
-    { characterId: "b", notifications: [{ title: "💼公司訊息", body: "新的會議通知。" }] },
-  ]);
-});
-
-
-Deno.test("accepts provider phone_updates notice arrays used by live group generations", () => {
+Deno.test("accepts only the canonical group phone_updates notifications contract", () => {
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", text: "*夜辰抬眼看向你。*\\n\\n夜辰：我知道了。" }],
     phone_updates: [{
       character_id: "a",
-      notice: [{ title: "👔夜辰衣著/姿勢", body: "夜辰穿著深色襯衫，站在客廳窗邊。" }],
+      notifications: [{ title: "👔夜辰衣著/姿勢", body: "夜辰穿著深色襯衫，站在客廳窗邊。" }],
     }],
     story_world_state: { time: "2026-11-16 19:30", location: "蘇清雅的辦公室" },
   }), roster);
@@ -323,14 +251,11 @@ Deno.test("accepts provider phone_updates notice arrays used by live group gener
   assertEquals(result.envelope?.storyWorldState, { storyTime: "2026-11-16 19:30", storyLocation: "蘇清雅的辦公室" });
 });
 
-Deno.test("accepts provider phone_updates updates arrays used by legacy group generations", () => {
+Deno.test("does not interpret legacy notice or updates aliases as canonical group phone updates", () => {
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "有效角色發言" }],
-    phone_updates: [{
-      speaker_id: "a",
-      updates: [{ title: "👔夜辰衣著/姿勢", body: "夜辰已換上深色襯衫。" }],
-    }],
+    phone_updates: [{ character_id: "a", notice: [{ title: "👔夜辰衣著/姿勢", body: "不應被讀取" }] }],
   }), roster);
   assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.phoneUpdates[0].notifications[0].body, "夜辰已換上深色襯衫。");
+  assertEquals(result.envelope?.phoneUpdates[0].notifications[0].body, "保留既有狀態");
 });
