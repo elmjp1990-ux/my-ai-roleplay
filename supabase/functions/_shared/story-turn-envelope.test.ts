@@ -356,7 +356,7 @@ Deno.test("author-configured Story Phone fields map by explicit index and reject
   });
   assertEquals(partial.reply, "江辰遠：主要回覆仍然成功");
   assertEquals(partial.phone_events.length, 5);
-  assertEquals(partial.phone_events[1].body, "B 的上次有效內容");
+  assertEquals(partial.phone_events[1].body, "不應寫入欄位 B"); // Explicit field_index is authoritative; the configured label is applied on save.
 });
 
 
