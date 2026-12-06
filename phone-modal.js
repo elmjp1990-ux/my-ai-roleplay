@@ -249,15 +249,14 @@
   const inferredOpeningLocation=openingLocationMatch?.[1]?.trim().replace(/[。！？；;]+$/,'')||'';
   const storyLocationLabel=String(storyWorldState.storyLocation||storyWorldState.story_location||(!isGroup?session?.encounterPlace:'')||inferredOpeningLocation).trim().slice(0,120)||'依開場情境推定中';
   const title=(character.name||group?.name||'角色')+' 的手機';
-  const stateByIndex=new Map(storyPhoneStates.map(item=>[Number(item.field_index),item]));
   const configuredTitleKeys=new Set();
   const configuredRows=configuredPhonePrompts.slice(0,configuredFieldLimit).map((row,index)=>{
     const title=resolvePhoneFieldTitle(row);
     const titleKey=phoneTitleKey(title);
     if(!title||configuredTitleKeys.has(titleKey))return null;
     configuredTitleKeys.add(titleKey);
-    const state=stateByIndex.get(index);
-    const validState=state&&Number(state.field_index)===index&&phoneConfiguredTitleMatches(row,state.title)?state:null;
+    const state=storyPhoneStates.find(item=>phoneConfiguredTitleMatches(row,item.title));
+    const validState=state&&String(state.body||'').trim()?state:null;
     const generatedNotice=noticeByTitle.get(titleKey);
     return {title,body:String(validState?.body||generatedNotice?.body||'目前尚未有更新')};
   }).filter(Boolean);
