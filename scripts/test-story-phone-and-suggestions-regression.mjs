@@ -201,11 +201,13 @@ assert.match(env, /missing model output stays blank rather than looking like a f
 assert.match(env, /extractStoryJsonObject/);
 assert.match(env, /recoveredObject/);
 assert.match(groupEnvelope, /parseGroupSuggestedReplies/);
+assert.match(groupEnvelope, /root\.suggestedReplies/);
+assert.match(groupEnvelope, /root\.suggestions/);
 assert.match(groupEdge, /parseGroupSuggestedReplies\(provider\.result\.text\)/);
 assert.match(groupEdge, /previousSuggestionsResult/);
 assert.match(groupEdge, /previousGroupSuggestions/);
 assert.match(groupEdge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
-assert.match(groupEdge, /suggested_replies 必須提供 3 則/);
+assert.match(groupEdge, /suggested_replies 必須恰好提供 3 則非空/);
 assert.doesNotMatch(groupEdge, /fillMissingGroupSuggestedReplies/);
 assert.match(groupEnvelope, /never recycle older turns/);
 assert.doesNotMatch(groupEnvelope, /previousSuggestionSets/);
