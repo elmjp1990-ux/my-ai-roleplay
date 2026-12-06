@@ -1,4 +1,4 @@
-import { buildFallbackSuggestedReplies } from "./roleplay-response-guidelines.ts";
+import { ensureThreeDistinctRoleplaySuggestions } from "./roleplay-response-guidelines.ts";
 
 export type StoryPhoneEvent = {
   event_type: "message" | "social_post" | "missed_call" | "voice_message" | "notification";
@@ -369,14 +369,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     : [];
   // Suggestions are turn-specific. Never recycle older turns; repair only missing
   // slots from this turn's reply so the UI always receives three usable choices.
-  const suggestedReplies = Array.from({ length: 3 }, (_, index) => {
-    const current = rawSuggestions[index];
-    return typeof current === "string" ? current.trim() : "";
-  });
-  const fallbackSuggestions = buildFallbackSuggestedReplies(reply);
-  for (let index = 0; index < suggestedReplies.length; index += 1) {
-    if (!suggestedReplies[index]) suggestedReplies[index] = fallbackSuggestions[index];
-  }
+  const suggestedReplies = ensureThreeDistinctRoleplaySuggestions(rawSuggestions, reply);
 
   const rawWorldState = asObject(value.story_world_state);
   const storyTime = boundedText(rawWorldState?.story_time, 80);

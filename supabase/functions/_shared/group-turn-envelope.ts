@@ -1,5 +1,5 @@
 import { buildStoryPhoneFieldConfigs, buildStoryPhonePrompts } from "./story-phone-fields.ts";
-import { buildFallbackSuggestedReplies } from "./roleplay-response-guidelines.ts";
+import { ensureThreeDistinctRoleplaySuggestions } from "./roleplay-response-guidelines.ts";
 
 export type GroupTurnSpeaker = { id: string; name: string; sceneId?: string | null; sceneName?: string; phoneSettings?: Record<string, unknown>; phoneNotifications?: GroupPhoneNotification[] };
 export type GroupPhoneNotification = { title: string; body: string; field_index?: number; field_id?: string };
@@ -29,14 +29,12 @@ export function parseGroupSuggestedReplies(raw: string): string[] {
     : Array.isArray(root.suggestedReplies) ? root.suggestedReplies
     : Array.isArray(root.suggestions) ? root.suggestions
     : [];
-  const parsed = mergeGroupSuggestedReplies(suggestions);
   const speeches = Array.isArray(root.speeches) ? root.speeches : Array.isArray(root.messages) ? root.messages : [];
   const reply = speeches.map((item) => {
     const row = asObject(item);
     return asText(row.content) || asText(row.text);
   }).filter(Boolean).join("\\n") || asText(root.reply) || asText(root.content) || asText(root.text);
-  const fallback = buildFallbackSuggestedReplies(reply);
-  return parsed.map((item, index) => item || fallback[index]);
+  return ensureThreeDistinctRoleplaySuggestions(suggestions, reply);
 }
 
 export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["phoneUpdates"]) {

@@ -66,3 +66,25 @@ export function extractRoleplayContinuationText(value: string): string {
   } catch { /* Plain-text continuation is the normal contract. */ }
   return source;
 }
+
+
+/** Always return three non-empty, distinct choices grounded in the current reply. */
+export function ensureThreeDistinctRoleplaySuggestions(values: unknown[], reply: string): string[] {
+  const fallback = buildFallbackSuggestedReplies(reply);
+  const result: string[] = [];
+  const seen = new Set<string>();
+  const keyOf = (value: string) => value.normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase();
+  for (let index = 0; index < 3; index += 1) {
+    const candidate = typeof values[index] === "string" ? values[index].trim() : "";
+    const candidateKey = keyOf(candidate);
+    if (candidate && !seen.has(candidateKey)) {
+      result.push(candidate);
+      seen.add(candidateKey);
+      continue;
+    }
+    const replacement = fallback.find((item) => !seen.has(keyOf(item))) || fallback[index];
+    result.push(replacement);
+    seen.add(keyOf(replacement));
+  }
+  return result;
+}
