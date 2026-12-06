@@ -158,6 +158,7 @@ assert.match(cityMap, /const normalizePhoneNoticeRows/);
 assert.match(cityMap, /\.slice\(0,8\)\.map\(item =>/);
 assert.match(creatorEditorBlock, /phoneDisplay/);
 assert.match(creatorEditorBlock, /phoneInstruction/);
+assert.match(creatorEditorBlock, /phoneFieldId/, 'Each author-defined phone field must retain a stable id when edited or reordered');
 assert.match(html, /encounterScheduleDescription:String\(values\.get\('encounterScheduleDescription'\) \|\| ''\)/,
   'Editor draft must retain the schedule field');
 assert.match(html, /scheduleField\.dataset\.scheduleHydrated !== 'true'/,
