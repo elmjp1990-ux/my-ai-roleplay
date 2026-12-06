@@ -27,7 +27,7 @@ on:
       - "supabase/migrations/20261106110000_harden_story_turn_service_role_claims.sql"
       - "supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql"
       - "supabase/migrations/20261111100000_story_suggested_replies_persistence.sql"
-      - "supabase/migrations/20261206190000_preserve_story_phone_state_on_omitted_metadata.sql"
+      - "supabase/migrations/20261206115631_preserve_story_phone_state_on_omitted_metadata.sql"
       - "scripts/test-story-phone-state-preservation.sql"
       - "supabase/migrations/20261106120000_fix_story_turn_evaluation_reserved_charge.sql"
       - "scripts/test-story-turn-affinity-phone-events.sql"
