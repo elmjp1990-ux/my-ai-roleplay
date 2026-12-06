@@ -275,4 +275,9 @@ assert.match(groupCreateSource,/player_persona:playerPersonaForSave/,'Group crea
 assert.match(groupCreateSource,/updated\.player_persona!==playerPersonaForSave/,'Group creation must read back and verify the exact frozen persona');
 assert.match(html,/const selected=presets\.find\(item=>String\(item\.id\)===String\(groupPersonaPickerSelection\)\)/,'A saved persona may only be applied after an explicit picker selection');
 assert.match(html,/if\(!selected\)\{toast\('請先選擇一組人設。'\)/,'The saved-persona picker must not auto-select the default preset');
+assert.match(readFileSync('supabase/functions/_shared/roleplay-response-guidelines.ts','utf8'),/至少 320 個中文字元/,'Single and group main replies must explicitly target more than 300 Chinese characters');
+assert.match(env,/buildFallbackSuggestedReplies\(reply\)/,'Single Story must fill missing suggestions from the current reply');
+assert.match(groupEnvelope,/buildFallbackSuggestedReplies\(reply\)/,'Group chat must fill missing suggestions from the current speeches');
+assert.match(groupEnvelope,/indexedPrior/,'Group phone state must follow stable field_index after author title edits');
+assert.match(readFileSync('supabase/functions/_shared/story-phone-fields.ts','utf8'),/const explicitIndex = Number\.isInteger\(state\?\.field_index\)/,'Story phone state must map by stable field_index after author title edits');
 console.log('Group persona creation preserves manual text; saved presets require explicit selection and Apply.');

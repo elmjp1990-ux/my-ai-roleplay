@@ -22,8 +22,8 @@ Deno.test("parses every member phone field even when only one character speaks",
   ]);
   assertEquals(result?.storyWorldState, { storyTime: "2026-11-16 19:30", storyLocation: "蘇清雅的辦公室" });
   assertEquals(serializeGroupPhoneUpdatesForRpc(result!.phoneUpdates), [
-    { character_id: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "目前穿著深色襯衫，站在客廳窗邊。" }] },
-    { character_id: "b", notifications: [{ title: "💼公司訊息", body: "下午會議改到三點，助理已更新行程。" }] },
+    { character_id: "a", notifications: [{ title: "👔夜辰衣著/姿勢", body: "目前穿著深色襯衫，站在客廳窗邊。", field_index: 0 }] },
+    { character_id: "b", notifications: [{ title: "💼公司訊息", body: "下午會議改到三點，助理已更新行程。", field_index: 0 }] },
   ]);
 });
 
@@ -134,11 +134,13 @@ Deno.test("latest author field labels control group phone state and explicit fie
     id: "a", name: "夜辰",
     phoneSettings: { noticePrompts: ["🧠{CHAR}內心狀態 | 新版指示"] },
     phoneNotifications: [
-      { title: "👔夜辰衣著/姿勢", body: "舊欄位內容不可沿用" },
+      { title: "👔夜辰衣著/姿勢", body: "舊欄位內容仍屬於同一欄位", field_index: 0 },
       { title: "已刪除欄位", body: "已刪除內容不可進入提示詞" },
     ],
   };
-  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(changed, "Una"), []);
+  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(changed, "Una"), [
+    { title: "🧠夜辰內心狀態", body: "舊欄位內容仍屬於同一欄位", field_index: 0 },
+  ]);
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "有效角色發言" }],
     phone_updates: [{
@@ -191,10 +193,16 @@ Deno.test("group suggestions preserve slots, trim values, and leave missing posi
   assertEquals(mergeGroupSuggestedReplies([]), ["", "", ""]);
 });
 
-Deno.test("group suggestion parser recovers JSON after prose or a code fence", () => {
+Deno.test("group suggestion parser recovers JSON and fills missing slots from this turn", () => {
   assertEquals(parseGroupSuggestedReplies('以下是結果：\n```json\n{"suggested_replies":["新一","新二","新三"]}\n```'),
     ["新一", "新二", "新三"]);
-  assertEquals(parseGroupSuggestedReplies('{"speeches":[]}'), ["", "", ""]);
+  const recovered = parseGroupSuggestedReplies(JSON.stringify({
+    speeches: [{ speaker_id: "a", content: "夜辰：我已經把明天的安排處理好了。" }],
+    suggested_replies: ["", "想知道細節", ""],
+  }));
+  assertEquals(recovered.length, 3);
+  assertEquals(recovered.every((item) => item.trim().length > 0), true);
+  assertEquals(recovered[1], "想知道細節");
 });
 
 Deno.test("group suggestion parser accepts the same common field aliases as single chat", () => {

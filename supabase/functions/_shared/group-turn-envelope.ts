@@ -1,4 +1,5 @@
 import { buildStoryPhonePrompts } from "./story-phone-fields.ts";
+import { buildFallbackSuggestedReplies } from "./roleplay-response-guidelines.ts";
 
 export type GroupTurnSpeaker = { id: string; name: string; sceneId?: string | null; sceneName?: string; phoneSettings?: Record<string, unknown>; phoneNotifications?: GroupPhoneNotification[] };
 export type GroupPhoneNotification = { title: string; body: string; field_index?: number };
@@ -20,23 +21,31 @@ export function mergeGroupSuggestedReplies(currentSuggestions: unknown): string[
 
 export function parseGroupSuggestedReplies(raw: string): string[] {
   const objectText = extractJsonObject(asText(raw));
-  if (!objectText) return ["", "", ""];
-  try {
-    const root = asObject(JSON.parse(objectText));
-    const suggestions = Array.isArray(root.suggested_replies) ? root.suggested_replies
-      : Array.isArray(root.suggestedReplies) ? root.suggestedReplies
-      : Array.isArray(root.suggestions) ? root.suggestions
-      : [];
-    return mergeGroupSuggestedReplies(suggestions);
-  } catch {
-    return ["", "", ""];
+  let root: Record<string, unknown> = {};
+  if (objectText) {
+    try { root = asObject(JSON.parse(objectText)); } catch { /* Use reply-derived suggestions below. */ }
   }
+  const suggestions = Array.isArray(root.suggested_replies) ? root.suggested_replies
+    : Array.isArray(root.suggestedReplies) ? root.suggestedReplies
+    : Array.isArray(root.suggestions) ? root.suggestions
+    : [];
+  const parsed = mergeGroupSuggestedReplies(suggestions);
+  const speeches = Array.isArray(root.speeches) ? root.speeches : Array.isArray(root.messages) ? root.messages : [];
+  const reply = speeches.map((item) => {
+    const row = asObject(item);
+    return asText(row.content) || asText(row.text);
+  }).filter(Boolean).join("\\n") || asText(root.reply) || asText(root.content) || asText(root.text);
+  const fallback = buildFallbackSuggestedReplies(reply);
+  return parsed.map((item, index) => item || fallback[index]);
 }
 
 export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["phoneUpdates"]) {
   return updates.map(({ characterId, notifications }) => ({
     character_id: characterId,
-    notifications,
+    notifications: notifications.map((notice, fieldIndex) => ({
+      ...notice,
+      field_index: notice.field_index ?? fieldIndex,
+    })),
   }));
 }
 
@@ -157,9 +166,10 @@ export function filterGroupPhoneNotificationsToConfiguredFields(
   const prompts = configuredPhoneTitles(speaker, playerName);
   const previous = Array.isArray(speaker.phoneNotifications) ? speaker.phoneNotifications : [];
   if (!prompts.length) return previous.slice(0, 8).filter((item) => asText(item.title) && asText(item.body));
-  return prompts.flatMap((title) => {
-    const prior = previous.find((item) => normalizePhoneTitle(item.title) === normalizePhoneTitle(title));
-    return prior && asText(prior.body) ? [{ title, body: asText(prior.body).slice(0, 500) }] : [];
+  return prompts.flatMap((title, index) => {
+    const indexedPrior = previous.find((item) => Number.isInteger(item.field_index) && item.field_index === index);
+    const prior = indexedPrior ?? previous.find((item) => normalizePhoneTitle(item.title) === normalizePhoneTitle(title));
+    return prior && asText(prior.body) ? [{ title, body: asText(prior.body).slice(0, 500), field_index: index }] : [];
   });
 }
 

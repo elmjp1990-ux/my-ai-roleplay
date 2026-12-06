@@ -320,7 +320,11 @@ Deno.serve(async (request) => {
       id: characterId, name, phoneSettings,
       phoneNotifications: rawPhoneNotifications.map((item: unknown) => {
         const notice = asRow(item);
-        return { title: asText(notice.title), body: asText(notice.body) };
+        return {
+          title: asText(notice.title),
+          body: asText(notice.body),
+          ...(Number.isInteger(notice.field_index) ? { field_index: Number(notice.field_index) } : {}),
+        };
       }).filter((notice: { title: string; body: string }) => notice.title && notice.body).slice(0, 8),
     }, asText(group.player_name) || "玩家");
     speakers.push({

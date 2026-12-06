@@ -11,9 +11,9 @@ const validSuggestions = [
 Deno.test("latest author phone fields filter deleted, renamed, and repurposed state before AI context", () => {
   const filtered = filterStoryPhoneStatesToConfiguredPrompts([
     { field_index: 0, title: "💭 江辰遠目前的想法", body: "有效的舊狀態" },
-    { field_index: 1, title: "已刪除欄位", body: "不得送給 AI" },
-    { field_index: 2, title: "👔 江辰遠衣著/姿勢", body: "舊標題不能沿用" },
-    { field_index: 2, title: "👗 Una衣著/姿勢", body: "玩家衣著" },
+    { field_index: 2, title: "👔 江辰遠衣著/姿勢", body: "同一欄位改名後仍保留狀態" },
+    { field_index: 2, title: "👔 江辰遠穿著", body: "同一欄位改名後仍保留狀態" },
+    { field_index: 3, title: "👗 Una衣著/姿勢", body: "玩家衣著" },
     { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "待辦" },
     { field_index: 5, title: "舊的第六欄", body: "超出欄位數" },
   ], [
@@ -56,15 +56,22 @@ Deno.test("does not treat a JSON control object without reply as character dialo
   assertEquals(parsed.story_world_state, null);
 });
 
-Deno.test("legacy plain text remains a reply without inferred effects or fabricated suggestions", () => {
-  assertEquals(parseStoryTurnEnvelope("自然的角色回覆"), {
-    reply: "自然的角色回覆",
-    affinity_delta: 0,
-    affinity_reason: "",
-    phone_events: [],
-    suggested_replies: ["", "", ""],
-    story_world_state: null,
-  });
+Deno.test("legacy plain text remains a reply and receives three fresh fallback suggestions", () => {
+  const parsed = parseStoryTurnEnvelope("自然的角色回覆");
+  assertEquals(parsed.reply, "自然的角色回覆");
+  assertEquals(parsed.phone_events, []);
+  assertEquals(parsed.suggested_replies.length, 3);
+  assertEquals(parsed.suggested_replies.every((item) => item.trim().length > 0), true);
+});
+
+Deno.test("missing Story suggestions are filled from the current reply, never from an older turn", () => {
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "江辰遠：明天我會先去工地確認進度，下午再陪妳去挑選家具。",
+    suggested_replies: ["", "我想先去工地看看", ""],
+  }));
+  assertEquals(parsed.suggested_replies.length, 3);
+  assertEquals(parsed.suggested_replies.every((item) => item.trim().length > 0), true);
+  assertEquals(parsed.suggested_replies[1], "我想先去工地看看");
 });
 
 Deno.test("recovers fresh Story suggestions from prose-wrapped JSON", () => {

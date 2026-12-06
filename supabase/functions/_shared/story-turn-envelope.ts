@@ -1,3 +1,5 @@
+import { buildFallbackSuggestedReplies } from "./roleplay-response-guidelines.ts";
+
 export type StoryPhoneEvent = {
   event_type: "message" | "social_post" | "missed_call" | "voice_message" | "notification";
   title: string;
@@ -197,7 +199,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     affinity_delta: 0,
     affinity_reason: "",
     phone_events: [],
-    suggested_replies: ["", "", ""],
+    suggested_replies: buildFallbackSuggestedReplies(raw.trim()),
     story_world_state: options.currentStoryWorldState?.story_time && options.currentStoryWorldState?.story_location
       ? { story_time: boundedText(options.currentStoryWorldState.story_time, 80), story_location: boundedText(options.currentStoryWorldState.story_location, 120) }
       : null,
@@ -358,13 +360,16 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     : Array.isArray(value.suggestions)
     ? value.suggestions
     : [];
-  // Suggestions are turn-specific. Never recycle an older turn's choices:
-  // missing model output stays blank rather than looking like a fresh update.
-  // Length, narration, dialogue, and formatting remain advisory only.
+  // Suggestions are turn-specific. Never recycle older turns; repair only missing
+  // slots from this turn's reply so the UI always receives three usable choices.
   const suggestedReplies = Array.from({ length: 3 }, (_, index) => {
     const current = rawSuggestions[index];
     return typeof current === "string" ? current.trim() : "";
   });
+  const fallbackSuggestions = buildFallbackSuggestedReplies(reply);
+  for (let index = 0; index < suggestedReplies.length; index += 1) {
+    if (!suggestedReplies[index]) suggestedReplies[index] = fallbackSuggestions[index];
+  }
 
   const rawWorldState = asObject(value.story_world_state);
   const storyTime = boundedText(rawWorldState?.story_time, 80);

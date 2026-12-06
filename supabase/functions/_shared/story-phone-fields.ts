@@ -59,10 +59,14 @@ export function filterStoryPhoneStatesToConfiguredPrompts(
   );
   const usedIndexes = new Set<number>();
   return source.flatMap((state) => {
-    const matchingIndex = configuredTitles.findIndex((title, index) =>
-      title && title === normalizeStoryPhoneTitle(state?.title) && !usedIndexes.has(index)
-    );
-    if (matchingIndex < 0 || !state?.body) return [];
+    const explicitIndex = Number.isInteger(state?.field_index) && state.field_index >= 0
+      && state.field_index < configuredTitles.length ? state.field_index : null;
+    const matchingIndex = explicitIndex !== null
+      ? explicitIndex
+      : configuredTitles.findIndex((title, index) =>
+        title && title === normalizeStoryPhoneTitle(state?.title) && !usedIndexes.has(index)
+      );
+    if (matchingIndex < 0 || usedIndexes.has(matchingIndex) || !state?.body) return [];
     usedIndexes.add(matchingIndex);
     return [{
       field_index: matchingIndex,
