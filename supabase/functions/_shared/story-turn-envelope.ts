@@ -307,7 +307,14 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
           body: `${playerName}目前穿著${explicitPlayerAppearance}`,
         };
       }
-      const candidateHasWrongTitle = candidate
+      // A model-supplied field_index is the stable identity of an author-configured
+      // row. Titles are display text and may vary (spacing, aliases, emoji, or
+      // harmless wording); never discard correctly indexed content because its
+      // generated title differs from the author's display label. Legacy outputs
+      // without field_index still require canonical title matching.
+      const candidateHasExplicitIndex = candidate
+        && typeof (candidate as StoryPhoneEvent & { field_index?: number }).field_index === "number";
+      const candidateHasWrongTitle = candidate && !candidateHasExplicitIndex
         && canonicalPhoneFieldTitle(candidate.title, playerName, boundedText(options.characterName, 80) || "角色")
           !== canonicalPhoneFieldTitle(label, playerName, boundedText(options.characterName, 80) || "角色");
       const explicitPlayerMessage = explicitSend && candidate?.event_type === "message";
