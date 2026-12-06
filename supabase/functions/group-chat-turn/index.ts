@@ -137,7 +137,7 @@ Deno.serve(async (request) => {
     const message = asText(reserveError.message);
     if (message.includes("group_insufficient_funds")) return json({ status: "insufficient_funds", error: "group_insufficient_funds" });
     if (message.includes("group_not_found_or_not_accessible")) return json({ error: "group_not_found_or_not_accessible" }, 403);
-    const cooldown = message.match(/roleplay_(?:generation_cooldown|provider_circuit_open):(\\d+)/);
+    const cooldown = message.match(/roleplay_(?:generation_cooldown|provider_circuit_open):(\d+)/);
     if (cooldown) {
       const retryAfterSeconds = Math.max(1, Number(cooldown[1]) || 60);
       return json({
