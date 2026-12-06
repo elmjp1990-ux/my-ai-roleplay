@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync('index.html', 'utf8');
+const appSource = html + '\n' + readFileSync('app.js', 'utf8');
 const styles = readFileSync('index-shell.css', 'utf8');
 const cityMap = readFileSync('city-map.js', 'utf8');
 const migration = readFileSync('supabase/migrations/20261126072000_explore_character_leaderboards.sql', 'utf8');
 
-assert.match(html, /go\(\{page:route\.page==='citymap'\?'home':'citymap'\}\)/,
+assert.match(appSource, /go\(\{page:route\.page==='citymap'\?'home':'citymap'\}\)/,
   'Explore navigation must toggle map and traditional Explore only when already on either mode.');
 assert.match(html, /\['citymap','home','detail','session-detail'\]\.includes\(route\.page\) \? 'citymap'/,
   'Map and traditional Explore should share the active Explore navigation state.');
@@ -51,7 +52,7 @@ assert.match(styles, /\.popular-period-tabs button\{[^}]*border:1px solid rgba\(
   'Popular period tabs should use the site purple border.');
 assert.match(styles, /\.popular-period-tabs button\.active\{[^}]*border-color:var\(--primary\)/,
   'The selected popular period should retain the site purple border.');
-assert.doesNotMatch(html, /\$\{e\(replaceRoleplayVariables\(c\.intro/,
+assert.doesNotMatch(appSource, /\$\{e\(replaceRoleplayVariables\(c\.intro/,
   'Full public introduction should render through the safe HTML renderer, not be escaped as plain text.');
 assert.match(html, /data-action="remove-explore-tag"/,
   'Applied Explore tags must be removable without reopening the picker.');
