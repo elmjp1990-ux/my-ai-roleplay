@@ -17,7 +17,7 @@
   let phoneState={selectedCharacterId:''};
   try {const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');if(saved&&typeof saved==='object')phoneState={...saved};}catch(_){}
   const savePhoneState=()=>{try{localStorage.setItem(storageKey,JSON.stringify(phoneState));}catch(_){}};
-  const members=isGroup?(Array.isArray(group.members)?group.members:[]).map(member=>{
+  let members=isGroup?(Array.isArray(group.members)?group.members:[]).map(member=>{
     const characterId=member.characterId||member.character_id||member.id;
     const found=state.characters.find(item=>String(item.id)===String(characterId));
     const visibleFound=member.useSnapshotForNonAuthor?null:found;
@@ -29,6 +29,33 @@
     const phoneNotifications=memberNotices.length?memberNotices:foundNotices;
     return {...member,...(visibleFound||{}),id:characterId,name:visibleFound?.name||member.name||'角色',phoneSettings,phoneNotifications};
   }):[];
+  let groupPhoneReadError='';
+  if(isGroup&&window.mySupabase&&isUuid(group.id)){
+    try{
+      const client=window.mySupabase;
+      const {data:{user},error:authError}=await client.auth.getUser();
+      if(authError||!user||user.id!==uid)throw new Error('登入狀態已變更，請重新開啟群組。');
+      const {data,error}=await client.from('chat_group_members')
+        .select('character_id,phone_notifications')
+        .eq('group_id',group.id);
+      if(error)throw error;
+      const storedByCharacter=new Map((Array.isArray(data)?data:[]).map(row=>[
+        String(row.character_id||''),
+        Array.isArray(row.phone_notifications)?row.phone_notifications:[]
+      ]));
+      members=members.map(member=>{
+        const characterId=String(member.characterId||member.character_id||member.id||'');
+        const stored=storedByCharacter.get(characterId);
+        const phoneNotifications=stored||member.phoneNotifications||[];
+        const activeMember=(group.members||[]).find(item=>String(item.characterId||item.character_id||item.id||'')===characterId);
+        if(activeMember)activeMember.phoneNotifications=phoneNotifications;
+        return {...member,phoneNotifications};
+      });
+    }catch(error){
+      groupPhoneReadError=String(error?.message||'群組手機通知同步失敗');
+      console.warn('群組手機通知讀取失敗：',groupPhoneReadError);
+    }
+  }
   let character;
   if(isGroup){
     if(!members.length){toast('這個群組沒有可切換的角色。');return;}
@@ -49,7 +76,7 @@
   const resolvePhoneFieldTitle=value=>replaceRoleplayVariables(String(value||'').split('|')[0].trim(),phonePlayerName,character.name||'角色').replace(/\s+/g,' ').trim();
   const phoneTitleKey=value=>String(value||'').normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
   const noticeSources=isGroup
-    ?[character.phoneNotifications,group.phoneNotificationsByCharacter?.[String(character.id)]]
+    ?[character.phoneNotifications]
     :session?.storyMode&&session?.cloudOwned
       ?[]
       :[session.phoneNotifications,character.phoneNotifications,session.phoneNotificationsByCharacter?.[String(character.id)]];
@@ -235,7 +262,7 @@
   // Story Phone is a five-row latest-state panel; historical event timelines are not rendered.
   const storyEventHTML='';
   const noticeContentHTML=[configuredNoticeHTML,storyStateHTML].filter(Boolean).join('');
-  const noticeHTML=noticeContentHTML||(storyPhoneEventsError?'<div class="phone-notification-empty">目前無法載入手機通知，請稍後重新開啟手機。</div>':'<div class="phone-notification-empty">目前還沒有新的通知</div>');
+  const noticeHTML=noticeContentHTML||((isGroup?groupPhoneReadError:storyPhoneEventsError)?'<div class="phone-notification-empty">目前無法同步手機通知，請稍後重新開啟手機。</div>':'<div class="phone-notification-empty">目前還沒有新的通知</div>');
   const phoneHeader=isGroup
     ? '<div class="phone-device-head phone-device-head--group"><div class="phone-member-switch"><button type="button" data-phone-action="prev" aria-label="上一位群組成員">‹</button><span class="phone-member-name">'+e(character.name)+'</span><button type="button" data-phone-action="next" aria-label="下一位群組成員">›</button><span class="phone-member-phone-label">的手機</span></div><span class="phone-device-caption">STORY PHONE</span></div>'
     : '<div class="phone-device-head"><span>'+e(title)+'</span><span class="phone-device-caption">STORY PHONE</span></div>';
