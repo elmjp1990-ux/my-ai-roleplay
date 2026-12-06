@@ -862,7 +862,7 @@ Deno.serve(async (request) => {
 
   // Queue structured side effects before settlement. The database applies them
   // only after the matching wallet charge is confirmed settled.
-  const { error: evaluationQueueError } = await admin.rpc("queue_story_turn_evaluation", {
+  const evaluationQueuePayload = {
     p_turn_id: turnId,
     p_session_id: sessionId,
     p_user_id: user.id,
@@ -872,7 +872,8 @@ Deno.serve(async (request) => {
     p_affinity_delta: turnEnvelope.affinity_delta,
     p_reason: turnEnvelope.affinity_reason,
     p_phone_events: turnEnvelope.phone_events,
-  });
+  };
+  let evaluationQueueError = (await admin.rpc("queue_story_turn_evaluation", evaluationQueuePayload)).error;
   if (evaluationQueueError) {
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_queue_failed",
@@ -895,6 +896,28 @@ Deno.serve(async (request) => {
       stage: "settlement", error_code: "settlement_acknowledgement_lost",
     });
     return json({ status: "needs_reconciliation", replySaved: true, retryAllowed: false }, 503);
+  }
+
+  // If the first side-effect enqueue hit a transient database error, retry
+  // once after settlement. The main reply remains successful either way;
+  // this retry only recovers phone/affinity side effects and never recharges.
+  let phoneUpdateStatus: "queued" | "retry_recovered" | "retry_failed" = evaluationQueueError ? "retry_failed" : "queued";
+  if (evaluationQueueError) {
+    const retryResult = await admin.rpc("queue_story_turn_evaluation", evaluationQueuePayload);
+    evaluationQueueError = retryResult.error;
+    if (!evaluationQueueError) {
+      phoneUpdateStatus = "retry_recovered";
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_queue_recovered",
+        stage: "story_turn_effects", error_code: "queue_retry_succeeded",
+      });
+    } else {
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_queue_retry_failed",
+        stage: "story_turn_effects", error_code: "evaluation_queue_retry_failed",
+      });
+      console.error("Story turn evaluation queue retry failed:", evaluationQueueError.message);
+    }
   }
 
   if (turnEnvelope.story_world_state) {
@@ -1004,6 +1027,7 @@ Deno.serve(async (request) => {
     status: settled,
     assistantMessage: { id: assistantMessageId, content: turnEnvelope.reply, role: "assistant" },
     suggestedReplies: turnEnvelope.suggested_replies,
+    phoneUpdateStatus,
     relationship: storyEffects || null,
     relationshipMilestone,
     relationshipInitialization,
