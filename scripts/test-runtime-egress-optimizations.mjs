@@ -28,13 +28,12 @@ assert.match(groupOpen,/g\.groupMembers\[group\.id\]/);
 assert.match(groupOpen,/archived_at/);
 assert.match(groupOpen,/if\(group\.archived_at\)/,
   "opening an archived group must not reinsert it into the visible list");
-assert.match(groupOpen,/loadGroupMembersWithPhoneNotifications/,
-  "group hydration must use the optional phone_notifications column through a schema-cache-safe loader");
-assert.match(groupOpen,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)/,
-  "group phone notifications must prefer the persisted member column and retain snapshot fallback");
-const groupMemberPhoneLoader=between("async function loadGroupMembersWithPhoneNotifications","async function groupOpen");
-assert.match(groupMemberPhoneLoader,/phone_notifications/);
-assert.match(groupMemberPhoneLoader,/PGRST204|42703/);
+assert.match(groupOpen,/from\('chat_group_members'\)\.select\('id,group_id,character_id,position,scene_id,character_snapshot,phone_notifications'\)/,
+  "group hydration must read the canonical persisted phone column directly");
+assert.match(groupOpen,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)\?m\.phone_notifications:\[\]/,
+  "group phone state must come only from the persisted member column");
+assert.doesNotMatch(groupOpen,/snapshot\.phoneNotifications/,
+  "legacy character snapshot phone fallback must be removed");
 assert.doesNotMatch(groupOpen,/void groupLoadList\(true\)/,
   "opening a group must not force a full group-list/member/preview reload");
 
