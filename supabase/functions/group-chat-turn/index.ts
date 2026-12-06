@@ -137,6 +137,16 @@ Deno.serve(async (request) => {
     const message = asText(reserveError.message);
     if (message.includes("group_insufficient_funds")) return json({ status: "insufficient_funds", error: "group_insufficient_funds" });
     if (message.includes("group_not_found_or_not_accessible")) return json({ error: "group_not_found_or_not_accessible" }, 403);
+    const cooldown = message.match(/roleplay_(?:generation_cooldown|provider_circuit_open):(\\d+)/);
+    if (cooldown) {
+      const retryAfterSeconds = Math.max(1, Number(cooldown[1]) || 60);
+      return json({
+        status: "cooldown",
+        error: message.includes("provider_circuit_open") ? "ai_provider_temporarily_unavailable" : "roleplay_generation_cooldown",
+        retryAllowed: false,
+        retryAfterSeconds,
+      }, 429);
+    }
     if (message.includes("group_turn_in_progress")) return json({ status: "needs_reconciliation", error: "group_turn_in_progress", retryAllowed: false }, 409);
     return json({ error: "group_turn_reservation_failed" }, 503);
   }
