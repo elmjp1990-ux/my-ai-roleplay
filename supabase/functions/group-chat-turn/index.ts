@@ -11,7 +11,7 @@ import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_
 import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS } from "../_shared/roleplay-response-guidelines.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
-import { buildStoryPhonePrompts } from "../_shared/story-phone-fields.ts";
+import { buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -311,9 +311,12 @@ Deno.serve(async (request) => {
     const rawPhoneSettings = asRow(character.phone_settings ?? character.phoneSettings ?? {});
     const phoneSettings = {
       ...rawPhoneSettings,
-      noticePrompts: buildStoryPhonePrompts(
+      noticePrompts: buildStoryPhoneFieldConfigs(
         Array.isArray(rawPhoneSettings.noticePrompts) ? rawPhoneSettings.noticePrompts : rawPhoneSettings.notices,
-      ),
+      ).map((field) => {
+        const [display, ...rest] = field.prompt.split("|");
+        return { id: field.id, display: display.trim(), instruction: rest.join("|").trim() };
+      }),
     };
     const rawPhoneNotifications = Array.isArray(member.phone_notifications) ? member.phone_notifications : [];
     const phoneNotifications = filterGroupPhoneNotificationsToConfiguredFields({
@@ -324,6 +327,7 @@ Deno.serve(async (request) => {
           title: asText(notice.title),
           body: asText(notice.body),
           ...(Number.isInteger(notice.field_index) ? { field_index: Number(notice.field_index) } : {}),
+          ...(asText(notice.field_id) ? { field_id: asText(notice.field_id) } : {}),
         };
       }).filter((notice: { title: string; body: string }) => notice.title && notice.body).slice(0, 8),
     }, asText(group.player_name) || "玩家");
@@ -391,7 +395,7 @@ Deno.serve(async (request) => {
     "【角色卡遵循】每位角色只能以自己的角色卡、已知記憶、可觀察資訊和合理推論行動。不得混用人格、口吻或背景；不得擅自替另一角色決定內心或行為。角色可對玩家說話，也可彼此對話。分開場景的角色不得跨場景瞬間出現。",
     buildRoleplayResponseGuidelines("group"),
     "【群組建議回覆｜每回合必填】必須產生恰好三則非空的繁體中文建議回覆，每則約 30～90 字，方向盡量不同。每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成：動作用單星號 *...* 包覆，對白使用自然口語並以「……」呈現；例如 *拿起手機回覆蘇清雅*「包廂已經確認好了，妳路上小心。」。不可只輸出命令式動作提示，不可只寫台詞；三則需提供不同互動方向。三則都必須是不同方向、緊扣本輪劇情且可直接送出的玩家回應；不得留空或省略。請精簡 JSON 其他欄位，不可縮短主回覆。",
-    "【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式：陣列中的每個角色物件都只能包含 character_id（群組角色精確 UUID）與 notifications（陣列）；notifications 每筆必須包含 field_index（依作者目前欄位順序從 0 開始）、title（作者目前欄位標題）及 body（最新狀態）。field_index 是欄位穩定識別，title 只是顯示文字；必須依每位角色最新設定的順序輸出。格式範例：{\\\"phone_updates\\\":[{\\\"character_id\\\":\\\"角色 UUID\\\",\\\"notifications\\\":[{\\\"field_index\\\":0,\\\"title\\\":\\\"👔角色衣著/姿勢\\\",\\\"body\\\":\\\"目前穿著深色襯衫，坐在窗邊。\\\"}]}]}。每位群組角色都必須有一筆 phone_updates，包含本輪未發言角色。禁止使用 notice、updates、notice_title、notice_body、speaker_id、characterName 等任何替代欄位，也禁止把 title/body 平鋪在角色物件上。欄位沒有新變化時仍輸出既有狀態，不可留空；不得把一位角色的資訊寫進另一位角色的欄位。",
+    "【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式：陣列中的每個角色物件都只能包含 character_id（群組角色精確 UUID）與 notifications（陣列）；notifications 每筆必須包含 field_id（作者設定中的永久識別）、field_index（依作者目前欄位順序從 0 開始）、title（作者目前欄位標題）及 body（最新狀態）。field_id 是欄位永久識別，field_index 只是目前位置，title 只是顯示文字；必須依每位角色最新設定的順序輸出。格式範例：{\\\"phone_updates\\\":[{\\\"character_id\\\":\\\"角色 UUID\\\",\\\"notifications\\\":[{\\\"field_id\\\":\\\"作者欄位 ID\\\",\\\"field_index\\\":0,\\\"title\\\":\\\"👔角色衣著/姿勢\\\",\\\"body\\\":\\\"目前穿著深色襯衫，坐在窗邊。\\\"}]}]}。每位群組角色都必須有一筆 phone_updates，包含本輪未發言角色。禁止使用 notice、updates、notice_title、notice_body、speaker_id、characterName 等任何替代欄位，也禁止把 title/body 平鋪在角色物件上。欄位沒有新變化時仍輸出既有狀態，不可留空；不得把一位角色的資訊寫進另一位角色的欄位。",
     "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 必須完整遵守上方唯一資料契約，不可省略；時間地點沒有變化時沿用既有值。suggested_replies 必須恰好提供 3 則非空、緊扣本輪場景、角色互動與玩家最新訊息的不同回應方向；必須參考最近已顯示的建議回覆避免重複，不可照抄或只替換少數詞語。phone_updates、story_world_state、suggested_replies 都是必填欄位，不可省略或留空；先確保 speeches 合計 300～600 字，再完整輸出每位角色所有手機欄位及三則建議。附屬資料使用精簡文字，但不可犧牲任何一項。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
   ].join("\n\n");
 

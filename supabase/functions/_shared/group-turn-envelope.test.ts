@@ -337,3 +337,22 @@ Deno.test("group phone snapshots follow title across reorder and reject stale in
     { title: "今日穿搭", body: "深色襯衫", field_index: 1 },
   ]);
 });
+
+
+Deno.test("group phone stable field id survives a renamed and reordered author field", () => {
+  const speaker = {
+    id: "a", name: "夜辰",
+    phoneSettings: { noticePrompts: [
+      { id: "field-work", display: "工作進度", instruction: "只列未完成" },
+      { id: "field-outfit", display: "今日穿搭", instruction: "依場景更新" },
+    ] },
+    phoneNotifications: [
+      { field_index: 0, field_id: "field-outfit", title: "舊穿搭標題", body: "深色襯衫" },
+      { field_index: 1, field_id: "field-work", title: "工作進度", body: "完成報告" },
+    ],
+  };
+  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(speaker), [
+    { title: "工作進度", body: "完成報告", field_index: 0, field_id: "field-work" },
+    { title: "今日穿搭", body: "深色襯衫", field_index: 1, field_id: "field-outfit" },
+  ]);
+});

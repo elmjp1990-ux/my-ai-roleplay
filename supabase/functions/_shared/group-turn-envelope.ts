@@ -1,8 +1,8 @@
-import { buildStoryPhonePrompts } from "./story-phone-fields.ts";
+import { buildStoryPhoneFieldConfigs, buildStoryPhonePrompts } from "./story-phone-fields.ts";
 import { buildFallbackSuggestedReplies } from "./roleplay-response-guidelines.ts";
 
 export type GroupTurnSpeaker = { id: string; name: string; sceneId?: string | null; sceneName?: string; phoneSettings?: Record<string, unknown>; phoneNotifications?: GroupPhoneNotification[] };
-export type GroupPhoneNotification = { title: string; body: string; field_index?: number };
+export type GroupPhoneNotification = { title: string; body: string; field_index?: number; field_id?: string };
 export type GroupTurnEnvelope = {
   speeches: Array<{ speakerId: string; speakerName: string; content: string; sceneId: string | null; sceneName: string }>;
   phoneUpdates: Array<{ characterId: string; notifications: GroupPhoneNotification[] }>;
@@ -145,6 +145,13 @@ function configuredPrompts(speaker: GroupTurnSpeaker): string[] {
   return buildStoryPhonePrompts(raw);
 }
 
+function configuredFieldIds(speaker: GroupTurnSpeaker): string[] {
+  const settings = asObject(speaker.phoneSettings);
+  const raw = Array.isArray(settings.noticePrompts) ? settings.noticePrompts
+    : Array.isArray(settings.notices) ? settings.notices : [];
+  return buildStoryPhoneFieldConfigs(raw).map((field) => field.id);
+}
+
 function normalizePhoneTitle(value: unknown): string {
   return asText(value).normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase();
 }
@@ -166,17 +173,20 @@ export function filterGroupPhoneNotificationsToConfiguredFields(
   const prompts = configuredPhoneTitles(speaker, playerName);
   const previous = Array.isArray(speaker.phoneNotifications) ? speaker.phoneNotifications : [];
   if (!prompts.length) return previous.slice(0, 8).filter((item) => asText(item.title) && asText(item.body));
+  const ids = configuredFieldIds(speaker);
   return prompts.flatMap((title, index) => {
-    // Match by the configured title first so reorderings retain their own
-    // snapshots. An index is accepted only when its saved title also matches.
+    const stablePrior = previous.find((item) => Boolean(ids[index] && item.field_id === ids[index]));
     const titleKey = normalizePhoneTitle(title);
     const titleMatch = previous.find((item) => normalizePhoneTitle(item.title) === titleKey);
     const indexedPrior = previous.find((item) =>
       Number.isInteger(item.field_index) && item.field_index === index &&
       normalizePhoneTitle(item.title) === titleKey
     );
-    const prior = titleMatch ?? indexedPrior;
-    return prior && asText(prior.body) ? [{ title, body: asText(prior.body).slice(0, 500), field_index: index }] : [];
+    const prior = stablePrior ?? titleMatch ?? indexedPrior;
+    return prior && asText(prior.body) ? [{
+      title, body: asText(prior.body).slice(0, 500), field_index: index,
+      ...(ids[index] ? { field_id: ids[index] } : {}),
+    }] : [];
   });
 }
 
@@ -196,6 +206,8 @@ function fallbackNotifications(speaker: GroupTurnSpeaker, playerName: string): G
     return configuredPhoneTitles(speaker, playerName).map((title, index) => ({
       title: title || `手機資訊${index + 1}`,
       body: asText(previousByTitle.get(normalizePhoneTitle(title))).slice(0, 500) || fallbackBodyForLabel(title),
+      field_index: index,
+      ...(configuredFieldIds(speaker)[index] ? { field_id: configuredFieldIds(speaker)[index] } : {}),
     }));
   }
   return Array.isArray(speaker.phoneNotifications)
@@ -314,10 +326,12 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
     const matchedIndex = prompts.findIndex((configuredTitle) => normalizePhoneTitle(configuredTitle) === normalizePhoneTitle(title));
     const explicitIndex = typeof notice.field_index === "number" && Number.isInteger(notice.field_index)
       ? notice.field_index : null;
-    // Current-turn field_index remains a positional hint for model output.
-    // Persisted snapshots are matched by title above, so an old row cannot
-    // silently migrate to another configured field after a reorder.
-    const targetIndex = explicitIndex !== null ? explicitIndex : title ? matchedIndex : preferredIndex;
+    const explicitFieldId = asText(notice.field_id);
+    const ids = configuredFieldIds(speaker);
+    const stableIdIndex = explicitFieldId ? ids.findIndex((id) => id === explicitFieldId) : -1;
+    // field_id is durable across edits; field_index remains a legacy position hint.
+    const targetIndex = stableIdIndex >= 0 ? stableIdIndex
+      : explicitIndex !== null ? explicitIndex : title ? matchedIndex : preferredIndex;
     if (prompts.length && (targetIndex < 0 || targetIndex >= prompts.length)) {
       warningCount += 1;
       return;
@@ -329,7 +343,7 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
     const canonicalTitle = prompts[targetIndex] || title;
     if (!canonicalTitle) { warningCount += 1; return; }
     const slots = phoneById.get(speaker.id) || [];
-    slots[targetIndex] = { title: canonicalTitle, body: body.slice(0, 500) };
+    slots[targetIndex] = { title: canonicalTitle, body: body.slice(0, 500), field_index: targetIndex, ...(ids[targetIndex] ? { field_id: ids[targetIndex] } : {}) };
     phoneById.set(speaker.id, slots);
   };
   const rawPhoneUpdates = Array.isArray(root.phone_updates) ? root.phone_updates : [];
@@ -354,7 +368,7 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
         const candidate = supplied[index];
         const body = asText(candidate?.body).slice(0, 500) || previous[index]?.body || fallbackBodyForLabel(configuredTitle);
         if (!candidate?.body) warningCount += 1;
-        return { title: configuredTitle || candidate?.title || `手機資訊${index + 1}`, body };
+        return { title: configuredTitle || candidate?.title || `手機資訊${index + 1}`, body, field_index: index, ...(configuredFieldIds(speaker)[index] ? { field_id: configuredFieldIds(speaker)[index] } : {}) };
       });
       if (supplied.length > prompts.length) warningCount += 1;
       return { characterId: speaker.id, notifications };
