@@ -100,7 +100,9 @@
   ];
   const configuredPhonePrompts=!isGroup&&session?.storyMode
     ?storyPhoneFieldTitles
-    :(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]);
+    :isGroup
+      ?(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:[])
+      :(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]);
   const configuredFieldLimit=!isGroup&&session?.storyMode?5:8;
   let storyPhoneEvents=[];
   let storyPhoneStates=[];
