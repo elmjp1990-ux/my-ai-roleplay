@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 
 DO $$
@@ -76,7 +76,7 @@ VALUES (
   '2026-12-05T10:00:00Z'
 );
 
-\\i supabase/migrations/20261206190000_preserve_story_phone_state_on_omitted_metadata.sql
+\i supabase/migrations/20261206190000_preserve_story_phone_state_on_omitted_metadata.sql
 
 DO $$
 BEGIN
