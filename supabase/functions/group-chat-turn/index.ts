@@ -401,7 +401,7 @@ Deno.serve(async (request) => {
     buildRoleplayResponseGuidelines("group"),
     "【群組建議回覆｜附屬資料】盡量產生三則繁體中文建議回覆，每則約 30～90 字，方向盡量不同。每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成：動作用單星號 *...* 包覆，對白使用自然口語並以「……」呈現；例如 *拿起手機回覆蘇清雅*「包廂已經確認好了，妳路上小心。」。不可只輸出命令式動作提示，不可只寫台詞；三則需提供不同互動方向。若本輪來不及或格式不完整，可省略，絕不可因此縮短、犧牲或取消角色 speeches。",
     "【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式：陣列中的每個角色物件都只能包含 character_id（群組角色精確 UUID）與 notifications（陣列）；notifications 每筆只能包含 title（與該角色手機欄位設定的標題完全一致）及 body（最新狀態）。格式範例：{\"phone_updates\":[{\"character_id\":\"角色 UUID\",\"notifications\":[{\"title\":\"👔角色衣著/姿勢\",\"body\":\"目前穿著深色襯衫，坐在窗邊。\"}]}]}。每位群組角色都必須有一筆 phone_updates，包含本輪未發言角色；依每位角色自己的欄位設定順序輸出所有欄位。禁止使用 notice、updates、notice_title、notice_body、speaker_id、characterName 等任何替代欄位，也禁止把 title/body 平鋪在角色物件上。欄位沒有新變化時仍輸出既有狀態，不可留空；不得把一位角色的資訊寫進另一位角色的欄位。",
-    "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates、story_world_state、suggested_replies 都是附屬資料，可以省略或不完整；缺少時由系統沿用既有手機狀態／故事狀態或使用備援，不可因此影響角色回覆。手機有明確變化才更新，未知資訊不可編造；建議回覆盡量提供三則，但不得為了補齊建議回覆而犧牲角色內容。若無法輸出完整 JSON，仍以完整自然的角色回覆為優先。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
+    "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 與 suggested_replies 才是可省略的附屬資料；故事時間地點未知時不可編造，建議回覆盡量提供三則，但不得為了補齊建議回覆而犧牲角色內容。若輸出空間不足，優先完成角色 speeches，其次完成 phone_updates；仍不可改用任何舊通知格式。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
   ].join("\n\n");
 
   let provider;
