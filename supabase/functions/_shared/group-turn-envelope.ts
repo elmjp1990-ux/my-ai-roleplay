@@ -23,7 +23,11 @@ export function parseGroupSuggestedReplies(raw: string): string[] {
   if (!objectText) return ["", "", ""];
   try {
     const root = asObject(JSON.parse(objectText));
-    return mergeGroupSuggestedReplies(root?.suggested_replies);
+    const suggestions = Array.isArray(root.suggested_replies) ? root.suggested_replies
+      : Array.isArray(root.suggestedReplies) ? root.suggestedReplies
+      : Array.isArray(root.suggestions) ? root.suggestions
+      : [];
+    return mergeGroupSuggestedReplies(suggestions);
   } catch {
     return ["", "", ""];
   }

@@ -197,6 +197,13 @@ Deno.test("group suggestion parser recovers JSON after prose or a code fence", (
   assertEquals(parseGroupSuggestedReplies('{"speeches":[]}'), ["", "", ""]);
 });
 
+Deno.test("group suggestion parser accepts the same common field aliases as single chat", () => {
+  assertEquals(parseGroupSuggestedReplies('{"suggestedReplies":["別名一","別名二","別名三"]}'),
+    ["別名一", "別名二", "別名三"]);
+  assertEquals(parseGroupSuggestedReplies('{"suggestions":["相容一","相容二","相容三"]}'),
+    ["相容一", "相容二", "相容三"]);
+});
+
 Deno.test("recovers dialogue when the JSON wrapper omits or corrupts the speaker id", () => {
   const missingId = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_name: "黎音", content: "*她抬起頭*我在這裡。" }],
