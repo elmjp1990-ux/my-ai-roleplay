@@ -115,3 +115,54 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.apply_story_turn_evaluation(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.apply_story_turn_evaluation(uuid) TO service_role;
+
+
+-- Restore the latest meaningful snapshots from the durable per-turn evaluation
+-- ledger when an earlier empty-array turn erased the materialized phone state.
+WITH latest_meaningful AS (
+  SELECT DISTINCT ON (e.session_id, (item.ordinality - 1))
+    e.session_id,
+    e.user_id,
+    e.character_id,
+    (item.ordinality - 1)::smallint AS field_index,
+    left(btrim(item.value->>'title'), 80) AS title,
+    left(btrim(item.value->>'body'), 600) AS body,
+    e.turn_id AS source_turn_id,
+    e.created_at AS updated_at
+  FROM public.story_turn_evaluations e
+  CROSS JOIN LATERAL jsonb_array_elements(e.phone_events) WITH ORDINALITY AS item(value, ordinality)
+  WHERE e.status = 'applied'
+    AND item.value->>'event_type' = 'notification'
+    AND char_length(btrim(COALESCE(item.value->>'title', ''))) BETWEEN 1 AND 80
+    AND char_length(btrim(COALESCE(item.value->>'body', ''))) BETWEEN 1 AND 600
+    AND btrim(item.value->>'body') NOT IN (
+      '目前沒有足夠資訊',
+      '目前沒有新的手機訊息',
+      '目前沒有待辦事項',
+      '目前尚未有更新',
+      '目前沒有更新',
+      '尚無更新'
+    )
+  ORDER BY e.session_id, (item.ordinality - 1), e.created_at DESC, e.turn_id DESC
+)
+INSERT INTO public.story_phone_states (
+  session_id, user_id, character_id, field_index, title, body, source_turn_id, updated_at
+)
+SELECT session_id, user_id, character_id, field_index, title, body, source_turn_id, updated_at
+FROM latest_meaningful
+ON CONFLICT (session_id, field_index) DO UPDATE SET
+  user_id = EXCLUDED.user_id,
+  character_id = EXCLUDED.character_id,
+  title = EXCLUDED.title,
+  body = EXCLUDED.body,
+  source_turn_id = EXCLUDED.source_turn_id,
+  updated_at = EXCLUDED.updated_at
+WHERE public.story_phone_states.updated_at <= EXCLUDED.updated_at
+   OR public.story_phone_states.body IN (
+     '目前沒有足夠資訊',
+     '目前沒有新的手機訊息',
+     '目前沒有待辦事項',
+     '目前尚未有更新',
+     '目前沒有更新',
+     '尚無更新'
+   );
