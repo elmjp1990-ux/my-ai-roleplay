@@ -13,7 +13,7 @@ Deno.test("latest author phone fields filter deleted, renamed, and repurposed st
     { field_index: 0, title: "💭 江辰遠目前的想法", body: "有效的舊狀態" },
     { field_index: 1, title: "已刪除欄位", body: "不得送給 AI" },
     { field_index: 2, title: "👔 江辰遠衣著/姿勢", body: "舊標題不能沿用" },
-    { field_index: 3, title: "👗 Una衣著/姿勢", body: "玩家衣著" },
+    { field_index: 2, title: "👗 Una衣著/姿勢", body: "玩家衣著" },
     { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "待辦" },
     { field_index: 5, title: "舊的第六欄", body: "超出欄位數" },
   ], [
