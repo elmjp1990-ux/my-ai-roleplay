@@ -71,7 +71,8 @@ BEGIN
   IF public.complete_group_chat_turn(
     '10000000-0000-4000-8000-000000000001', v_turn,
     '[{"speaker_id":"30000000-0000-4000-8000-000000000001","content":"completed reply"}]'::jsonb,
-    '[{"character_id":"30000000-0000-4000-8000-000000000001","notifications":[{"title":"最新訊息","body":"客戶確認會議時間。"}]},{"character_id":"30000000-0000-4000-8000-000000000002","notifications":[{"title":"待辦事項","body":"目前沒有待辦事項"}]}]'::jsonb
+    '[{"character_id":"30000000-0000-4000-8000-000000000001","notifications":[{"title":"最新訊息","body":"客戶確認會議時間。"}]},{"character_id":"30000000-0000-4000-8000-000000000002","notifications":[{"title":"待辦事項","body":"目前沒有待辦事項"}]}]'::jsonb,
+    '["第一個方向","第二個方向","第三個方向"]'::jsonb
   ) <> 'completed' THEN RAISE EXCEPTION 'completion did not settle'; END IF;
   SELECT phone_notifications INTO v_phone FROM public.chat_group_members
   WHERE group_id='20000000-0000-4000-8000-000000000001' AND character_id='30000000-0000-4000-8000-000000000001';
