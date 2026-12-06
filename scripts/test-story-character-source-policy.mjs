@@ -28,7 +28,7 @@ assert.match(group, /const privateInfo = characterSource\.isAuthor \? \(privateR
   "Group Story must not expose author-only private settings to non-authors");
 assert.match(group, /if \(!source\.isAuthor \|\| !isUuid\(characterId\)/,
   "Group Story must not load the author's derived private profile for non-authors");
-assert.match(html, /select\('id,author_id,avatar_url,phone_settings,visibility,deleted_at'\)/,
+assert.match(appSource, /select\('id,author_id,avatar_url,phone_settings,visibility,deleted_at'\)/,
   "Group phone hydration must know the character's current owner and visibility");
 assert.match(appSource, /useSnapshotForNonAuthor=!isCharacterAuthor&&\(!characterRow\.id\|\|characterRow\.visibility!=='public'\|\|Boolean\(characterRow\.deleted_at\)\)/,
   "Non-author group phone panels must use the existing snapshot after privacy/deletion");
