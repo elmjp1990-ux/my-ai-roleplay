@@ -149,7 +149,11 @@ function configuredFieldIds(speaker: GroupTurnSpeaker): string[] {
   const settings = asObject(speaker.phoneSettings);
   const raw = Array.isArray(settings.noticePrompts) ? settings.noticePrompts
     : Array.isArray(settings.notices) ? settings.notices : [];
-  return buildStoryPhoneFieldConfigs(raw).map((field) => field.id);
+  // Legacy string rows keep title/index compatibility until the author saves
+  // them as structured rows with a persistent id in the editor.
+  return raw.slice(0, 8).map((item) => item && typeof item === "object" && !Array.isArray(item)
+    ? asText(asObject(item).id) || asText(asObject(item).field_id)
+    : "");
 }
 
 function normalizePhoneTitle(value: unknown): string {
@@ -206,8 +210,7 @@ function fallbackNotifications(speaker: GroupTurnSpeaker, playerName: string): G
     return configuredPhoneTitles(speaker, playerName).map((title, index) => ({
       title: title || `手機資訊${index + 1}`,
       body: asText(previousByTitle.get(normalizePhoneTitle(title))).slice(0, 500) || fallbackBodyForLabel(title),
-      field_index: index,
-      ...(configuredFieldIds(speaker)[index] ? { field_id: configuredFieldIds(speaker)[index] } : {}),
+      ...(configuredFieldIds(speaker)[index] ? { field_index: index, field_id: configuredFieldIds(speaker)[index] } : {}),
     }));
   }
   return Array.isArray(speaker.phoneNotifications)
@@ -368,7 +371,7 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
         const candidate = supplied[index];
         const body = asText(candidate?.body).slice(0, 500) || previous[index]?.body || fallbackBodyForLabel(configuredTitle);
         if (!candidate?.body) warningCount += 1;
-        return { title: configuredTitle || candidate?.title || `手機資訊${index + 1}`, body, field_index: index, ...(configuredFieldIds(speaker)[index] ? { field_id: configuredFieldIds(speaker)[index] } : {}) };
+        return { title: configuredTitle || candidate?.title || `手機資訊${index + 1}`, body, ...(configuredFieldIds(speaker)[index] ? { field_index: index, field_id: configuredFieldIds(speaker)[index] } : {}) };
       });
       if (supplied.length > prompts.length) warningCount += 1;
       return { characterId: speaker.id, notifications };

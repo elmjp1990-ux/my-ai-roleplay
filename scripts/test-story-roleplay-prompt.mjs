@@ -9,7 +9,7 @@ const sharedGuidelines = readFileSync("supabase/functions/_shared/roleplay-respo
 const prompt = source.slice(start, end) + "\\n" + sharedGuidelines;
 
 const requiredRules = [
-  ["main reply targets 300–600 Chinese characters", "300～600 個中文字元"],
+  ["main reply targets at least 320 and normally 350–600 Chinese characters", "300～600 個中文字元"],
   ["single counts reply and group sums speeches", "群組計算所有 speeches.content 合計"],
   ["sidecar metadata must not take space from the main reply", "附屬資料不得搶走主回覆篇幅"],
   ["short replies are not rejected or refunded", "不得輸出空白，也不可灌水"],

@@ -138,9 +138,7 @@ Deno.test("latest author field labels control group phone state and explicit fie
       { title: "已刪除欄位", body: "已刪除內容不可進入提示詞" },
     ],
   };
-  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(changed, "Una"), [
-    { title: "🧠夜辰內心狀態", body: "舊欄位內容仍屬於同一欄位", field_index: 0 },
-  ]);
+  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(changed, "Una"), []);
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "有效角色發言" }],
     phone_updates: [{
