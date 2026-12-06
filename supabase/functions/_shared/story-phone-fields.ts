@@ -13,27 +13,41 @@ const MAX_STORY_PHONE_FIELDS = 8;
  * Keep each author's title and generation instruction; defaults are used
  * only when the character has not configured any rows.
  */
-export function buildStoryPhonePrompts(value: unknown): string[] {
+export type StoryPhoneFieldConfig = { id: string; prompt: string };
+
+/** Stable IDs travel with authored rows; legacy string rows get deterministic migration IDs. */
+export function buildStoryPhoneFieldConfigs(value: unknown): StoryPhoneFieldConfig[] {
   const source = Array.isArray(value) ? value : [];
-  const configured = source.slice(0, MAX_STORY_PHONE_FIELDS)
-    .map((item) => {
-      if (item && typeof item === "object" && !Array.isArray(item)) {
-        const row = item as Record<string, unknown>;
-        const title = String(row.display ?? row.name ?? "").trim().slice(0, 80);
-        const instruction = String(row.instruction ?? row.prompt ?? "").trim().slice(0, 350);
-        return title ? (instruction ? title + " | " + instruction : title) : "";
-      }
-      return typeof item === "string" ? item.trim() : "";
-    })
-    .filter(Boolean)
-    .map((raw) => {
-      const separator = raw.indexOf("|");
-      const title = (separator >= 0 ? raw.slice(0, separator) : raw).trim().slice(0, 80);
-      const instruction = separator >= 0 ? raw.slice(separator + 1).trim().slice(0, 350) : "";
-      return title ? (instruction ? title + " | " + instruction : title) : "";
-    })
-    .filter(Boolean);
-  return configured.length ? configured : [...STORY_PHONE_FIELD_TITLES];
+  const configured = source.slice(0, MAX_STORY_PHONE_FIELDS).flatMap((item, index) => {
+    let id = "";
+    let raw = "";
+    if (item && typeof item === "object" && !Array.isArray(item)) {
+      const row = item as Record<string, unknown>;
+      id = String(row.id ?? row.field_id ?? "").trim();
+      const title = String(row.display ?? row.name ?? "").trim().slice(0, 80);
+      const instruction = String(row.instruction ?? row.prompt ?? "").trim().slice(0, 350);
+      raw = title ? (instruction ? title + " | " + instruction : title) : "";
+    } else if (typeof item === "string") {
+      raw = item.trim();
+    }
+    if (!raw) return [];
+    const separator = raw.indexOf("|");
+    const title = (separator >= 0 ? raw.slice(0, separator) : raw).trim().slice(0, 80);
+    const instruction = separator >= 0 ? raw.slice(separator + 1).trim().slice(0, 350) : "";
+    if (!title) return [];
+    if (!id) {
+      let hash = 2166136261;
+      for (let i = 0; i < raw.length; i += 1) hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619);
+      id = "legacy-" + index + "-" + (hash >>> 0).toString(16);
+    }
+    return [{ id: id.slice(0, 120), prompt: instruction ? title + " | " + instruction : title }];
+  });
+  return configured.length ? configured : STORY_PHONE_FIELD_TITLES.map((prompt, index) => ({ id: "default-" + index, prompt }));
+}
+
+/** Backward-compatible prompt-only view used by existing prompt builders. */
+export function buildStoryPhonePrompts(value: unknown): string[] {
+  return buildStoryPhoneFieldConfigs(value).map((field) => field.prompt);
 }
 
 

@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { buildStoryPhonePrompts, filterStoryPhoneStatesToConfiguredPrompts, STORY_PHONE_FIELD_TITLES } from "./story-phone-fields.ts";
+import { buildStoryPhoneFieldConfigs, buildStoryPhonePrompts, filterStoryPhoneStatesToConfiguredPrompts, STORY_PHONE_FIELD_TITLES } from "./story-phone-fields.ts";
 
 Deno.test("Story Phone preserves up to eight author-defined titles and instructions in order", () => {
   assertEquals(buildStoryPhonePrompts([]), [...STORY_PHONE_FIELD_TITLES]);
@@ -55,5 +55,16 @@ Deno.test("Story Phone accepts structured author rows while preserving title and
   ]), [
     "今日穿搭 | 依照最新場景更新",
     "工作進度 | 只列未完成工作",
+  ]);
+});
+
+
+Deno.test("structured phone rows keep their stable field ids through prompt normalization", () => {
+  assertEquals(buildStoryPhoneFieldConfigs([
+    { id: "stable-outfit", display: "穿搭", instruction: "依照場景更新" },
+    { id: "stable-work", display: "工作", instruction: "只列未完成" },
+  ]), [
+    { id: "stable-outfit", prompt: "穿搭 | 依照場景更新" },
+    { id: "stable-work", prompt: "工作 | 只列未完成" },
   ]);
 });
