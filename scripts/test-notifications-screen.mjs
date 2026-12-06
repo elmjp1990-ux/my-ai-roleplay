@@ -4,13 +4,14 @@ import vm from "node:vm";
 
 const source = readFileSync("notifications-screen.js", "utf8");
 const html = readFileSync("index.html", "utf8");
+const appSource = html + "\n" + readFileSync("app.js", "utf8");
 const build = readFileSync("scripts/build-vercel-static.mjs", "utf8");
 
 assert.doesNotMatch(html, /<script src="\.\/notifications-screen\.js"><\/script>/,
   "notifications module must not load during initial page parsing");
-assert.ok(html.includes("loadRuntimeModule('./notifications-screen.js')"),
+assert.ok(appSource.includes("loadRuntimeModule('./notifications-screen.js')"),
   "notifications module must load on demand when the notifications page is opened");
-assert.match(html, /window\.PoyozzNotifications\?\.destroy\(\)/,
+assert.match(appSource, /window\.PoyozzNotifications\?\.destroy\(\)/,
   "leaving the notifications page must dispose its observer");
 assert.match(build, /'notifications-screen\.js'/,
   "notifications module must be included in Vercel static output");
