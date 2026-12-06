@@ -159,6 +159,10 @@ assert.match(cityMap, /\.slice\(0,8\)\.map\(item =>/);
 assert.match(creatorEditorBlock, /phoneDisplay/);
 assert.match(creatorEditorBlock, /phoneInstruction/);
 assert.match(creatorEditorBlock, /phoneFieldId/, 'Each author-defined phone field must retain a stable id when edited or reordered');
+assert.match(appSource, /normalizePhoneSettingsForPersistence/);
+assert.match(appSource, /id: id\.slice\(0, 120\), display, instruction/);
+assert.doesNotMatch(appSource, /noticePrompts:\(Array\.isArray\(character\.phoneSettings\.noticePrompts\)[\s\S]{0,220}map\(x=>String\(x\)/,
+  'Saving a character must not stringify structured phone fields into [object Object] and discard their IDs');
 assert.match(html, /encounterScheduleDescription:String\(values\.get\('encounterScheduleDescription'\) \|\| ''\)/,
   'Editor draft must retain the schedule field');
 assert.match(html, /scheduleField\.dataset\.scheduleHydrated !== 'true'/,

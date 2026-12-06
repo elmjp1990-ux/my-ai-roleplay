@@ -1500,6 +1500,33 @@ async function loadEncounterScheduleDescriptionIntoEditor(characterId) {
     ? { noticePrompts: (Array.isArray(value.noticePrompts) ? value.noticePrompts : Array.isArray(value.notices) ? value.notices : []).slice(0, 8).map(item => item && typeof item === 'object' ? { id:String(item.id||item.field_id||''), display:String(item.display||item.name||''), instruction:String(item.instruction||item.prompt||'') } : String(item).slice(0, 230)) }
     : {};
 
+  const normalizePhoneSettingsForPersistence = value => {
+    const source = value && typeof value === 'object'
+      ? (Array.isArray(value.noticePrompts) ? value.noticePrompts : Array.isArray(value.notices) ? value.notices : [])
+      : [];
+    const rows = source.slice(0, 8).map((item, index) => {
+      let display = '', instruction = '', id = '';
+      if (item && typeof item === 'object' && !Array.isArray(item)) {
+        display = String(item.display ?? item.name ?? '').trim().slice(0, 80);
+        instruction = String(item.instruction ?? item.prompt ?? '').trim().slice(0, 150);
+        id = String(item.id ?? item.field_id ?? '').trim();
+      } else {
+        const raw = String(item ?? '').slice(0, 230);
+        const separator = raw.indexOf('|');
+        display = (separator < 0 ? raw : raw.slice(0, separator)).trim().slice(0, 80);
+        instruction = separator < 0 ? '' : raw.slice(separator + 1).trim().slice(0, 150);
+      }
+      if (!id) {
+        const identity = display + '|' + instruction + '|' + index;
+        let hash = 2166136261;
+        for (let cursor = 0; cursor < identity.length; cursor += 1) hash = Math.imul(hash ^ identity.charCodeAt(cursor), 16777619);
+        id = 'legacy-' + index + '-' + (hash >>> 0).toString(16);
+      }
+      return display || instruction ? { id: id.slice(0, 120), display, instruction } : null;
+    }).filter(Boolean);
+    return { noticePrompts: rows };
+  };
+
 async function saveSupabaseCharacter(character, expectedUserId) {
     const client = window.mySupabase;
     if (!client || !expectedUserId) throw new Error('請先使用 Google 帳號登入，再儲存角色。');
@@ -1593,7 +1620,7 @@ async function saveSupabaseCharacter(character, expectedUserId) {
       intro: character.intro || '',
       race: character.race || '',
       style: character.style || '',
-      phone_settings:character.phoneSettings && typeof character.phoneSettings==='object' ? {noticePrompts:(Array.isArray(character.phoneSettings.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings.notices)?character.phoneSettings.notices:[]).slice(0,8).map(x=>String(x).slice(0,230))} : {},
+      phone_settings:normalizePhoneSettingsForPersistence(character.phoneSettings),
       nsfw_workplace_warning: character.nsfwWorkplaceWarning === true,
       is_nsfw: character.isNSFW === true,
       tags: Array.isArray(character.tags) ? character.tags : [],
