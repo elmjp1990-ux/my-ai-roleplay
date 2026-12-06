@@ -152,7 +152,10 @@
   const authorPhonePrompts=(Array.isArray(character.phoneSettings?.noticePrompts)
     ?character.phoneSettings.noticePrompts
     :Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[])
-    .filter(row=>String(row||'').split('|')[0].trim())
+    .map(row=>row&&typeof row==='object'
+      ?String(row.display??row.name??'').trim()+(String(row.instruction??row.prompt??'').trim()?' | '+String(row.instruction??row.prompt??'').trim():'')
+      :String(row||''))
+    .filter(row=>row.split('|')[0].trim())
     .slice(0,8);
   const configuredPhonePrompts=authorPhonePrompts.length?authorPhonePrompts:storyPhoneFieldTitles;
   const configuredFieldLimit=8;

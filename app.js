@@ -1497,7 +1497,7 @@ async function loadEncounterScheduleDescriptionIntoEditor(characterId) {
 }
 
   const rowPhoneSettingsForDiff = value => value && typeof value === 'object'
-    ? { noticePrompts: (Array.isArray(value.noticePrompts) ? value.noticePrompts : Array.isArray(value.notices) ? value.notices : []).slice(0, 8).map(item => String(item).slice(0, 230)) }
+    ? { noticePrompts: (Array.isArray(value.noticePrompts) ? value.noticePrompts : Array.isArray(value.notices) ? value.notices : []).slice(0, 8).map(item => item && typeof item === 'object' ? { id:String(item.id||item.field_id||''), display:String(item.display||item.name||''), instruction:String(item.instruction||item.prompt||'') } : String(item).slice(0, 230)) }
     : {};
 
 async function saveSupabaseCharacter(character, expectedUserId) {
@@ -4658,6 +4658,7 @@ function renderPhoneSettingsFields(character, savedDraft) {
     '<div id="phoneSettingsRows" class="stack" style="gap:10px">' +
     visibleRows.map((row,index) =>
       '<div class="phone-setting-row stack" data-phone-setting-row style="gap:6px;padding:10px;border:1px solid var(--border);border-radius:12px">' +
+        '<input type="hidden" name="phoneFieldId'+index+'" value="'+e(row.id)+'">' +
         '<label class="field"><span>名稱</span>' +
           '<input name="phoneDisplay'+index+'" maxlength="80" value="'+e(row.display)+'" placeholder="例如：💭 {CHAR}目前的想法">' +
         '</label>' +
@@ -11627,6 +11628,7 @@ document.addEventListener('click', event => {
   const rowsNode=editor?.querySelector('#phoneSettingsRows');
   if(!editor||!rowsNode)return;
   const rows=[...rowsNode.querySelectorAll('[data-phone-setting-row]')].map((row,index)=>({
+    id:String(row.querySelector('[name="phoneFieldId'+index+'"]')?.value||'').trim(),
     display:String(row.querySelector('[name="phoneDisplay'+index+'"]')?.value||'').trim(),
     instruction:String(row.querySelector('[name="phoneInstruction'+index+'"]')?.value||'').trim()
   }));
@@ -11641,7 +11643,7 @@ document.addEventListener('click', event => {
     if(index<0)return;
     rows.splice(index,1);
   }else return;
-  editor.outerHTML=renderPhoneSettingsFields({phoneSettings:{noticePrompts:rows.map(row=>row.display+' | '+row.instruction)}},null);
+  editor.outerHTML=renderPhoneSettingsFields({phoneSettings:{noticePrompts:rows}},null);
 });
 document.addEventListener('click',function(event){
   const remove=event.target.closest('[data-action="remove-character-illustration"]');
