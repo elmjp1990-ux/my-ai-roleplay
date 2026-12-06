@@ -543,8 +543,8 @@ assert.match(groupPhoneFunction, /p_phone_updates: phoneUpdatesForRpc/);
 assert.match(groupPhoneFunction, /phone_updates: parsed\.phoneUpdates/);
 assert.match(groupPhoneParser, /fallbackNotifications[\s\S]*prompts\.map[\s\S]*speaker\.phoneNotifications/);
 assert.match(groupPhoneUI,/select\('character_id,phone_notifications'\)/,"opening a group phone must reload the authoritative persisted notification state");
-assert.match(groupPhoneUI,/noticeSources=isGroup[\\s\\S]*?\\?\\[character\\.phoneNotifications\\]/,"group phone rendering must use only the active member's canonical notification state");
-assert.doesNotMatch(groupPhoneUI,/group\\.phoneNotificationsByCharacter/,"group phone UI must not maintain a duplicate notification cache");
+assert.match(groupPhoneUI,/noticeSources=isGroup[\s\S]*?\?\[character\.phoneNotifications\]/,"group phone rendering must use only the active member's canonical notification state");
+assert.doesNotMatch(groupPhoneUI,/group\.phoneNotificationsByCharacter/,"group phone UI must not maintain a duplicate notification cache");
 assert.match(groupPhoneUI, /phone-device-head--group/);
 assert.doesNotMatch(groupPhoneShell,/loadGroupMembersWithPhoneNotifications/,
   "legacy schema-cache fallback loader must be removed after the phone column migration");
