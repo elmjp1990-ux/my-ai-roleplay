@@ -74,6 +74,10 @@ BEGIN
     '[{"character_id":"30000000-0000-4000-8000-000000000001","notifications":[{"title":"最新訊息","body":"客戶確認會議時間。"}]},{"character_id":"30000000-0000-4000-8000-000000000002","notifications":[{"title":"待辦事項","body":"目前沒有待辦事項"}]}]'::jsonb,
     '["第一個方向","第二個方向","第三個方向"]'::jsonb
   ) <> 'completed' THEN RAISE EXCEPTION 'completion did not settle'; END IF;
+  SELECT suggested_replies INTO v_suggestions FROM public.chat_group_turns WHERE id = v_turn;
+  IF v_suggestions <> '["第一個方向","第二個方向","第三個方向"]'::jsonb THEN
+    RAISE EXCEPTION 'group suggestions were not committed atomically with the turn: %', v_suggestions;
+  END IF;
   SELECT phone_notifications INTO v_phone FROM public.chat_group_members
   WHERE group_id='20000000-0000-4000-8000-000000000001' AND character_id='30000000-0000-4000-8000-000000000001';
   IF v_phone->0->>'title' <> '最新訊息' OR v_phone->0->>'body' <> '客戶確認會議時間。' THEN
