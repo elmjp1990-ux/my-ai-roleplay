@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const html = fs.readFileSync('index.html', 'utf8');
-const start = html.indexOf('function canViewCharacterNsfw(character)');
+const appSource = html + '\n' + fs.readFileSync('app.js', 'utf8');
+const start = appSource.indexOf('function canViewCharacterNsfw(character)');
 const end = html.indexOf('\nfunction availableExploreTags()', start);
 assert.ok(start >= 0 && end > start, 'NSFW visibility guard must exist');
-const guard = html.slice(start, end);
+const guard = appSource.slice(start, end);
 
 assert.match(guard, /if \(character\?\.isNSFW !== true\) return true;/);
 assert.match(guard, /const uid = currentUser\(\)\?\.uid \|\| null;/);
