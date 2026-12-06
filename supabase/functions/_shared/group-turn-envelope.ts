@@ -131,14 +131,14 @@ function configuredPrompts(speaker: GroupTurnSpeaker): string[] {
 }
 
 function normalizePhoneTitle(value: unknown): string {
-  return asText(value).normalize("NFKC").replace(/\\s+/gu, "").toLocaleLowerCase();
+  return asText(value).normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase();
 }
 
 function configuredPhoneTitles(speaker: GroupTurnSpeaker, playerName: string): string[] {
   return configuredPrompts(speaker).map((prompt) =>
     (prompt.split("|", 1)[0] || "").trim()
-      .replace(/\\{CHAR\\}/g, speaker.name)
-      .replace(/\\{USER\\}/g, asText(playerName) || "玩家")
+      .replace(/\{CHAR\}/g, speaker.name)
+      .replace(/\{USER\}/g, asText(playerName) || "玩家")
       .slice(0, 80)
   );
 }
