@@ -307,3 +307,30 @@ Deno.test("one malformed legacy phone notice does not block another character up
     { characterId: "b", notifications: [{ title: "💼公司訊息", body: "新的會議通知。" }] },
   ]);
 });
+
+
+Deno.test("accepts provider phone_updates notice arrays used by live group generations", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "a", text: "*夜辰抬眼看向你。*\\n\\n夜辰：我知道了。" }],
+    phone_updates: [{
+      character_id: "a",
+      notice: [{ title: "👔夜辰衣著/姿勢", body: "夜辰穿著深色襯衫，站在客廳窗邊。" }],
+    }],
+    story_world_state: { time: "2026-11-16 19:30", location: "蘇清雅的辦公室" },
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.phoneUpdates[0].notifications[0].body, "夜辰穿著深色襯衫，站在客廳窗邊。");
+  assertEquals(result.envelope?.storyWorldState, { storyTime: "2026-11-16 19:30", storyLocation: "蘇清雅的辦公室" });
+});
+
+Deno.test("accepts provider phone_updates updates arrays used by legacy group generations", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "a", content: "有效角色發言" }],
+    phone_updates: [{
+      speaker_id: "a",
+      updates: [{ title: "👔夜辰衣著/姿勢", body: "夜辰已換上深色襯衫。" }],
+    }],
+  }), roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.phoneUpdates[0].notifications[0].body, "夜辰已換上深色襯衫。");
+});
