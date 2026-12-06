@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
 const frontend = html + "\\n" + fs.readFileSync("app.js", "utf8");
 const videoRuntime=fs.readFileSync("character-video.js","utf8");
 const linkedCss = [...html.matchAll(/<link[^>]+>/gi)]
