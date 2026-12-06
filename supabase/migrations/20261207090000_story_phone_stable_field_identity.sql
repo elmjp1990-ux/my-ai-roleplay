@@ -87,6 +87,7 @@ BEGIN
       ON CONFLICT (session_id, field_index) DO UPDATE SET
         user_id = EXCLUDED.user_id,
         character_id = EXCLUDED.character_id,
+        field_id = EXCLUDED.field_id,
         title = EXCLUDED.title,
         body = EXCLUDED.body,
         source_turn_id = EXCLUDED.source_turn_id,

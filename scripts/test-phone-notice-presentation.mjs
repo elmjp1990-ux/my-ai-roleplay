@@ -48,7 +48,7 @@ assert.match(phoneBlock, /const configuredPhonePrompts=authorPhonePrompts\.lengt
   'Story Phone must use defaults only when no author rows were configured');
 assert.match(phoneBlock, /const configuredRows=configuredPhonePrompts\.slice\(0,configuredFieldLimit\)\.map/,
   'configured phone labels must always render as primary rows in single and group phones');
-assert.match(phoneBlock, /const state=storyPhoneStates\.find\(item=>phoneConfiguredTitleMatches\(row,item\.title\)\)/,
+assert.match(phoneBlock, /storyPhoneStates\.find\(item=>configuredPhoneFieldIds\[index\]&&item\.field_id===configuredPhoneFieldIds\[index\]\)\|\|storyPhoneStates\.find\(item=>phoneConfiguredTitleMatches\(row,item\.title\)\)/,
   'AI-generated phone state must follow the same configured field when the author reorders rows');
 assert.match(phoneBlock, /const validState=state&&String\(state\.body\|\|\x27\x27\)\.trim\(\)\?state:null/,
   'only a non-empty state for the current configured title may be displayed');

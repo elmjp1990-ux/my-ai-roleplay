@@ -311,6 +311,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
           event_type: "notification",
           title: label,
           body: `${playerName}目前穿著${explicitPlayerAppearance}`,
+          ...(configuredFieldIds[index] ? { field_id: configuredFieldIds[index] } : {}),
         };
       }
       // Stable field_id is authoritative across renames and reorderings.
@@ -338,6 +339,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
           event_type: "notification",
           title: label,
           body: priorState ? boundedText(priorState.body, 600) : fallbackBodyForLabel(label),
+          ...(configuredFieldIds[index] ? { field_id: configuredFieldIds[index] } : {}),
         };
       }
       const candidateBody = candidate.body || fallbackBodyForLabel(label);
@@ -353,6 +355,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
         title: label,
         body: (preservePrior ? boundedText(priorState.body, 600) : candidateBody)
           .replace(/\\s*[\\r\\n]+\\s*/g, "；").slice(0, 600),
+        ...(configuredFieldIds[index] ? { field_id: configuredFieldIds[index] } : {}),
       };
     });
   }
