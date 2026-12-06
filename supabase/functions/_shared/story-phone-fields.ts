@@ -51,7 +51,7 @@ export function buildStoryPhonePrompts(value: unknown): string[] {
 }
 
 
-export type StoryPhoneStateSnapshot = { field_index: number; title: string; body: string };
+export type StoryPhoneStateSnapshot = { field_index: number; field_id?: string; title: string; body: string };
 
 const normalizeStoryPhoneTitle = (value: unknown): string =>
   (typeof value === "string" ? value : "").normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase();
@@ -75,6 +75,7 @@ export function filterStoryPhoneStatesToConfiguredPrompts(
   prompts: string[],
   characterName: string,
   playerName: string,
+  fieldIds: string[] = [],
 ): StoryPhoneStateSnapshot[] {
   const source = Array.isArray(states) ? states : [];
   const configuredTitles = prompts.map((prompt) =>
@@ -83,22 +84,23 @@ export function filterStoryPhoneStatesToConfiguredPrompts(
   const usedIndexes = new Set<number>();
   return source.flatMap((state) => {
     const savedTitle = normalizeStoryPhoneTitle(state?.title);
+    const idIndex = state?.field_id
+      ? fieldIds.findIndex((id, index) => id === state.field_id && !usedIndexes.has(index))
+      : -1;
     const matchingTitleIndex = configuredTitles.findIndex((title, index) =>
       title && title === savedTitle && !usedIndexes.has(index)
     );
     const explicitIndex = Number.isInteger(state?.field_index) && state.field_index >= 0
       && state.field_index < configuredTitles.length ? state.field_index : null;
-    // Exact title match wins even after reordering. Index may only resolve
-    // duplicate labels when the saved title also matches that indexed field.
-    const matchingIndex = matchingTitleIndex >= 0
-      ? matchingTitleIndex
+    const matchingIndex = idIndex >= 0 ? idIndex
+      : matchingTitleIndex >= 0 ? matchingTitleIndex
       : explicitIndex !== null && configuredTitles[explicitIndex] === savedTitle && !usedIndexes.has(explicitIndex)
-        ? explicitIndex
-        : -1;
+        ? explicitIndex : -1;
     if (matchingIndex < 0 || usedIndexes.has(matchingIndex) || !state?.body) return [];
     usedIndexes.add(matchingIndex);
     return [{
       field_index: matchingIndex,
+      ...(fieldIds[matchingIndex] ? { field_id: fieldIds[matchingIndex] } : {}),
       title: resolveStoryPhoneFieldTitle(prompts[matchingIndex], characterName, playerName),
       body: String(state.body).slice(0, 600),
     }];

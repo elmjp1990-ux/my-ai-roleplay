@@ -528,3 +528,18 @@ Deno.test("Story normalizer removes a redundant active-character prefix before a
     "Ordinary dialogue mentioning an NPC must keep the active speaker",
   );
 });
+
+
+Deno.test("stable phone field ids preserve state and accept renamed current-turn fields", () => {
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "角色自然接續劇情。",
+    phone_events: [{ field_id: "field-outfit", field_index: 1, event_type: "notification", title: "全新欄位名稱", body: "白襯衫與長裙" }],
+  }), {
+    configuredPrompts: ["工作|待辦", "今日造型|依場景更新"],
+    configuredFieldIds: ["field-work", "field-outfit"],
+    currentPhoneStates: [{ field_index: 1, field_id: "field-outfit", title: "舊衣著標題", body: "深色襯衫" }],
+  });
+  assertEquals(parsed.phone_events[1].title, "今日造型");
+  assertEquals(parsed.phone_events[1].body, "白襯衫與長裙");
+  assertEquals(parsed.phone_events[1].field_id, "field-outfit");
+});
