@@ -73,7 +73,7 @@ assert.match(phoneStateMigration, /IS DISTINCT FROM EXCLUDED\.body/,
   'Unchanged phone field values must not be refreshed on every turn');
 assert.match(phoneStateMigration, /e\.event_type <> 'notification'/,
   'Replaceable status snapshots must be hidden from historical event output');
-assert.match(storyPrompt, /phone_events 固定只有 5 筆/);
+assert.match(storyPrompt, /phone_events 是每回合必要欄位，不得整個省略/);
 assert.match(storyPrompt, /event_type 一律使用 notification/);
 assert.match(storyPrompt, /不得建立訊息、社群貼文、未接來電、語音留言等歷史事件/);
 assert.match(storyPrompt, /沒有新資訊時原樣延續/);
