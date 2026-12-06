@@ -194,6 +194,8 @@ async function buildStoryMessages(
   const currentStoryWorldState = worldStateResult.data
     ? { story_time: asString(worldStateResult.data.story_time), story_location: asString(worldStateResult.data.story_location) }
     : null;
+  const currentCharacterName = asString(character.name) || asString(snapshot.name) || "角色";
+  const currentPlayerName = asString(profile.nickname) || "玩家";
   const phoneHistory = filterStoryPhoneStatesToConfiguredPrompts(
     (Array.isArray(phoneStateResult.data) ? phoneStateResult.data : []).map((item: DbRow) => ({
       field_index: Number(item.field_index),
@@ -201,8 +203,8 @@ async function buildStoryMessages(
       body: asString(item.body),
     })),
     phonePrompts,
-    characterName,
-    playerName,
+    currentCharacterName,
+    currentPlayerName,
   );
   const recentSuggestedReplies = historyRows.filter((row: DbRow) => row.role === "assistant")
     .slice().reverse().map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
