@@ -203,6 +203,9 @@ Deno.test("group suggestion parser recovers JSON and fills missing slots from th
   assertEquals(recovered.length, 3);
   assertEquals(recovered.every((item) => item.trim().length > 0), true);
   assertEquals(recovered[1], "想知道細節");
+  const noModelSuggestions = parseGroupSuggestedReplies('{"speeches":[]}');
+  assertEquals(noModelSuggestions.length, 3);
+  assertEquals(noModelSuggestions.every((item) => item.trim().length > 0), true);
 });
 
 Deno.test("group suggestion parser accepts the same common field aliases as single chat", () => {

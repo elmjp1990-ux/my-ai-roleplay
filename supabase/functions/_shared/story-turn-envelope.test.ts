@@ -12,7 +12,6 @@ Deno.test("latest author phone fields filter deleted, renamed, and repurposed st
   const filtered = filterStoryPhoneStatesToConfiguredPrompts([
     { field_index: 0, title: "💭 江辰遠目前的想法", body: "有效的舊狀態" },
     { field_index: 2, title: "👔 江辰遠衣著/姿勢", body: "同一欄位改名後仍保留狀態" },
-    { field_index: 2, title: "👔 江辰遠穿著", body: "同一欄位改名後仍保留狀態" },
     { field_index: 3, title: "👗 Una衣著/姿勢", body: "玩家衣著" },
     { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "待辦" },
     { field_index: 5, title: "舊的第六欄", body: "超出欄位數" },
@@ -25,6 +24,7 @@ Deno.test("latest author phone fields filter deleted, renamed, and repurposed st
   ], "江辰遠", "Una");
   assertEquals(filtered, [
     { field_index: 0, title: "💭 江辰遠目前的想法", body: "有效的舊狀態" },
+    { field_index: 2, title: "👔 江辰遠穿著", body: "同一欄位改名後仍保留狀態" },
     { field_index: 3, title: "👗 Una衣著/姿勢", body: "玩家衣著" },
     { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "待辦" },
   ]);
