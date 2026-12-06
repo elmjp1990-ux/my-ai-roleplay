@@ -1,0 +1,136 @@
+\\set ON_ERROR_STOP on
+BEGIN;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+END
+$$;
+
+CREATE TABLE public.story_turn_evaluations (
+  turn_id uuid PRIMARY KEY,
+  session_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  character_id uuid NOT NULL,
+  affinity_delta integer NOT NULL DEFAULT 0,
+  phone_events jsonb NOT NULL DEFAULT '[]'::jsonb,
+  status text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  applied_at timestamptz
+);
+CREATE TABLE public.chat_turn_charges (
+  turn_id uuid PRIMARY KEY,
+  status text NOT NULL
+);
+CREATE TABLE public.story_relationship_states (
+  session_id uuid PRIMARY KEY,
+  user_id uuid NOT NULL,
+  affinity integer NOT NULL DEFAULT 0,
+  relationship_stage text NOT NULL DEFAULT 'unknown',
+  turn_count_since_summary integer NOT NULL DEFAULT 0
+);
+CREATE TABLE public.story_phone_states (
+  session_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  character_id uuid NOT NULL,
+  field_index smallint NOT NULL,
+  title text NOT NULL,
+  body text NOT NULL,
+  source_turn_id uuid NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  UNIQUE (session_id, field_index)
+);
+CREATE TABLE public.story_phone_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  character_id uuid NOT NULL,
+  turn_id uuid NOT NULL,
+  event_index smallint NOT NULL,
+  event_type text NOT NULL,
+  title text NOT NULL,
+  body text NOT NULL,
+  UNIQUE (turn_id, event_index)
+);
+CREATE FUNCTION public.is_service_role_request() RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT current_setting('request.jwt.claim.role', true) = 'service_role'
+$$;
+CREATE FUNCTION public.story_relationship_stage_for_affinity(integer) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$ SELECT 'unknown'::text $$;
+
+INSERT INTO public.story_relationship_states(session_id,user_id,affinity,relationship_stage)
+VALUES ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',0,'unknown');
+
+-- A prior applied turn contains recoverable state and a generic placeholder.
+INSERT INTO public.story_turn_evaluations(turn_id,session_id,user_id,character_id,phone_events,status,created_at)
+VALUES (
+  '30000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000001',
+  '40000000-0000-4000-8000-000000000001',
+  '[{"event_type":"notification","title":"角色想法","body":"仍記得昨晚一起散步。"},{"event_type":"notification","title":"最近收到的訊息","body":"目前尚未有更新"}]'::jsonb,
+  'applied',
+  '2026-12-05T10:00:00Z'
+);
+
+\\i supabase/migrations/20261206190000_preserve_story_phone_state_on_omitted_metadata.sql
+
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.story_phone_states) <> 1
+     OR (SELECT body FROM public.story_phone_states WHERE field_index = 0) <> '仍記得昨晚一起散步。' THEN
+    RAISE EXCEPTION 'phone state backfill did not restore the latest meaningful field';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.story_phone_states WHERE field_index = 1) THEN
+    RAISE EXCEPTION 'generic empty-state placeholder must not be restored';
+  END IF;
+END
+$$;
+
+SELECT set_config('request.jwt.claim.role','service_role',true);
+INSERT INTO public.chat_turn_charges(turn_id,status)
+VALUES ('30000000-0000-4000-8000-000000000002','settled');
+INSERT INTO public.story_turn_evaluations(turn_id,session_id,user_id,character_id,affinity_delta,phone_events,status)
+VALUES (
+  '30000000-0000-4000-8000-000000000002',
+  '10000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000001',
+  '40000000-0000-4000-8000-000000000001',
+  0,'[]'::jsonb,'queued'
+);
+SELECT public.apply_story_turn_evaluation('30000000-0000-4000-8000-000000000002');
+
+DO $$
+BEGIN
+  IF (SELECT body FROM public.story_phone_states WHERE field_index = 0) <> '仍記得昨晚一起散步。' THEN
+    RAISE EXCEPTION 'an omitted phone_events array erased an existing snapshot';
+  END IF;
+END
+$$;
+
+-- A non-empty shorter field list still removes fields the author actually removed.
+INSERT INTO public.chat_turn_charges(turn_id,status)
+VALUES ('30000000-0000-4000-8000-000000000003','settled');
+INSERT INTO public.story_turn_evaluations(turn_id,session_id,user_id,character_id,affinity_delta,phone_events,status)
+VALUES (
+  '30000000-0000-4000-8000-000000000003',
+  '10000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000001',
+  '40000000-0000-4000-8000-000000000001',
+  0,'[{"event_type":"notification","title":"角色想法","body":"今天開始新的工作。"}]'::jsonb,'queued'
+);
+SELECT public.apply_story_turn_evaluation('30000000-0000-4000-8000-000000000003');
+
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.story_phone_states) <> 1
+     OR (SELECT body FROM public.story_phone_states WHERE field_index = 0) <> '今天開始新的工作。' THEN
+    RAISE EXCEPTION 'non-empty field list did not update current field and remove trailing author fields';
+  END IF;
+END
+$$;
+
+ROLLBACK;
