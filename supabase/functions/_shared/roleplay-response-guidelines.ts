@@ -42,3 +42,27 @@ export function buildRoleplayResponseGuidelines(mode: RoleplayResponseMode): str
   }
   return shared.join("\n\n");
 }
+
+
+export const POYOZZ_ROLEPLAY_MIN_REPLY_CHARS = 320;
+
+/** A short answer is retried once by continuation, unless the player asked for brevity. */
+export function shouldContinueShortRoleplayReply(reply: string, userMessage = ""): boolean {
+  if (reply.trim().length >= POYOZZ_ROLEPLAY_MIN_REPLY_CHARS) return false;
+  return !/(?:簡短|簡要|短一點|一句話|幾個字|不要太長|精簡回答|briefly|in one sentence|short answer)/iu.test(userMessage);
+}
+
+/** Accept plain continuation text and recover common JSON-wrapped provider replies. */
+export function extractRoleplayContinuationText(value: string): string {
+  const source = value.trim().replace(/^\u0060{3}(?:text|markdown)?\s*/iu, "").replace(/\s*\u0060{3}$/u, "").trim();
+  try {
+    const parsed = JSON.parse(source);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const row = parsed as Record<string, unknown>;
+      for (const key of ["continuation", "reply", "content", "text"]) {
+        if (typeof row[key] === "string" && row[key].trim()) return row[key].trim();
+      }
+    }
+  } catch { /* Plain-text continuation is the normal contract. */ }
+  return source;
+}
