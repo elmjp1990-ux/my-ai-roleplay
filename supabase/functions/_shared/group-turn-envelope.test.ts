@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { mergeGroupSuggestedReplies, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
+import { mergeGroupSuggestedReplies, parseGroupSuggestedReplies, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
 
 const roster = [
   { id: "a", name: "夜辰", sceneId: "scene-1", sceneName: "客廳", phoneSettings: { noticePrompts: ["👔{CHAR}衣著/姿勢 | 角色目前狀態"] }, phoneNotifications: [{ title: "舊訊息", body: "保留既有狀態" }] },
@@ -161,6 +161,12 @@ Deno.test("group suggestions preserve slots, trim values, and leave missing posi
     ["  本輪第一則  ", null, ""],
   ), ["本輪第一則", "", ""]);
   assertEquals(mergeGroupSuggestedReplies([]), ["", "", ""]);
+});
+
+Deno.test("group suggestion parser recovers JSON after prose or a code fence", () => {
+  assertEquals(parseGroupSuggestedReplies('以下是結果：\n```json\n{"suggested_replies":["新一","新二","新三"]}\n```'),
+    ["新一", "新二", "新三"]);
+  assertEquals(parseGroupSuggestedReplies('{"speeches":[]}'), ["", "", ""]);
 });
 
 Deno.test("recovers dialogue when the JSON wrapper omits or corrupts the speaker id", () => {
