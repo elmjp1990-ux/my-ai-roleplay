@@ -193,6 +193,13 @@ assert.match(groupEnvelope,/prompts\.map/,"configured phone fields must be recon
 assert.match(singleEdge,/buildRoleplayResponseGuidelines\("single"\)/,"single chat must use the canonical shared roleplay response contract");
 assert.match(groupEdge,/buildRoleplayResponseGuidelines\("group"\)/,"group chat must use the same canonical roleplay response contract");
 assert.match(sharedRoleplayGuidelines,/300～600 字元/,"the shared long-reply target must remain 300–600 characters");
+assert.match(sharedRoleplayGuidelines,/POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS = 3072/,"single and group chat must share one generous completion-token ceiling");
+assert.match(sharedRoleplayGuidelines,/不是最低門檻/,"response length must be a target, never a minimum acceptance gate");
+assert.match(sharedRoleplayGuidelines,/不得因不足 300 字而拒絕/,"short but usable replies must never be rejected for length");
+assert.match(sharedOpenRouter,/body\.max_tokens = Math\.floor\(Number\(options\.maxTokens\)\)/,"OpenRouter must apply only the optional output-token ceiling");
+assert.doesNotMatch(sharedOpenRouter,/min_tokens|minimum_tokens/,"the shared generation request must not set a minimum output-token requirement");
+assert.match(singleEdge,/maxTokens: POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS/,"single chat must use the shared completion-token ceiling");
+assert.match(groupEdge,/maxTokens: POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS/,"group chat must use the same shared completion-token ceiling");
 assert.match(sharedRoleplayGuidelines,/主動敘事與事件推進/,"the shared response contract must include proactive story progression");
 assert.match(groupEdge,/requestOpenRouterChatCompletion\(/,"group chat must reuse the shared OpenRouter client");
 assert.match(sharedOpenRouter,/buildOpenRouterProviderOptions\(/,"all chat modes must share the approved no-training provider allowlist");
