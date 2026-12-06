@@ -535,6 +535,7 @@ Deno.serve(async (request) => {
   const phoneUpdatesForRpc = serializeGroupPhoneUpdatesForRpc(parsed.phoneUpdates);
   const { data: completed, error: completeError } = await admin.rpc("complete_group_chat_turn", {
     p_user_id: user.id, p_turn_id: turnId, p_speeches: speeches, p_phone_updates: phoneUpdatesForRpc,
+    p_suggested_replies: suggestedReplies,
   });
   if (completeError || completed !== "completed") {
     // A completion RPC that acquires the transaction locks after the deadline
@@ -583,11 +584,6 @@ Deno.serve(async (request) => {
       };
     }
   }
-
-  const { error: suggestionSaveError } = await admin.from("chat_group_turns")
-    .update({ suggested_replies: suggestedReplies })
-    .eq("id", turnId).eq("user_id", user.id);
-  if (suggestionSaveError) console.warn("group_chat_turn_suggestions_persist_failed", { code: suggestionSaveError.code || "unknown" });
 
   const { data: saved, error: savedError } = await admin.from("chat_group_messages")
     .select("id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at")
