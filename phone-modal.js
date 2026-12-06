@@ -25,8 +25,7 @@
     const foundPhoneSettings=visibleFound?.phoneSettings||visibleFound?.phone_settings||{};
     const phoneSettings=Object.keys(memberPhoneSettings).length?memberPhoneSettings:foundPhoneSettings;
     const memberNotices=Array.isArray(member.phoneNotifications)?member.phoneNotifications:[];
-    const foundNotices=Array.isArray(visibleFound?.phoneNotifications)?visibleFound.phoneNotifications:[];
-    const phoneNotifications=memberNotices.length?memberNotices:foundNotices;
+    const phoneNotifications=memberNotices;
     return {...member,...(visibleFound||{}),id:characterId,name:visibleFound?.name||member.name||'角色',phoneSettings,phoneNotifications};
   }):[];
   let groupPhoneReadError='';
@@ -54,6 +53,7 @@
     }catch(error){
       groupPhoneReadError=String(error?.message||'群組手機通知同步失敗');
       console.warn('群組手機通知讀取失敗：',groupPhoneReadError);
+      toast('群組手機通知暫時無法同步，顯示的是上次已載入的資料。');
     }
   }
   let character;
