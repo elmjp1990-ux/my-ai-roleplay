@@ -102,12 +102,12 @@
     "👗 {USER}衣著/姿勢",
     "🗒️ {CHAR}代辦事項"
   ];
-  const authorPhonePrompts=Array.isArray(character.phoneSettings?.noticePrompts)
+  const authorPhonePrompts=(Array.isArray(character.phoneSettings?.noticePrompts)
     ?character.phoneSettings.noticePrompts
-    :Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[];
-  const configuredPhonePrompts=authorPhonePrompts.length
-    ?authorPhonePrompts.slice(0,8)
-    :storyPhoneFieldTitles;
+    :Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[])
+    .filter(row=>String(row||'').split('|')[0].trim())
+    .slice(0,8);
+  const configuredPhonePrompts=authorPhonePrompts.length?authorPhonePrompts:storyPhoneFieldTitles;
   const configuredFieldLimit=8;
   let storyPhoneEvents=[];
   let storyPhoneStates=[];
