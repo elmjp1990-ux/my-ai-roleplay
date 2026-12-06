@@ -34,6 +34,22 @@
       const client=window.mySupabase;
       const {data:{user},error:authError}=await client.auth.getUser();
       if(authError||!user||user.id!==uid)throw new Error('登入狀態已變更，請重新開啟群組。');
+      // Refresh each member's public/author-visible phone settings from the live
+      // character row; never replace a non-author's frozen private/deleted snapshot.
+      const memberIds=members.map(member=>String(member.id||member.characterId||member.character_id||'')).filter(isUuid);
+      if(memberIds.length){
+        const liveResult=await client.from('characters')
+          .select('id,author_id,name,phone_settings,visibility,deleted_at')
+          .in('id',memberIds);
+        if(!liveResult.error){
+          const liveById=new Map((Array.isArray(liveResult.data)?liveResult.data:[]).map(row=>[String(row.id),row]));
+          members=members.map(member=>{
+            const live=liveById.get(String(member.id||member.characterId||member.character_id||''));
+            const canUseLive=live&&(live.author_id===uid||(!live.deleted_at&&live.visibility==='public'));
+            return canUseLive?{...member,name:live.name||member.name,phoneSettings:live.phone_settings||{}}:member;
+          });
+        }
+      }
       const {data,error}=await client.from('chat_group_members')
         .select('character_id,phone_notifications')
         .eq('group_id',group.id);
@@ -68,6 +84,25 @@
     character={...savedRole,...sessionRole,phoneSettings:isGroup
       ?(sessionRole.phoneSettings||sessionRole.phone_settings||{})
       :(savedRole?.phoneSettings||savedRole?.phone_settings||sessionRole.phoneSettings||sessionRole.phone_settings||{})};
+    // Local character cards can be stale after an author edits phone fields.
+    // Refresh only fields the current player is allowed to see; private/deleted
+    // characters for non-authors continue using the session snapshot above.
+    if(window.mySupabase&&isUuid(character.id)){
+      try{
+        const client=window.mySupabase;
+        const {data:{user},error:authError}=await client.auth.getUser();
+        if(!authError&&user?.id===uid){
+          const {data:live,error}=await client.from('characters')
+            .select('id,author_id,name,phone_settings,visibility,deleted_at')
+            .eq('id',character.id).maybeSingle();
+          if(!error&&live&&(live.author_id===uid||(!live.deleted_at&&live.visibility==='public'))){
+            character={...character,name:live.name||character.name,phoneSettings:live.phone_settings||{}};
+          }
+        }
+      }catch(error){
+        console.warn('Story Phone 最新角色欄位讀取失敗，暫用已載入設定：',String(error?.message||error));
+      }
+    }
   }
   // Creator notice prompts guide AI generation only; never render raw instructions to players.
   // Resolve {CHAR}/{USER} before matching so the configured row and its AI snapshot
