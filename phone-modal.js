@@ -74,7 +74,11 @@
   // share one canonical title instead of rendering an empty row plus a duplicate.
   const phonePlayerName=group?.playerName||session?.playerName||'你';
   const resolvePhoneFieldTitle=value=>replaceRoleplayVariables(String(value||'').split('|')[0].trim(),phonePlayerName,character.name||'角色').replace(/\s+/g,' ').trim();
-  const phoneTitleKey=value=>String(value||'').normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
+  const phoneTitleKey=value=>String(value||'')
+    .replaceAll(phonePlayerName,'{USER}')
+    .replaceAll('你','{USER}')
+    .replaceAll(character.name||'','{CHAR}')
+    .normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
   const noticeSources=isGroup
     ?[character.phoneNotifications]
     :session?.storyMode&&session?.cloudOwned
@@ -98,12 +102,13 @@
     "👗 {USER}衣著/姿勢",
     "🗒️ {CHAR}代辦事項"
   ];
-  const configuredPhonePrompts=!isGroup&&session?.storyMode
-    ?storyPhoneFieldTitles
-    :isGroup
-      ?(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:[])
-      :(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]);
-  const configuredFieldLimit=!isGroup&&session?.storyMode?5:8;
+  const authorPhonePrompts=Array.isArray(character.phoneSettings?.noticePrompts)
+    ?character.phoneSettings.noticePrompts
+    :Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[];
+  const configuredPhonePrompts=authorPhonePrompts.length
+    ?authorPhonePrompts.slice(0,8)
+    :storyPhoneFieldTitles;
+  const configuredFieldLimit=8;
   let storyPhoneEvents=[];
   let storyPhoneStates=[];
   let storyMemorySummaries=null;
@@ -205,7 +210,7 @@
     if(!title||configuredTitleKeys.has(titleKey))return null;
     configuredTitleKeys.add(titleKey);
     const state=stateByIndex.get(index);
-    const validState=state&&(!session?.storyMode||Number(state.field_index)===index)&&phoneTitleKey(resolvePhoneFieldTitle(state.title||''))===titleKey?state:session?.storyMode&&state&&Number(state.field_index)===index?state:null;
+    const validState=state&&Number(state.field_index)===index&&phoneTitleKey(resolvePhoneFieldTitle(state.title||''))===titleKey?state:null;
     const generatedNotice=noticeByTitle.get(titleKey);
     return {title,body:String(validState?.body||generatedNotice?.body||'目前尚未有更新')};
   }).filter(Boolean);
