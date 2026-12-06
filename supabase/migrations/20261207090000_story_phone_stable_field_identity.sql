@@ -58,10 +58,14 @@ BEGIN
       updated_at = clock_timestamp()
   WHERE session_id = v_eval.session_id;
 
-  -- Remove stale state rows when the author removes configured fields.
-  DELETE FROM public.story_phone_states
-  WHERE session_id = v_eval.session_id
-    AND field_index >= jsonb_array_length(v_eval.phone_events);
+  -- An omitted phone_events array means the model supplied no phone metadata
+  -- this turn. Preserve every saved snapshot. Only a non-empty array can prove
+  -- that the author removed trailing configured fields.
+  IF jsonb_array_length(v_eval.phone_events) > 0 THEN
+    DELETE FROM public.story_phone_states
+    WHERE session_id = v_eval.session_id
+      AND field_index >= jsonb_array_length(v_eval.phone_events);
+  END IF;
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(v_eval.phone_events)
   LOOP
