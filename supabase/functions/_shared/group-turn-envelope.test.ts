@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { mergeGroupSuggestedReplies, parseGroupSuggestedReplies, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
+import { filterGroupPhoneNotificationsToConfiguredFields, mergeGroupSuggestedReplies, parseGroupSuggestedReplies, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
 
 const roster = [
   { id: "a", name: "夜辰", sceneId: "scene-1", sceneName: "客廳", phoneSettings: { noticePrompts: ["👔{CHAR}衣著/姿勢 | 角色目前狀態"] }, phoneNotifications: [{ title: "舊訊息", body: "保留既有狀態" }] },
@@ -10,8 +10,8 @@ Deno.test("parses every member phone field even when only one character speaks",
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "*抬眼*妳回來了。*他將桌上的文件收好，替妳留出座位。*今天的事我已經安排好了，我們可以慢慢談。" }],
     phone_updates: [
-      { character_id: "a", notifications: [{ title: "model title ignored", body: "目前穿著深色襯衫，站在客廳窗邊。" }] },
-      { character_id: "b", notifications: [{ title: "model title ignored", body: "下午會議改到三點，助理已更新行程。" }] },
+      { character_id: "a", notifications: [{ field_index: 0, title: "model title ignored", body: "目前穿著深色襯衫，站在客廳窗邊。" }] },
+      { character_id: "b", notifications: [{ field_index: 0, title: "model title ignored", body: "下午會議改到三點，助理已更新行程。" }] },
     ],
     story_world_state: { story_time: "2026-11-16 19:30", story_location: "蘇清雅的辦公室" },
   }), roster, "Una Kao").envelope;
@@ -42,7 +42,7 @@ Deno.test("omitted phone updates preserve prior states and never invalidate vali
 Deno.test("partial phone updates are merged with prior state instead of rejecting the turn", () => {
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "有效角色發言" }],
-    phone_updates: [{ character_id: "b", notifications: [{ title: "工作", body: "會議延後" }] }],
+    phone_updates: [{ character_id: "b", notifications: [{ field_index: 0, title: "工作", body: "會議延後" }] }],
   }), roster);
   assertEquals(result.errorCode, null);
   assertEquals(result.envelope?.speeches[0].content, "夜辰：有效角色發言");
@@ -93,7 +93,7 @@ Deno.test("accepts omitted model titles for configured fields and rejects missin
   const overlongDuplicateTitle = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "有效角色發言" }],
     phone_updates: [
-      { character_id: "a", notifications: [{ title: "模型重複輸出的標題".repeat(20), body: "狀態正常" }] },
+      { character_id: "a", notifications: [{ field_index: 0, title: "模型重複輸出的標題".repeat(20), body: "狀態正常" }] },
       { character_id: "b", notifications: [{ title: "", body: "公司行程正常" }] },
     ],
   }), roster);
@@ -122,6 +122,29 @@ Deno.test("keeps prior phone state only for characters without configured fields
   assertEquals(result.envelope?.phoneUpdates, [
     { characterId: "a", notifications: [{ title: "舊訊息", body: "保留既有狀態" }] },
   ]);
+});
+
+Deno.test("latest author field labels control group phone state and explicit field_index survives title changes", () => {
+  const changed = {
+    id: "a", name: "夜辰",
+    phoneSettings: { noticePrompts: ["🧠{CHAR}內心狀態 | 新版指示"] },
+    phoneNotifications: [
+      { title: "👔夜辰衣著/姿勢", body: "舊欄位內容不可沿用" },
+      { title: "已刪除欄位", body: "已刪除內容不可進入提示詞" },
+    ],
+  };
+  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(changed, "Una"), []);
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "a", content: "有效角色發言" }],
+    phone_updates: [{
+      character_id: "a",
+      notifications: [{ field_index: 0, title: "模型自訂顯示文字", body: "最新內心狀態" }],
+    }],
+  }), [changed], "Una");
+  assertEquals(result.envelope?.phoneUpdates, [{
+    characterId: "a",
+    notifications: [{ title: "🧠夜辰內心狀態", body: "最新內心狀態" }],
+  }]);
 });
 
 Deno.test("recovers plain-text model output as a character speech", () => {
