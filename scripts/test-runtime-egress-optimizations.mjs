@@ -552,7 +552,7 @@ assert.match(groupPhoneFunction, /phone_settings/);
 assert.match(groupPhoneFunction, /serializeGroupPhoneUpdatesForRpc\(parsed\.phoneUpdates\)/);
 assert.match(groupPhoneFunction, /p_phone_updates: phoneUpdatesForRpc/);
 assert.match(groupPhoneFunction, /phone_updates: parsed\.phoneUpdates/);
-assert.match(groupPhoneParser, /fallbackNotifications[\s\S]*prompts\.map[\s\S]*speaker\.phoneNotifications/);
+assert.match(groupPhoneParser, /filterGroupPhoneNotificationsToConfiguredFields[\s\S]*previous\.find[\s\S]*normalizePhoneTitle/, "group phone state must be matched by the latest configured title, not array position");
 assert.match(groupPhoneUI,/select\('character_id,phone_notifications'\)/,"opening a group phone must reload the authoritative persisted notification state");
 assert.match(groupPhoneUI,/noticeSources=isGroup[\s\S]*?\?\[character\.phoneNotifications\]/,"group phone rendering must use only the active member's canonical notification state");
 assert.doesNotMatch(groupPhoneUI,/group\.phoneNotificationsByCharacter/,"group phone UI must not maintain a duplicate notification cache");
