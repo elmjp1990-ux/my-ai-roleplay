@@ -59,12 +59,12 @@ Deno.test("out-of-range affinity is neutralized and invalid phone events are dro
   assertEquals(parsed.phone_events, [{ event_type: "message", title: "有效", body: "內容" }]);
 });
 
-Deno.test("Story Phone accepts only five configured status fields and text is bounded", () => {
+Deno.test("Story Phone accepts up to eight configured status fields and text is bounded", () => {
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "回覆",
     affinity_delta: -3,
     affinity_reason: "x".repeat(400),
-    phone_events: Array.from({ length: 5 }, (_, index) => ({
+    phone_events: Array.from({ length: 8 }, (_, index) => ({
       event_type: "notification",
       title: "事件" + index,
       body: "內文",
@@ -72,7 +72,7 @@ Deno.test("Story Phone accepts only five configured status fields and text is bo
   }));
   assertEquals(parsed.affinity_delta, -3);
   assertEquals(parsed.affinity_reason.length, 280);
-  assertEquals(parsed.phone_events.length, 5);
+  assertEquals(parsed.phone_events.length, 8);
   assertEquals(parsed.phone_events.every((event) => event.event_type === "notification"), true);
 });
 
@@ -162,6 +162,29 @@ Deno.test("player outfit state comes from explicit current-message evidence even
     "Una Kao目前穿著粉色針織外套搭配杏色長裙",
     "確認工地工具。",
   ]);
+});
+
+Deno.test("player appearance evidence follows the author's custom field position, not a hard-coded slot", () => {
+  const prompts = [
+    "自訂想法|角色當下想法",
+    "工作安排|工作待辦",
+    "重要約定|雙方約定",
+    "今日穿搭|記錄玩家衣著與姿勢",
+    "最新訊息|最近收到的手機訊息",
+    "物品清單|玩家隨身物品",
+    "角色狀態|角色目前狀態",
+  ];
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "角色注意到妳今天的穿著。",
+  }), {
+    configuredPrompts: prompts,
+    currentUserMessage: "*我穿著白色襯衫和深藍色長裙走進客廳*",
+    playerName: "Una",
+    characterName: "江辰遠",
+  });
+  assertEquals(parsed.phone_events.length, 7);
+  assertEquals(parsed.phone_events[3].title, "今日穿搭");
+  assertEquals(parsed.phone_events[3].body, "Una目前穿著白色襯衫和深藍色長裙");
 });
 
 Deno.test("configured phone fields preserve snapshot versus genuine event classification", () => {
@@ -254,7 +277,7 @@ Deno.test("story world state follows contextual time jumps and location correcti
   assertEquals(omitted.story_world_state, previous);
 });
 
-Deno.test("fixed Story Phone fields map by explicit index and reject only invalid fields", () => {
+Deno.test("author-configured Story Phone fields map by explicit index and reject only invalid fields", () => {
   const prompts = [
     "💭 {CHAR}目前的想法|想法",
     "📨 最近收到的訊息|最新手機訊息",
