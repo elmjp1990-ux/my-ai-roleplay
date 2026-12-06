@@ -45,7 +45,7 @@ assert.match(encounterScene, /image\.onerror=\(\)=>\{[\s\S]*?encounter-auto-bg-f
   "Portrait backdrop processing must gracefully mark cross-origin or canvas failures");
 assert.match(frontend, /data-action="encounter-temporary-leave"/);
 assert.doesNotMatch(html, /data-action="encounter-end-prompt"/);
-assert.match(html, /data-action="encounter-end-confirm"/);
+assert.match(frontend, /data-action="encounter-end-confirm"/);
 assert.match(encounterResponsiveCss, /left:50%!important;right:auto!important;transform:translateX\(-50%\)!important/);
 assert.doesNotMatch(encounterScene, /\.encounter-character-sprite\{[^}]*right:-2%/);
 assert.match(html, /function conversationTypingIndicatorHTML/);
