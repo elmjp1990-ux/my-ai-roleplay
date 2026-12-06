@@ -517,7 +517,7 @@ assert.match(chatReadMigration,/mark_chat_session_read/);
 const groupPhoneFunction = fs.readFileSync('supabase/functions/group-chat-turn/index.ts', 'utf8');
 const groupPhoneParser = fs.readFileSync('supabase/functions/_shared/group-turn-envelope.ts', 'utf8');
 const groupPhoneUI = fs.readFileSync('phone-modal.js', 'utf8');
-const groupPhoneShell = fs.readFileSync('index.html', 'utf8');
+const groupPhoneShell = fs.readFileSync('index.html', 'utf8') + '\n' + fs.readFileSync('app.js', 'utf8');
 const groupPhoneStyles = fs.readFileSync('poyozz-ui.css', 'utf8');
 assert.match(groupPhoneMigration, /ADD COLUMN IF NOT EXISTS phone_notifications jsonb NOT NULL DEFAULT '\[\]'::jsonb/);
 assert.match(groupPhoneMigration, /p_phone_updates jsonb/);
