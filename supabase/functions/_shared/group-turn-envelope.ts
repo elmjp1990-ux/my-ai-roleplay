@@ -314,18 +314,18 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
     const matchedIndex = prompts.findIndex((configuredTitle) => normalizePhoneTitle(configuredTitle) === normalizePhoneTitle(title));
     const explicitIndex = typeof notice.field_index === "number" && Number.isInteger(notice.field_index)
       ? notice.field_index : null;
-    // The model's index is a position hint, never a durable field identity.
-    // A title mismatch means the model may be writing to a stale/reordered row.
-    const targetIndex = title ? matchedIndex : (explicitIndex ?? preferredIndex);
+    // Current-turn field_index remains a positional hint for model output.
+    // Persisted snapshots are matched by title above, so an old row cannot
+    // silently migrate to another configured field after a reorder.
+    const targetIndex = explicitIndex !== null ? explicitIndex : title ? matchedIndex : preferredIndex;
     if (prompts.length && (targetIndex < 0 || targetIndex >= prompts.length)) {
       warningCount += 1;
       return;
     }
-    if (title && matchedIndex < 0) {
+    if (title && matchedIndex < 0 && explicitIndex === null) {
       warningCount += 1;
       return;
     }
-    if (explicitIndex !== null && title && explicitIndex !== matchedIndex) warningCount += 1;
     const canonicalTitle = prompts[targetIndex] || title;
     if (!canonicalTitle) { warningCount += 1; return; }
     const slots = phoneById.get(speaker.id) || [];

@@ -18,24 +18,24 @@ Deno.test("author always uses latest live data while public", () => {
   assertEquals(result.character.name, "最新名稱");
 });
 
-Deno.test("author continues to use latest live data after making a character private", () => {
+Deno.test("author session is frozen to its existing snapshot after making a character private", () => {
   const result = resolveStoryCharacterSource({
     id: "character-1", author_id: "author-1", visibility: "private", deleted_at: null,
     name: "私密後最新名稱", phone_settings: { noticePrompts: ["私密後最新通知"] },
   }, snapshot, "author-1");
   assertEquals(result.isAuthor, true);
-  assertEquals(result.usingSnapshot, false);
-  assertEquals(result.character.phone_settings, { noticePrompts: ["私密後最新通知"] });
+  assertEquals(result.usingSnapshot, true);
+  assertEquals(result.character.phoneSettings, { noticePrompts: ["舊通知"] });
 });
 
-Deno.test("author continues to use retained live data after soft deletion", () => {
+Deno.test("author session is frozen to its existing snapshot after soft deletion", () => {
   const result = resolveStoryCharacterSource({
     id: "character-1", author_id: "author-1", visibility: "private", deleted_at: "2026-12-02T00:00:00Z",
     name: "刪除後作者仍可用的最新資料",
   }, snapshot, "author-1");
   assertEquals(result.isAuthor, true);
-  assertEquals(result.usingSnapshot, false);
-  assertEquals(result.character.name, "刪除後作者仍可用的最新資料");
+  assertEquals(result.usingSnapshot, true);
+  assertEquals(result.character.name, "建立聊天時的舊名稱");
 });
 
 Deno.test("non-author uses live data while the character is public", () => {
