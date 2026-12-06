@@ -104,5 +104,5 @@ export function filterStoryPhoneStatesToConfiguredPrompts(
       title: resolveStoryPhoneFieldTitle(prompts[matchingIndex], characterName, playerName),
       body: String(state.body).slice(0, 600),
     }];
-  });
+  }).sort((left, right) => left.field_index - right.field_index);
 }
