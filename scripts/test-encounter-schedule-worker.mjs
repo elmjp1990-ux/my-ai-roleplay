@@ -5,7 +5,7 @@ const worker = fs.readFileSync("supabase/functions/_shared/encounter-schedule-or
 const pipeline = fs.readFileSync("supabase/drafts/encounter-schedule-pipeline.sql", "utf8");
 const fixedSceneMigration = fs.readFileSync("supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql", "utf8");
 const batchSemantics = fs.readFileSync("supabase/migrations/20261117133525_encounter_schedule_batch_semantics.sql", "utf8");
-const html = fs.readFileSync("index.html", "utf8");
+const html = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
 const modalRenderer = fs.readFileSync("modal-renderer.js", "utf8");
 const generator = fs.readFileSync("supabase/functions/_shared/encounter-schedule-generation.ts", "utf8");
 const sparseScheduleMigration = fs.readFileSync("supabase/migrations/20261118074655_encounter_schedules_allow_unavailable_windows.sql", "utf8");
@@ -288,7 +288,7 @@ assert.match(sceneDescriptionMigration, /resolve_encounter_scene_location_key/);
 assert.match(sceneDescriptionMigration, /publish_encounter_scene_metadata/);
 assert.match(sceneDescriptionMigration, /get_encounter_character_schedules_with_scene/);
 assert.match(sceneDescriptionMigration, /poyozz-encounter-schedule-v5-natural-locations-scene-descriptions-2026-11-18/);
-assert.match(fs.readFileSync("index.html", "utf8"), /get_encounter_character_schedules_with_scene/);
+assert.match(fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8"), /get_encounter_character_schedules_with_scene/);
 assert.match(fs.readFileSync("city-map.js", "utf8"), /citySceneDescription/);
 assert.match(weatherWorker, /forecast_days=7/);
 assert.match(weatherWorker, /weeklySync/);
