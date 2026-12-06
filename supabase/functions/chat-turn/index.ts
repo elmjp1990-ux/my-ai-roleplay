@@ -974,6 +974,7 @@ Deno.serve(async (request) => {
     p_turn_id: turnId,
   });
   if (storyEffectsError) {
+    phoneUpdateStatus = "apply_failed";
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_apply_failed",
       stage: "story_turn_effects", error_code: "evaluation_apply_failed",
