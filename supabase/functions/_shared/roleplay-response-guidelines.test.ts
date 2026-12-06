@@ -1,0 +1,19 @@
+import { assertEquals } from "jsr:@std/assert";
+import {
+  extractRoleplayContinuationText,
+  POYOZZ_ROLEPLAY_MIN_REPLY_CHARS,
+  shouldContinueShortRoleplayReply,
+} from "./roleplay-response-guidelines.ts";
+
+Deno.test("shared roleplay continuation threshold is above 300 characters", () => {
+  assertEquals(POYOZZ_ROLEPLAY_MIN_REPLY_CHARS, 320);
+  assertEquals(shouldContinueShortRoleplayReply("短回覆", "一般聊天"), true);
+  assertEquals(shouldContinueShortRoleplayReply("長回覆".repeat(110), "一般聊天"), false);
+  assertEquals(shouldContinueShortRoleplayReply("短回覆", "請簡短回答"), false);
+});
+
+Deno.test("continuation extraction supports plain text and JSON-wrapped provider responses", () => {
+  assertEquals(extractRoleplayContinuationText("自然續寫正文"), "自然續寫正文");
+  assertEquals(extractRoleplayContinuationText('{"continuation":"JSON 續寫"}'), "JSON 續寫");
+  assertEquals(extractRoleplayContinuationText("```text\n續寫文字\n```"), "續寫文字");
+});

@@ -260,6 +260,9 @@ jobs:
         run: node scripts/test-chat-turn-reconciliation-ui.mjs
       - name: Verify roleplay prose, character agency and player point-of-view rules
         run: node scripts/test-story-roleplay-prompt.mjs
+
+      - name: Test shared roleplay continuation policy
+        run: deno test supabase/functions/_shared/roleplay-response-guidelines.test.ts
       - name: Verify phone UI never renders creator-only notification prompts
         run: node scripts/test-phone-notice-presentation.mjs
       - name: Verify Story author live-data and non-author snapshot access policy
