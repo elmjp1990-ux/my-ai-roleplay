@@ -67,17 +67,17 @@ Deno.test("legacy plain text remains a reply and receives three fresh fallback s
 Deno.test("missing Story suggestions are filled from the current reply, never from an older turn", () => {
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "江辰遠：明天我會先去工地確認進度，下午再陪妳去挑選家具。",
-    suggested_replies: ["", "我想先去工地看看", ""],
+    suggested_replies: ["", "我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", ""],
   }));
   assertEquals(parsed.suggested_replies.length, 3);
   assertEquals(parsed.suggested_replies.every((item) => item.trim().length > 0), true);
-  assertEquals(parsed.suggested_replies[1], "我想先去工地看看");
+  assertEquals(parsed.suggested_replies[1], "我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？");
 });
 
 Deno.test("recovers fresh Story suggestions from prose-wrapped JSON", () => {
-  const parsed = parseStoryTurnEnvelope('以下是本輪結果：\n```json\n{"reply":"角色回覆","suggested_replies":["新選項一","新選項二","新選項三"]}\n```');
+  const parsed = parseStoryTurnEnvelope('以下是本輪結果：\n```json\n{"reply":"角色回覆","suggested_replies":["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？","你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？","等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]}\n```');
   assertEquals(parsed.reply, "角色回覆");
-  assertEquals(parsed.suggested_replies, ["新選項一", "新選項二", "新選項三"]);
+  assertEquals(parsed.suggested_replies, ["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]);
 });
 
 Deno.test("out-of-range affinity is neutralized and invalid phone events are dropped", () => {
@@ -117,25 +117,23 @@ Deno.test("suggested replies accept model text and fill every missing slot from 
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: validSuggestions })).suggested_replies,
     validSuggestions,
   );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["短句", "只有對白，沒有動作也可以。", "*只有動作也可以*"] })).suggested_replies,
-    ["短句", "只有對白，沒有動作也可以。", "*只有動作也可以*"],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null, "第三則"] })).suggested_replies,
-    ["第一則", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "第二則", "第三則", "第四則"] })).suggested_replies,
-    ["第一則", "第二則", "第三則"],
-  );
+  const shortAndDuplicate = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["短句", "短句", ""] })).suggested_replies;
+  assertEquals(shortAndDuplicate.length, 3);
+  assertEquals(shortAndDuplicate.every((item) => item.length >= 30 && item.length <= 90), true);
+  assertEquals(new Set(shortAndDuplicate).size, 3);
+  const recoveredMissing = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null, "第三則"] })).suggested_replies;
+  assertEquals(recoveredMissing.length, 3);
+  assertEquals(recoveredMissing.every((item) => item.length >= 30 && item.length <= 90), true);
+  assertEquals(new Set(recoveredMissing).size, 3);
+  const tooMany = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [ "我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？", "第四則" ] })).suggested_replies;
+  assertEquals(tooMany, ["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]);
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [] })).suggested_replies,
     ["「關於回覆，我想再多聽你說一些，也想知道你當時真正的想法。」", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestedReplies: ["任意格式"] })).suggested_replies,
-    ["任意格式", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
+    ["「關於回覆，我想再多聽你說一些，也想知道你當時真正的想法。」", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧，你覺得呢？」"],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestions: ["備選文字"] })).suggested_replies,

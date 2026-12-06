@@ -23,8 +23,8 @@ assert.match(creatorEditorBlock, /data-phone-setting-action="remove"/, 'Characte
 assert.match(creatorEditorBlock, /visibleRows\.map\(\(row,index\)/, 'Character creator must render the saved custom rows rather than a fixed five-field template');
 assert.match(cityMap, /\.slice\(0,8\)\.map\(item =>/, 'Character notice normalization must preserve up to eight custom rows');
 assert.match(cityMap, /form\.querySelectorAll\('\[data-phone-setting-row\]'\)\.length/, 'Character notice saving must follow the number of editable rows');
-assert.match(appSource, /normalizePhoneSettingsForPersistence/, 'Cloud character saves must preserve structured phone field IDs');
-assert.match(appSource, /source\.slice\(0, 8\)/, 'Cloud character saves must persist up to eight custom notice rows');
+assert.match(html, /normalizePhoneSettingsForPersistence/, 'Cloud character saves must preserve structured phone field IDs');
+assert.match(html, /source\.slice\(0, 8\)/, 'Cloud character saves must persist up to eight custom notice rows');
 
 const generatedStart = phone.indexOf('  // Creator notice prompts guide AI generation only; never render raw instructions to players.');
 const generatedEnd = phone.indexOf('  const phoneHeader=', generatedStart);
@@ -160,9 +160,9 @@ assert.match(cityMap, /\.slice\(0,8\)\.map\(item =>/);
 assert.match(creatorEditorBlock, /phoneDisplay/);
 assert.match(creatorEditorBlock, /phoneInstruction/);
 assert.match(creatorEditorBlock, /phoneFieldId/, 'Each author-defined phone field must retain a stable id when edited or reordered');
-assert.match(appSource, /normalizePhoneSettingsForPersistence/);
-assert.match(appSource, /id: id\.slice\(0, 120\), display, instruction/);
-assert.doesNotMatch(appSource, /noticePrompts:\(Array\.isArray\(character\.phoneSettings\.noticePrompts\)[\s\S]{0,220}map\(x=>String\(x\)/,
+assert.match(html, /normalizePhoneSettingsForPersistence/);
+assert.match(html, /id: id\.slice\(0, 120\), display, instruction/);
+assert.doesNotMatch(html, /noticePrompts:\(Array\.isArray\(character\.phoneSettings\.noticePrompts\)[\s\S]{0,220}map\(x=>String\(x\)/,
   'Saving a character must not stringify structured phone fields into [object Object] and discard their IDs');
 assert.match(html, /encounterScheduleDescription:String\(values\.get\('encounterScheduleDescription'\) \|\| ''\)/,
   'Editor draft must retain the schedule field');

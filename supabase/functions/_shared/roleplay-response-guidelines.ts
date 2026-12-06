@@ -15,7 +15,7 @@ export function buildFallbackSuggestedReplies(reply: string): string[] {
     return [
       "「關於" + context + "，我想再多聽你說一些，也想知道你當時真正的想法。」",
       "「你剛才提到" + context + "，這件事後來有什麼進展？我想陪你一起弄清楚。」",
-      "「那我們就從" + context + "開始，慢慢把接下來的安排討論清楚吧。」",
+      "「那我們就從" + context + "開始，慢慢把接下來的安排討論清楚吧，你覺得呢？」",
     ];
   }
   return [

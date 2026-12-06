@@ -192,25 +192,25 @@ Deno.test("group suggestions preserve slots, trim values, and leave missing posi
 });
 
 Deno.test("group suggestion parser recovers JSON and fills missing slots from this turn", () => {
-  assertEquals(parseGroupSuggestedReplies('以下是結果：\n```json\n{"suggested_replies":["新一","新二","新三"]}\n```'),
-    ["新一", "新二", "新三"]);
+  assertEquals(parseGroupSuggestedReplies('以下是結果：\n```json\n{"suggested_replies":["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？","你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？","等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]}\n```'),
+    ["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]);
   const recovered = parseGroupSuggestedReplies(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "夜辰：我已經把明天的安排處理好了。" }],
-    suggested_replies: ["", "想知道細節", ""],
+    suggested_replies: ["", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", ""],
   }));
   assertEquals(recovered.length, 3);
   assertEquals(recovered.every((item) => item.trim().length > 0), true);
-  assertEquals(recovered[1], "想知道細節");
+  assertEquals(recovered[1], "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？");
   const noModelSuggestions = parseGroupSuggestedReplies('{"speeches":[]}');
   assertEquals(noModelSuggestions.length, 3);
   assertEquals(noModelSuggestions.every((item) => item.trim().length > 0), true);
 });
 
 Deno.test("group suggestion parser accepts the same common field aliases as single chat", () => {
-  assertEquals(parseGroupSuggestedReplies('{"suggestedReplies":["別名一","別名二","別名三"]}'),
-    ["別名一", "別名二", "別名三"]);
-  assertEquals(parseGroupSuggestedReplies('{"suggestions":["相容一","相容二","相容三"]}'),
-    ["相容一", "相容二", "相容三"]);
+  assertEquals(parseGroupSuggestedReplies('{"suggestedReplies":["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？","你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？","等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]}'),
+    ["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]);
+  assertEquals(parseGroupSuggestedReplies('{"suggestions":["等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？","我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？","你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？"]}'),
+    ["等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？", "我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？"]);
 });
 
 Deno.test("recovers dialogue when the JSON wrapper omits or corrupts the speaker id", () => {
