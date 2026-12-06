@@ -1,19 +1,19 @@
 \set ON_ERROR_STOP on
 BEGIN;
 
-DO $$
+DO $roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
 END
-$;
+$roles$;
 
 CREATE SCHEMA auth;
 CREATE FUNCTION auth.uid() RETURNS uuid
-LANGUAGE sql STABLE AS $
+LANGUAGE sql STABLE AS $auth$
   SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid
-$;
+$auth$;
 CREATE TABLE public.chat_sessions (
   id uuid PRIMARY KEY,
   user_id uuid NOT NULL,
@@ -70,11 +70,11 @@ CREATE TABLE public.story_phone_events (
   UNIQUE (turn_id, event_index)
 );
 CREATE FUNCTION public.is_service_role_request() RETURNS boolean
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE AS $service$
   SELECT current_setting('request.jwt.claim.role', true) = 'service_role'
-$$;
+$service$;
 CREATE FUNCTION public.story_relationship_stage_for_affinity(integer) RETURNS text
-LANGUAGE sql IMMUTABLE AS $$ SELECT 'unknown'::text $$;
+LANGUAGE sql IMMUTABLE AS $stage$ SELECT 'unknown'::text $stage$;
 
 INSERT INTO public.story_relationship_states(session_id,user_id,affinity,relationship_stage)
 VALUES ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',0,'unknown');
@@ -94,7 +94,7 @@ VALUES (
 \i supabase/migrations/20261206115631_preserve_story_phone_state_on_omitted_metadata.sql
 \i supabase/migrations/20261207090000_story_phone_stable_field_identity.sql
 
-DO $
+DO $backfill$
 DECLARE v_count integer; v_body text; v_field_id text;
 BEGIN
   SELECT count(*) INTO v_count FROM public.story_phone_states;
@@ -109,7 +109,7 @@ BEGIN
     RAISE EXCEPTION 'generic empty-state placeholder must not be restored';
   END IF;
 END
-$$;
+$backfill$;
 
 SELECT set_config('request.jwt.claim.role','service_role',true);
 INSERT INTO public.chat_turn_charges(turn_id,status)
@@ -124,7 +124,7 @@ VALUES (
 );
 SELECT public.apply_story_turn_evaluation('30000000-0000-4000-8000-000000000002');
 
-DO $
+DO $omitted$
 DECLARE v_body text;
 BEGIN
   SELECT body INTO v_body FROM public.story_phone_states WHERE field_index = 0;
@@ -132,7 +132,7 @@ BEGIN
     RAISE EXCEPTION 'an omitted phone_events array erased an existing snapshot';
   END IF;
 END
-$;
+$omitted$;
 
 -- A non-empty shorter field list still removes fields the author actually removed.
 INSERT INTO public.chat_turn_charges(turn_id,status)
@@ -147,7 +147,7 @@ VALUES (
 );
 SELECT public.apply_story_turn_evaluation('30000000-0000-4000-8000-000000000003');
 
-DO $
+DO $update$
 DECLARE v_count integer; v_body text; v_field_id text;
 BEGIN
   SELECT count(*) INTO v_count FROM public.story_phone_states;
@@ -156,6 +156,6 @@ BEGIN
     RAISE EXCEPTION 'non-empty field list did not update current field and remove trailing author fields';
   END IF;
 END
-$;
+$update$;
 
 ROLLBACK;
