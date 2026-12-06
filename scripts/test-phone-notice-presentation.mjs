@@ -181,8 +181,8 @@ assert.match(html, /expectedPhonePrompts/,
 
 console.log('Character editor preserves structured five-field phone settings.');
 
-assert.match(phoneBlock, /configuredFieldLimit=!isGroup&&session\?\.storyMode\?5:8;/,
-  'Story Phone presentation must remain limited to five fields while group phone can use up to eight');
+assert.match(phoneBlock, /const configuredFieldLimit=8;/,
+  'Story and group phones must support up to eight author-defined fields');
 assert.match(phoneBlock, /configuredPhonePrompts\.slice\(0,configuredFieldLimit\)/,
   'Story Phone must render only the bounded presentation fields');
 assert.ok(html.includes("primaryIllustrationName:f.get('primaryIllustrationName')"),
