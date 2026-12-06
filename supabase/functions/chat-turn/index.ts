@@ -12,7 +12,7 @@ import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse 
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
 import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS } from "../_shared/roleplay-response-guidelines.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
-import { buildStoryPhonePrompts } from "../_shared/story-phone-fields.ts";
+import { buildStoryPhonePrompts, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
 import { buildStoryMemoryContext } from "../_shared/story-memory-context.ts";
 
 const corsHeaders = {
@@ -194,13 +194,16 @@ async function buildStoryMessages(
   const currentStoryWorldState = worldStateResult.data
     ? { story_time: asString(worldStateResult.data.story_time), story_location: asString(worldStateResult.data.story_location) }
     : null;
-  const phoneHistory = (Array.isArray(phoneStateResult.data) ? phoneStateResult.data : [])
-    .map((item: DbRow) => ({
+  const phoneHistory = filterStoryPhoneStatesToConfiguredPrompts(
+    (Array.isArray(phoneStateResult.data) ? phoneStateResult.data : []).map((item: DbRow) => ({
       field_index: Number(item.field_index),
       title: asString(item.title),
       body: asString(item.body),
-    }))
-    .filter((item: DbRow) => item.title && item.body);
+    })),
+    phonePrompts,
+    characterName,
+    playerName,
+  );
   const recentSuggestedReplies = historyRows.filter((row: DbRow) => row.role === "assistant")
     .slice().reverse().map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
     .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
