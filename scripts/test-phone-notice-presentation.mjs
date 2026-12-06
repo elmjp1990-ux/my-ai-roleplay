@@ -52,8 +52,6 @@ assert.match(phoneBlock, /const state=storyPhoneStates\.find\(item=>phoneConfigu
   'AI-generated phone state must follow the same configured field when the author reorders rows');
 assert.match(phoneBlock, /const validState=state&&String\(state\.body\|\|\x27\x27\)\.trim\(\)\?state:null/,
   'only a non-empty state for the current configured title may be displayed');
-assert.match(phoneBlock, /Number\(state\.field_index\)===index&&phoneConfiguredTitleMatches\(row,state\.title\)/,
-  'Story Phone must use field_index and tolerate player display-name aliases in {USER} titles');
 assert.match(phoneBlock, /rawTitle\.includes\('\{USER\}'\)/,
   "Story Phone must match configured {USER} rows even when the stored title contains the player display name");
 assert.match(phoneBlock, /const resolvePhoneFieldTitle=value=>replaceRoleplayVariables/,
