@@ -763,7 +763,7 @@ assert.doesNotMatch(followedAuthorModule,/renderGeneration|current\.total/,'foll
 assert.ok(!fs.existsSync('supabase/functions/_shared/group-speaker-output.ts'),'superseded group speaker parser must remain removed');
 
 
-const appIndexSource=fs.readFileSync('index.html','utf8');
+const appIndexSource=fs.readFileSync('index.html','utf8')+'\n'+fs.readFileSync('app.js','utf8');
 for(const [name,kind] of [['groupCharacterPickerPager','groupCharacterPicker'],['favoriteListPager','favorites'],['ownedCharacterPager','ownedCharacters']]) {
   assert.ok(appIndexSource.includes(`let ${name}=window.PoyozzListPagination.createState('${kind}'`), name + ' must use the shared pagination state');
 }
