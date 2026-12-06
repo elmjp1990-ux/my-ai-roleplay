@@ -54,15 +54,20 @@ export function filterStoryPhoneStatesToConfiguredPrompts(
   playerName: string,
 ): StoryPhoneStateSnapshot[] {
   const source = Array.isArray(states) ? states : [];
-  return source.filter((state) => {
-    const index = Number(state?.field_index);
-    if (!Number.isInteger(index) || index < 0 || index >= prompts.length) return false;
-    const expected = resolveStoryPhoneFieldTitle(prompts[index], characterName, playerName);
-    return Boolean(expected && state.title && state.body
-      && normalizeStoryPhoneTitle(state.title) === normalizeStoryPhoneTitle(expected));
-  }).map((state) => ({
-    field_index: Number(state.field_index),
-    title: String(state.title).slice(0, 80),
-    body: String(state.body).slice(0, 600),
-  }));
+  const configuredTitles = prompts.map((prompt) =>
+    normalizeStoryPhoneTitle(resolveStoryPhoneFieldTitle(prompt, characterName, playerName))
+  );
+  const usedIndexes = new Set<number>();
+  return source.flatMap((state) => {
+    const matchingIndex = configuredTitles.findIndex((title, index) =>
+      title && title === normalizeStoryPhoneTitle(state?.title) && !usedIndexes.has(index)
+    );
+    if (matchingIndex < 0 || !state?.body) return [];
+    usedIndexes.add(matchingIndex);
+    return [{
+      field_index: matchingIndex,
+      title: resolveStoryPhoneFieldTitle(prompts[matchingIndex], characterName, playerName),
+      body: String(state.body).slice(0, 600),
+    }];
+  });
 }
