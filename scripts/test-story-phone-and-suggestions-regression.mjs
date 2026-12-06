@@ -125,7 +125,7 @@ assert.doesNotMatch(html, /每累積 5 個已結算故事回合，AI 會整理�
 assert.doesNotMatch(html, /AI 劇情回憶摘要 · 第 /);
 assert.doesNotMatch(html, /勾選「重大記憶」即可珍藏這段回憶/);
 
-// Story Phone is a fixed five-field latest-state panel with no history timeline.
+// Story Phone is an author-configurable (up to eight fields) latest-state panel with no history timeline.
 assert.match(phone, /const extraStoryStates=!isGroup&&session\?\.storyMode\?\[\]:storyPhoneStates\.filter/);
 assert.match(phone, /const storyEventHTML=''/);
 assert.doesNotMatch(html, /storyPhoneEvents\.filter/);
@@ -177,7 +177,9 @@ assert.match(phoneMigration, /turn_count_since_summary = mod\(turn_count_since_s
 
 // The eight author-defined phone fields fit both the DB event index and payload limits.
 assert.match(eightFieldMigration, /jsonb_array_length\(COALESCE\(p_phone_events,/);
-assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // legacy DB range remains for old rows; new Story writes use five statuses only.
+assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // DB range supports all eight author-defined fields.
+assert.match(edge, /最多 8 筆；不得自行改成公版五欄/);
+assert.match(edge, /每個設定欄位恰好一筆，數量與順序完全一致/);
 
 // Story suggestions: word count and narration/dialogue are prompt guidance only;
 // preserve each position, and fill only blank positions from the same prior position.
