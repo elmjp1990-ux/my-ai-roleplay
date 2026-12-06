@@ -12,7 +12,7 @@ import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse 
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
 import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS } from "../_shared/roleplay-response-guidelines.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
-import { buildStoryPhonePrompts, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
+import { buildStoryPhoneFieldConfigs, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
 import { buildStoryMemoryContext } from "../_shared/story-memory-context.ts";
 
 const corsHeaders = {
@@ -35,7 +35,7 @@ async function buildStoryMessages(
   userId: string,
   userMessageId: string,
   currentUserMessage: DbRow,
-): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }> }> {
+): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; phoneFieldIds: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; field_id?: string; title: string; body: string }> }> {
   const characterId = String(session.character_id);
   const relationshipScopeKey = asDbRow(session.session_data).affinityMode === "shared" ? "shared" : "story:" + String(session.id);
   const [characterResult, profileResult, historyResult, summaryResult, relationshipResult, relationshipEventsResult] = await Promise.all([
@@ -177,13 +177,18 @@ async function buildStoryMessages(
     currentUserMessageId: userMessageId,
   });
 
-  const phonePrompts = buildStoryPhonePrompts(
+  const phoneFields = buildStoryPhoneFieldConfigs(
     Array.isArray(phoneSettings.noticePrompts) ? phoneSettings.noticePrompts : phoneSettings.notices,
   );
-  const phoneSettingsPrompt = applyPromptVariables(JSON.stringify({ ...phoneSettings, noticePrompts: phonePrompts }), values).slice(0, 4000);
+  const phonePrompts = phoneFields.map((field) => field.prompt);
+  const phoneFieldIds = phoneFields.map((field) => field.id);
+  const phoneSettingsPrompt = applyPromptVariables(JSON.stringify({
+    ...phoneSettings,
+    noticePrompts: phoneFields.map((field) => ({ field_id: field.id, prompt: field.prompt })),
+  }), values).slice(0, 4000);
   const [phoneStateResult, worldStateResult] = await Promise.all([
     admin.from("story_phone_states")
-      .select("title,body,field_index,updated_at").eq("session_id", String(session.id))
+      .select("title,body,field_index,field_id,updated_at").eq("session_id", String(session.id))
       .order("field_index", { ascending: true }),
     admin.from("story_world_states")
       .select("story_time,story_location").eq("session_id", String(session.id)).maybeSingle(),
@@ -199,12 +204,14 @@ async function buildStoryMessages(
   const phoneHistory = filterStoryPhoneStatesToConfiguredPrompts(
     (Array.isArray(phoneStateResult.data) ? phoneStateResult.data : []).map((item: DbRow) => ({
       field_index: Number(item.field_index),
+      field_id: asString(item.field_id) || undefined,
       title: asString(item.title),
       body: asString(item.body),
     })),
     phonePrompts,
     currentCharacterName,
     currentPlayerName,
+    phoneFieldIds,
   );
   const recentSuggestedReplies = historyRows.filter((row: DbRow) => row.role === "assistant")
     .slice().reverse().map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
@@ -283,6 +290,7 @@ async function buildStoryMessages(
     priorAssistantOutputs: historyRows.filter((row: DbRow) => row.role === "assistant")
       .slice(-5).map((row: DbRow) => asString(row.content)).filter(Boolean),
     phonePrompts,
+    phoneFieldIds,
     currentUserMessage: asString(currentUserMessage.content),
     playerName: asString(profile.nickname) || "玩家",
     characterName: asString(character.name) || asString(snapshot.name) || "角色",
@@ -741,6 +749,7 @@ Deno.serve(async (request) => {
 
   const turnEnvelope = parseStoryTurnEnvelope(providerResult.text, {
     configuredPrompts: phonePrompts,
+    configuredFieldIds: phoneFieldIds,
     currentUserMessage: currentUserMessageText,
     playerName,
     characterName,
