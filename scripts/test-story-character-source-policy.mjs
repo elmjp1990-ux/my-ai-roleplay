@@ -32,7 +32,8 @@ assert.match(appSource, /select\('id,author_id,avatar_url,phone_settings,visibil
   "Group phone hydration must know the character's current owner and visibility");
 assert.match(appSource, /useSnapshotForNonAuthor=!characterRow\.id\|\|characterRow\.visibility!=='public'\|\|Boolean\(characterRow\.deleted_at\)/,
   "All group phone panels must use the existing snapshot after privacy/deletion");
-assert.match(phone, /const visibleFound=member\.useSnapshotForNonAuthor\?null:found/);
+assert.match(phone, /const visibleFound=member\.useSnapshotForNonAuthor\|\|!found\|\|found\.visibility!=='public'\|\|Boolean\(found\.deleted_at\)\?null:found/,
+  "Cached character cards must never override the snapshot for hidden/private/deleted group members");
 assert.match(phone, /session\?\.storyMode&&session\?\.cloudOwned\s*\?\(sessionRole\.phoneSettings\|\|sessionRole\.phone_settings\|\|\{\}\)/,
   "Cloud Story Phone must begin from the session snapshot and only replace it when the character is public");
 assert.match(phone, /const canUseLive=live&&!live\.deleted_at&&live\.visibility==='public'/,

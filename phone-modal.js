@@ -20,7 +20,7 @@
   let members=isGroup?(Array.isArray(group.members)?group.members:[]).map(member=>{
     const characterId=member.characterId||member.character_id||member.id;
     const found=state.characters.find(item=>String(item.id)===String(characterId));
-    const visibleFound=member.useSnapshotForNonAuthor?null:found;
+    const visibleFound=member.useSnapshotForNonAuthor||!found||found.visibility!=='public'||Boolean(found.deleted_at)?null:found;
     const memberPhoneSettings=member.phoneSettings||member.phone_settings||{};
     const foundPhoneSettings=visibleFound?.phoneSettings||visibleFound?.phone_settings||{};
     const phoneSettings=Object.keys(memberPhoneSettings).length?memberPhoneSettings:foundPhoneSettings;
