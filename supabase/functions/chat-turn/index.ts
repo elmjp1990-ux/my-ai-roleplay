@@ -429,7 +429,20 @@ Deno.serve(async (request) => {
     p_user_message_id: userMessageId,
     p_assistant_message_id: assistantMessageId,
   });
-  if (reserveError) return json({ error: "reservation_failed" }, 503);
+  if (reserveError) {
+    const message = String(reserveError.message || "");
+    const cooldown = message.match(/roleplay_(?:generation_cooldown|provider_circuit_open):(\\d+)/);
+    if (cooldown) {
+      const retryAfterSeconds = Math.max(1, Number(cooldown[1]) || 60);
+      return json({
+        status: "cooldown",
+        error: message.includes("provider_circuit_open") ? "ai_provider_temporarily_unavailable" : "roleplay_generation_cooldown",
+        retryAllowed: false,
+        retryAfterSeconds,
+      }, 429);
+    }
+    return json({ error: "reservation_failed" }, 503);
+  }
   const charge = Array.isArray(reservation) ? reservation[0] : reservation;
   if (!charge) return json({ error: "reservation_state_missing" }, 503);
 
