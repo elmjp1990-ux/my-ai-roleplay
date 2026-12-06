@@ -83,6 +83,14 @@ const fallbackBodyForLabel = (label: string): string => {
   return "目前沒有足夠資訊";
 };
 
+/** Extract only clothing the player explicitly states in their current message. */
+const extractExplicitPlayerAppearance = (message: string): string => {
+  const match = boundedText(message, 12000).match(
+    /(?:穿著|穿着|身穿|換上|换上|穿上|套著|套着|披著|披着)([^，。！？；;\n*]{2,100})/u,
+  );
+  return boundedText(match?.[1], 100).replace(/[，、\s]+$/u, "");
+};
+
 /**
  * Only normalizes freshly generated Story replies (this parser is not used to
  * render stored history). Preserve explicit NPC speakers and narration; any
@@ -217,6 +225,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   const configuredPrompts = (options.configuredPrompts ?? []).map((item) => boundedText(item, 500)).filter(Boolean).slice(0, 5);
   const explicitSend = hasExplicitPhoneSendAction(options.currentUserMessage ?? "");
   const playerName = boundedText(options.playerName, 80) || "玩家";
+  const explicitPlayerAppearance = extractExplicitPlayerAppearance(options.currentUserMessage ?? "");
   if (configuredPrompts.length === 0) {
     phoneEvents = phoneEvents.filter((event) => explicitSend || !options.currentUserMessage?.trim() || (event.event_type !== "message" && !isLikelyPlayerOriginMessage(event, playerName)));
   } else {
@@ -243,6 +252,13 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
           event_type: "notification",
           title: label,
           body: priorState ? boundedText(priorState.body, 600) : fallbackBodyForLabel(label),
+        };
+      }
+      if (index === 3 && explicitPlayerAppearance) {
+        return {
+          event_type: "notification",
+          title: label,
+          body: `${playerName}目前穿著${explicitPlayerAppearance}`,
         };
       }
       const candidateBody = candidate.body || fallbackBodyForLabel(label);

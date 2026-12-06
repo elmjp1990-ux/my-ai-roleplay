@@ -132,6 +132,38 @@ Deno.test("configured phone fields are returned in exact order with safe empty-s
   ]);
 });
 
+Deno.test("player outfit state comes from explicit current-message evidence even when the model omits phone_events", () => {
+  const prompts = [
+    "💭 {CHAR}目前的想法|想法",
+    "📨 最近收到的訊息|訊息",
+    "👔 {CHAR}衣著/姿勢|角色衣著",
+    "👗 {USER}衣著/姿勢|玩家衣著",
+    "🗒️ {CHAR}代辦事項|待辦",
+  ];
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "江辰遠看見妳的打扮，稱讚這身很好看。",
+  }), {
+    configuredPrompts: prompts,
+    currentUserMessage: "*隔天一早，我帶著泳衣、毛巾；穿著粉色針織外套搭配杏色長裙，走出門去隔壁敲了敲江大哥的家門*",
+    playerName: "Una Kao",
+    characterName: "江辰遠",
+    currentPhoneStates: [
+      { field_index: 0, title: "💭 江辰遠目前的想法", body: "他正在準備早餐。" },
+      { field_index: 1, title: "📨 最近收到的訊息", body: "目前沒有新的手機訊息" },
+      { field_index: 2, title: "👔 江辰遠衣著/姿勢", body: "淺灰色亞麻襯衫。" },
+      { field_index: 3, title: "👗 Una Kao衣著/姿勢", body: "目前沒有足夠資訊" },
+      { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "確認工地工具。" },
+    ],
+  });
+  assertEquals(parsed.phone_events.map((event) => event.body), [
+    "他正在準備早餐。",
+    "目前沒有新的手機訊息",
+    "淺灰色亞麻襯衫。",
+    "Una Kao目前穿著粉色針織外套搭配杏色長裙",
+    "確認工地工具。",
+  ]);
+});
+
 Deno.test("configured phone fields preserve snapshot versus genuine event classification", () => {
   const prompts = ["目前衣著與姿勢|只在劇情有變化時更新", "最近收到的訊息|只記錄本回合新收到的訊息"];
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
