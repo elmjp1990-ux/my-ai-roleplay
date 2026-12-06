@@ -37,6 +37,5 @@ assert.match(phone, /const canUseLive=live&&!live\.deleted_at&&live\.visibility=
   "Phone modal must freeze both author and player views to the snapshot after a character becomes private or deleted");
 assert.doesNotMatch(phone, /live\.author_id===uid\|\|\(!live\.deleted_at&&live\.visibility==='public'\)/,
   "Author ownership must not bypass the public snapshot boundary for existing sessions");
-  "Cached live character data must not override the non-author group snapshot");
 
-console.log("Story character source policy protects private/deleted snapshots and keeps author live data.");
+console.log("Story character source policy enforces live-public versus frozen-snapshot behavior for all sessions.");
