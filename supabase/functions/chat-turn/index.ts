@@ -35,7 +35,7 @@ async function buildStoryMessages(
   userId: string,
   userMessageId: string,
   currentUserMessage: DbRow,
-): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }>; previousSuggestedReplies: string[][] }> {
+): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }> }> {
   const characterId = String(session.character_id);
   const relationshipScopeKey = asDbRow(session.session_data).affinityMode === "shared" ? "shared" : "story:" + String(session.id);
   const [characterResult, profileResult, historyResult, summaryResult, relationshipResult, relationshipEventsResult] = await Promise.all([
@@ -201,6 +201,10 @@ async function buildStoryMessages(
       body: asString(item.body),
     }))
     .filter((item: DbRow) => item.title && item.body);
+  const recentSuggestedReplies = historyRows.filter((row: DbRow) => row.role === "assistant")
+    .slice().reverse().map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
+    .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
+    .slice(0, 3);
 
   const systemTemplate = [
     "你是 POYOZZ 互動故事中的角色扮演者。你的首要任務是持續、可信、細膩地扮演角色，讓玩家感覺自己正在與一個有連續人生、記憶和情感反應的角色互動。",
@@ -229,7 +233,8 @@ async function buildStoryMessages(
     "【角色手機設定｜作者定義的手機欄位】" + phoneSettingsPrompt,
     "【故事時間與所在地（盡力維護；資訊不足時沿用）】目前狀態：" + JSON.stringify(currentStoryWorldState || {}) + "；故事建立時間：" + asString(session.created_at) + "。請依開場情境、角色背景、完整近期對話及玩家最新訊息，推斷目前故事世界的當地日期時間與所在地。若沒有既有狀態，第一次就要從上下文推定；不可直接用現實系統現在時間代替故事時間。若沒有明確時間，依故事建立時間、對話時間線、白天／夜晚線索與事件順序推定合理時間；若有「睡到隔天」「過了幾小時」「隔天早上」等敘述，必須正確推進日期與時間。一般聊天沒有時間推進時延續舊時間；不得每回合自行跳時。所在地優先依開場場景、世界觀、角色位置、玩家敘述及最新場景行動判斷；場景未變就延續舊地點，明確移動才更新。若新資訊明確更正舊狀態，採用最新資訊。不得捏造無上下文支持的具體地址；可使用合理場景層級（如「江辰遠的公寓・臥室」）。若能可靠判斷，請提供 story_world_state；沒有明確變化時沿用既有時間與地點。資訊不足時可省略或留空，系統會沿用上一筆狀態，不可為了填欄位而捏造。{\"story_time\":\"含時區的 ISO 8601 日期時間或故事當地日期時間字串\",\"story_location\":\"目前所在地\"}，兩欄都要填寫。",
     "【最近手機狀態（用於延續，不可無故改寫）】" + JSON.stringify(phoneHistory).slice(0, 3000),
-    "【每回合結構化輸出】只輸出一個 JSON object，不要 Markdown code fence。格式：{\"reply\":\"角色對玩家的完整自然回覆\",\"relationship_event\":null,\"relationship_initialization\":null,\"story_world_state\":{\"story_time\":\"2026-11-10T21:30:00+08:00\",\"story_location\":\"江辰遠的公寓・客廳\"},\"affinity_delta\":0,\"affinity_reason\":\"簡短說明這次互動為何影響或不影響關係\",\"phone_events\":[],\"suggested_replies\":[\"第一則玩家可直接送出的自然回覆\",\"第二則不同方向的自然回覆\",\"第三則不同方向的自然回覆\"]}。suggested_replies 每回合請盡量提供 3 則，緊扣角色人設、當前場景、最近幾輪對話及玩家最新一句話，提供三種自然且有劇情連貫性的玩家回應方向。每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制；可以較短或較長。每則請盡量包含一段旁白（動作、神情或心理反應）及一段角色對話，這也是寫作建議，不是格式要求；即使只產生旁白、只有對話、格式不同或字數不符，也照常輸出實際生成內容，不要為了符合格式而刪除。絕不可使用公版回覆、固定模板或與當前劇情無關的內容。只有某一則確實沒有內容時，該位置回傳空字串；不要用公版內容填補。建議回覆屬於附屬資料，未能生成時不影響主要角色回覆。affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估，不可因為前幾回合沒有變化就持續填 0，也不可把 0 當預設答案。只有本回合確實沒有改變信任、好感、親近感、失望或衝突時才填 0；小幅但明確的正向互動（主動關心、尊重界線、真誠回應、互相分享）可填 +1，明顯加深信任或情感連結可填 +2，重大且有充分劇情依據的關係轉折才填 +3；負向互動依影響程度使用 -1 到 -3。必須依角色人格、當下關係、互動脈絡與玩家實際行為判斷，不得為討好玩家而加分，也不得把一般禮貌自動視為好感增加。affinity_reason 必須簡短說明本回合變化或維持不變的具體原因。phone_events 是每回合必要欄位，不得整個省略。必須依【角色手機設定】中作者實際設定的欄位逐項輸出，每個設定欄位恰好一筆，數量與順序完全一致，最多 8 筆；不得自行改成公版五欄、刪除、增加、合併或重新排列欄位。field_index 從 0 開始，依作者設定的顯示順序編號；title 必須使用該欄位作者設定的名稱（只取 | 之前的名稱，並替換 {CHAR}/{USER} 變數），不得自行改寫。若作者沒有設定任何欄位，系統提供的預設欄位才適用。所有 phone_events 都是可覆蓋的最新狀態，event_type 一律使用 notification；不得建立訊息、社群貼文、未接來電、語音留言等歷史事件，也不得輸出額外訊息紀錄。若某個作者欄位涉及最近收到的訊息，只呈現目前最新且確實收到的一則手機訊息；本回合沒有新訊息時沿用有效舊狀態或顯示「目前沒有新的手機訊息」，不得捏造玩家傳訊息。若某個作者欄位的名稱或指示涉及玩家衣著、穿搭、姿勢或外觀，必須優先忠實整理玩家最新訊息中明確寫出的服裝與可觀察姿勢；若玩家本回合沒有明確描述，才沿用該欄位最近一次有效狀態。若欄位沒有可靠資料，玩家衣著／姿勢使用「目前沒有足夠資訊」，待辦事項沒有未完成事項使用「目前沒有待辦事項」。不得捏造玩家傳訊息；只有玩家明確描述拿起手機傳送或撥打電話，才可更新最近收到的訊息欄。角色想法、角色衣著／姿勢與待辦事項需符合角色人設及最近已知狀態；沒有新資訊時原樣延續，不要為了更新而改寫。每個欄位 body 以簡短一行為主。reply 內的旁白仍使用單星號格式，實際對白不加星號。",
+    "【最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）】" + JSON.stringify(recentSuggestedReplies).slice(0, 1000),
+    "【每回合結構化輸出】只輸出一個 JSON object，不要 Markdown code fence。格式：{\"reply\":\"角色對玩家的完整自然回覆\",\"relationship_event\":null,\"relationship_initialization\":null,\"story_world_state\":{\"story_time\":\"2026-11-10T21:30:00+08:00\",\"story_location\":\"江辰遠的公寓・客廳\"},\"affinity_delta\":0,\"affinity_reason\":\"簡短說明這次互動為何影響或不影響關係\",\"phone_events\":[],\"suggested_replies\":[\"第一則玩家可直接送出的自然回覆\",\"第二則不同方向的自然回覆\",\"第三則不同方向的自然回覆\"]}。suggested_replies 每回合必須提供 3 則，緊扣角色人設、當前場景、最近幾輪對話及玩家最新一句話，提供三種不同方向且有劇情連貫性的玩家回應。必須參考最近已顯示的建議回覆避免重複，不可照抄或只替換少數詞語；若劇情已變化，建議內容也必須反映本回合的新情境。每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制；可以較短或較長。每則請盡量包含一段旁白（動作、神情或心理反應）及一段角色對話，這也是寫作建議，不是格式要求；即使只產生旁白、只有對話、格式不同或字數不符，也照常輸出實際生成內容，不要為了符合格式而刪除。絕不可使用公版回覆、固定模板或與當前劇情無關的內容。只有某一則確實沒有內容時，該位置回傳空字串；不要用公版內容填補。建議回覆屬於附屬資料，未能生成時不影響主要角色回覆。affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估，不可因為前幾回合沒有變化就持續填 0，也不可把 0 當預設答案。只有本回合確實沒有改變信任、好感、親近感、失望或衝突時才填 0；小幅但明確的正向互動（主動關心、尊重界線、真誠回應、互相分享）可填 +1，明顯加深信任或情感連結可填 +2，重大且有充分劇情依據的關係轉折才填 +3；負向互動依影響程度使用 -1 到 -3。必須依角色人格、當下關係、互動脈絡與玩家實際行為判斷，不得為討好玩家而加分，也不得把一般禮貌自動視為好感增加。affinity_reason 必須簡短說明本回合變化或維持不變的具體原因。phone_events 是每回合必要欄位，不得整個省略。必須依【角色手機設定】中作者實際設定的欄位逐項輸出，每個設定欄位恰好一筆，數量與順序完全一致，最多 8 筆；不得自行改成公版五欄、刪除、增加、合併或重新排列欄位。field_index 從 0 開始，依作者設定的顯示順序編號；title 必須使用該欄位作者設定的名稱（只取 | 之前的名稱，並替換 {CHAR}/{USER} 變數），不得自行改寫。若作者沒有設定任何欄位，系統提供的預設欄位才適用。所有 phone_events 都是可覆蓋的最新狀態，event_type 一律使用 notification；不得建立訊息、社群貼文、未接來電、語音留言等歷史事件，也不得輸出額外訊息紀錄。若某個作者欄位涉及最近收到的訊息，只呈現目前最新且確實收到的一則手機訊息；本回合沒有新訊息時沿用有效舊狀態或顯示「目前沒有新的手機訊息」，不得捏造玩家傳訊息。若某個作者欄位的名稱或指示涉及玩家衣著、穿搭、姿勢或外觀，必須優先忠實整理玩家最新訊息中明確寫出的服裝與可觀察姿勢；若玩家本回合沒有明確描述，才沿用該欄位最近一次有效狀態。若欄位沒有可靠資料，玩家衣著／姿勢使用「目前沒有足夠資訊」，待辦事項沒有未完成事項使用「目前沒有待辦事項」。不得捏造玩家傳訊息；只有玩家明確描述拿起手機傳送或撥打電話，才可更新最近收到的訊息欄。角色想法、角色衣著／姿勢與待辦事項需符合角色人設及最近已知狀態；沒有新資訊時原樣延續，不要為了更新而改寫。每個欄位 body 以簡短一行為主。reply 內的旁白仍使用單星號格式，實際對白不加星號。",
     "",
     "【第三優先｜喜好與不喜愛的點】自然融入角色的偏好、興趣、厭惡事項與雷點；遇到喜歡的事物可有符合個性的反應，遇到雷點則依角色設定表現，不要機械式列清單，也不要為迎合玩家而忽略角色界線。",
     "{CHAR_LIKES}",
@@ -277,41 +282,10 @@ async function buildStoryMessages(
     playerName: asString(profile.nickname) || "玩家",
     characterName: asString(character.name) || asString(snapshot.name) || "角色",
     currentStoryWorldState,
-    previousSuggestedReplies: historyRows.filter((row: DbRow) => row.role === "assistant")
-      .slice().reverse().map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : []),
     currentPhoneStates: phoneHistory,
   };
 }
 
-async function fillMissingStorySuggestedReplies(admin: any, sessionId: string, current: unknown): Promise<string[]> {
-  const replies = Array.from({ length: 3 }, (_, index) =>
-    Array.isArray(current) && typeof current[index] === "string" ? current[index].trim() : ""
-  );
-  if (replies.every(Boolean)) return replies;
-  const pageSize = 100;
-  for (let offset = 0; replies.some((reply) => !reply); offset += pageSize) {
-    const { data, error } = await admin.from("chat_messages")
-      .select("suggested_replies")
-      .eq("session_id", sessionId).eq("role", "assistant").is("deleted_at", null)
-      .order("created_at", { ascending: false }).order("id", { ascending: false })
-      .range(offset, offset + pageSize - 1);
-    if (error) {
-      console.warn("story_turn_suggestion_history_lookup_failed", { code: error.code || "unknown" });
-      break;
-    }
-    const rows = Array.isArray(data) ? data : [];
-    for (const row of rows) {
-      const previous = Array.isArray(row.suggested_replies) ? row.suggested_replies : [];
-      for (let index = 0; index < 3; index += 1) {
-        if (!replies[index] && typeof previous[index] === "string" && previous[index].trim()) {
-          replies[index] = previous[index].trim();
-        }
-      }
-    }
-    if (rows.length < pageSize) break;
-  }
-  return replies;
-}
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -769,7 +743,6 @@ Deno.serve(async (request) => {
     characterName,
     currentStoryWorldState,
     currentPhoneStates,
-    previousSuggestedReplies,
   });
   if (!turnEnvelope.reply.trim()) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, {
@@ -810,8 +783,10 @@ Deno.serve(async (request) => {
       },
     });
   }
-  turnEnvelope.suggested_replies = await fillMissingStorySuggestedReplies(admin, sessionId, turnEnvelope.suggested_replies);
-  await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
+  await updateAiGenerationDiagnostic(admin, diagnosticId, {
+    status: "completed", failureStage: null, failureCode: null,
+    metadata: { suggested_reply_count: turnEnvelope.suggested_replies.filter(Boolean).length },
+  });
   const assistantRow = {
     id: assistantMessageId,
     session_id: sessionId,
