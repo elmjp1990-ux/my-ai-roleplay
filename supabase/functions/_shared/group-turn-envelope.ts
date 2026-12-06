@@ -257,11 +257,12 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
   // or title/body rows). Resolve legacy titles against each character's own
   // configured prompt labels so one malformed member never drops other updates.
   const phoneById = new Map<string, GroupPhoneNotification[]>();
+  const normalizePhoneTitle = (value: unknown) => asText(value).replace(/[：:]\\s*$/u, "").trim();
   const configuredTitles = (speaker: GroupTurnSpeaker) => configuredPrompts(speaker).map((prompt) =>
-    (prompt.split("|", 1)[0] || "").trim()
+    normalizePhoneTitle((prompt.split("|", 1)[0] || "")
       .replace(/\{CHAR\}/g, speaker.name)
       .replace(/\{USER\}/g, asText(playerName) || "玩家")
-      .slice(0, 80)
+      .slice(0, 80))
   );
   const addPhoneNotice = (speaker: GroupTurnSpeaker, rawNotice: unknown, preferredIndex?: number) => {
     const notice = asObject(rawNotice);
@@ -269,7 +270,7 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
     const body = asText(notice.body) || asText(notice.notice_body);
     if (!body) { warningCount += 1; return; }
     const prompts = configuredTitles(speaker);
-    const matchedIndex = prompts.findIndex((configuredTitle) => configuredTitle === title);
+    const matchedIndex = prompts.findIndex((configuredTitle) => configuredTitle === normalizePhoneTitle(title));
     const index = matchedIndex >= 0 ? matchedIndex : preferredIndex;
     const normalized = { title: title.slice(0, 80), body: body.slice(0, 500) };
     if (prompts.length) {
@@ -311,7 +312,7 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
     // Legacy flat rows often omit a character id but retain the exact title
     // configured on the owning character card. Apply only to matching fields.
     const title = asText(row.title) || asText(row.notice_title);
-    const matches = speakers.filter((candidate) => configuredTitles(candidate).includes(title));
+    const matches = speakers.filter((candidate) => configuredTitles(candidate).includes(normalizePhoneTitle(title)));
     if (!matches.length) { warningCount += 1; continue; }
     for (const candidate of matches) addPhoneNotice(candidate, row);
   }
