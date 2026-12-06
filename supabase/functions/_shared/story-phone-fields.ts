@@ -27,3 +27,42 @@ export function buildStoryPhonePrompts(value: unknown): string[] {
     .filter(Boolean);
   return configured.length ? configured : [...STORY_PHONE_FIELD_TITLES];
 }
+
+
+export type StoryPhoneStateSnapshot = { field_index: number; title: string; body: string };
+
+const normalizeStoryPhoneTitle = (value: unknown): string =>
+  (typeof value === "string" ? value : "").normalize("NFKC").replace(/\\s+/gu, "").toLocaleLowerCase();
+
+/** Resolve author placeholders exactly as the Story parser does before matching saved state. */
+export function resolveStoryPhoneFieldTitle(prompt: string, characterName: string, playerName: string): string {
+  return (prompt.split("|", 1)[0] || "").trim()
+    .replace(/\\{CHAR\\}/g, characterName)
+    .replace(/\\{USER\\}/g, playerName)
+    .slice(0, 80);
+}
+
+/**
+ * Only feed saved state whose index AND resolved title still match the latest
+ * author configuration. Deleted, reordered, or repurposed rows cannot leak
+ * their previous contents into a different field's AI context.
+ */
+export function filterStoryPhoneStatesToConfiguredPrompts(
+  states: StoryPhoneStateSnapshot[],
+  prompts: string[],
+  characterName: string,
+  playerName: string,
+): StoryPhoneStateSnapshot[] {
+  const source = Array.isArray(states) ? states : [];
+  return source.filter((state) => {
+    const index = Number(state?.field_index);
+    if (!Number.isInteger(index) || index < 0 || index >= prompts.length) return false;
+    const expected = resolveStoryPhoneFieldTitle(prompts[index], characterName, playerName);
+    return Boolean(expected && state.title && state.body
+      && normalizeStoryPhoneTitle(state.title) === normalizeStoryPhoneTitle(expected));
+  }).map((state) => ({
+    field_index: Number(state.field_index),
+    title: String(state.title).slice(0, 80),
+    body: String(state.body).slice(0, 600),
+  }));
+}
