@@ -123,7 +123,7 @@ Deno.test("suggested replies accept any non-empty model text without format or l
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null, "第三則"] })).suggested_replies,
-    ["第一則", "", ""],
+    ["第一則", "順著「回覆」追問細節，讓角色繼續分享。", "接續目前的場景，提出自己接下來想做的事。"],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "第二則", "第三則", "第四則"] })).suggested_replies,
