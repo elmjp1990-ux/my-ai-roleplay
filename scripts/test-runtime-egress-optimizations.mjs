@@ -204,7 +204,8 @@ assert.match(groupEnvelope,/Array\.isArray\(row\.notifications\)/,"group phone p
 assert.doesNotMatch(groupEnvelope,/row\.updates|row\.notice|notice_title|notice_body/,"legacy group phone payload aliases must be removed");
 assert.match(groupEdge,/【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式/,"the model prompt must explicitly require the canonical group phone payload");
 assert.ok(groupEdge.includes("每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成"),"each group suggestion must pair a player action with spoken dialogue");
-assert.match(groupEnvelope,/prompts\.map/,"configured phone fields must be reconstructed in their author-defined order");
+assert.match(groupEnvelope,/buildStoryPhonePrompts\(raw\)/, "group phone parsing must share the single-chat field defaults");
+assert.match(groupEnvelope,/configuredPrompts\(speaker\)\.map/, "group phone fields must retain author-defined ordering");
 assert.match(singleEdge,/buildRoleplayResponseGuidelines\("single"\)/,"single chat must use the canonical shared roleplay response contract");
 assert.match(groupEdge,/buildRoleplayResponseGuidelines\("group"\)/,"group chat must use the same canonical roleplay response contract");
 assert.match(sharedRoleplayGuidelines,/450～650 字元/,"the shared long-reply target must prefer 450–650 characters");
