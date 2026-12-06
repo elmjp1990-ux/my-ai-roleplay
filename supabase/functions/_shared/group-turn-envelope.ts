@@ -257,7 +257,7 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
   // or title/body rows). Resolve legacy titles against each character's own
   // configured prompt labels so one malformed member never drops other updates.
   const phoneById = new Map<string, GroupPhoneNotification[]>();
-  const normalizePhoneTitle = (value: unknown) => asText(value).replace(/[：:]\\s*$/u, "").trim();
+  const normalizePhoneTitle = (value: unknown) => asText(value).replace(/[：:]\s*$/u, "").trim();
   const configuredTitles = (speaker: GroupTurnSpeaker) => configuredPrompts(speaker).map((prompt) =>
     normalizePhoneTitle((prompt.split("|", 1)[0] || "")
       .replace(/\{CHAR\}/g, speaker.name)
