@@ -112,7 +112,7 @@ Deno.test("Story Phone accepts up to eight configured status fields and text is 
   assertEquals(parsed.phone_events.every((event) => event.event_type === "notification"), true);
 });
 
-Deno.test("suggested replies accept any non-empty model text without format or length checks", () => {
+Deno.test("suggested replies accept model text and fill every missing slot from the current reply", () => {
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: validSuggestions })).suggested_replies,
     validSuggestions,
@@ -131,15 +131,15 @@ Deno.test("suggested replies accept any non-empty model text without format or l
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [] })).suggested_replies,
-    ["", "", ""],
+    ["回應「回覆」，說出自己的想法或感受。", "順著「回覆」追問細節，讓角色繼續分享。", "接續目前的場景，提出自己接下來想做的事。"],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestedReplies: ["任意格式"] })).suggested_replies,
-    ["任意格式", "", ""],
+    ["任意格式", "順著「回覆」追問細節，讓角色繼續分享。", "接續目前的場景，提出自己接下來想做的事。"],
   );
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestions: ["備選文字"] })).suggested_replies,
-    ["備選文字", "", ""],
+    ["備選文字", "順著「回覆」追問細節，讓角色繼續分享。", "接續目前的場景，提出自己接下來想做的事。"],
   );
 });
 
