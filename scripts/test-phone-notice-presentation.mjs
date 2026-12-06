@@ -47,6 +47,8 @@ assert.match(phoneBlock, /const configuredRows=configuredPhonePrompts\.slice\(0,
   'configured phone labels must always render as primary rows in single and group phones');
 assert.match(phoneBlock, /const stateByIndex=new Map\(storyPhoneStates\.map/,
   'AI-generated phone state must be joined to the configured field by field_index');
+assert.match(phoneBlock, /!session\?\.storyMode\|\|Number\(state\.field_index\)===index/,
+  'Single Story Phone must trust its stable field_index even when the saved title uses a different player display name');
 assert.match(phoneBlock, /const resolvePhoneFieldTitle=value=>replaceRoleplayVariables/,
   'configured {CHAR}/{USER} placeholders must be resolved before matching generated group phone titles');
 assert.ok(phoneBlock.includes("replace(/\\s+/g,'').trim().toLocaleLowerCase()"),
