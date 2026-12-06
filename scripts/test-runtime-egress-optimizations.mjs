@@ -185,7 +185,7 @@ const sharedRoleplayGuidelines=fs.readFileSync("supabase/functions/_shared/rolep
 const groupEnvelope=fs.readFileSync("supabase/functions/_shared/group-turn-envelope.ts","utf8");
 assert.match(sharedOpenRouter,/deepseek\/deepseek-v4-flash-20260423/,"single and group chat must share the approved DeepSeek V4 Flash model");
 assert.match(groupEdge,/parseGroupTurnEnvelopeDetailed\(provider\.result\.text, speakers, asText\(group\.player_name\)/,"group output parsing must use the actual player name for configured phone-field titles");
-assert.match(groupEdge,/phone_updates、story_world_state、suggested_replies 都是附屬資料/,"group sidecar metadata must never outrank character speeches");
+assert.match(groupEdge,/phone_updates 必須完整遵守上方唯一資料契約/,"group phone metadata must follow the one canonical schema");
 assert.match(groupEdge,/responseFormat: \{ type: "json_object" \}/,"group generation must request JSON mode from OpenRouter");
 assert.match(groupEnvelope,/fallbackNotifications/,"missing group phone fields must preserve prior state or use safe defaults");
 assert.match(groupEnvelope,/Array\.isArray\(row\.notifications\)/,"group phone parsing must accept only the canonical notifications array");
