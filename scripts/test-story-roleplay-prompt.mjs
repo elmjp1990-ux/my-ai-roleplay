@@ -9,6 +9,10 @@ const sharedGuidelines = readFileSync("supabase/functions/_shared/roleplay-respo
 const prompt = source.slice(start, end) + "\\n" + sharedGuidelines;
 
 const requiredRules = [
+  ["main reply targets 300–600 Chinese characters", "300～600 個中文字元"],
+  ["single counts reply and group sums speeches", "群組計算所有 speeches.content 合計"],
+  ["sidecar metadata must not take space from the main reply", "附屬資料不得搶走主回覆篇幅"],
+  ["short replies are not rejected or refunded", "不得輸出空白，也不可灌水"],
   ["vary paragraph and sentence structures", "連續段落不得沿用相同的句子骨架"],
   ["avoid repeated metaphors and imagery", "不要連續使用相同或近似的譬喻"],
   ["prefer concrete descriptions", "優先寫清楚誰做了什麼"],
@@ -38,7 +42,7 @@ assert.ok(
 );
 
 const immersiveRules = [
-  ["narration and dialogue naturally interleave", "敘事、動作與台詞應依情境自然交錯推進"],
+  ["narration and dialogue alternate in paired paragraphs", "必須以「一段動作／敘事 → 一段角色對白」交替呈現"],
   ["sensory detail when appropriate", "視覺、聽覺、觸覺、嗅覺等感官細節"],
   ["physical interaction and emotional movement", "身體互動與攻防"],
   ["clear pronoun subjects", "【代詞主體與段落推進】"],
@@ -54,6 +58,9 @@ assert.ok(
   "Reply endings must remain in-scene and must not instruct the player",
 );
 
+assert.ok(source.includes("suggested_replies 每回合必須提供 3 則") && source.includes("三則都必須依當前劇情寫出具體") && source.includes("不可留空"), "Story must request three non-empty suggestions every turn");
+assert.ok(source.includes("phone_events 是每回合必要欄位，不得整個省略"), "Story Phone state must be required every turn");
+assert.ok(!source.includes("\\\"phone_events\\\":[]"), "the example JSON must not contradict the required Story Phone payload");
 assert.ok(
   source.includes("每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制"),
   "Story suggestions should recommend 30–90 Chinese characters without validating length",

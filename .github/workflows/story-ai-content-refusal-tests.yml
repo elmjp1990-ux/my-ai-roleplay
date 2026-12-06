@@ -27,6 +27,8 @@ on:
       - "supabase/migrations/20261106110000_harden_story_turn_service_role_claims.sql"
       - "supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql"
       - "supabase/migrations/20261111100000_story_suggested_replies_persistence.sql"
+      - "supabase/migrations/20261206115631_preserve_story_phone_state_on_omitted_metadata.sql"
+      - "scripts/test-story-phone-state-preservation.sql"
       - "supabase/migrations/20261106120000_fix_story_turn_evaluation_reserved_charge.sql"
       - "scripts/test-story-turn-affinity-phone-events.sql"
       - "supabase/functions/_shared/provider-failure-policy.ts"
@@ -48,6 +50,8 @@ on:
       - "scripts/test-memory-persistence-contract.mjs"
       - "supabase/functions/chat-turn/index.ts"
       - "supabase/functions/group-chat-turn/index.ts"
+      - "supabase/functions/_shared/group-turn-envelope.ts"
+      - "supabase/functions/_shared/group-turn-envelope.test.ts"
       - "scripts/test-story-character-source-policy.mjs"
       - "supabase/functions/character-profile-organization-worker/index.ts"
       - "supabase/functions/_shared/character-profile-organization.ts"
@@ -285,7 +289,7 @@ jobs:
         run: deno test supabase/functions/_shared/story-turn-envelope.test.ts
       - name: Test author live-data and non-author snapshot access policy
         run: deno test supabase/functions/_shared/story-character-source.test.ts
-      - name: Test fixed five-field Story Phone contract
+      - name: Test author-configurable Story Phone contract
         run: deno test supabase/functions/_shared/story-phone-fields.test.ts
       - name: Run provider result normalization tests
         run: deno test supabase/functions/_shared/ai-provider-result.test.ts
@@ -295,7 +299,42 @@ jobs:
         run: deno test supabase/functions/_shared/private-context-guard.test.ts
       - name: Run OpenRouter provider privacy policy tests
         run: deno test supabase/functions/_shared/openrouter-provider-policy.test.ts
+      - name: Test group-turn envelope and phone update compatibility
+        run: deno test supabase/functions/_shared/group-turn-envelope.test.ts
       - name: Test shared OpenRouter chat-completions transport
         run: deno test supabase/functions/_shared/openrouter-chat-completions.test.ts
       - name: Run generation claim release failure-path tests
         run: deno test supabase/functions/_shared/chat-turn-claim.test.ts
+
+
+  story-phone-state-preservation:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve disposable PostgreSQL service container
+        shell: bash
+        run: |
+          set -euo pipefail
+          db_container="$(docker ps --filter ancestor=postgres:16 --format '{{.Names}}' | head -n1)"
+          if [[ -z "$db_container" ]]; then
+            echo "Could not identify the disposable PostgreSQL 16 service container."
+            docker ps --format 'table {{.Names}}\\t{{.Image}}'
+            exit 1
+          fi
+          echo "LOCAL_DB_CONTAINER=$db_container" >> "$GITHUB_ENV"
+          docker cp "$GITHUB_WORKSPACE/." "$db_container:/workspace"
+      - name: Verify Story Phone snapshots survive omitted metadata and recover from the ledger
+        run: docker exec -i -w /workspace "$LOCAL_DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/test-story-phone-state-preservation.sql

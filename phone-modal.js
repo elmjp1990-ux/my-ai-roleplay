@@ -17,7 +17,7 @@
   let phoneState={selectedCharacterId:''};
   try {const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');if(saved&&typeof saved==='object')phoneState={...saved};}catch(_){}
   const savePhoneState=()=>{try{localStorage.setItem(storageKey,JSON.stringify(phoneState));}catch(_){}};
-  const members=isGroup?(Array.isArray(group.members)?group.members:[]).map(member=>{
+  let members=isGroup?(Array.isArray(group.members)?group.members:[]).map(member=>{
     const characterId=member.characterId||member.character_id||member.id;
     const found=state.characters.find(item=>String(item.id)===String(characterId));
     const visibleFound=member.useSnapshotForNonAuthor?null:found;
@@ -25,10 +25,53 @@
     const foundPhoneSettings=visibleFound?.phoneSettings||visibleFound?.phone_settings||{};
     const phoneSettings=Object.keys(memberPhoneSettings).length?memberPhoneSettings:foundPhoneSettings;
     const memberNotices=Array.isArray(member.phoneNotifications)?member.phoneNotifications:[];
-    const foundNotices=Array.isArray(visibleFound?.phoneNotifications)?visibleFound.phoneNotifications:[];
-    const phoneNotifications=memberNotices.length?memberNotices:foundNotices;
+    const phoneNotifications=memberNotices;
     return {...member,...(visibleFound||{}),id:characterId,name:visibleFound?.name||member.name||'角色',phoneSettings,phoneNotifications};
   }):[];
+  let groupPhoneReadError='';
+  if(isGroup&&window.mySupabase&&isUuid(group.id)){
+    try{
+      const client=window.mySupabase;
+      const {data:{user},error:authError}=await client.auth.getUser();
+      if(authError||!user||user.id!==uid)throw new Error('登入狀態已變更，請重新開啟群組。');
+      // Refresh each member's public/author-visible phone settings from the live
+      // character row; never replace a non-author's frozen private/deleted snapshot.
+      const memberIds=members.map(member=>String(member.id||member.characterId||member.character_id||'')).filter(isUuid);
+      if(memberIds.length){
+        const liveResult=await client.from('characters')
+          .select('id,author_id,name,phone_settings,visibility,deleted_at')
+          .in('id',memberIds);
+        if(!liveResult.error){
+          const liveById=new Map((Array.isArray(liveResult.data)?liveResult.data:[]).map(row=>[String(row.id),row]));
+          members=members.map(member=>{
+            const live=liveById.get(String(member.id||member.characterId||member.character_id||''));
+            const canUseLive=live&&(live.author_id===uid||(!live.deleted_at&&live.visibility==='public'));
+            return canUseLive?{...member,name:live.name||member.name,phoneSettings:live.phone_settings||{}}:member;
+          });
+        }
+      }
+      const {data,error}=await client.from('chat_group_members')
+        .select('character_id,phone_notifications')
+        .eq('group_id',group.id);
+      if(error)throw error;
+      const storedByCharacter=new Map((Array.isArray(data)?data:[]).map(row=>[
+        String(row.character_id||''),
+        Array.isArray(row.phone_notifications)?row.phone_notifications:[]
+      ]));
+      members=members.map(member=>{
+        const characterId=String(member.characterId||member.character_id||member.id||'');
+        const stored=storedByCharacter.get(characterId);
+        const phoneNotifications=stored||member.phoneNotifications||[];
+        const activeMember=(group.members||[]).find(item=>String(item.characterId||item.character_id||item.id||'')===characterId);
+        if(activeMember)activeMember.phoneNotifications=phoneNotifications;
+        return {...member,phoneNotifications};
+      });
+    }catch(error){
+      groupPhoneReadError=String(error?.message||'群組手機通知同步失敗');
+      console.warn('群組手機通知讀取失敗：',groupPhoneReadError);
+      toast('群組手機通知暫時無法同步，顯示的是上次已載入的資料。');
+    }
+  }
   let character;
   if(isGroup){
     if(!members.length){toast('這個群組沒有可切換的角色。');return;}
@@ -41,15 +84,50 @@
     character={...savedRole,...sessionRole,phoneSettings:isGroup
       ?(sessionRole.phoneSettings||sessionRole.phone_settings||{})
       :(savedRole?.phoneSettings||savedRole?.phone_settings||sessionRole.phoneSettings||sessionRole.phone_settings||{})};
+    // Local character cards can be stale after an author edits phone fields.
+    // Refresh only fields the current player is allowed to see; private/deleted
+    // characters for non-authors continue using the session snapshot above.
+    if(window.mySupabase&&isUuid(character.id)){
+      try{
+        const client=window.mySupabase;
+        const {data:{user},error:authError}=await client.auth.getUser();
+        if(!authError&&user?.id===uid){
+          const {data:live,error}=await client.from('characters')
+            .select('id,author_id,name,phone_settings,visibility,deleted_at')
+            .eq('id',character.id).maybeSingle();
+          if(!error&&live&&(live.author_id===uid||(!live.deleted_at&&live.visibility==='public'))){
+            character={...character,name:live.name||character.name,phoneSettings:live.phone_settings||{}};
+          }
+        }
+      }catch(error){
+        console.warn('Story Phone 最新角色欄位讀取失敗，暫用已載入設定：',String(error?.message||error));
+      }
+    }
   }
   // Creator notice prompts guide AI generation only; never render raw instructions to players.
   // Resolve {CHAR}/{USER} before matching so the configured row and its AI snapshot
   // share one canonical title instead of rendering an empty row plus a duplicate.
   const phonePlayerName=group?.playerName||session?.playerName||'你';
   const resolvePhoneFieldTitle=value=>replaceRoleplayVariables(String(value||'').split('|')[0].trim(),phonePlayerName,character.name||'角色').replace(/\s+/g,' ').trim();
-  const phoneTitleKey=value=>String(value||'').normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
+  const phoneTitleKey=value=>String(value||'')
+    .replaceAll(phonePlayerName,'{USER}')
+    .replaceAll('你','{USER}')
+    .replaceAll('妳','{USER}')
+    .replaceAll(character.name?character.name:'\u0000','{CHAR}')
+    .normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
+  const phoneConfiguredTitleMatches=(configuredRow,savedTitle)=>{
+    const rawTitle=String(configuredRow||'').split('|')[0].trim();
+    const normalize=value=>String(value||'').normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
+    if(rawTitle.includes('{USER}')){
+      const [prefix,suffix]=rawTitle.split('{USER}');
+      const saved=normalize(savedTitle);
+      return saved.startsWith(normalize(prefix))&&saved.endsWith(normalize(suffix));
+    }
+    const expected=resolvePhoneFieldTitle(rawTitle);
+    return phoneTitleKey(resolvePhoneFieldTitle(savedTitle||''))===phoneTitleKey(expected);
+  };
   const noticeSources=isGroup
-    ?[character.phoneNotifications,group.phoneNotificationsByCharacter?.[String(character.id)]]
+    ?[character.phoneNotifications]
     :session?.storyMode&&session?.cloudOwned
       ?[]
       :[session.phoneNotifications,character.phoneNotifications,session.phoneNotificationsByCharacter?.[String(character.id)]];
@@ -71,10 +149,19 @@
     "👗 {USER}衣著/姿勢",
     "🗒️ {CHAR}代辦事項"
   ];
-  const configuredPhonePrompts=!isGroup&&session?.storyMode
-    ?storyPhoneFieldTitles
-    :(Array.isArray(character.phoneSettings?.noticePrompts)?character.phoneSettings.noticePrompts:Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]);
-  const configuredFieldLimit=!isGroup&&session?.storyMode?5:8;
+  const rawAuthorPhoneRows=(Array.isArray(character.phoneSettings?.noticePrompts)
+    ?character.phoneSettings.noticePrompts
+    :Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]).slice(0,8);
+  const authorPhoneRows=rawAuthorPhoneRows.map((row,index)=>({
+    id:row&&typeof row==='object'?String(row.id??row.field_id??''):'',
+    prompt:row&&typeof row==='object'
+      ?String(row.display??row.name??'').trim()+(String(row.instruction??row.prompt??'').trim()?' | '+String(row.instruction??row.prompt??'').trim():'')
+      :String(row||'')
+  })).filter(row=>row.prompt.split('|')[0].trim());
+  const authorPhonePrompts=authorPhoneRows.map(row=>row.prompt);
+  const configuredPhonePrompts=authorPhonePrompts.length?authorPhonePrompts:storyPhoneFieldTitles;
+  const configuredPhoneFieldIds=authorPhonePrompts.length?authorPhoneRows.map((row,index)=>row.id||'legacy-'+index):storyPhoneFieldTitles.map((_,index)=>'default-'+index);
+  const configuredFieldLimit=8;
   let storyPhoneEvents=[];
   let storyPhoneStates=[];
   let storyMemorySummaries=null;
@@ -168,15 +255,14 @@
   const inferredOpeningLocation=openingLocationMatch?.[1]?.trim().replace(/[。！？；;]+$/,'')||'';
   const storyLocationLabel=String(storyWorldState.storyLocation||storyWorldState.story_location||(!isGroup?session?.encounterPlace:'')||inferredOpeningLocation).trim().slice(0,120)||'依開場情境推定中';
   const title=(character.name||group?.name||'角色')+' 的手機';
-  const stateByIndex=new Map(storyPhoneStates.map(item=>[Number(item.field_index),item]));
   const configuredTitleKeys=new Set();
   const configuredRows=configuredPhonePrompts.slice(0,configuredFieldLimit).map((row,index)=>{
     const title=resolvePhoneFieldTitle(row);
     const titleKey=phoneTitleKey(title);
     if(!title||configuredTitleKeys.has(titleKey))return null;
     configuredTitleKeys.add(titleKey);
-    const state=stateByIndex.get(index);
-    const validState=state&&phoneTitleKey(resolvePhoneFieldTitle(state.title||''))===titleKey?state:null;
+    const state=storyPhoneStates.find(item=>configuredPhoneFieldIds[index]&&item.field_id===configuredPhoneFieldIds[index])||storyPhoneStates.find(item=>phoneConfiguredTitleMatches(row,item.title));
+    const validState=state&&String(state.body||'').trim()?state:null;
     const generatedNotice=noticeByTitle.get(titleKey);
     return {title,body:String(validState?.body||generatedNotice?.body||'目前尚未有更新')};
   }).filter(Boolean);
@@ -235,7 +321,7 @@
   // Story Phone is a five-row latest-state panel; historical event timelines are not rendered.
   const storyEventHTML='';
   const noticeContentHTML=[configuredNoticeHTML,storyStateHTML].filter(Boolean).join('');
-  const noticeHTML=noticeContentHTML||(storyPhoneEventsError?'<div class="phone-notification-empty">目前無法載入手機通知，請稍後重新開啟手機。</div>':'<div class="phone-notification-empty">目前還沒有新的通知</div>');
+  const noticeHTML=noticeContentHTML||((isGroup?groupPhoneReadError:storyPhoneEventsError)?'<div class="phone-notification-empty">目前無法同步手機通知，請稍後重新開啟手機。</div>':'<div class="phone-notification-empty">目前還沒有新的通知</div>');
   const phoneHeader=isGroup
     ? '<div class="phone-device-head phone-device-head--group"><div class="phone-member-switch"><button type="button" data-phone-action="prev" aria-label="上一位群組成員">‹</button><span class="phone-member-name">'+e(character.name)+'</span><button type="button" data-phone-action="next" aria-label="下一位群組成員">›</button><span class="phone-member-phone-label">的手機</span></div><span class="phone-device-caption">STORY PHONE</span></div>'
     : '<div class="phone-device-head"><span>'+e(title)+'</span><span class="phone-device-caption">STORY PHONE</span></div>';
@@ -247,7 +333,7 @@
     phoneHeader+
     '<div class="phone-content"><div class="phone-lockscreen"><div class="phone-lockscreen-date">'+e(storyDateDisplay||'故事時間')+'</div><div class="phone-lockscreen-clock">'+e(phoneClock)+'</div><div class="phone-lockscreen-location">⌖　'+e(storyLocationLabel)+'</div></div>'+
     '<section class="phone-notices '+(warning?'phone-warning':'')+'">'+(warning?'<div class="phone-memory-warning">回憶空間即將用盡，整理甜蜜日記可釋放容量</div>':'')+
-    '<div class="phone-notice-heading"><strong>通知</strong><span>'+(noticeContentHTML?String(Math.min(!isGroup&&session?.storyMode?5:8,notices.length+extraStoryStates.length))+' 項':'通知中心')+'</span></div><div class="phone-notice-list">'+noticeHTML+'</div></section>'+
+    '<div class="phone-notice-heading"><strong>通知</strong><span>'+(noticeContentHTML?String(Math.min(8,notices.length+extraStoryStates.length))+' 項':'通知中心')+'</span></div><div class="phone-notice-list">'+noticeHTML+'</div></section>'+
     '<p class="phone-memory-caption">'+(diaryChars===null?'甜蜜日記容量暫時無法同步':('甜蜜日記　'+Math.min(diaryChars,capacity).toLocaleString()+' / '+capacity.toLocaleString()+' 字 · 剩餘 '+(battery===null?'--':battery+'%')) )+'</p></div>'+
     '<div class="phone-home-indicator"></div><div class="phone-close-row"><button type="button" data-phone-action="close">關閉</button></div></div></section>';
   modal.addEventListener('click',event=>{

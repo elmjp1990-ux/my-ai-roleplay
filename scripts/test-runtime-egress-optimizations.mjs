@@ -28,13 +28,12 @@ assert.match(groupOpen,/g\.groupMembers\[group\.id\]/);
 assert.match(groupOpen,/archived_at/);
 assert.match(groupOpen,/if\(group\.archived_at\)/,
   "opening an archived group must not reinsert it into the visible list");
-assert.match(groupOpen,/loadGroupMembersWithPhoneNotifications/,
-  "group hydration must use the optional phone_notifications column through a schema-cache-safe loader");
-assert.match(groupOpen,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)/,
-  "group phone notifications must prefer the persisted member column and retain snapshot fallback");
-const groupMemberPhoneLoader=between("async function loadGroupMembersWithPhoneNotifications","async function groupOpen");
-assert.match(groupMemberPhoneLoader,/phone_notifications/);
-assert.match(groupMemberPhoneLoader,/PGRST204|42703/);
+assert.match(groupOpen,/from\('chat_group_members'\)\.select\('id,group_id,character_id,position,scene_id,character_snapshot,phone_notifications'\)/,
+  "group hydration must read the canonical persisted phone column directly");
+assert.match(groupOpen,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)\?m\.phone_notifications:\[\]/,
+  "group phone state must come only from the persisted member column");
+assert.doesNotMatch(groupOpen,/snapshot\.phoneNotifications/,
+  "legacy character snapshot phone fallback must be removed");
 assert.doesNotMatch(groupOpen,/void groupLoadList\(true\)/,
   "opening a group must not force a full group-list/member/preview reload");
 
@@ -182,17 +181,45 @@ const groupEdge=fs.readFileSync("supabase/functions/group-chat-turn/index.ts","u
 const groupMigration=fs.readFileSync("supabase/migrations/20261114180000_group_ai_single_orchestrator.sql","utf8");
 const sharedOpenRouter=fs.readFileSync("supabase/functions/_shared/openrouter-chat-completions.ts","utf8");
 const singleEdge=fs.readFileSync("supabase/functions/chat-turn/index.ts","utf8");
+const singleEnvelope=fs.readFileSync("supabase/functions/_shared/story-turn-envelope.ts","utf8");
 const sharedRoleplayGuidelines=fs.readFileSync("supabase/functions/_shared/roleplay-response-guidelines.ts","utf8");
 const groupEnvelope=fs.readFileSync("supabase/functions/_shared/group-turn-envelope.ts","utf8");
 assert.match(sharedOpenRouter,/deepseek\/deepseek-v4-flash-20260423/,"single and group chat must share the approved DeepSeek V4 Flash model");
 assert.match(groupEdge,/parseGroupTurnEnvelopeDetailed\(provider\.result\.text, speakers, asText\(group\.player_name\)/,"group output parsing must use the actual player name for configured phone-field titles");
-assert.match(groupEdge,/phone_updates、story_world_state、suggested_replies 都是附屬資料/,"group sidecar metadata must never outrank character speeches");
-assert.match(groupEdge,/responseFormat: \{ type: "json_object" \}/,"group generation must request JSON mode from OpenRouter");
+assert.match(groupEdge,/phone_updates 必須完整遵守上方唯一資料契約/,"group phone metadata must follow the one canonical schema");
+assert.match(groupEdge,/群組建議回覆｜每回合必填/,"group suggestions must be mandatory every turn");
+assert.match(groupEdge,/phone_updates、story_world_state、suggested_replies 都是必填欄位/,"group metadata must be required rather than optional");
+assert.match(groupEdge,/故事世界狀態唯一資料契約/,"group turns must require the shared canonical story world-state schema");
+assert.match(groupEdge,/story_world_state 必須完整遵守上方唯一資料契約，不可省略/,"group world state must not be treated as optional metadata");
+assert.match(groupEnvelope,/asText\(rawWorldState\.story_time\)/,"group parser must read the canonical story_time field");
+assert.doesNotMatch(groupEnvelope,/rawWorldState\.time|rawWorldState\.location/,"group parser must not retain legacy world-state aliases");
+assert.match(singleEdge,/failureStage: "envelope_validation", failureCode: "invalid_story_envelope"/,"invalid single-chat JSON envelopes must be rejected before persistence");
+assert.match(singleEnvelope,/if \(!reply\) return \{ \.\.\.fallback, reply: "" \}/,"a JSON control object without reply must never be surfaced as dialogue");
+assert.match(singleEnvelope,/extractExplicitPlayerAppearance/,"single-chat phone state must derive player outfit only from explicit current-message evidence");
+assert.match(singleEnvelope,/index === explicitPlayerAppearanceIndex && explicitPlayerAppearance/,"explicit player outfit evidence must update the author-configured player appearance field even when model phone_events are omitted");
+assert.match(singleEdge,/phone_events 是每回合必要欄位，不得整個省略/,"single-chat prompt must require the full Story Phone state payload on every turn");
+assert.match(singleEdge,/最多 8 筆；不得自行改成公版五欄/,"single-chat Story Phone must follow author-defined fields rather than a fixed template");
+assert.doesNotMatch(singleEdge,/responseFormat: \\{ type: "json_object" \\}/,"single roleplay generation must not send JSON mode because DeepInfra returned the format descriptor as dialogue");
+assert.doesNotMatch(groupEdge,/responseFormat: \\{ type: "json_object" \\}/,"group roleplay generation must use the same prompt-driven JSON transport as single chat");
 assert.match(groupEnvelope,/fallbackNotifications/,"missing group phone fields must preserve prior state or use safe defaults");
-assert.match(groupEnvelope,/prompts\.map/,"configured phone fields must be reconstructed in their author-defined order");
+assert.match(groupEnvelope,/Array\.isArray\(row\.notifications\)/,"group phone parsing must accept only the canonical notifications array");
+assert.doesNotMatch(groupEnvelope,/row\.updates|row\.notice|notice_title|notice_body/,"legacy group phone payload aliases must be removed");
+assert.match(groupEdge,/【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式/,"the model prompt must explicitly require the canonical group phone payload");
+assert.ok(groupEdge.includes("每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成"),"each group suggestion must pair a player action with spoken dialogue");
+assert.match(groupEnvelope,/buildStoryPhonePrompts\(raw\)/, "group phone parsing must share the single-chat field defaults");
+assert.match(groupEnvelope,/configuredPrompts\(speaker\)\.map/, "group phone fields must retain author-defined ordering");
 assert.match(singleEdge,/buildRoleplayResponseGuidelines\("single"\)/,"single chat must use the canonical shared roleplay response contract");
 assert.match(groupEdge,/buildRoleplayResponseGuidelines\("group"\)/,"group chat must use the same canonical roleplay response contract");
-assert.match(sharedRoleplayGuidelines,/300～600 字元/,"the shared long-reply target must remain 300–600 characters");
+assert.match(sharedRoleplayGuidelines,/300～600 個中文字元/,"the shared long-reply target must be 300–600 Chinese characters");
+assert.match(sharedRoleplayGuidelines,/不可在 300 字前草率結束/,"normal roleplay turns must not end before 300 Chinese characters");
+assert.match(sharedRoleplayGuidelines,/一段動作／敘事 → 一段角色對白/,"roleplay output must alternate action narration and character dialogue in paired paragraphs");
+assert.match(sharedRoleplayGuidelines,/POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS = 4096/,"single and group chat must share one generous completion-token ceiling");
+assert.match(sharedRoleplayGuidelines,/篇幅是必須遵守的生成要求/,"short but usable replies must still be persisted without length-based rejection");
+assert.match(sharedRoleplayGuidelines,/不得用字數不足作為拒絕/,"short but usable replies must never be rejected for length");
+assert.match(sharedOpenRouter,/body\.max_tokens = Math\.floor\(Number\(options\.maxTokens\)\)/,"OpenRouter must apply only the optional output-token ceiling");
+assert.doesNotMatch(sharedOpenRouter,/min_tokens|minimum_tokens/,"the shared generation request must not set a minimum output-token requirement");
+assert.match(singleEdge,/maxTokens: POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS/,"single chat must use the shared completion-token ceiling");
+assert.match(groupEdge,/maxTokens: POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS/,"group chat must use the same shared completion-token ceiling");
 assert.match(sharedRoleplayGuidelines,/主動敘事與事件推進/,"the shared response contract must include proactive story progression");
 assert.match(groupEdge,/requestOpenRouterChatCompletion\(/,"group chat must reuse the shared OpenRouter client");
 assert.match(sharedOpenRouter,/buildOpenRouterProviderOptions\(/,"all chat modes must share the approved no-training provider allowlist");
@@ -528,13 +555,17 @@ assert.match(groupPhoneFunction, /phone_settings/);
 assert.match(groupPhoneFunction, /serializeGroupPhoneUpdatesForRpc\(parsed\.phoneUpdates\)/);
 assert.match(groupPhoneFunction, /p_phone_updates: phoneUpdatesForRpc/);
 assert.match(groupPhoneFunction, /phone_updates: parsed\.phoneUpdates/);
-assert.match(groupPhoneParser, /fallbackNotifications[\s\S]*prompts\.map[\s\S]*speaker\.phoneNotifications/);
-assert.match(groupPhoneUI, /noticeSources=isGroup[\s\S]*?character\.phoneNotifications[\s\S]*?group\.phoneNotificationsByCharacter/);
+assert.match(groupPhoneParser, /filterGroupPhoneNotificationsToConfiguredFields[\s\S]*previous\.find[\s\S]*normalizePhoneTitle/, "group phone state must be matched by the latest configured title, not array position");
+assert.match(groupPhoneUI,/select\('character_id,phone_notifications'\)/,"opening a group phone must reload the authoritative persisted notification state");
+assert.match(groupPhoneUI,/noticeSources=isGroup[\s\S]*?\?\[character\.phoneNotifications\]/,"group phone rendering must use only the active member's canonical notification state");
+assert.doesNotMatch(groupPhoneUI,/group\.phoneNotificationsByCharacter/,"group phone UI must not maintain a duplicate notification cache");
 assert.match(groupPhoneUI, /phone-device-head--group/);
-assert.match(groupPhoneShell,/loadGroupMembersWithPhoneNotifications/,
-  "group UI must read persisted phone notifications through a schema-cache-safe loader");
-assert.match(groupPhoneShell,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)/,
-  "group UI must prefer persisted member notifications and retain the old snapshot fallback");
+assert.doesNotMatch(groupPhoneShell,/loadGroupMembersWithPhoneNotifications/,
+  "legacy schema-cache fallback loader must be removed after the phone column migration");
+assert.match(groupPhoneShell,/from\('chat_group_members'\)\.select\('id,group_id,character_id,position,scene_id,character_snapshot,phone_notifications'\)/,
+  "group opening must read the canonical persisted member phone column directly");
+assert.match(groupPhoneShell,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)\?m\.phone_notifications:\[\]/,
+  "group member phone state must have one database-backed source without snapshot fallback");
 assert.ok(groupPhoneUI.includes('const initialStoryTime=Date.now()'),
   'single and group phones must use current real-world time only as a temporary fallback');
 assert.ok(groupPhoneUI.includes('storyWorldState.storyTime||storyWorldState.story_time||initialStoryTimeText'),

@@ -41,12 +41,19 @@ assert.match(groupTurnSource,/story_world_state/,'group director must persist sh
 assert.match(groupTurnSource,/不可讀取、推測或使用系統現在時間/,'group director must never substitute current device/system time');
 assert.doesNotMatch(phoneBlock, /const notices=savedNotices;/,
   'phone rows must be composed only after configured labels and AI snapshots are joined');
-assert.match(phoneBlock, /const configuredFieldLimit=!isGroup&&session\?\.storyMode\?5:8;/,
-  'Single Story uses exactly five fields while group phones retain their own configured limit');
+assert.match(phoneBlock, /const configuredFieldLimit=8;/,
+  'Single and group phones both support up to eight author-configured fields');
+assert.ok(phoneBlock.includes('const authorPhonePrompts='), 'Story Phone must read the author-configured notice rows');
+assert.match(phoneBlock, /const configuredPhonePrompts=authorPhonePrompts\.length\?authorPhonePrompts:storyPhoneFieldTitles;/,
+  'Story Phone must use defaults only when no author rows were configured');
 assert.match(phoneBlock, /const configuredRows=configuredPhonePrompts\.slice\(0,configuredFieldLimit\)\.map/,
   'configured phone labels must always render as primary rows in single and group phones');
-assert.match(phoneBlock, /const stateByIndex=new Map\(storyPhoneStates\.map/,
-  'AI-generated phone state must be joined to the configured field by field_index');
+assert.match(phoneBlock, /storyPhoneStates\.find\(item=>configuredPhoneFieldIds\[index\]&&item\.field_id===configuredPhoneFieldIds\[index\]\)\|\|storyPhoneStates\.find\(item=>phoneConfiguredTitleMatches\(row,item\.title\)\)/,
+  'AI-generated phone state must follow the same configured field when the author reorders rows');
+assert.match(phoneBlock, /const validState=state&&String\(state\.body\|\|\x27\x27\)\.trim\(\)\?state:null/,
+  'only a non-empty state for the current configured title may be displayed');
+assert.match(phoneBlock, /rawTitle\.includes\('\{USER\}'\)/,
+  "Story Phone must match configured {USER} rows even when the stored title contains the player display name");
 assert.match(phoneBlock, /const resolvePhoneFieldTitle=value=>replaceRoleplayVariables/,
   'configured {CHAR}/{USER} placeholders must be resolved before matching generated group phone titles');
 assert.ok(phoneBlock.includes("replace(/\\s+/g,'').trim().toLocaleLowerCase()"),
@@ -73,7 +80,7 @@ assert.match(phoneStateMigration, /IS DISTINCT FROM EXCLUDED\.body/,
   'Unchanged phone field values must not be refreshed on every turn');
 assert.match(phoneStateMigration, /e\.event_type <> 'notification'/,
   'Replaceable status snapshots must be hidden from historical event output');
-assert.match(storyPrompt, /phone_events 固定只有 5 筆/);
+assert.match(storyPrompt, /phone_events 是每回合必要欄位，不得整個省略/);
 assert.match(storyPrompt, /event_type 一律使用 notification/);
 assert.match(storyPrompt, /不得建立訊息、社群貼文、未接來電、語音留言等歷史事件/);
 assert.match(storyPrompt, /沒有新資訊時原樣延續/);
@@ -151,6 +158,7 @@ assert.match(cityMap, /const normalizePhoneNoticeRows/);
 assert.match(cityMap, /\.slice\(0,8\)\.map\(item =>/);
 assert.match(creatorEditorBlock, /phoneDisplay/);
 assert.match(creatorEditorBlock, /phoneInstruction/);
+assert.match(creatorEditorBlock, /phoneFieldId/, 'Each author-defined phone field must retain a stable id when edited or reordered');
 assert.match(html, /encounterScheduleDescription:String\(values\.get\('encounterScheduleDescription'\) \|\| ''\)/,
   'Editor draft must retain the schedule field');
 assert.match(html, /scheduleField\.dataset\.scheduleHydrated !== 'true'/,
@@ -175,10 +183,10 @@ assert.match(editorCloud, /state\.requestId===requestId/,
 assert.match(html, /expectedPhonePrompts/,
   'Phone settings must be verified against the saved database row');
 
-console.log('Character editor preserves structured five-field phone settings.');
+console.log('Character editor preserves author-defined phone settings.');
 
-assert.match(phoneBlock, /configuredFieldLimit=!isGroup&&session\?\.storyMode\?5:8;/,
-  'Story Phone presentation must remain limited to five fields while group phone can use up to eight');
+assert.match(phoneBlock, /const configuredFieldLimit=8;/,
+  'Story and group phones must support up to eight author-defined fields');
 assert.match(phoneBlock, /configuredPhonePrompts\.slice\(0,configuredFieldLimit\)/,
   'Story Phone must render only the bounded presentation fields');
 assert.ok(html.includes("primaryIllustrationName:f.get('primaryIllustrationName')"),

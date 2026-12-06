@@ -1,5 +1,8 @@
+import { buildStoryPhoneFieldConfigs, buildStoryPhonePrompts } from "./story-phone-fields.ts";
+import { buildFallbackSuggestedReplies } from "./roleplay-response-guidelines.ts";
+
 export type GroupTurnSpeaker = { id: string; name: string; sceneId?: string | null; sceneName?: string; phoneSettings?: Record<string, unknown>; phoneNotifications?: GroupPhoneNotification[] };
-export type GroupPhoneNotification = { title: string; body: string };
+export type GroupPhoneNotification = { title: string; body: string; field_index?: number; field_id?: string };
 export type GroupTurnEnvelope = {
   speeches: Array<{ speakerId: string; speakerName: string; content: string; sceneId: string | null; sceneName: string }>;
   phoneUpdates: Array<{ characterId: string; notifications: GroupPhoneNotification[] }>;
@@ -10,24 +13,39 @@ const asObject = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const asText = (value: unknown): string => typeof value === "string" ? value.trim() : "";
 
-/** Keep suggestion positions stable and fill only blank slots from newest-to-oldest prior turns. */
-export function mergeGroupSuggestedReplies(currentSuggestions: unknown, previousSuggestionSets: unknown[][] = []): string[] {
+/** Keep this turn's three suggestion positions stable; never recycle older turns. */
+export function mergeGroupSuggestedReplies(currentSuggestions: unknown): string[] {
   const current = Array.isArray(currentSuggestions) ? currentSuggestions : [];
-  return Array.from({ length: 3 }, (_, index) => {
-    const value = asText(current[index]);
-    if (value) return value;
-    for (const previous of previousSuggestionSets) {
-      const candidate = Array.isArray(previous) ? asText(previous[index]) : "";
-      if (candidate) return candidate;
-    }
-    return "";
-  });
+  return Array.from({ length: 3 }, (_, index) => asText(current[index]));
+}
+
+export function parseGroupSuggestedReplies(raw: string): string[] {
+  const objectText = extractJsonObject(asText(raw));
+  let root: Record<string, unknown> = {};
+  if (objectText) {
+    try { root = asObject(JSON.parse(objectText)); } catch { /* Use reply-derived suggestions below. */ }
+  }
+  const suggestions = Array.isArray(root.suggested_replies) ? root.suggested_replies
+    : Array.isArray(root.suggestedReplies) ? root.suggestedReplies
+    : Array.isArray(root.suggestions) ? root.suggestions
+    : [];
+  const parsed = mergeGroupSuggestedReplies(suggestions);
+  const speeches = Array.isArray(root.speeches) ? root.speeches : Array.isArray(root.messages) ? root.messages : [];
+  const reply = speeches.map((item) => {
+    const row = asObject(item);
+    return asText(row.content) || asText(row.text);
+  }).filter(Boolean).join("\\n") || asText(root.reply) || asText(root.content) || asText(root.text);
+  const fallback = buildFallbackSuggestedReplies(reply);
+  return parsed.map((item, index) => item || fallback[index]);
 }
 
 export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["phoneUpdates"]) {
   return updates.map(({ characterId, notifications }) => ({
     character_id: characterId,
-    notifications,
+    notifications: notifications.map((notice, fieldIndex) => ({
+      ...notice,
+      field_index: notice.field_index ?? fieldIndex,
+    })),
   }));
 }
 
@@ -109,7 +127,7 @@ function normalizeGroupDialogueSpeaker(reply: string, characterName: string): st
 
 function extractEmbeddedReplyText(text: string): string {
   for (const key of ["content", "reply", "text", "message", "output", "response"]) {
-    const pattern = new RegExp('"' + key + '"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"', "s");
+    const pattern = new RegExp('"' + key + '"\s*:\s*"((?:\\\\.|[^"\\\\])*)"', "s");
     const match = text.match(pattern);
     if (!match?.[1]) continue;
     try {
@@ -124,7 +142,52 @@ function configuredPrompts(speaker: GroupTurnSpeaker): string[] {
   const settings = asObject(speaker.phoneSettings);
   const raw = Array.isArray(settings.noticePrompts) ? settings.noticePrompts
     : Array.isArray(settings.notices) ? settings.notices : [];
-  return raw.map(asText).filter(Boolean).slice(0, 8);
+  return buildStoryPhonePrompts(raw);
+}
+
+function configuredFieldIds(speaker: GroupTurnSpeaker): string[] {
+  const settings = asObject(speaker.phoneSettings);
+  const raw = Array.isArray(settings.noticePrompts) ? settings.noticePrompts
+    : Array.isArray(settings.notices) ? settings.notices : [];
+  return buildStoryPhoneFieldConfigs(raw).map((field) => field.id);
+}
+
+function normalizePhoneTitle(value: unknown): string {
+  return asText(value).normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase();
+}
+
+function configuredPhoneTitles(speaker: GroupTurnSpeaker, playerName: string): string[] {
+  return configuredPrompts(speaker).map((prompt) =>
+    (prompt.split("|", 1)[0] || "").trim()
+      .replace(/\{CHAR\}/g, speaker.name)
+      .replace(/\{USER\}/g, asText(playerName) || "玩家")
+      .slice(0, 80)
+  );
+}
+
+/** Remove deleted, renamed, or repurposed old fields before they enter the AI context. */
+export function filterGroupPhoneNotificationsToConfiguredFields(
+  speaker: GroupTurnSpeaker,
+  playerName = "玩家",
+): GroupPhoneNotification[] {
+  const prompts = configuredPhoneTitles(speaker, playerName);
+  const previous = Array.isArray(speaker.phoneNotifications) ? speaker.phoneNotifications : [];
+  if (!prompts.length) return previous.slice(0, 8).filter((item) => asText(item.title) && asText(item.body));
+  const ids = configuredFieldIds(speaker);
+  return prompts.flatMap((title, index) => {
+    const stablePrior = previous.find((item) => Boolean(ids[index] && item.field_id === ids[index]));
+    const titleKey = normalizePhoneTitle(title);
+    const titleMatch = previous.find((item) => normalizePhoneTitle(item.title) === titleKey);
+    const indexedPrior = previous.find((item) =>
+      Number.isInteger(item.field_index) && item.field_index === index &&
+      normalizePhoneTitle(item.title) === titleKey
+    );
+    const prior = stablePrior ?? titleMatch ?? indexedPrior;
+    return prior && asText(prior.body) ? [{
+      title, body: asText(prior.body).slice(0, 500), field_index: index,
+      ...(ids[index] ? { field_id: ids[index] } : {}),
+    }] : [];
+  });
 }
 
 function fallbackBodyForLabel(label: string): string {
@@ -138,17 +201,14 @@ function fallbackBodyForLabel(label: string): string {
 function fallbackNotifications(speaker: GroupTurnSpeaker, playerName: string): GroupPhoneNotification[] {
   const prompts = configuredPrompts(speaker);
   if (prompts.length) {
-    return prompts.map((prompt, index) => {
-      const title = (prompt.split("|", 1)[0] || "").trim()
-        .replace(/\{CHAR\}/g, speaker.name)
-        .replace(/\{USER\}/g, asText(playerName) || "玩家")
-        .slice(0, 80);
-      const previousBody = asText(speaker.phoneNotifications?.[index]?.body);
-      return {
-        title: title || `手機資訊${index + 1}`,
-        body: previousBody.slice(0, 500) || fallbackBodyForLabel(title),
-      };
-    });
+    const previous = filterGroupPhoneNotificationsToConfiguredFields(speaker, playerName);
+    const previousByTitle = new Map(previous.map((item) => [normalizePhoneTitle(item.title), item.body]));
+    return configuredPhoneTitles(speaker, playerName).map((title, index) => ({
+      title: title || `手機資訊${index + 1}`,
+      body: asText(previousByTitle.get(normalizePhoneTitle(title))).slice(0, 500) || fallbackBodyForLabel(title),
+      field_index: index,
+      ...(configuredFieldIds(speaker)[index] ? { field_id: configuredFieldIds(speaker)[index] } : {}),
+    }));
   }
   return Array.isArray(speaker.phoneNotifications)
     ? speaker.phoneNotifications.slice(0, 8).map((notice) => ({
@@ -252,69 +312,50 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
   }
   if (!speeches.length) return { envelope: null, errorCode: parsedJson ? "no_valid_speeches" : "empty_or_unrecoverable_output", warningCount };
 
-  // Accept both the current per-character envelope and legacy flat notice
-  // records emitted by earlier prompts/models (speaker_id + notice_title/body,
-  // or title/body rows). Resolve legacy titles against each character's own
-  // configured prompt labels so one malformed member never drops other updates.
+  // Canonical group phone contract: phone_updates[] -> character_id + notifications[].
+  // Every accepted notification is matched to the owning character's configured field
+  // by title or stable field index; absent fields retain that character's last saved state.
   const phoneById = new Map<string, GroupPhoneNotification[]>();
-  const normalizePhoneTitle = (value: unknown) => asText(value).replace(/[：:]\s*$/u, "").trim();
-  const configuredTitles = (speaker: GroupTurnSpeaker) => configuredPrompts(speaker).map((prompt) =>
-    normalizePhoneTitle((prompt.split("|", 1)[0] || "")
-      .replace(/\{CHAR\}/g, speaker.name)
-      .replace(/\{USER\}/g, asText(playerName) || "玩家")
-      .slice(0, 80))
-  );
-  const addPhoneNotice = (speaker: GroupTurnSpeaker, rawNotice: unknown, preferredIndex?: number) => {
+  const configuredTitles = (speaker: GroupTurnSpeaker) => configuredPhoneTitles(speaker, playerName);
+  const addPhoneNotice = (speaker: GroupTurnSpeaker, rawNotice: unknown, preferredIndex: number) => {
     const notice = asObject(rawNotice);
-    const title = asText(notice.title) || asText(notice.notice_title);
-    const body = asText(notice.body) || asText(notice.notice_body);
+    const title = asText(notice.title);
+    const body = asText(notice.body);
     if (!body) { warningCount += 1; return; }
     const prompts = configuredTitles(speaker);
-    const matchedIndex = prompts.findIndex((configuredTitle) => configuredTitle === normalizePhoneTitle(title));
-    const index = matchedIndex >= 0 ? matchedIndex : preferredIndex;
-    const normalized = { title: title.slice(0, 80), body: body.slice(0, 500) };
-    if (prompts.length) {
-      const slots = phoneById.get(speaker.id) || Array.from({ length: prompts.length }, () => ({ title: "", body: "" }));
-      const targetIndex = index !== undefined && index >= 0 && index < prompts.length
-        ? index
-        : slots.findIndex((slot) => !slot.body);
-      if (targetIndex < 0) { warningCount += 1; return; }
-      slots[targetIndex] = normalized;
-      phoneById.set(speaker.id, slots);
-      if (matchedIndex < 0 && title) warningCount += 1;
+    const matchedIndex = prompts.findIndex((configuredTitle) => normalizePhoneTitle(configuredTitle) === normalizePhoneTitle(title));
+    const explicitIndex = typeof notice.field_index === "number" && Number.isInteger(notice.field_index)
+      ? notice.field_index : null;
+    const explicitFieldId = asText(notice.field_id);
+    const ids = configuredFieldIds(speaker);
+    const stableIdIndex = explicitFieldId ? ids.findIndex((id) => id === explicitFieldId) : -1;
+    // field_id is durable across edits; field_index remains a legacy position hint.
+    const targetIndex = stableIdIndex >= 0 ? stableIdIndex
+      : explicitIndex !== null ? explicitIndex : title ? matchedIndex : preferredIndex;
+    if (prompts.length && (targetIndex < 0 || targetIndex >= prompts.length)) {
+      warningCount += 1;
       return;
     }
-    const existing = phoneById.get(speaker.id) || [];
-    if (index === undefined || index >= existing.length) existing.push(normalized);
-    else existing[index] = normalized;
-    phoneById.set(speaker.id, existing.slice(0, 8));
+    if (title && matchedIndex < 0 && explicitIndex === null) {
+      warningCount += 1;
+      return;
+    }
+    const canonicalTitle = prompts[targetIndex] || title;
+    if (!canonicalTitle) { warningCount += 1; return; }
+    const slots = phoneById.get(speaker.id) || [];
+    slots[targetIndex] = { title: canonicalTitle, body: body.slice(0, 500), field_index: targetIndex, ...(ids[targetIndex] ? { field_id: ids[targetIndex] } : {}) };
+    phoneById.set(speaker.id, slots);
   };
   const rawPhoneUpdates = Array.isArray(root.phone_updates) ? root.phone_updates : [];
   if (!Array.isArray(root.phone_updates)) warningCount += 1;
   for (const item of rawPhoneUpdates) {
     const row = asObject(item);
-    const speakerId = asText(row.character_id) || asText(row.speaker_id) ||
-      asText(row.characterId) || asText(row.speakerId);
-    const speakerName = asText(row.character_name) || asText(row.speaker_name) ||
-      asText(row.characterName) || asText(row.speakerName);
-    const speaker = byId.get(speakerId) || speakers.find((candidate) => candidate.name === speakerName) || null;
-    if (Array.isArray(row.notifications)) {
-      if (!speaker) { warningCount += 1; continue; }
-      row.notifications.slice(0, 8).forEach((notice: unknown, index: number) => addPhoneNotice(speaker, notice, index));
+    const speaker = byId.get(asText(row.character_id));
+    if (!speaker || !Array.isArray(row.notifications)) {
+      warningCount += 1;
       continue;
     }
-    const hasFlatNotice = Boolean(asText(row.title) || asText(row.notice_title) || asText(row.body) || asText(row.notice_body));
-    if (!hasFlatNotice) { warningCount += 1; continue; }
-    if (speaker) {
-      addPhoneNotice(speaker, row);
-      continue;
-    }
-    // Legacy flat rows often omit a character id but retain the exact title
-    // configured on the owning character card. Apply only to matching fields.
-    const title = asText(row.title) || asText(row.notice_title);
-    const matches = speakers.filter((candidate) => configuredTitles(candidate).includes(normalizePhoneTitle(title)));
-    if (!matches.length) { warningCount += 1; continue; }
-    for (const candidate of matches) addPhoneNotice(candidate, row);
+    row.notifications.slice(0, 8).forEach((notice: unknown, index: number) => addPhoneNotice(speaker, notice, index));
   }
 
   const phoneUpdates: GroupTurnEnvelope["phoneUpdates"] = speakers.map((speaker) => {
@@ -323,14 +364,11 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
     const previous = fallbackNotifications(speaker, playerName);
     if (prompts.length) {
       const notifications = prompts.map((prompt, index) => {
-        const configuredTitle = (prompt.split("|", 1)[0] || "").trim()
-          .replace(/\{CHAR\}/g, speaker.name)
-          .replace(/\{USER\}/g, asText(playerName) || "玩家")
-          .slice(0, 80);
+        const configuredTitle = configuredPhoneTitles(speaker, playerName)[index];
         const candidate = supplied[index];
         const body = asText(candidate?.body).slice(0, 500) || previous[index]?.body || fallbackBodyForLabel(configuredTitle);
         if (!candidate?.body) warningCount += 1;
-        return { title: configuredTitle || candidate?.title || `手機資訊${index + 1}`, body };
+        return { title: configuredTitle || candidate?.title || `手機資訊${index + 1}`, body, field_index: index, ...(configuredFieldIds(speaker)[index] ? { field_id: configuredFieldIds(speaker)[index] } : {}) };
       });
       if (supplied.length > prompts.length) warningCount += 1;
       return { characterId: speaker.id, notifications };

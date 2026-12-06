@@ -7,10 +7,11 @@ export type StoryCharacterSource = {
 };
 
 /**
- * Authors always use the latest retained character row, including after making
- * the character private or soft-deleting it. Other players may use the live row
- * only while it remains public; private/deleted characters are frozen to the
- * snapshot already attached to that player's chat session.
+ * Every existing session follows the same publication boundary: while the
+ * character is public, all players (including its author) read the latest live
+ * author configuration. Once hidden, private, unpublished, or deleted, the
+ * session is frozen to its creation snapshot. This prevents an unpublished
+ * revision from leaking into an already-running conversation.
  */
 export function resolveStoryCharacterSource(
   liveCharacter: StoryCharacterRow | null,
@@ -24,7 +25,7 @@ export function resolveStoryCharacterSource(
     liveCharacter!.deleted_at !== null && liveCharacter!.deleted_at !== undefined
     || liveCharacter!.visibility !== "public"
   );
-  const usingSnapshot = !liveCharacter || (!isAuthor && isPrivateOrDeleted);
+  const usingSnapshot = !liveCharacter || isPrivateOrDeleted;
   return {
     character: usingSnapshot ? snapshot : liveCharacter!,
     isAuthor,

@@ -36,6 +36,7 @@ type RequestOptions = {
   model?: string;
   timeoutMs?: number;
   temperature?: number;
+  maxTokens?: number;
   responseFormat?: { type: "json_object" };
   provider?: ApprovedOpenRouterProvider;
   disableProviderFallback?: boolean;
@@ -77,6 +78,9 @@ async function requestFromProvider(
       temperature: options.temperature ?? 0.85,
       provider: buildOpenRouterProviderOptions(provider),
     };
+    if (Number.isFinite(options.maxTokens) && Number(options.maxTokens) > 0) {
+      body.max_tokens = Math.floor(Number(options.maxTokens));
+    }
     if (options.responseFormat) body.response_format = options.responseFormat;
 
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {

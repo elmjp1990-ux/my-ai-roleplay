@@ -1497,7 +1497,7 @@ async function loadEncounterScheduleDescriptionIntoEditor(characterId) {
 }
 
   const rowPhoneSettingsForDiff = value => value && typeof value === 'object'
-    ? { noticePrompts: (Array.isArray(value.noticePrompts) ? value.noticePrompts : Array.isArray(value.notices) ? value.notices : []).slice(0, 8).map(item => String(item).slice(0, 230)) }
+    ? { noticePrompts: (Array.isArray(value.noticePrompts) ? value.noticePrompts : Array.isArray(value.notices) ? value.notices : []).slice(0, 8).map(item => item && typeof item === 'object' ? { id:String(item.id||item.field_id||''), display:String(item.display||item.name||''), instruction:String(item.instruction||item.prompt||'') } : String(item).slice(0, 230)) }
     : {};
 
 async function saveSupabaseCharacter(character, expectedUserId) {
@@ -2885,6 +2885,23 @@ async function executePendingChatTurn(s) {
     await clearCloudPendingTurn(s);
     await refreshWalletBalance();
     openInsufficientFundsDialog('single');
+    return;
+  }
+
+  if (result?.status === 'cooldown') {
+    delete s.pendingTurn;
+    persist();
+    renderMessages();
+    await saveChatSessionSafely(s);
+    await clearCloudPendingTurn(s);
+    const seconds = Math.max(1, Number(result.retryAfterSeconds) || 60);
+    const providerPaused = result.error === 'ai_provider_temporarily_unavailable';
+    showDialog(providerPaused ? 'AI 服務暫時繁忙' : '請稍後再試', `
+      <div class="stack">
+        <p>${providerPaused ? '目前 AI 服務短時間內出現異常，系統已暫停新的生成請求。' : '連續生成失敗，系統已暫時限制重試，避免持續送出無效請求。'}</p>
+        <p>請等待約 ${seconds} 秒後再試。本次沒有再次呼叫 AI，也沒有扣除銀幣或鑽石。</p>
+        <div class="row end"><button class="primary" data-action="back">知道了</button></div>
+      </div>`);
     return;
   }
 
@@ -4641,6 +4658,7 @@ function renderPhoneSettingsFields(character, savedDraft) {
     '<div id="phoneSettingsRows" class="stack" style="gap:10px">' +
     visibleRows.map((row,index) =>
       '<div class="phone-setting-row stack" data-phone-setting-row style="gap:6px;padding:10px;border:1px solid var(--border);border-radius:12px">' +
+        '<input type="hidden" name="phoneFieldId'+index+'" value="'+e(row.id)+'">' +
         '<label class="field"><span>名稱</span>' +
           '<input name="phoneDisplay'+index+'" maxlength="80" value="'+e(row.display)+'" placeholder="例如：💭 {CHAR}目前的想法">' +
         '</label>' +
@@ -5778,6 +5796,12 @@ function groupWithTimeout(promise, milliseconds, message) {
 }
 function groupTurnFailureMessage(result) {
   const code=String(result?.error||'');
+  if(result?.status==='cooldown') {
+    const seconds=Math.max(1,Number(result.retryAfterSeconds)||60);
+    return code==='ai_provider_temporarily_unavailable'
+      ? 'AI 服務短時間內異常，系統已暫停新的生成請求。請等待約 '+seconds+' 秒後再試；本次沒有再次呼叫 AI，也沒有扣點。'
+      : '連續生成失敗，系統已暫時限制重試。請等待約 '+seconds+' 秒後再試；本次沒有再次呼叫 AI，也沒有扣點。';
+  }
   if(code==='invalid_group_turn_envelope') return 'AI 已完成生成，但回覆格式未通過檢查；本回合費用已退還，你可以重新送出。';
   if(code==='provider_timeout'||code==='provider_timeout_watchdog') return '本次 AI 請求逾時，費用已全額退還，沒有扣款。請稍後重試。';
   if(code==='content_rejected'||code==='private_context_output_blocked') return '這次 AI 回覆未能完成，費用已退還，請調整內容後重試。';
@@ -5949,19 +5973,6 @@ async function groupLoadList(force=false,loadMore=false) {
   if(route.page==='group'&&!g.active)render();
   refreshChatEntryList();
 }
-async function loadGroupMembersWithPhoneNotifications(client,groupId) {
-  const result=await client.from('chat_group_members')
-    .select('id,group_id,character_id,position,scene_id,character_snapshot,phone_notifications')
-    .eq('group_id',groupId).order('position');
-  if(!result.error)return result;
-  const message=String(result.error.message||'');
-  if(result.error.code!=='PGRST204'&&result.error.code!=='42703'&&!/phone_notifications|schema cache/i.test(message))return result;
-  // Preview can still open existing groups before the phone-notification migration is applied.
-  return client.from('chat_group_members')
-    .select('id,group_id,character_id,position,scene_id,character_snapshot')
-    .eq('group_id',groupId).order('position');
-}
-
 async function groupOpen(groupId) {
   const g=groupPrototype;
   groupResetForAccount(currentUser()?.uid||null);
@@ -5986,7 +5997,7 @@ async function groupOpen(groupId) {
     let [groupRes,sceneRes,memberRes,messageRes,suggestionRes]=await groupWithTimeout(Promise.all([
       window.mySupabase.from('chat_groups').select('id,name,world_background,scene_mode,player_name,player_persona,world_character_id,background_mode,background_memory_photo_id,story_time,story_location,created_at,updated_at,archived_at').eq('id',groupId).single(),
       window.mySupabase.from('chat_group_scenes').select('id,group_id,name,description,position').eq('group_id',groupId).order('position'),
-      loadGroupMembersWithPhoneNotifications(window.mySupabase,groupId),
+      window.mySupabase.from('chat_group_members').select('id,group_id,character_id,position,scene_id,character_snapshot,phone_notifications').eq('group_id',groupId).order('position'),
       window.mySupabase.from('chat_group_messages').select('id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at').eq('group_id',groupId).is('deleted_at',null).order('created_at',{ascending:false}).order('sequence_no',{ascending:false}).order('id',{ascending:false}).limit(window.PoyozzListPagination.pageSize('messages')),
       window.mySupabase.from('chat_group_turns').select('id,status,failure_code,request_content,suggested_replies,created_at').eq('group_id',groupId).order('created_at',{ascending:false}).limit(1).maybeSingle()
     ]),15000,'群組資料讀取逾時，請檢查網路後重試。')
@@ -6019,8 +6030,7 @@ async function groupOpen(groupId) {
       const phoneSettings=useSnapshotForNonAuthor
         ?(snapshot.phoneSettings||snapshot.phone_settings||{})
         :(characterRow.phone_settings||snapshot.phoneSettings||snapshot.phone_settings||{});
-      const phoneNotifications=Array.isArray(m.phone_notifications)?m.phone_notifications:
-        Array.isArray(snapshot.phoneNotifications)?snapshot.phoneNotifications:[];
+      const phoneNotifications=Array.isArray(m.phone_notifications)?m.phone_notifications:[];
       return {...snapshot,id:displayId,characterId,characterSnapshotId:snapshotId,characterSnapshot:snapshot,displayId,
         avatar_url:snapshot.image||snapshot.avatar_url||snapshot.avatarUrl||snapshot.image_url||characterRow.avatar_url||'',
         primaryIllustrationPath:snapshot.imagePath||snapshot.primaryIllustrationPath||snapshot.primary_illustration_path||snapshot.image_path||'',
@@ -7056,10 +7066,17 @@ async function groupSendTurn() {
   try {
     const {data:{user},error:authError}=await window.mySupabase.auth.getUser();
     if(authError||!user||user.id!==requestUid||currentUser()?.uid!==requestUid) throw new Error('登入狀態已變更，請重新登入。');
-    const {data:turnResult,error}=await groupWithTimeout(window.mySupabase.functions.invoke('group-chat-turn',{
+    const groupResponse=await groupWithTimeout(window.mySupabase.functions.invoke('group-chat-turn',{
       body:{groupId:activeGroupId,requestKey,content}
     }),70000,'群組 AI 回覆逾時。請稍後重新開啟群組確認回合狀態；不要建立新的重複訊息。');
-    if(error) throw error;
+    let turnResult=groupResponse.data;
+    if(groupResponse.error && !turnResult) {
+      const context=groupResponse.error.context;
+      if(context && typeof context.json==='function') {
+        try { turnResult=await context.json(); } catch (_) {}
+      }
+    }
+    if(groupResponse.error && !turnResult) throw groupResponse.error;
     if(turnResult?.status==='insufficient_funds') {
       await refreshWalletBalance();
       openInsufficientFundsDialog('group');
@@ -7067,7 +7084,7 @@ async function groupSendTurn() {
       renderGroupConversation();
       return;
     }
-    if(turnResult?.status==='refunded'||turnResult?.status==='content_rejected'||turnResult?.status==='timed_out') {
+    if(turnResult?.status==='refunded'||turnResult?.status==='content_rejected'||turnResult?.status==='timed_out'||turnResult?.status==='cooldown') {
       await refreshWalletBalance();
       g.sending=false;g.pendingRequest=null;
       g.formError=groupTurnFailureMessage(turnResult);
@@ -7106,12 +7123,10 @@ async function groupSendTurn() {
       };
     }
     if(Array.isArray(turnResult.phone_updates)){
-      g.active.phoneNotificationsByCharacter=g.active.phoneNotificationsByCharacter||{};
       for(const update of turnResult.phone_updates){
         const target=members.find(member=>String(member.characterId||member.id)===String(update.characterId));
         if(target&&Array.isArray(update.notifications)){
           target.phoneNotifications=update.notifications;
-          g.active.phoneNotificationsByCharacter[String(target.characterId||target.id)]=update.notifications;
         }
       }
     }
@@ -11613,6 +11628,7 @@ document.addEventListener('click', event => {
   const rowsNode=editor?.querySelector('#phoneSettingsRows');
   if(!editor||!rowsNode)return;
   const rows=[...rowsNode.querySelectorAll('[data-phone-setting-row]')].map((row,index)=>({
+    id:String(row.querySelector('[name="phoneFieldId'+index+'"]')?.value||'').trim(),
     display:String(row.querySelector('[name="phoneDisplay'+index+'"]')?.value||'').trim(),
     instruction:String(row.querySelector('[name="phoneInstruction'+index+'"]')?.value||'').trim()
   }));
@@ -11627,7 +11643,7 @@ document.addEventListener('click', event => {
     if(index<0)return;
     rows.splice(index,1);
   }else return;
-  editor.outerHTML=renderPhoneSettingsFields({phoneSettings:{noticePrompts:rows.map(row=>row.display+' | '+row.instruction)}},null);
+  editor.outerHTML=renderPhoneSettingsFields({phoneSettings:{noticePrompts:rows}},null);
 });
 document.addEventListener('click',function(event){
   const remove=event.target.closest('[data-action="remove-character-illustration"]');
