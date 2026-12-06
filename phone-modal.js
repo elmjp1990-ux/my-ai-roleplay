@@ -84,7 +84,9 @@
     const savedRole=state.characters.find(item=>String(item.id)===String(session.characterId||sessionRole.id));
     character={...savedRole,...sessionRole,phoneSettings:isGroup
       ?(sessionRole.phoneSettings||sessionRole.phone_settings||{})
-      :(savedRole?.phoneSettings||savedRole?.phone_settings||sessionRole.phoneSettings||sessionRole.phone_settings||{})};
+      :(session?.storyMode&&session?.cloudOwned
+        ?(sessionRole.phoneSettings||sessionRole.phone_settings||{})
+        :(savedRole?.phoneSettings||savedRole?.phone_settings||sessionRole.phoneSettings||sessionRole.phone_settings||{}))};
     // Local character cards can be stale after an author edits phone fields.
     // Refresh only publicly visible fields. Private/deleted characters use the
     // session snapshot for everyone, including the author.
