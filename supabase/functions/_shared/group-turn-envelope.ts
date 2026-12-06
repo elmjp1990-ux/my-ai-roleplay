@@ -10,18 +10,10 @@ const asObject = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const asText = (value: unknown): string => typeof value === "string" ? value.trim() : "";
 
-/** Keep suggestion positions stable and fill only blank slots from newest-to-oldest prior turns. */
-export function mergeGroupSuggestedReplies(currentSuggestions: unknown, previousSuggestionSets: unknown[][] = []): string[] {
+/** Keep this turn's three suggestion positions stable; never recycle older turns. */
+export function mergeGroupSuggestedReplies(currentSuggestions: unknown): string[] {
   const current = Array.isArray(currentSuggestions) ? currentSuggestions : [];
-  return Array.from({ length: 3 }, (_, index) => {
-    const value = asText(current[index]);
-    if (value) return value;
-    for (const previous of previousSuggestionSets) {
-      const candidate = Array.isArray(previous) ? asText(previous[index]) : "";
-      if (candidate) return candidate;
-    }
-    return "";
-  });
+  return Array.from({ length: 3 }, (_, index) => asText(current[index]));
 }
 
 export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["phoneUpdates"]) {
