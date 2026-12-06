@@ -75,7 +75,8 @@ export function ensureThreeDistinctRoleplaySuggestions(values: unknown[], reply:
   const seen = new Set<string>();
   const keyOf = (value: string) => value.normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase();
   for (let index = 0; index < 3; index += 1) {
-    const candidate = typeof values[index] === "string" ? values[index].trim() : "";
+    const rawCandidate = values[index];
+    const candidate = typeof rawCandidate === "string" ? rawCandidate.trim() : "";
     const candidateKey = keyOf(candidate);
     if (candidate && !seen.has(candidateKey)) {
       result.push(candidate);

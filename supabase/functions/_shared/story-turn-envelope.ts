@@ -1,4 +1,4 @@
-import { ensureThreeDistinctRoleplaySuggestions } from "./roleplay-response-guidelines.ts";
+import { buildFallbackSuggestedReplies, ensureThreeDistinctRoleplaySuggestions } from "./roleplay-response-guidelines.ts";
 
 export type StoryPhoneEvent = {
   event_type: "message" | "social_post" | "missed_call" | "voice_message" | "notification";
