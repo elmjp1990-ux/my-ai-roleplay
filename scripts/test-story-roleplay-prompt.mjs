@@ -9,6 +9,10 @@ const sharedGuidelines = readFileSync("supabase/functions/_shared/roleplay-respo
 const prompt = source.slice(start, end) + "\\n" + sharedGuidelines;
 
 const requiredRules = [
+  ["main reply has first priority and targets at least 300 Chinese characters", "主回覆本身必須優先寫到至少 300 個中文字元"],
+  ["single counts reply and group sums speeches", "群組計算所有 speeches.content 合計"],
+  ["sidecar metadata must not take space from the main reply", "附屬資料不得搶走主回覆篇幅"],
+  ["short replies are not rejected or refunded", "不得輸出空白，也不可灌水"],
   ["vary paragraph and sentence structures", "連續段落不得沿用相同的句子骨架"],
   ["avoid repeated metaphors and imagery", "不要連續使用相同或近似的譬喻"],
   ["prefer concrete descriptions", "優先寫清楚誰做了什麼"],
