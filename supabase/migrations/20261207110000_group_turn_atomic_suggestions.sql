@@ -77,7 +77,7 @@ BEGIN
     OR jsonb_array_length(p_suggested_replies) <> 3 THEN
     RAISE EXCEPTION 'invalid_group_suggested_replies' USING ERRCODE = '22023';
   END IF;
-  FOR v_suggestion IN SELECT value #>> '{}' FROM jsonb_array_elements(p_suggested_replies) AS value
+  FOR v_suggestion IN SELECT item.value #>> '{}' FROM jsonb_array_elements(p_suggested_replies) AS item(value)
   LOOP
     IF v_suggestion IS NULL OR char_length(btrim(v_suggestion)) NOT BETWEEN 1 AND 240 THEN
       RAISE EXCEPTION 'invalid_group_suggested_reply' USING ERRCODE = '22023';

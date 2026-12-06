@@ -30,6 +30,7 @@ assert.ok(edge.includes("...(groupMemoryContext ? [groupMemoryContext] : [])"));
 assert.ok(memoryContext.includes('if (sceneMode !== "shared") return { summary: "", importantMemories: [] };'));
 assert.ok(memoryContext.includes("return sceneMode === \"shared\" && hasCurrentSummary && !lookupFailed ? 24 : 40;"));
 assert.match(edge,/admin\.rpc\("complete_group_chat_turn"/);
+assert.match(edge,/p_suggested_replies: suggestedReplies/,"group suggestions must be passed into the atomic completion transaction");
 assert.match(helper,/export async function processDueGroupMemorySummary/);
 assert.match(lengthGuidanceMigration,/DROP CONSTRAINT IF EXISTS chat_group_memory_summaries_summary_check/);
 assert.match(lengthGuidanceMigration,/CREATE OR REPLACE FUNCTION public.update_group_memory_summary/);
