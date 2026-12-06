@@ -95,6 +95,7 @@ VALUES (
 \i supabase/migrations/20261207090000_story_phone_stable_field_identity.sql
 
 DO $
+
 DECLARE v_count integer; v_body text; v_field_id text;
 BEGIN
   SELECT count(*) INTO v_count FROM public.story_phone_states;
@@ -125,6 +126,7 @@ VALUES (
 SELECT public.apply_story_turn_evaluation('30000000-0000-4000-8000-000000000002');
 
 DO $
+
 DECLARE v_body text;
 BEGIN
   SELECT body INTO v_body FROM public.story_phone_states WHERE field_index = 0;
@@ -148,6 +150,7 @@ VALUES (
 SELECT public.apply_story_turn_evaluation('30000000-0000-4000-8000-000000000003');
 
 DO $
+
 DECLARE v_count integer; v_body text; v_field_id text;
 BEGIN
   SELECT count(*) INTO v_count FROM public.story_phone_states;
