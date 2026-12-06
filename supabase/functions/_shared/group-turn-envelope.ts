@@ -298,9 +298,10 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
     const speakerName = asText(row.character_name) || asText(row.speaker_name) ||
       asText(row.characterName) || asText(row.speakerName);
     const speaker = byId.get(speakerId) || speakers.find((candidate) => candidate.name === speakerName) || null;
-    if (Array.isArray(row.notifications)) {
+    const nestedNotices = [row.notifications, row.updates, row.notice].find(Array.isArray) as unknown[] | undefined;
+    if (nestedNotices) {
       if (!speaker) { warningCount += 1; continue; }
-      row.notifications.slice(0, 8).forEach((notice: unknown, index: number) => addPhoneNotice(speaker, notice, index));
+      nestedNotices.slice(0, 8).forEach((notice: unknown, index: number) => addPhoneNotice(speaker, notice, index));
       continue;
     }
     const hasFlatNotice = Boolean(asText(row.title) || asText(row.notice_title) || asText(row.body) || asText(row.notice_body));
@@ -342,8 +343,8 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
   });
 
   const rawWorldState = asObject(root.story_world_state);
-  const storyTime = asText(rawWorldState.story_time).slice(0, 80);
-  const storyLocation = asText(rawWorldState.story_location).slice(0, 120);
+  const storyTime = (asText(rawWorldState.story_time) || asText(rawWorldState.time)).slice(0, 80);
+  const storyLocation = (asText(rawWorldState.story_location) || asText(rawWorldState.location)).slice(0, 120);
   return {
     envelope: {
       speeches,
