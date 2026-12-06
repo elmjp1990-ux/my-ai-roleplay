@@ -38,7 +38,7 @@ assert.ok(
 );
 
 const immersiveRules = [
-  ["narration and dialogue naturally interleave", "敘事、動作與台詞應依情境自然交錯推進"],
+  ["narration and dialogue alternate in paired paragraphs", "必須以「一段動作／敘事 → 一段角色對白」交替呈現"],
   ["sensory detail when appropriate", "視覺、聽覺、觸覺、嗅覺等感官細節"],
   ["physical interaction and emotional movement", "身體互動與攻防"],
   ["clear pronoun subjects", "【代詞主體與段落推進】"],
