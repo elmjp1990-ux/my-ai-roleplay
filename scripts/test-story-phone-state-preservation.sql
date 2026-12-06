@@ -7,7 +7,21 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
 END
-$$;
+$;
+
+CREATE SCHEMA auth;
+CREATE FUNCTION auth.uid() RETURNS uuid
+LANGUAGE sql STABLE AS $
+  SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid
+$;
+CREATE TABLE public.chat_sessions (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL,
+  chat_mode text NOT NULL,
+  deleted_at timestamptz
+);
+INSERT INTO public.chat_sessions(id,user_id,chat_mode)
+VALUES ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','story');
 
 CREATE TABLE public.story_turn_evaluations (
   turn_id uuid PRIMARY KEY,
@@ -78,12 +92,16 @@ VALUES (
 );
 
 \i supabase/migrations/20261206115631_preserve_story_phone_state_on_omitted_metadata.sql
+\i supabase/migrations/20261207090000_story_phone_stable_field_identity.sql
 
 DO $$
 BEGIN
   IF (SELECT count(*) FROM public.story_phone_states) <> 1
      OR (SELECT body FROM public.story_phone_states WHERE field_index = 0) <> '仍記得昨晚一起散步。' THEN
     RAISE EXCEPTION 'phone state backfill did not restore the latest meaningful field';
+  END IF;
+  IF (SELECT field_id FROM public.story_phone_states WHERE field_index = 0) <> 'legacy-0' THEN
+    RAISE EXCEPTION 'legacy phone state did not receive a migration identity';
   END IF;
   IF EXISTS (SELECT 1 FROM public.story_phone_states WHERE field_index = 1) THEN
     RAISE EXCEPTION 'generic empty-state placeholder must not be restored';
@@ -121,14 +139,15 @@ VALUES (
   '10000000-0000-4000-8000-000000000001',
   '20000000-0000-4000-8000-000000000001',
   '40000000-0000-4000-8000-000000000001',
-  0,'[{"event_type":"notification","title":"角色想法","body":"今天開始新的工作。"}]'::jsonb,'queued'
+  0,'[{"event_type":"notification","field_id":"field-thoughts","title":"角色想法","body":"今天開始新的工作。"}]'::jsonb,'queued'
 );
 SELECT public.apply_story_turn_evaluation('30000000-0000-4000-8000-000000000003');
 
 DO $$
 BEGIN
   IF (SELECT count(*) FROM public.story_phone_states) <> 1
-     OR (SELECT body FROM public.story_phone_states WHERE field_index = 0) <> '今天開始新的工作。' THEN
+     OR (SELECT body FROM public.story_phone_states WHERE field_index = 0) <> '今天開始新的工作。'
+     OR (SELECT field_id FROM public.story_phone_states WHERE field_index = 0) <> 'field-thoughts' THEN
     RAISE EXCEPTION 'non-empty field list did not update current field and remove trailing author fields';
   END IF;
 END
