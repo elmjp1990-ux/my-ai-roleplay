@@ -138,6 +138,35 @@ Deno.test("configured phone fields are returned in exact order with safe empty-s
   ]);
 });
 
+Deno.test("explicit field_index is authoritative when generated title wording differs from the configured label", () => {
+  const prompts = [
+    "💭 {CHAR}目前的想法|角色當下想法",
+    "📨 最近收到的訊息|最近訊息",
+    "👔 {CHAR}衣著/姿勢|角色衣著",
+    "👗 {USER}衣著/姿勢|玩家衣著",
+    "🗒️ {CHAR}代辦事項|待辦事項",
+  ];
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "兩人坐上車，準備前往溫泉區。",
+    phone_events: [
+      { field_index: 0, event_type: "notification", title: "江辰遠的內心想法", body: "看她開心的樣子就值得了。" },
+      { field_index: 1, event_type: "notification", title: "手機訊息", body: "目前沒有新的手機訊息" },
+      { field_index: 2, event_type: "notification", title: "江辰遠穿著", body: "淺灰色亞麻襯衫，單手扶方向盤。" },
+      { field_index: 3, event_type: "notification", title: "玩家穿著", body: "粉色針織外套搭配杏色長裙。" },
+      { field_index: 4, event_type: "notification", title: "江辰遠待辦", body: "載妳去溫泉區、勘查工地、傍晚接妳回家。" },
+    ],
+  }), { configuredPrompts: prompts, playerName: "Una Kao", characterName: "江辰遠" });
+
+  assertEquals(parsed.phone_events.map((event) => event.body), [
+    "看她開心的樣子就值得了。",
+    "目前沒有新的手機訊息",
+    "淺灰色亞麻襯衫，單手扶方向盤。",
+    "粉色針織外套搭配杏色長裙。",
+    "載妳去溫泉區、勘查工地、傍晚接妳回家。",
+  ]);
+  assertEquals(parsed.phone_events.map((event) => event.title), prompts.map((prompt) => prompt.split("|")[0]));
+});
+
 Deno.test("player outfit state comes from explicit current-message evidence even when the model omits phone_events", () => {
   const prompts = [
     "💭 {CHAR}目前的想法|想法",
