@@ -180,7 +180,7 @@ assert.match(affinityMigration, /v_affinity := GREATEST\(-100, LEAST\(100, v_sta
 assert.match(phoneMigration, /turn_count_since_summary = mod\(turn_count_since_summary \+ 1, 5\)/);
 assert.match(phoneStatePreservationMigration, /IF jsonb_array_length\(v_eval\.phone_events\) > 0 THEN[\s\S]*?DELETE FROM public\.story_phone_states/);
 assert.match(phoneStatePreservationMigration, /WITH latest_meaningful AS/);
-assert.doesNotMatch(phoneStatePreservationMigration, /DELETE FROM public\.story_phone_states\s+WHERE session_id = v_eval\.session_id\s+AND field_index >= jsonb_array_length\(v_eval\.phone_events\);/);
+assert.match(phoneStatePreservationMigration, /IF jsonb_array_length\(v_eval\.phone_events\) > 0 THEN\s+DELETE FROM public\.story_phone_states\s+WHERE session_id = v_eval\.session_id/);
 
 // The eight author-defined phone fields fit both the DB event index and payload limits.
 assert.match(eightFieldMigration, /jsonb_array_length\(COALESCE\(p_phone_events,/);
