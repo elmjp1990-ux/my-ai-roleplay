@@ -135,6 +135,14 @@ const promptLabel = (prompt: string, characterName: string, playerName: string):
     .replace(/\{USER\}/g, playerName)
     .slice(0, 80);
 
+const isPlayerAppearancePrompt = (prompt: string, label: string): boolean => {
+  const instruction = prompt.includes("|") ? prompt.slice(prompt.indexOf("|") + 1) : "";
+  const source = (label + " " + instruction).toLocaleLowerCase();
+  const refersToPlayer = /\\{USER\\}|玩家|\\buser\\b|\\byou\\b|你的|妳的|你的/u.test(source);
+  const refersToAppearance = /衣著|衣着|穿著|穿着|服裝|服饰|穿搭|姿勢|姿势|外觀|外貌|appearance|outfit|clothing|posture/u.test(source);
+  return refersToPlayer && refersToAppearance;
+};
+
 /**
  * Parses the single-call Story response envelope.
  * When author-configured phone fields exist, the server enforces their exact
@@ -196,7 +204,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   const parsedPhoneEvents: Array<StoryPhoneEvent | null> = [];
   if (Array.isArray(value.phone_events)) {
-    for (const item of value.phone_events.slice(0, 5)) {
+    for (const item of value.phone_events.slice(0, 8)) {
       const event = asObject(item);
       if (!event || typeof event.event_type !== "string" || !allowedPhoneEventTypes.has(event.event_type)) {
         parsedPhoneEvents.push(null);
@@ -209,7 +217,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
         continue;
       }
       const explicitFieldIndex = typeof event.field_index === "number" && Number.isInteger(event.field_index)
-        && event.field_index >= 0 && event.field_index < 5
+        && event.field_index >= 0 && event.field_index < 8
         ? event.field_index
         : null;
       parsedPhoneEvents.push({
@@ -222,10 +230,13 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   }
 
   let phoneEvents = parsedPhoneEvents.filter((event): event is StoryPhoneEvent => event !== null);
-  const configuredPrompts = (options.configuredPrompts ?? []).map((item) => boundedText(item, 500)).filter(Boolean).slice(0, 5);
+  const configuredPrompts = (options.configuredPrompts ?? []).map((item) => boundedText(item, 500)).filter(Boolean).slice(0, 8);
   const explicitSend = hasExplicitPhoneSendAction(options.currentUserMessage ?? "");
   const playerName = boundedText(options.playerName, 80) || "玩家";
   const explicitPlayerAppearance = extractExplicitPlayerAppearance(options.currentUserMessage ?? "");
+  const explicitPlayerAppearanceIndex = configuredPrompts.findIndex((prompt) =>
+    isPlayerAppearancePrompt(prompt, promptLabel(prompt, boundedText(options.characterName, 80) || "角色", playerName))
+  );
   if (configuredPrompts.length === 0) {
     phoneEvents = phoneEvents.filter((event) => explicitSend || !options.currentUserMessage?.trim() || (event.event_type !== "message" && !isLikelyPlayerOriginMessage(event, playerName)));
   } else {
@@ -240,7 +251,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       const candidate = indexedCandidate ?? (positionalCandidate && typeof (positionalCandidate as StoryPhoneEvent & { field_index?: number }).field_index !== "number"
         ? positionalCandidate
         : undefined);
-      if (index === 3 && explicitPlayerAppearance) {
+      if (index === explicitPlayerAppearanceIndex && explicitPlayerAppearance) {
         return {
           event_type: "notification",
           title: label,
@@ -250,7 +261,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       const candidateHasWrongTitle = candidate && normalizePhoneFieldTitle(candidate.title) !== normalizePhoneFieldTitle(label);
       const explicitPlayerMessage = explicitSend && candidate?.event_type === "message";
       if (!candidate || (candidateHasWrongTitle && !explicitPlayerMessage) || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
-        // Keep the last snapshot only when the configured field identity still matches;
+        // Keep the last snapshot only when the author-configured field identity still matches;
         // a renamed/re-purposed author field must not inherit unrelated old content.
         const priorState = (options.currentPhoneStates ?? []).find((state) =>
           state.field_index === index && normalizePhoneFieldTitle(state.title) === normalizePhoneFieldTitle(label) && boundedText(state.body, 600)
