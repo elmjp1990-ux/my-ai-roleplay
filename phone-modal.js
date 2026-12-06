@@ -149,15 +149,18 @@
     "👗 {USER}衣著/姿勢",
     "🗒️ {CHAR}代辦事項"
   ];
-  const authorPhonePrompts=(Array.isArray(character.phoneSettings?.noticePrompts)
+  const rawAuthorPhoneRows=(Array.isArray(character.phoneSettings?.noticePrompts)
     ?character.phoneSettings.noticePrompts
-    :Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[])
-    .map(row=>row&&typeof row==='object'
+    :Array.isArray(character.phoneSettings?.notices)?character.phoneSettings.notices:[]).slice(0,8);
+  const authorPhoneRows=rawAuthorPhoneRows.map((row,index)=>({
+    id:row&&typeof row==='object'?String(row.id??row.field_id??''):'',
+    prompt:row&&typeof row==='object'
       ?String(row.display??row.name??'').trim()+(String(row.instruction??row.prompt??'').trim()?' | '+String(row.instruction??row.prompt??'').trim():'')
-      :String(row||''))
-    .filter(row=>row.split('|')[0].trim())
-    .slice(0,8);
+      :String(row||'')
+  })).filter(row=>row.prompt.split('|')[0].trim());
+  const authorPhonePrompts=authorPhoneRows.map(row=>row.prompt);
   const configuredPhonePrompts=authorPhonePrompts.length?authorPhonePrompts:storyPhoneFieldTitles;
+  const configuredPhoneFieldIds=authorPhonePrompts.length?authorPhoneRows.map((row,index)=>row.id||'legacy-'+index):storyPhoneFieldTitles.map((_,index)=>'default-'+index);
   const configuredFieldLimit=8;
   let storyPhoneEvents=[];
   let storyPhoneStates=[];
@@ -258,7 +261,7 @@
     const titleKey=phoneTitleKey(title);
     if(!title||configuredTitleKeys.has(titleKey))return null;
     configuredTitleKeys.add(titleKey);
-    const state=storyPhoneStates.find(item=>phoneConfiguredTitleMatches(row,item.title));
+    const state=storyPhoneStates.find(item=>configuredPhoneFieldIds[index]&&item.field_id===configuredPhoneFieldIds[index])||storyPhoneStates.find(item=>phoneConfiguredTitleMatches(row,item.title));
     const validState=state&&String(state.body||'').trim()?state:null;
     const generatedNotice=noticeByTitle.get(titleKey);
     return {title,body:String(validState?.body||generatedNotice?.body||'目前尚未有更新')};
