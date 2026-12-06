@@ -164,7 +164,13 @@ Deno.test("explicit field_index is authoritative when generated title wording di
     "粉色針織外套搭配杏色長裙。",
     "載妳去溫泉區、勘查工地、傍晚接妳回家。",
   ]);
-  assertEquals(parsed.phone_events.map((event) => event.title), prompts.map((prompt) => prompt.split("|")[0]));
+  assertEquals(parsed.phone_events.map((event) => event.title), [
+    "💭 江辰遠目前的想法",
+    "📨 最近收到的訊息",
+    "👔 江辰遠衣著/姿勢",
+    "👗 Una Kao衣著/姿勢",
+    "🗒️ 江辰遠代辦事項",
+  ]);
 });
 
 Deno.test("player outfit state comes from explicit current-message evidence even when the model omits phone_events", () => {
