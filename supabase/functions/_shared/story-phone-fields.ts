@@ -32,13 +32,13 @@ export function buildStoryPhonePrompts(value: unknown): string[] {
 export type StoryPhoneStateSnapshot = { field_index: number; title: string; body: string };
 
 const normalizeStoryPhoneTitle = (value: unknown): string =>
-  (typeof value === "string" ? value : "").normalize("NFKC").replace(/\\s+/gu, "").toLocaleLowerCase();
+  (typeof value === "string" ? value : "").normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase();
 
 /** Resolve author placeholders exactly as the Story parser does before matching saved state. */
 export function resolveStoryPhoneFieldTitle(prompt: string, characterName: string, playerName: string): string {
   return (prompt.split("|", 1)[0] || "").trim()
-    .replace(/\\{CHAR\\}/g, characterName)
-    .replace(/\\{USER\\}/g, playerName)
+    .replace(/\{CHAR\}/g, characterName)
+    .replace(/\{USER\}/g, playerName)
     .slice(0, 80);
 }
 
