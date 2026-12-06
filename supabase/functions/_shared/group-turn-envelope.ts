@@ -122,8 +122,7 @@ function extractEmbeddedReplyText(text: string): string {
 
 function configuredPrompts(speaker: GroupTurnSpeaker): string[] {
   const settings = asObject(speaker.phoneSettings);
-  const raw = Array.isArray(settings.noticePrompts) ? settings.noticePrompts
-    : Array.isArray(settings.notices) ? settings.notices : [];
+  const raw = Array.isArray(settings.noticePrompts) ? settings.noticePrompts : [];
   return raw.map(asText).filter(Boolean).slice(0, 8);
 }
 
