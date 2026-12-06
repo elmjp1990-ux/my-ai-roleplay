@@ -2,7 +2,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { findPrivateContextLeak, preparePrivateContext } from "../_shared/private-context-guard.ts";
 import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } from "../_shared/character-ai-profile-prompt.ts";
-import { mergeGroupSuggestedReplies, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "../_shared/group-turn-envelope.ts";
+import { parseGroupSuggestedReplies, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "../_shared/group-turn-envelope.ts";
 import { buildGroupMemoryContext, getGroupHistoryLimit, isCurrentGroupMemorySummary } from "../_shared/group-memory-context.ts";
 import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
@@ -33,21 +33,6 @@ async function refund(admin: any, userId: string, turnId: string, code: string) 
   return { confirmed: result?.status === "refunded", balance: result ? { silver_coins: result.balance_silver, diamonds: result.balance_diamonds } : null };
 }
 
-
-function extractGroupSuggestedReplies(output: string): string[] {
-  let text = asText(output).trim();
-  if (text.startsWith("```")) {
-    const firstLine = text.indexOf("\n");
-    const lastFence = text.lastIndexOf("```");
-    if (firstLine >= 0 && lastFence > firstLine) text = text.slice(firstLine + 1, lastFence).trim();
-  }
-  let raw: unknown[] = [];
-  try {
-    const root = asRow(JSON.parse(text));
-    raw = Array.isArray(root.suggested_replies) ? root.suggested_replies : [];
-  } catch { /* Suggestions are optional; preserve three empty positions for fallback. */ }
-  return mergeGroupSuggestedReplies(raw);
-}
 
 function scheduleGroupMemorySummary(admin: any, groupId: string, userId: string, apiKey: string, conversationModel: string, conversationProvider: string) {
   const task = processDueGroupMemorySummary(admin, groupId, userId, apiKey, conversationModel, conversationProvider).catch((error) => {
@@ -501,7 +486,7 @@ Deno.serve(async (request) => {
 
   const envelopeResult = parseGroupTurnEnvelopeDetailed(provider.result.text, speakers, asText(group.player_name) || playerName);
   const parsed = envelopeResult.envelope;
-  let suggestedReplies = extractGroupSuggestedReplies(provider.result.text);
+  const suggestedReplies = parseGroupSuggestedReplies(provider.result.text);
   if (!parsed) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_parsing", failureCode: envelopeResult.errorCode || "invalid_group_turn_envelope", validationErrors: [envelopeResult.errorCode || "invalid_group_turn_envelope"] });
     console.warn("group_chat_turn_envelope_rejected", {
