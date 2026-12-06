@@ -60,6 +60,7 @@ assert.ok(
 
 assert.ok(source.includes("suggested_replies 每回合必須提供恰好 3 則非空內容"), "Story must request three non-empty suggestions every turn");
 assert.ok(source.includes("phone_events 是每回合必要欄位，不得整個省略"), "Story Phone state must be required every turn");
+assert.ok(!source.includes("\\\"phone_events\\\":[]"), "the example JSON must not contradict the required Story Phone payload");
 assert.ok(
   source.includes("每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制"),
   "Story suggestions should recommend 30–90 Chinese characters without validating length",
