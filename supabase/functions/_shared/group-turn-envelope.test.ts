@@ -113,15 +113,20 @@ Deno.test("accepts omitted model titles for configured fields and rejects missin
   assertEquals(truncatedBody.envelope?.phoneUpdates[0].notifications[0].body.length, 500);
 });
 
-Deno.test("keeps prior phone state only for characters without configured fields", () => {
-  const unconfigured = [{ id: "a", name: "夜辰", phoneNotifications: [{ title: "舊訊息", body: "保留既有狀態" }] }];
+Deno.test("group uses the same default Story phone fields when no author prompts are configured", () => {
+  const unconfigured = [{ id: "a", name: "夜辰", phoneNotifications: [{ title: "舊訊息", body: "不可錯配到預設欄位" }] }];
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "你好" }],
   }), unconfigured);
   assertEquals(result.errorCode, null);
-  assertEquals(result.envelope?.phoneUpdates, [
-    { characterId: "a", notifications: [{ title: "舊訊息", body: "保留既有狀態" }] },
+  assertEquals(result.envelope?.phoneUpdates[0].notifications.map((item) => item.title), [
+    "💭 夜辰目前的想法",
+    "📨 最近收到的訊息",
+    "👔 夜辰衣著/姿勢",
+    "👗 玩家衣著/姿勢",
+    "🗒️ 夜辰代辦事項",
   ]);
+  assertEquals(result.envelope?.phoneUpdates[0].notifications[0].body, "目前沒有足夠資訊");
 });
 
 Deno.test("latest author field labels control group phone state and explicit field_index survives title changes", () => {
