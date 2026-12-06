@@ -510,7 +510,19 @@ Deno.serve(async (request) => {
     console.info("group_chat_turn_metadata_warnings", { warningCount: envelopeResult.warningCount });
   }
 
-  await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null, metadata: { parsed_speech_count: parsed.speeches.length, suggested_reply_count: suggestedReplies.filter(Boolean).length } });
+  await updateAiGenerationDiagnostic(admin, diagnosticId, {
+    status: "completed", failureStage: null, failureCode: null,
+    metadata: {
+      parsed_speech_count: parsed.speeches.length,
+      speech_chars: parsed.speeches.reduce((total, speech) => total + speech.content.length, 0),
+      phone_character_count: parsed.phoneUpdates.length,
+      phone_notification_count: parsed.phoneUpdates.reduce((total, update) => total + update.notifications.length, 0),
+      phone_nonempty_count: parsed.phoneUpdates.reduce((total, update) =>
+        total + update.notifications.filter((notice) => Boolean(notice.body.trim())).length, 0),
+      suggested_reply_count: suggestedReplies.filter(Boolean).length,
+      finish_reason: provider.finishReason || null,
+    },
+  });
   const speeches = parsed.speeches.map(item => ({ speaker_id: item.speakerId, content: item.content }));
   const phoneUpdatesForRpc = serializeGroupPhoneUpdatesForRpc(parsed.phoneUpdates);
   const { data: completed, error: completeError } = await admin.rpc("complete_group_chat_turn", {

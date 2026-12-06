@@ -788,7 +788,13 @@ Deno.serve(async (request) => {
   }
   await updateAiGenerationDiagnostic(admin, diagnosticId, {
     status: "completed", failureStage: null, failureCode: null,
-    metadata: { suggested_reply_count: turnEnvelope.suggested_replies.filter(Boolean).length },
+    metadata: {
+      reply_chars: turnEnvelope.reply.length,
+      phone_event_count: turnEnvelope.phone_events.length,
+      phone_nonempty_count: turnEnvelope.phone_events.filter((event) => Boolean(event.body.trim())).length,
+      suggested_reply_count: turnEnvelope.suggested_replies.filter(Boolean).length,
+      finish_reason: providerResponse.finishReason || null,
+    },
   });
   const assistantRow = {
     id: assistantMessageId,
