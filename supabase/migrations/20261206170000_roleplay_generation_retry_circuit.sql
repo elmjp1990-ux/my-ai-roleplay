@@ -34,8 +34,11 @@ LANGUAGE sql
 IMMUTABLE
 SET search_path TO ''
 AS $function$
-  SELECT COALESCE(p_failure_code, '') LIKE 'provider\_%' ESCAPE '\'
-    OR p_failure_code IN ('empty_output', 'invalid_story_envelope', 'invalid_group_envelope')
+  SELECT (
+      COALESCE(p_failure_code, '') LIKE 'provider\_%' ESCAPE '\'
+      AND p_failure_code NOT IN ('provider_content_rejected', 'provider_request_rejected')
+    )
+    OR p_failure_code IN ('empty_output', 'invalid_story_envelope', 'invalid_group_turn_envelope')
     OR p_failure_code LIKE 'invalid\_%\_envelope' ESCAPE '\';
 $function$;
 
