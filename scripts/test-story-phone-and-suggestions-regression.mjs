@@ -211,7 +211,7 @@ assert.doesNotMatch(groupEdge, /suggestionSaveError/);
 assert.match(env, /const suggestedReplies = ensureThreeDistinctRoleplaySuggestions\(rawSuggestions, reply\)/);
 assert.doesNotMatch(env, /previousSuggestionSets|const candidate = previous/);
 assert.match(env, /repair only missing/);
-assert.match(env, /buildFallbackSuggestedReplies\(reply\)/);
+assert.match(env, /buildFallbackSuggestedReplies\(raw\.trim\(\)\)/);
 assert.match(env, /extractStoryJsonObject/);
 assert.match(env, /recoveredObject/);
 assert.match(groupEnvelope, /parseGroupSuggestedReplies/);
