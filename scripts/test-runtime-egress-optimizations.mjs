@@ -192,7 +192,9 @@ assert.match(groupEnvelope,/fallbackNotifications/,"missing group phone fields m
 assert.match(groupEnvelope,/prompts\.map/,"configured phone fields must be reconstructed in their author-defined order");
 assert.match(singleEdge,/buildRoleplayResponseGuidelines\("single"\)/,"single chat must use the canonical shared roleplay response contract");
 assert.match(groupEdge,/buildRoleplayResponseGuidelines\("group"\)/,"group chat must use the same canonical roleplay response contract");
-assert.match(sharedRoleplayGuidelines,/300～600 字元/,"the shared long-reply target must remain 300–600 characters");
+assert.match(sharedRoleplayGuidelines,/450～650 字元/,"the shared long-reply target must prefer 450–650 characters");
+assert.match(sharedRoleplayGuidelines,/通常應努力達到至少 300 字元/,"the shared long-reply guidance should strongly prefer at least 300 characters");
+assert.match(sharedRoleplayGuidelines,/一段動作／敘事 → 一段角色對白/,"roleplay output must alternate action narration and character dialogue in paired paragraphs");
 assert.match(sharedRoleplayGuidelines,/POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS = 3072/,"single and group chat must share one generous completion-token ceiling");
 assert.match(sharedRoleplayGuidelines,/不是最低門檻/,"response length must be a target, never a minimum acceptance gate");
 assert.match(sharedRoleplayGuidelines,/不得因不足 300 字而拒絕/,"short but usable replies must never be rejected for length");
