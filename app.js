@@ -2888,6 +2888,23 @@ async function executePendingChatTurn(s) {
     return;
   }
 
+  if (result?.status === 'cooldown') {
+    delete s.pendingTurn;
+    persist();
+    renderMessages();
+    await saveChatSessionSafely(s);
+    await clearCloudPendingTurn(s);
+    const seconds = Math.max(1, Number(result.retryAfterSeconds) || 60);
+    const providerPaused = result.error === 'ai_provider_temporarily_unavailable';
+    showDialog(providerPaused ? 'AI 服務暫時繁忙' : '請稍後再試', `
+      <div class="stack">
+        <p>${providerPaused ? '目前 AI 服務短時間內出現異常，系統已暫停新的生成請求。' : '連續生成失敗，系統已暫時限制重試，避免持續送出無效請求。'}</p>
+        <p>請等待約 ${seconds} 秒後再試。本次沒有再次呼叫 AI，也沒有扣除銀幣或鑽石。</p>
+        <div class="row end"><button class="primary" data-action="back">知道了</button></div>
+      </div>`);
+    return;
+  }
+
   if (result?.status === 'content_rejected') {
     // The backend returns this state only after refund_chat_turn confirms the
     // exact original silver/diamond reservation has been restored.
@@ -5778,6 +5795,12 @@ function groupWithTimeout(promise, milliseconds, message) {
 }
 function groupTurnFailureMessage(result) {
   const code=String(result?.error||'');
+  if(result?.status==='cooldown') {
+    const seconds=Math.max(1,Number(result.retryAfterSeconds)||60);
+    return code==='ai_provider_temporarily_unavailable'
+      ? 'AI 服務短時間內異常，系統已暫停新的生成請求。請等待約 '+seconds+' 秒後再試；本次沒有再次呼叫 AI，也沒有扣點。'
+      : '連續生成失敗，系統已暫時限制重試。請等待約 '+seconds+' 秒後再試；本次沒有再次呼叫 AI，也沒有扣點。';
+  }
   if(code==='invalid_group_turn_envelope') return 'AI 已完成生成，但回覆格式未通過檢查；本回合費用已退還，你可以重新送出。';
   if(code==='provider_timeout'||code==='provider_timeout_watchdog') return '本次 AI 請求逾時，費用已全額退還，沒有扣款。請稍後重試。';
   if(code==='content_rejected'||code==='private_context_output_blocked') return '這次 AI 回覆未能完成，費用已退還，請調整內容後重試。';
@@ -7042,10 +7065,17 @@ async function groupSendTurn() {
   try {
     const {data:{user},error:authError}=await window.mySupabase.auth.getUser();
     if(authError||!user||user.id!==requestUid||currentUser()?.uid!==requestUid) throw new Error('登入狀態已變更，請重新登入。');
-    const {data:turnResult,error}=await groupWithTimeout(window.mySupabase.functions.invoke('group-chat-turn',{
+    const groupResponse=await groupWithTimeout(window.mySupabase.functions.invoke('group-chat-turn',{
       body:{groupId:activeGroupId,requestKey,content}
     }),70000,'群組 AI 回覆逾時。請稍後重新開啟群組確認回合狀態；不要建立新的重複訊息。');
-    if(error) throw error;
+    let turnResult=groupResponse.data;
+    if(groupResponse.error && !turnResult) {
+      const context=groupResponse.error.context;
+      if(context && typeof context.json==='function') {
+        try { turnResult=await context.json(); } catch (_) {}
+      }
+    }
+    if(groupResponse.error && !turnResult) throw groupResponse.error;
     if(turnResult?.status==='insufficient_funds') {
       await refreshWalletBalance();
       openInsufficientFundsDialog('group');
@@ -7053,7 +7083,7 @@ async function groupSendTurn() {
       renderGroupConversation();
       return;
     }
-    if(turnResult?.status==='refunded'||turnResult?.status==='content_rejected'||turnResult?.status==='timed_out') {
+    if(turnResult?.status==='refunded'||turnResult?.status==='content_rejected'||turnResult?.status==='timed_out'||turnResult?.status==='cooldown') {
       await refreshWalletBalance();
       g.sending=false;g.pendingRequest=null;
       g.formError=groupTurnFailureMessage(turnResult);
