@@ -55,6 +55,29 @@ const boundedText = (value: unknown, max: number): string =>
 const normalizePhoneFieldTitle = (value: unknown): string =>
   boundedText(value, 200).normalize("NFKC").replace(/\s+/g, "").toLocaleLowerCase();
 
+const canonicalPhoneFieldTitle = (value: unknown, playerName: string, characterName: string): string => {
+  let title = normalizePhoneFieldTitle(value);
+  const player = normalizePhoneFieldTitle(playerName);
+  const character = normalizePhoneFieldTitle(characterName);
+  if (player) title = title.replaceAll(player, "{user}");
+  title = title.replace(/(?:你|妳|玩家|\\{user\\})/gu, "{user}");
+  if (character) title = title.replaceAll(character, "{char}");
+  title = title.replace(/\\{char\\}/gu, "{char}");
+  return title;
+};
+
+const isGenericPhoneFallbackBody = (value: unknown): boolean => {
+  const body = boundedText(value, 600).normalize("NFKC").replace(/[。.!！?？]+$/u, "").trim();
+  return [
+    "目前沒有足夠資訊",
+    "目前沒有新的手機訊息",
+    "目前沒有待辦事項",
+    "目前尚未有更新",
+    "目前沒有更新",
+    "尚無更新",
+  ].includes(body);
+};
+
 const hasExplicitPhoneSendAction = (message: string): boolean =>
   /(?:我|玩家).{0,24}(?:傳|發|傳送)\s*(?:一則|一封)?\s*(?:訊息|簡訊|LINE|line).{0,12}(?:給|給了)|(?:我|玩家).{0,24}(?:撥打|打電話).{0,12}給/i.test(message);
 
@@ -258,14 +281,20 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
           body: `${playerName}目前穿著${explicitPlayerAppearance}`,
         };
       }
-      const candidateHasWrongTitle = candidate && normalizePhoneFieldTitle(candidate.title) !== normalizePhoneFieldTitle(label);
+      const candidateHasWrongTitle = candidate
+        && canonicalPhoneFieldTitle(candidate.title, playerName, boundedText(options.characterName, 80) || "角色")
+          !== canonicalPhoneFieldTitle(label, playerName, boundedText(options.characterName, 80) || "角色");
       const explicitPlayerMessage = explicitSend && candidate?.event_type === "message";
+      // field_index is the author's configured row identity. Canonicalize the
+      // player/character display-name aliases before checking whether a prior
+      // snapshot still belongs to this row.
+      const priorState = (options.currentPhoneStates ?? []).find((state) =>
+        state.field_index === index
+        && canonicalPhoneFieldTitle(state.title, playerName, boundedText(options.characterName, 80) || "角色")
+          === canonicalPhoneFieldTitle(label, playerName, boundedText(options.characterName, 80) || "角色")
+        && boundedText(state.body, 600)
+      );
       if (!candidate || (candidateHasWrongTitle && !explicitPlayerMessage) || (!explicitSend && isLikelyPlayerOriginMessage(candidate, playerName))) {
-        // Keep the last snapshot only when the author-configured field identity still matches;
-        // a renamed/re-purposed author field must not inherit unrelated old content.
-        const priorState = (options.currentPhoneStates ?? []).find((state) =>
-          state.field_index === index && normalizePhoneFieldTitle(state.title) === normalizePhoneFieldTitle(label) && boundedText(state.body, 600)
-        );
         return {
           event_type: "notification",
           title: label,
@@ -273,12 +302,18 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
         };
       }
       const candidateBody = candidate.body || fallbackBodyForLabel(label);
+      // Generic "no information" placeholders are not updates. They must never
+      // erase a previously meaningful snapshot; other valid fields still update.
+      const preservePrior = isGenericPhoneFallbackBody(candidateBody)
+        && priorState
+        && !isGenericPhoneFallbackBody(priorState.body);
       return {
         // Story Phone stores the latest value for each author-configured field.
         // Never create a separate message/call/social history timeline.
         event_type: "notification",
         title: label,
-        body: candidateBody.replace(/\\s*[\\r\\n]+\\s*/g, "；").slice(0, 600),
+        body: (preservePrior ? boundedText(priorState.body, 600) : candidateBody)
+          .replace(/\\s*[\\r\\n]+\\s*/g, "；").slice(0, 600),
       };
     });
   }
