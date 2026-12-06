@@ -188,8 +188,8 @@ assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // DB range su
 assert.match(edge, /最多 8 筆；不得自行改成公版五欄/);
 assert.match(edge, /每個設定欄位恰好一筆，數量與順序完全一致/);
 
-// Story suggestions are specific to the current turn. Missing slots stay blank;
-// the model receives recent suggestions only as anti-repetition context.
+// Story suggestions are specific to the current turn. Missing slots are repaired
+// from the current reply; older suggestions remain anti-repetition context only.
 assert.match(edge, /suggested_replies 每回合必須提供 3 則/);
 assert.match(edge, /recentSuggestedReplies/);
 assert.match(edge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
@@ -197,7 +197,8 @@ assert.doesNotMatch(edge, /fillMissingStorySuggestedReplies|previousSuggestedRep
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 assert.match(env, /const suggestedReplies = Array\.from\(\{ length: 3 \}, \(_, index\) =>/);
 assert.doesNotMatch(env, /previousSuggestionSets|const candidate = previous/);
-assert.match(env, /missing model output stays blank rather than looking like a fresh update/);
+assert.match(env, /repair only missing/);
+assert.match(env, /buildFallbackSuggestedReplies\(reply\)/);
 assert.match(env, /extractStoryJsonObject/);
 assert.match(env, /recoveredObject/);
 assert.match(groupEnvelope, /parseGroupSuggestedReplies/);
