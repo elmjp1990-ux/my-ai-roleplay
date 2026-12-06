@@ -274,8 +274,8 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       }
       const candidateBody = candidate.body || fallbackBodyForLabel(label);
       return {
-        // Story Phone stores only the latest value for each of its five fixed
-        // fields. Never create a separate message/call/social history timeline.
+        // Story Phone stores the latest value for each author-configured field.
+        // Never create a separate message/call/social history timeline.
         event_type: "notification",
         title: label,
         body: candidateBody.replace(/\\s*[\\r\\n]+\\s*/g, "；").slice(0, 600),
