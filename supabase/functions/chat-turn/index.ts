@@ -672,7 +672,7 @@ Deno.serve(async (request) => {
       p_user_id: user.id,
       p_turn_id: turnId,
       p_assistant_message_id: assistantMessageId,
-      p_failure_code: "provider_content_rejected",
+      p_failure_code: "invalid_story_envelope",
     });
     if (refundError) {
       await admin.from("chat_turn_events").insert({
