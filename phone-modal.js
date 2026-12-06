@@ -77,8 +77,20 @@
   const phoneTitleKey=value=>String(value||'')
     .replaceAll(phonePlayerName,'{USER}')
     .replaceAll('你','{USER}')
+    .replaceAll('妳','{USER}')
     .replaceAll(character.name?character.name:'\u0000','{CHAR}')
     .normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
+  const phoneConfiguredTitleMatches=(configuredRow,savedTitle)=>{
+    const rawTitle=String(configuredRow||'').split('|')[0].trim();
+    const normalize=value=>String(value||'').normalize('NFKC').replace(/\s+/g,'').trim().toLocaleLowerCase();
+    if(rawTitle.includes('{USER}')){
+      const [prefix,suffix]=rawTitle.split('{USER}');
+      const saved=normalize(savedTitle);
+      return saved.startsWith(normalize(prefix))&&saved.endsWith(normalize(suffix));
+    }
+    const expected=resolvePhoneFieldTitle(rawTitle);
+    return phoneTitleKey(resolvePhoneFieldTitle(savedTitle||''))===phoneTitleKey(expected);
+  };
   const noticeSources=isGroup
     ?[character.phoneNotifications]
     :session?.storyMode&&session?.cloudOwned
@@ -210,7 +222,7 @@
     if(!title||configuredTitleKeys.has(titleKey))return null;
     configuredTitleKeys.add(titleKey);
     const state=stateByIndex.get(index);
-    const validState=state&&Number(state.field_index)===index&&phoneTitleKey(resolvePhoneFieldTitle(state.title||''))===titleKey?state:null;
+    const validState=state&&Number(state.field_index)===index&&phoneConfiguredTitleMatches(row,state.title)?state:null;
     const generatedNotice=noticeByTitle.get(titleKey);
     return {title,body:String(validState?.body||generatedNotice?.body||'目前尚未有更新')};
   }).filter(Boolean);
