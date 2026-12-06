@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const html = fs.readFileSync("index.html", "utf8");
+const appSource = html + "\n" + fs.readFileSync("app.js", "utf8");
 const commentRenderer = fs.readFileSync("comment-renderer.js", "utf8");
-const start = html.indexOf("const CLOUD_COMMENT_CACHE_TTL_MS");
-const end = html.indexOf("function renderComments()", start);
+const start = appSource.indexOf("const CLOUD_COMMENT_CACHE_TTL_MS");
+const end = appSource.indexOf("function renderComments()", start);
 assert.ok(start >= 0 && end > start, "comment hydration cache block must exist");
-const source = html.slice(start, end);
+const source = appSource.slice(start, end);
 
 assert.match(source, /CLOUD_COMMENT_CACHE_TTL_MS\s*=\s*30_000/);
 assert.match(source, /cloudCommentHydrationCache\s*=\s*new Map\(\)/);
