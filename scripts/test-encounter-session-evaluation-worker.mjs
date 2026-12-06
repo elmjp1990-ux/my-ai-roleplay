@@ -81,7 +81,7 @@ const scheduleDraft = fs.readFileSync("supabase/migrations/20261120152000_opt_in
 const manualEndDraft = fs.readFileSync("supabase/drafts/encounter-session-manual-end.sql", "utf8");
 const evidenceGates = fs.readFileSync("supabase/drafts/encounter-evaluation-evidence-gates.sql", "utf8");
 const sessionStateEdge = fs.readFileSync("supabase/functions/encounter-session-state/index.ts", "utf8");
-const frontend = fs.readFileSync("index.html", "utf8");
+const frontend = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
 assert.match(scheduleDraft, /schedule_encounter_evaluation_worker\([\s\S]*?p_enabled boolean DEFAULT false/);
 assert.match(scheduleDraft, /IF p_enabled IS NOT TRUE/);
 assert.match(scheduleDraft, /vault\.decrypted_secrets/);
