@@ -189,6 +189,8 @@ assert.match(groupEdge,/parseGroupTurnEnvelopeDetailed\(provider\.result\.text, 
 assert.match(groupEdge,/phone_updates、story_world_state、suggested_replies 都是附屬資料/,"group sidecar metadata must never outrank character speeches");
 assert.match(groupEdge,/responseFormat: \{ type: "json_object" \}/,"group generation must request JSON mode from OpenRouter");
 assert.match(groupEnvelope,/fallbackNotifications/,"missing group phone fields must preserve prior state or use safe defaults");
+assert.match(groupEnvelope,/\[row\.notifications, row\.updates, row\.notice\]/,"group phone parsing must accept all observed provider payload aliases");
+assert.ok(groupEdge.includes("每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成"),"each group suggestion must pair a player action with spoken dialogue");
 assert.match(groupEnvelope,/prompts\.map/,"configured phone fields must be reconstructed in their author-defined order");
 assert.match(singleEdge,/buildRoleplayResponseGuidelines\("single"\)/,"single chat must use the canonical shared roleplay response contract");
 assert.match(groupEdge,/buildRoleplayResponseGuidelines\("group"\)/,"group chat must use the same canonical roleplay response contract");
