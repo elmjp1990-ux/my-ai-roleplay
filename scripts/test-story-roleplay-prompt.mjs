@@ -58,7 +58,7 @@ assert.ok(
   "Reply endings must remain in-scene and must not instruct the player",
 );
 
-assert.ok(source.includes("suggested_replies 每回合必須提供恰好 3 則非空內容"), "Story must request three non-empty suggestions every turn");
+assert.ok(source.includes("suggested_replies 每回合必須提供 3 則") && source.includes("三則都必須依當前劇情寫出具體") && source.includes("不可留空"), "Story must request three non-empty suggestions every turn");
 assert.ok(source.includes("phone_events 是每回合必要欄位，不得整個省略"), "Story Phone state must be required every turn");
 assert.ok(!source.includes("\\\"phone_events\\\":[]"), "the example JSON must not contradict the required Story Phone payload");
 assert.ok(
