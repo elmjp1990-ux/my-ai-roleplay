@@ -205,7 +205,7 @@
     if(!title||configuredTitleKeys.has(titleKey))return null;
     configuredTitleKeys.add(titleKey);
     const state=stateByIndex.get(index);
-    const validState=state&&phoneTitleKey(resolvePhoneFieldTitle(state.title||''))===titleKey?state:null;
+    const validState=state&&(!session?.storyMode||Number(state.field_index)===index)&&phoneTitleKey(resolvePhoneFieldTitle(state.title||''))===titleKey?state:session?.storyMode&&state&&Number(state.field_index)===index?state:null;
     const generatedNotice=noticeByTitle.get(titleKey);
     return {title,body:String(validState?.body||generatedNotice?.body||'目前尚未有更新')};
   }).filter(Boolean);
