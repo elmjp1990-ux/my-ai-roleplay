@@ -189,7 +189,9 @@ assert.match(groupEdge,/parseGroupTurnEnvelopeDetailed\(provider\.result\.text, 
 assert.match(groupEdge,/phone_updates、story_world_state、suggested_replies 都是附屬資料/,"group sidecar metadata must never outrank character speeches");
 assert.match(groupEdge,/responseFormat: \{ type: "json_object" \}/,"group generation must request JSON mode from OpenRouter");
 assert.match(groupEnvelope,/fallbackNotifications/,"missing group phone fields must preserve prior state or use safe defaults");
-assert.match(groupEnvelope,/\[row\.notifications, row\.updates, row\.notice\]/,"group phone parsing must accept all observed provider payload aliases");
+assert.match(groupEnvelope,/Array\.isArray\(row\.notifications\)/,"group phone parsing must accept only the canonical notifications array");
+assert.doesNotMatch(groupEnvelope,/row\.updates|row\.notice|notice_title|notice_body/,"legacy group phone payload aliases must be removed");
+assert.match(groupEdge,/【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式/,"the model prompt must explicitly require the canonical group phone payload");
 assert.ok(groupEdge.includes("每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成"),"each group suggestion must pair a player action with spoken dialogue");
 assert.match(groupEnvelope,/prompts\.map/,"configured phone fields must be reconstructed in their author-defined order");
 assert.match(singleEdge,/buildRoleplayResponseGuidelines\("single"\)/,"single chat must use the canonical shared roleplay response contract");
@@ -542,10 +544,12 @@ assert.match(groupPhoneFunction, /phone_updates: parsed\.phoneUpdates/);
 assert.match(groupPhoneParser, /fallbackNotifications[\s\S]*prompts\.map[\s\S]*speaker\.phoneNotifications/);
 assert.match(groupPhoneUI, /noticeSources=isGroup[\s\S]*?character\.phoneNotifications[\s\S]*?group\.phoneNotificationsByCharacter/);
 assert.match(groupPhoneUI, /phone-device-head--group/);
-assert.match(groupPhoneShell,/loadGroupMembersWithPhoneNotifications/,
-  "group UI must read persisted phone notifications through a schema-cache-safe loader");
-assert.match(groupPhoneShell,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)/,
-  "group UI must prefer persisted member notifications and retain the old snapshot fallback");
+assert.doesNotMatch(groupPhoneShell,/loadGroupMembersWithPhoneNotifications/,
+  "legacy schema-cache fallback loader must be removed after the phone column migration");
+assert.match(groupPhoneShell,/from\('chat_group_members'\)\.select\('id,group_id,character_id,position,scene_id,character_snapshot,phone_notifications'\)/,
+  "group opening must read the canonical persisted member phone column directly");
+assert.match(groupPhoneShell,/const phoneNotifications=Array\.isArray\(m\.phone_notifications\)\?m\.phone_notifications:\[\]/,
+  "group member phone state must have one database-backed source without snapshot fallback");
 assert.ok(groupPhoneUI.includes('const initialStoryTime=Date.now()'),
   'single and group phones must use current real-world time only as a temporary fallback');
 assert.ok(groupPhoneUI.includes('storyWorldState.storyTime||storyWorldState.story_time||initialStoryTimeText'),
