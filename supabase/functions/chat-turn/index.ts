@@ -803,6 +803,9 @@ Deno.serve(async (request) => {
       },
     });
   }
+  if (turnEnvelope.suggested_replies_source !== "current") {
+    console.warn("story_chat_suggestions_not_fresh", { source: turnEnvelope.suggested_replies_source, turnId });
+  }
   await updateAiGenerationDiagnostic(admin, diagnosticId, {
     status: "completed", failureStage: null, failureCode: null,
     metadata: {
