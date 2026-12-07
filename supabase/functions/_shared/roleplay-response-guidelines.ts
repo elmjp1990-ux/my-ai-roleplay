@@ -1,8 +1,8 @@
 export type RoleplayResponseMode = "single" | "group";
 
-// Upper ceiling only. It gives the model room to finish the response and JSON envelope;
-// it is not a minimum and does not reject shorter, contextually complete replies.
-export const POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS = 4096;
+// One completion per turn; reserve enough output budget for narrative and metadata.
+export const POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS = 6144;
+export const POYOZZ_ROLEPLAY_MIN_REPLY_CHARS = 320;
 
 /** Build three fresh, usable suggestions when the model omits or blanks its suggestions. */
 export function buildFallbackSuggestedReplies(reply: string): string[] {
