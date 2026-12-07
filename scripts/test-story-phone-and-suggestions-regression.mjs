@@ -55,7 +55,7 @@ assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = 
   'single and group chat must share the supplementary-speaker parser');
 assert.match(html,/options\.allowActiveAlias && roles\.length === 1/,
   'only explicitly prefixed player-authored aliases may map to the active character');
-assert.match(html,/const isNpcSpeaker = \/\^\(\?:我哥\|你哥\|哥哥\|我姐\|你姐\|姐姐\|姊姊\|你姊\|我弟\|你弟\|弟弟\|我妹\|你妹\|妹妹\)\$\/u\.test\(speakerName\)/,
+assert.ok(html.includes("const isNpcSpeaker = /^(?:我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹|同事|同學|朋友|室友|主管|老闆|店員|服務生|醫生|護士|警察|司機|路人|客人|老師|同伴)$/u.test(speakerName);"),
   'explicit family/NPC labels must be excluded from active-character alias fallback');
 assert.doesNotMatch(html,/options\.defaultRole/,
   "unprefixed legacy AI content must not inherit the message author's avatar");
