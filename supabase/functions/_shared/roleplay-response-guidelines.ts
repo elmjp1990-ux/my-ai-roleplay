@@ -2,25 +2,30 @@ export type RoleplayResponseMode = "single" | "group";
 
 export const POYOZZ_ROLEPLAY_MIN_REPLY_CHARS = 320;
 
-/** Build three fresh, usable suggestions when the model omits or blanks its suggestions. */
-export function buildFallbackSuggestedReplies(reply: string): string[] {
-  const normalized = String(reply || "").split("*").join(" ").replace(/\s+/gu, " ").trim();
-  const lastLine = normalized.split(/[。！？!?]/u).filter(Boolean).at(-1) || "";
-  const separator = Math.max(lastLine.lastIndexOf("："), lastLine.lastIndexOf(":"));
-  const context = (separator >= 0 ? lastLine.slice(separator + 1) : lastLine).slice(-18).trim();
-  const quoted = context ? "「" + context + "」" : "剛才的情節";
-  if (context) {
-    return [
-      "「關於" + context + "，我想再多聽你說一些，也想知道你當時真正的想法。」",
-      "「你剛才提到" + context + "，這件事後來有什麼進展？我想陪你一起弄清楚。」",
-      "「那我們就從" + context + "開始，慢慢把接下來的安排討論清楚吧，你覺得呢？」",
-    ];
-  }
-  return [
-    "「我想再多了解你剛才提到的事，也想聽聽你真正的想法，可以嗎？」",
-    "「你當時是怎麼想的？可以再跟我說說後來發生的事嗎，我想聽。」",
-    "「那我們接下來一起把這件事安排好，再慢慢討論清楚，好嗎，你覺得呢？」",
-  ];
+// A generous provider ceiling, not a target length. Omitting max_tokens lets
+// provider defaults silently constrain POYOZZ roleplay output.
+export const POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS = 4096;
+
+export type RoleplaySuggestionSource = "current" | "previous" | "missing";
+
+function validSuggestionSet(values: unknown): string[] | null {
+  if (!Array.isArray(values) || values.length !== 3) return null;
+  const suggestions = values.map((value) => typeof value === "string" ? value.trim() : "");
+  const keys = suggestions.map((value) => value.normalize("NFKC").replace(/\\s+/gu, "").toLocaleLowerCase());
+  if (suggestions.some((value) => value.length < 30 || value.length > 90) || new Set(keys).size !== 3) return null;
+  return suggestions;
+}
+
+/** Prefer fresh model output; reuse the last AI set only when this turn omitted/invalidated it. */
+export function resolveRoleplaySuggestions(
+  current: unknown,
+  previous: unknown,
+): { suggestions: string[]; source: RoleplaySuggestionSource } {
+  const fresh = validSuggestionSet(current);
+  if (fresh) return { suggestions: fresh, source: "current" };
+  const prior = validSuggestionSet(previous);
+  if (prior) return { suggestions: prior, source: "previous" };
+  return { suggestions: [], source: "missing" };
 }
 /** Canonical roleplay writing contract shared by single-character and group chats. */
 export function buildRoleplayResponseGuidelines(mode: RoleplayResponseMode): string {
