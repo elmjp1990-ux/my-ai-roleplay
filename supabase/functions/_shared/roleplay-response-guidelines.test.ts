@@ -12,6 +12,7 @@ Deno.test("single and group prompts require one-shot 320+ character roleplay rep
   for (const mode of ["single", "group"] as const) {
     const prompt = buildRoleplayResponseGuidelines(mode);
     assertEquals(prompt.includes("至少 320 個中文字元"), true);
+    assertEquals(prompt.includes("最近一次 AI 真正生成的完整三則"), true);
     assertEquals(prompt.includes("續寫"), false);
     assertEquals(prompt.includes("再次呼叫"), false);
   }
