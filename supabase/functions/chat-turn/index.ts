@@ -225,7 +225,10 @@ async function buildStoryMessages(
     .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
     .slice(0, 3);
 
-  const previousAiSuggestions = findLatestValidRoleplaySuggestions((previousSuggestionsResult.data || []).map((row: DbRow) => row.suggested_replies));
+  const previousAiSuggestionsFromHistory = findLatestValidRoleplaySuggestions((previousSuggestionsResult.data || []).map((row: DbRow) => row.suggested_replies));
+  const previousAiSuggestions = previousAiSuggestionsFromHistory.length
+    ? previousAiSuggestionsFromHistory
+    : findLatestValidRoleplaySuggestions(recentSuggestedReplies);
 
   const systemTemplate = [
     "你是 POYOZZ 互動故事中的角色扮演者。你的首要任務是持續、可信、細膩地扮演角色，讓玩家感覺自己正在與一個有連續人生、記憶和情感反應的角色互動。",
