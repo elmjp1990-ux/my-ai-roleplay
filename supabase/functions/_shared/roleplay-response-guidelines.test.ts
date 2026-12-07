@@ -4,6 +4,7 @@ import {
   resolveRoleplaySuggestions,
   findLatestValidRoleplaySuggestions,
   POYOZZ_ROLEPLAY_MIN_REPLY_CHARS,
+  countRoleplayChineseCharacters,
 } from "./roleplay-response-guidelines.ts";
 
 Deno.test("single and group prompts require one-shot 800+ character roleplay replies", () => {
@@ -15,6 +16,11 @@ Deno.test("single and group prompts require one-shot 800+ character roleplay rep
     assertEquals(prompt.includes("續寫"), false);
     assertEquals(prompt.includes("再次呼叫"), false);
   }
+});
+
+Deno.test("reply length diagnostics count only Han characters in the main reply", () => {
+  assertEquals(countRoleplayChineseCharacters("江辰遠：你好，今天一起吃飯嗎？"), 12);
+  assertEquals(countRoleplayChineseCharacters("Hello 123 ! 😀"), 0);
 });
 
 Deno.test("latest valid prior AI suggestion set skips newer malformed history entries", () => {
