@@ -191,19 +191,16 @@ Deno.test("group suggestions preserve slots, trim values, and leave missing posi
   assertEquals(mergeGroupSuggestedReplies([]), ["", "", ""]);
 });
 
-Deno.test("group suggestion parser recovers JSON and fills missing slots from this turn", () => {
-  assertEquals(parseGroupSuggestedReplies('以下是結果：\n```json\n{"suggested_replies":["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？","你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？","等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]}\n```'),
-    ["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]);
+Deno.test("group suggestion parser accepts fresh AI choices and otherwise reuses the previous AI set", () => {
+  const fresh = ["我想先陪你到工地看看實際進度，再確認下午是否還有時間挑家具。", "我先問清楚今天現場遇到什麼問題，確認後再決定要不要調整原本安排。", "我把手上的工作先處理完，晚一點再和你一起討論家具的款式與預算。"];
+  assertEquals(parseGroupSuggestedReplies(JSON.stringify({ suggested_replies: fresh })), fresh);
   const recovered = parseGroupSuggestedReplies(JSON.stringify({
     speeches: [{ speaker_id: "a", content: "夜辰：我已經把明天的安排處理好了。" }],
-    suggested_replies: ["", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", ""],
-  }));
-  assertEquals(recovered.length, 3);
-  assertEquals(recovered.every((item) => item.trim().length > 0), true);
-  assertEquals(recovered[1], "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？");
-  const noModelSuggestions = parseGroupSuggestedReplies('{"speeches":[]}');
-  assertEquals(noModelSuggestions.length, 3);
-  assertEquals(noModelSuggestions.every((item) => item.trim().length > 0), true);
+    suggested_replies: ["", "只有一則", ""],
+  }), fresh);
+  assertEquals(recovered, fresh);
+  const noModelSuggestions = parseGroupSuggestedReplies('{"speeches":[]}', []);
+  assertEquals(noModelSuggestions, []);
 });
 
 Deno.test("group suggestion parser accepts the same common field aliases as single chat", () => {
