@@ -164,13 +164,13 @@ BEGIN
     '10000000-0000-4000-8000-000000000002', v_turn,
     jsonb_build_array(jsonb_build_object(
       'speaker_id','30000000-0000-4000-8000-000000000003',
-      'content',repeat('角色動作與對白交錯。',80)
+      'content',repeat('角色動作與對白交錯。',90)
     )),
     '[{"character_id":"30000000-0000-4000-8000-000000000003","notifications":[]}]'::jsonb,
     '["我想先確認你現在最在意的事情，再決定接下來要怎麼安排今天的時間。"]'::jsonb
   ) <> 'completed' THEN RAISE EXCEPTION 'valid long speech was blocked by partial suggestions'; END IF;
   IF (SELECT jsonb_array_length(suggested_replies) FROM public.chat_group_turns WHERE id=v_turn) <> 1
-    OR (SELECT max(char_length(content)) FROM public.chat_group_messages WHERE turn_id=v_turn AND deleted_at IS NULL) < 800 THEN
+    OR (SELECT max(char_length(replace(content,'。',''))) FROM public.chat_group_messages WHERE turn_id=v_turn AND deleted_at IS NULL) < 800 THEN
     RAISE EXCEPTION 'partial suggestion completion did not preserve the long speech and available choice';
   END IF;
 
@@ -186,12 +186,12 @@ BEGIN
     '10000000-0000-4000-8000-000000000002', v_turn,
     jsonb_build_array(jsonb_build_object(
       'speaker_id','30000000-0000-4000-8000-000000000003',
-      'content',repeat('角色動作與對白交錯。',80)
+      'content',repeat('角色動作與對白交錯。',90)
     )),
     '[{"character_id":"30000000-0000-4000-8000-000000000003","notifications":[]}]'::jsonb
   ) <> 'completed' THEN RAISE EXCEPTION 'valid long speech was blocked by missing suggestions'; END IF;
   IF (SELECT jsonb_array_length(suggested_replies) FROM public.chat_group_turns WHERE id=v_turn) <> 0
-    OR (SELECT max(char_length(content)) FROM public.chat_group_messages WHERE turn_id=v_turn AND deleted_at IS NULL) < 800 THEN
+    OR (SELECT max(char_length(replace(content,'。',''))) FROM public.chat_group_messages WHERE turn_id=v_turn AND deleted_at IS NULL) < 800 THEN
     RAISE EXCEPTION 'missing-suggestion completion did not preserve the long speech';
   END IF;
 
