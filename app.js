@@ -7642,7 +7642,7 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
       continue;
     }
     segments.push({
-      kind:isNpcSpeaker?'temporary':(resolved?'character':(options.allowUnknownSpeakers?'temporary':(options.isUser?'user':'plain'))),
+      kind:(isNpcSpeaker || (options.isUser && !role))?'temporary':(resolved?'character':(options.allowUnknownSpeakers?'temporary':(options.isUser?'user':'plain'))),
       speakerName:resolved?.name || speakerName,
       characterId:resolved?.id || null,
       avatar:resolved?.image || resolved?.avatar_url || '',
