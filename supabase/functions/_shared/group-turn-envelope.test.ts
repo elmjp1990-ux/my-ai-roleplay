@@ -267,6 +267,15 @@ Deno.test("accepts provider speech text field used by actual group generation", 
   assertEquals(result.envelope?.speeches[0].content, "*黎音抬起眼*\n黎音：我聽見了。");
 });
 
+Deno.test("recovers complete speech text from a damaged JSON wrapper instead of dropping the turn", () => {
+  const damaged = '{"speeches":[{"speaker_id":"not-a-roster-id","text":"*夜辰放下杯子*\\n夜辰：我已經聽見了，先讓我把事情說清楚。"}],"phone_updates":';
+  const result = parseGroupTurnEnvelopeDetailed(damaged, roster);
+  assertEquals(result.errorCode, null);
+  assertEquals(result.envelope?.speeches.length, 1);
+  assertEquals(result.envelope?.speeches[0]?.speakerName, "夜辰");
+  assertEquals(result.envelope?.speeches[0]?.content.includes("我已經聽見了"), true);
+});
+
 Deno.test("removes redundant active-character prefix before a nested NPC label", () => {
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{ speaker_id: "a", text: "夜辰：我哥：我先走了。" }],
