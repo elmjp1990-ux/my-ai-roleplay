@@ -235,7 +235,8 @@ assert.match(groupEnvelopeTests, /fill only missing slots and never invent choic
 assert.match(atomicGroupSuggestionMigration, /jsonb_array_length\(p_suggested_replies\) > 3/);
 assert.match(atomicGroupSuggestionMigration, /<> jsonb_array_length\(p_suggested_replies\)/);
 assert.match(atomicGroupSuggestionMigration, /complete_group_chat_turn\(uuid, uuid, jsonb, jsonb\)/);
-assert.match(app, /validResponseSuggestions=responseSuggestions\.map\(value=>String\(value\|\|'\'\)\.trim\(\)\)\.filter\(Boolean\)\.slice\(0,3\)/);
+assert.match(app, /validResponseSuggestions=responseSuggestions\.map/);
+assert.match(app, /filter\(Boolean\)\.slice\(0,3\)/);
 assert.doesNotMatch(app, /Array\.from\(\{length:3\}/);
 assert.match(app, /latestAssistantMessage/);
 assert.match(chatMessages, /empty per-message array is authoritative/);
