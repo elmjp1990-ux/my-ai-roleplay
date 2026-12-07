@@ -18,8 +18,17 @@ export function resolveRoleplaySuggestions(
   previous: unknown,
 ): { suggestions: string[]; source: RoleplaySuggestionSource } {
   const fresh = validSuggestionSet(current);
-  if (fresh) return { suggestions: fresh, source: "current" };
   const prior = validSuggestionSet(previous);
+  if (fresh) {
+    const normalize = (items: string[]) => items.map((item) =>
+      item.normalize("NFKC").replace(/\\s+/gu, "").toLocaleLowerCase()
+    );
+    // Identical suggestions are not a meaningful update; keep them but flag the stale turn.
+    if (prior && normalize(fresh).every((item, index) => item === normalize(prior)[index])) {
+      return { suggestions: prior, source: "previous" };
+    }
+    return { suggestions: fresh, source: "current" };
+  }
   if (prior) return { suggestions: prior, source: "previous" };
   return { suggestions: [], source: "missing" };
 }
