@@ -10,7 +10,7 @@ import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } fr
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, resolveRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, findLatestValidRoleplaySuggestions, resolveRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
 import { STORY_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
@@ -221,9 +221,7 @@ async function buildStoryMessages(
     .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
     .slice(0, 3);
 
-  const previousAiSuggestions = recentSuggestedReplies.find((items: unknown[]) =>
-    resolveRoleplaySuggestions([], items).source === "previous"
-  ) || [];
+  const previousAiSuggestions = findLatestValidRoleplaySuggestions(recentSuggestedReplies);
 
   const systemTemplate = [
     "你是 POYOZZ 互動故事中的角色扮演者。你的首要任務是持續、可信、細膩地扮演角色，讓玩家感覺自己正在與一個有連續人生、記憶和情感反應的角色互動。",
