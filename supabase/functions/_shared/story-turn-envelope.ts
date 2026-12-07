@@ -419,6 +419,8 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     affinity_reason: boundedText(value.affinity_reason, 280),
     phone_events: phoneEvents,
     suggested_replies: suggestedReplies,
+    suggested_replies_source: suggestionResolution.source,
+    output_contract_valid: true,
     story_world_state: storyWorldState,
   };
 }
