@@ -354,3 +354,41 @@ Deno.test("group phone stable field id survives a renamed and reordered author f
     { title: "今日穿搭", body: "深色襯衫", field_index: 1, field_id: "field-outfit" },
   ]);
 });
+
+
+Deno.test("group stale stable field ids never fall back to title or index", () => {
+  const speaker = {
+    id: "a",
+    name: "夜辰",
+    phoneSettings: { noticePrompts: [
+      { id: "replacement-field-id", display: "今日穿搭", instruction: "新版欄位" },
+    ] },
+    phoneNotifications: [{
+      field_index: 0,
+      field_id: "deleted-field-id",
+      title: "今日穿搭",
+      body: "舊欄位內容不可移植",
+    }],
+  };
+  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(speaker), []);
+
+  const parsed = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "a", content: "有效角色發言" }],
+    phone_updates: [{
+      character_id: "a",
+      notifications: [{
+        field_index: 0,
+        field_id: "deleted-field-id",
+        title: "今日穿搭",
+        body: "舊欄位模型狀態不可寫入新欄位",
+      }],
+    }],
+  }), [speaker]);
+  assertEquals(parsed.errorCode, null);
+  assertEquals(parsed.envelope?.phoneUpdates[0].notifications, [{
+    title: "今日穿搭",
+    body: "目前沒有足夠資訊",
+    field_index: 0,
+    field_id: "replacement-field-id",
+  }]);
+});
