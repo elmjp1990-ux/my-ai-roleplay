@@ -6277,9 +6277,9 @@ function renderGroupConversation() {
     const outerAvatar=isSystem ? '<span class="avatar avatar-fallback">系</span>' : '';
     const bodyHTML=hasSpeaker
       ? '<div class="roleplay-segments">'+segments.map(segment=>roleplaySegmentHTML(segment,{summonedByPlayer})).join('')+'</div>'
-      : (!isUser && !isSystem)
+      : (!isSystem)
         ? '<div class="roleplay-segments">'+segments.map(segment=>roleplaySegmentHTML(segment)).join('')+'</div>'
-        : (isSystem?'<div class="message-name">'+e(who)+'</div><div class="bubble">'+e(displayContent)+'</div>':formatMessage(displayContent));
+        : '<div class="message-name">'+e(who)+'</div><div class="bubble">'+e(displayContent)+'</div>';
     const actionableGroupMessage=!isSystem&&['user','character'].includes(m.type);
     const latestEditableGroupMessage = actionableGroupMessage &&
       isLatestEditableChatMessage(g.messages,m,'type',['user','character'],g.searchJump);
