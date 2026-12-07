@@ -571,7 +571,8 @@ body.group-chat-page:has(.group-wizard) #view {
 .user .message-name { text-align:right; }
 .roleplay-segments { display:grid; gap:5px; width:fit-content; max-width:100%; }
 .roleplay-segment { min-width:0; max-width:100%; }
-.message.user .roleplay-segment.is-user { justify-self:end; }
+.message.user .roleplay-segment.is-user,
+.message.user .roleplay-segment.is-player-speech { justify-self:end; margin-left:auto; }
 .message.user .roleplay-segment.is-user .roleplay-segment-heading { justify-content:flex-end; }
 .roleplay-segment-heading { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:11px; margin:4px 0 5px; }
 .roleplay-segment-heading .avatar { width:30px !important; height:30px !important; flex:0 0 30px; object-fit:cover; }
