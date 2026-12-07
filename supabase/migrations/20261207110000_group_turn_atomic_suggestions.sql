@@ -76,7 +76,10 @@ BEGIN
   IF jsonb_typeof(p_suggested_replies) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'invalid_group_suggested_replies' USING ERRCODE = '22023';
   END IF;
-  IF jsonb_array_length(p_suggested_replies) <> 3 THEN
+  -- Suggestions are optional UI metadata, not part of the billable speech.
+  -- Accept zero to three valid choices so missing suggestions can never roll
+  -- back otherwise usable speech, phone state, and wallet settlement.
+  IF jsonb_array_length(p_suggested_replies) > 3 THEN
     RAISE EXCEPTION 'invalid_group_suggested_replies' USING ERRCODE = '22023';
   END IF;
   FOR v_suggestion IN
@@ -209,3 +212,25 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.complete_group_chat_turn(uuid, uuid, jsonb, jsonb, jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.complete_group_chat_turn(uuid, uuid, jsonb, jsonb, jsonb) TO service_role;
+
+-- Keep the previous RPC signature callable during a rolling Edge Function
+-- deployment. Older group-chat-turn versions do not send suggestions, but
+-- must still be able to persist speech and settle the turn safely.
+CREATE OR REPLACE FUNCTION public.complete_group_chat_turn(
+  p_user_id uuid,
+  p_turn_id uuid,
+  p_speeches jsonb,
+  p_phone_updates jsonb
+)
+RETURNS text
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO ''
+AS $compat$
+  SELECT public.complete_group_chat_turn(
+    p_user_id, p_turn_id, p_speeches, p_phone_updates, '[]'::jsonb
+  );
+$compat$;
+
+REVOKE ALL ON FUNCTION public.complete_group_chat_turn(uuid, uuid, jsonb, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.complete_group_chat_turn(uuid, uuid, jsonb, jsonb) TO service_role;
