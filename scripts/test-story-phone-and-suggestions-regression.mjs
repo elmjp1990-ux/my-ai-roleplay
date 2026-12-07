@@ -108,9 +108,9 @@ assert.match(html, /const hasPlayerMessage=typeof s\?\.hasUserMessageOverride===
   'shared suggestion renderer must accept the authoritative group player-turn state');
 assert.match(html, /hasUserMessageOverride:g\.turn>0/,
   'group chat must pass its real player-turn count instead of placeholder messages');
-assert.match(html,/parseRoleplaySegments\\(displayContent,roleplayRoles,\\{isUser,allowUnknownSpeakers:!isUser&&!isSystem\\}\\)/,
+assert.match(html,/parseRoleplaySegments\(displayContent,roleplayRoles,\{isUser,allowUnknownSpeakers:!isUser&&!isSystem\}\)/,
   'group AI speeches must retain their roster speaker while supplementary names become temporary speakers');
-assert.match(html,/parseRoleplaySegments\\(displayText, roles, \\{isUser:user,allowUnknownSpeakers:!user\\}\\)/,
+assert.match(html,/parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user\}\)/,
   'single AI speeches must not assign unknown supplementary speakers the active character avatar');
 assert.match(html,/const previousText=m\.text, wasEdited=!!m\.edited, previousDisplaySegments=m\.displaySegments/);
 assert.match(html,/m\.text=text;m\.edited=true;[\s\S]*?delete m\.displaySegments/,
