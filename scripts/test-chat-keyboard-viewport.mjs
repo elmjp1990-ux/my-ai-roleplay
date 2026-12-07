@@ -51,7 +51,7 @@ assert.doesNotMatch(encounterScene, /\.encounter-character-sprite\{[^}]*right:-2
 assert.match(frontend, /function conversationTypingIndicatorHTML/);
 assert.match(frontend, /activeTurnInFlight\)\$\('messages'\)\.insertAdjacentHTML\('beforeend',conversationTypingIndicatorHTML\(\)\)/);
 assert.match(frontend, /function conversationSuggestionsHTML/);
-assert.match(frontend, /latestAssistantSuggestions/);
+assert.match(frontend, /latestAssistantMessage/);
 assert.match(encounterResponsiveCss, /\.encounter-scene \.messages\{/);
 assert.match(source, /baselineViewportHeight/);
 assert.match(source, /syncKeyboardState/);
