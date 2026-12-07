@@ -151,6 +151,7 @@ BEGIN
   IF r.turn_id = v_turn OR NOT r.is_new OR r.turn_status <> 'processing' THEN
     RAISE EXCEPTION 'fresh request after timeout did not create a new processing turn';
   END IF;
+  v_turn := r.turn_id;
   SELECT * INTO v_balance FROM public.wallet_accounts
   WHERE user_id = '10000000-0000-4000-8000-000000000002';
   IF v_balance.silver_coins <> 7 OR v_balance.diamonds <> 0 THEN
