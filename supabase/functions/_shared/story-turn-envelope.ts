@@ -397,9 +397,9 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     : Array.isArray(value.suggestions)
     ? value.suggestions
     : [];
-  // Suggestions are turn-specific. Never recycle older turns; repair only missing
-  // slots from this turn's reply so the UI always receives three usable choices.
-  const suggestionResolution = resolveRoleplaySuggestions(rawSuggestions, options.previousSuggestedReplies);\n  const suggestedReplies = suggestionResolution.suggestions;
+  // Keep this turn's fresh suggestions and fill only missing slots from the previous AI set.
+  const suggestionResolution = resolveRoleplaySuggestions(rawSuggestions, options.previousSuggestedReplies);
+  const suggestedReplies = suggestionResolution.suggestions;
 
   const rawWorldState = asObject(value.story_world_state);
   const storyTime = boundedText(rawWorldState?.story_time, 80);
