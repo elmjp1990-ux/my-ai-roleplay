@@ -257,7 +257,10 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     try {
       parsed = JSON.parse(recoveredObject);
     } catch {
-      return fallback;
+      const embeddedReply = extractEmbeddedStoryReplyText(raw);
+      return embeddedReply
+        ? { ...fallback, reply: normalizeStoryDialogueSpeaker(embeddedReply, options.characterName || "") }
+        : fallback;
     }
   }
 
