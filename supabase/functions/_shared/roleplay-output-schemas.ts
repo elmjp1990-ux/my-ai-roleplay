@@ -1,0 +1,138 @@
+export const STORY_TURN_RESPONSE_FORMAT = {
+  type: "json_schema",
+  json_schema: {
+    name: "poyozz_story_turn",
+    strict: true,
+    schema: {
+      type: "object",
+      properties: {
+        reply: { type: "string" },
+        relationship_event: {
+          type: ["object", "null"],
+          properties: {
+            event_type: { type: "string", enum: ["confession_accepted", "engagement", "marriage", "divorce", "breakup"] },
+            player_confirmation: { type: "string" },
+            character_confirmation: { type: "string" },
+          },
+          required: ["event_type", "player_confirmation", "character_confirmation"],
+          additionalProperties: false,
+        },
+        relationship_initialization: {
+          type: ["object", "null"],
+          properties: {
+            relationship_status: { type: "string", enum: ["single", "dating", "engaged", "married", "divorced"] },
+            evidence: { type: "string" },
+          },
+          required: ["relationship_status", "evidence"],
+          additionalProperties: false,
+        },
+        affinity_delta: { type: "integer" },
+        affinity_reason: { type: "string" },
+        phone_events: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              event_type: { type: "string", enum: ["notification"] },
+              title: { type: "string" },
+              body: { type: "string" },
+              field_index: { type: "integer" },
+              field_id: { type: "string" },
+            },
+            required: ["event_type", "title", "body", "field_index", "field_id"],
+            additionalProperties: false,
+          },
+        },
+        suggested_replies: {
+          type: "array",
+          items: { type: "string" },
+        },
+        story_world_state: {
+          type: ["object", "null"],
+          properties: {
+            story_time: { type: "string" },
+            story_location: { type: "string" },
+          },
+          required: ["story_time", "story_location"],
+          additionalProperties: false,
+        },
+      },
+      required: [
+        "reply",
+        "relationship_event",
+        "relationship_initialization",
+        "affinity_delta",
+        "affinity_reason",
+        "phone_events",
+        "suggested_replies",
+        "story_world_state",
+      ],
+      additionalProperties: false,
+    },
+  },
+} as const;
+
+export const GROUP_TURN_RESPONSE_FORMAT = {
+  type: "json_schema",
+  json_schema: {
+    name: "poyozz_group_turn",
+    strict: true,
+    schema: {
+      type: "object",
+      properties: {
+        speeches: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              speaker_id: { type: "string" },
+              content: { type: "string" },
+            },
+            required: ["speaker_id", "content"],
+            additionalProperties: false,
+          },
+        },
+        phone_updates: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              character_id: { type: "string" },
+              notifications: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    field_id: { type: "string" },
+                    field_index: { type: "integer" },
+                    title: { type: "string" },
+                    body: { type: "string" },
+                  },
+                  required: ["field_id", "field_index", "title", "body"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["character_id", "notifications"],
+            additionalProperties: false,
+          },
+        },
+        story_world_state: {
+          type: "object",
+          properties: {
+            story_time: { type: "string" },
+            story_location: { type: "string" },
+          },
+          required: ["story_time", "story_location"],
+          additionalProperties: false,
+        },
+        suggested_replies: {
+          type: "array",
+          items: { type: "string" },
+        },
+      },
+      required: ["speeches", "phone_updates", "story_world_state", "suggested_replies"],
+      additionalProperties: false,
+    },
+  },
+} as const;
