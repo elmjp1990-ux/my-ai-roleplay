@@ -8,23 +8,33 @@ export const STORY_TURN_RESPONSE_FORMAT = {
       properties: {
         reply: { type: "string" },
         relationship_event: {
-          type: ["object", "null"],
-          properties: {
-            event_type: { type: "string", enum: ["confession_accepted", "engagement", "marriage", "divorce", "breakup"] },
-            player_confirmation: { type: "string" },
-            character_confirmation: { type: "string" },
-          },
-          required: ["event_type", "player_confirmation", "character_confirmation"],
-          additionalProperties: false,
+          anyOf: [
+            {
+              type: "object",
+              properties: {
+                event_type: { type: "string", enum: ["confession_accepted", "engagement", "marriage", "divorce", "breakup"] },
+                player_confirmation: { type: "string" },
+                character_confirmation: { type: "string" },
+              },
+              required: ["event_type", "player_confirmation", "character_confirmation"],
+              additionalProperties: false,
+            },
+            { type: "null" },
+          ],
         },
         relationship_initialization: {
-          type: ["object", "null"],
-          properties: {
-            relationship_status: { type: "string", enum: ["single", "dating", "engaged", "married", "divorced"] },
-            evidence: { type: "string" },
-          },
-          required: ["relationship_status", "evidence"],
-          additionalProperties: false,
+          anyOf: [
+            {
+              type: "object",
+              properties: {
+                relationship_status: { type: "string", enum: ["single", "dating", "engaged", "married", "divorced"] },
+                evidence: { type: "string" },
+              },
+              required: ["relationship_status", "evidence"],
+              additionalProperties: false,
+            },
+            { type: "null" },
+          ],
         },
         affinity_delta: { type: "integer" },
         affinity_reason: { type: "string" },
@@ -48,13 +58,18 @@ export const STORY_TURN_RESPONSE_FORMAT = {
           items: { type: "string" },
         },
         story_world_state: {
-          type: ["object", "null"],
-          properties: {
-            story_time: { type: "string" },
-            story_location: { type: "string" },
-          },
-          required: ["story_time", "story_location"],
-          additionalProperties: false,
+          anyOf: [
+            {
+              type: "object",
+              properties: {
+                story_time: { type: "string" },
+                story_location: { type: "string" },
+              },
+              required: ["story_time", "story_location"],
+              additionalProperties: false,
+            },
+            { type: "null" },
+          ],
         },
       },
       required: [
@@ -94,8 +109,6 @@ export const GROUP_TURN_RESPONSE_FORMAT = {
         },
         phone_updates: {
           type: "array",
-          minItems: 1,
-          maxItems: 3,
           items: {
             type: "object",
             properties: {
