@@ -214,8 +214,9 @@ async function buildStoryMessages(
     currentPlayerName,
     phoneFieldIds,
   );
-  // historyRows is newest-first; keep the newest AI suggestion set first.
+  // historyRows is chronological (oldest-first); reverse assistant turns to reuse the newest valid AI set.
   const recentSuggestedReplies = historyRows.filter((row: DbRow) => row.role === "assistant")
+    .slice().reverse()
     .map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
     .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
     .slice(0, 3);
