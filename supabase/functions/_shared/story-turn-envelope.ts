@@ -28,6 +28,7 @@ export type StoryTurnEnvelope = {
   phone_events: StoryPhoneEvent[];
   suggested_replies: string[];
   suggested_replies_source: RoleplaySuggestionSource;
+  output_contract_valid: boolean;
   story_world_state: { story_time: string; story_location: string } | null;
 };
 
@@ -225,6 +226,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     phone_events: fallbackPhoneEvents,
     suggested_replies: previousSuggestions.suggestions,
     suggested_replies_source: previousSuggestions.source,
+    output_contract_valid: false,
     story_world_state: options.currentStoryWorldState?.story_time && options.currentStoryWorldState?.story_location
       ? { story_time: boundedText(options.currentStoryWorldState.story_time, 80), story_location: boundedText(options.currentStoryWorldState.story_location, 120) }
       : null,
