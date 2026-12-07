@@ -809,6 +809,7 @@ Deno.serve(async (request) => {
       phone_nonempty_count: turnEnvelope.phone_events.filter((event) => Boolean(event.body.trim())).length,
       suggested_reply_count: turnEnvelope.suggested_replies.filter(Boolean).length,
       suggested_replies_source: turnEnvelope.suggested_replies_source,
+      output_contract_valid: turnEnvelope.output_contract_valid,
       suggestions_reused_from_previous: turnEnvelope.suggested_replies_source === "previous",
       finish_reason: providerResponse.finishReason || null,
     },
