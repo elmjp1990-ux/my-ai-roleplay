@@ -8,7 +8,7 @@ import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS } from "../_shared/roleplay-response-guidelines.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
@@ -434,6 +434,7 @@ Deno.serve(async (request) => {
       apiKey,
       model: MODEL,
       timeoutMs: providerTimeoutMs,
+      maxTokens: POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS,
       // Keep group JSON structure prompt-driven; avoid the DeepInfra JSON-mode
       // descriptor leak observed on DeepSeek V4 Flash roleplay completions.
     });
@@ -519,7 +520,7 @@ Deno.serve(async (request) => {
   const groupSpeechChars = parsed
     ? parsed.speeches.reduce((total, speech) => total + Array.from(speech.content).length, 0)
     : 0;
-  const suggestedReplies = parseGroupSuggestedReplies(provider.result.text);
+  const suggestedReplies = parseGroupSuggestedReplies(provider.result.text, previousGroupSuggestions[0] || []);
   if (!parsed) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_parsing", failureCode: envelopeResult.errorCode || "invalid_group_turn_envelope", validationErrors: [envelopeResult.errorCode || "invalid_group_turn_envelope"] });
     console.warn("group_chat_turn_envelope_rejected", {
@@ -544,6 +545,7 @@ Deno.serve(async (request) => {
       phone_nonempty_count: parsed.phoneUpdates.reduce((total, update) =>
         total + update.notifications.filter((notice) => Boolean(notice.body.trim())).length, 0),
       suggested_reply_count: suggestedReplies.filter(Boolean).length,
+      suggestions_reused_from_previous: Boolean(previousGroupSuggestions[0]?.length === 3 && JSON.stringify(suggestedReplies) === JSON.stringify(previousGroupSuggestions[0])),
       finish_reason: provider.finishReason || null,
     },
   });
