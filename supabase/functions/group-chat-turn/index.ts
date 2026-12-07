@@ -551,6 +551,7 @@ Deno.serve(async (request) => {
         total + update.notifications.filter((notice) => Boolean(notice.body.trim())).length, 0),
       suggested_reply_count: suggestedReplies.filter(Boolean).length,
       suggested_replies_source: suggestionResolution.source,
+      output_contract_valid: envelopeResult.warningCount === 0 && suggestionResolution.source === "current",
       suggestions_reused_from_previous: suggestionResolution.source === "previous",
       suggestions_missing: suggestionResolution.source === "missing",
       finish_reason: provider.finishReason || null,
