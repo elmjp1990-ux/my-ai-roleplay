@@ -204,6 +204,9 @@ assert.match(edge, /previousSuggestedReplies: previousAiSuggestions/);
 assert.match(edge, /suggested_replies_source/);
 assert.match(edge, /story_chat_suggestions_not_fresh/);
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
+const assistantPersistenceCheck = edge.slice(edge.indexOf("const assistantRow = {"), edge.indexOf("// Queue structured side effects before settlement"));
+assert.match(assistantPersistenceCheck, /String\(possibleReply\.content\) !== turnEnvelope\.reply/);
+assert.doesNotMatch(assistantPersistenceCheck, /String\(possibleReply\.content\) !== providerResult\.text/);
 assert.doesNotMatch(edge, /shouldContinueShortRoleplayReply|continueShortReply|continuationRequest/,
   'Single Story turn must not issue a second AI call to extend a short reply');
 assert.doesNotMatch(groupEdge, /shouldContinueShortRoleplayReply|continueShortReply|continuationRequest/,
