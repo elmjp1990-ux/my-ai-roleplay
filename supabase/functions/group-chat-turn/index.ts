@@ -9,6 +9,7 @@ import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
 import { buildRoleplayResponseGuidelines, resolveRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
@@ -437,6 +438,7 @@ Deno.serve(async (request) => {
       apiKey,
       model: MODEL,
       timeoutMs: providerTimeoutMs,
+      responseFormat: GROUP_TURN_RESPONSE_FORMAT,
       // Keep group JSON structure prompt-driven; avoid the DeepInfra JSON-mode
       // descriptor leak observed on DeepSeek V4 Flash roleplay completions.
     });
