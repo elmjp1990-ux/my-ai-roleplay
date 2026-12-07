@@ -193,6 +193,17 @@ function extractStoryJsonObject(text: string): string {
   return "";
 }
 
+function extractEmbeddedStoryReplyText(text: string): string {
+  const match = text.match(/"reply"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/s);
+  if (!match?.[1]) return "";
+  try {
+    const decoded = JSON.parse('"' + match[1] + '"');
+    return typeof decoded === "string" ? decoded.trim().slice(0, 12000) : "";
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Parses the single-call Story response envelope.
  * When author-configured phone fields exist, the server enforces their exact
@@ -237,7 +248,12 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     parsed = JSON.parse(raw);
   } catch {
     const recoveredObject = extractStoryJsonObject(raw);
-    if (!recoveredObject) return fallback;
+    if (!recoveredObject) {
+      const embeddedReply = extractEmbeddedStoryReplyText(raw);
+      return embeddedReply
+        ? { ...fallback, reply: normalizeStoryDialogueSpeaker(embeddedReply, options.characterName || "") }
+        : fallback;
+    }
     try {
       parsed = JSON.parse(recoveredObject);
     } catch {
