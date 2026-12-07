@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { filterGroupPhoneNotificationsToConfiguredFields, mergeGroupSuggestedReplies, parseGroupSuggestedReplies, parseGroupSuggestedRepliesDetailed, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
+import { filterGroupPhoneNotificationsToConfiguredFields, parseGroupSuggestedReplies, parseGroupSuggestedRepliesDetailed, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
 
 const roster = [
   { id: "a", name: "夜辰", sceneId: "scene-1", sceneName: "客廳", phoneSettings: { noticePrompts: ["👔{CHAR}衣著/姿勢 | 角色目前狀態"] }, phoneNotifications: [{ title: "舊訊息", body: "保留既有狀態" }] },
