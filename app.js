@@ -7627,8 +7627,11 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
     // Explicit family/NPC labels are supplementary speakers, never aliases
     // for the active character. In player-authored messages the active-alias
     // fallback must not turn "我哥：" into the current character's avatar.
-    const isNpcSpeaker = /^(?:我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹)$/u.test(speakerName);
-    const activeAlias = !role && !isNpcSpeaker && options.allowActiveAlias && roles.length === 1;
+    const isNpcSpeaker = /^(?:我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹|同事|同學|朋友|室友|主管|老闆|店員|服務生|醫生|護士|警察|司機|路人|客人|老師|同伴)$/u.test(speakerName);
+    // In player-authored messages, an explicit but non-roster speaker label is
+    // an NPC label, not an alias for the only active character. Otherwise
+    // labels such as「同事：」inherit the character avatar in one-to-one chats.
+    const activeAlias = !options.isUser && !role && !isNpcSpeaker && options.allowActiveAlias && roles.length === 1;
     const resolved = role || (activeAlias ? roles[0] : null);
     foundPrefix = true;
     const nestedNpc = resolved && String(match[2] || '').match(/^(我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹)[:：]\s*(.*)$/u);
