@@ -200,7 +200,7 @@ Deno.test("group suggestion diagnostics distinguish current, reused and missing 
   const fresh = [
     "我先確認你今天的行程，再決定要不要陪你一起去現場處理後續問題。",
     "我想知道你現在最擔心的是哪一部分，我們可以先把最急的事情處理好。",
-    "等你把現場狀況說清楚，我再和你一起重新安排今天剩下的時間。",
+    "等你把現場狀況說清楚，我再和你一起重新安排今天剩下的時間與細節。",
   ];
   assertEquals(parseGroupSuggestedRepliesDetailed(JSON.stringify({ suggested_replies: fresh }), previous).source, "current");
   assertEquals(parseGroupSuggestedRepliesDetailed(JSON.stringify({ suggested_replies: previous }), previous).source, "previous");
