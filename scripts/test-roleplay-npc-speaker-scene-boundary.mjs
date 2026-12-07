@@ -83,9 +83,18 @@ assert.equal(JSON.stringify(multipleAiNpcs.map(({kind,speakerName,characterId,av
 const playerIdentityPrefix = parseRoleplaySegments("Una Kao：我已經到了。", roles, {
   isUser: false, allowUnknownSpeakers: true, playerNames: ["Una Kao"],
 });
-assert.equal(playerIdentityPrefix[0].kind, "plain");
+assert.equal(playerIdentityPrefix[0].kind, "user");
 assert.equal(playerIdentityPrefix[0].speakerName, "");
 assert.equal(playerIdentityPrefix[0].text, "我已經到了。");
+const playerSpeechMarkup = app.slice(app.indexOf("function roleplaySegmentHTML("), app.indexOf("// Chat syntax helpers"));
+assert.match(playerSpeechMarkup, /roleplay-segment is-player-speech/u,
+  "player dialogue must receive its own right-alignable speech wrapper");
+assert.match(playerSpeechMarkup, /roleplay-segment is-action/u,
+  "asterisk narration must remain an independent action segment");
+const chatCss = await readFile(new URL("../index-shell.css", import.meta.url), "utf8");
+assert.match(chatCss, /\.message\.user \.roleplay-segment\.is-player-speech\s*\{\s*justify-self:end;\s*margin-left:auto;/u,
+  "single and group player dialogue bubbles must align to the right");
+
 
 // Registered character labels must still resolve to the actual character.
 const registered = parseRoleplaySegments("江辰遠：我知道了。", roles, { isUser: true });
