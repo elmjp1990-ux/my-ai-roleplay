@@ -10,7 +10,7 @@ import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } fr
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS, resolveRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
 import { buildStoryMemoryContext } from "../_shared/story-memory-context.ts";
@@ -218,6 +218,10 @@ async function buildStoryMessages(
     .map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
     .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
     .slice(0, 3);
+
+  const previousAiSuggestions = recentSuggestedReplies.find((items: unknown[]) =>
+    resolveRoleplaySuggestions([], items).source === "previous"
+  ) || [];
 
   const systemTemplate = [
     "你是 POYOZZ 互動故事中的角色扮演者。你的首要任務是持續、可信、細膩地扮演角色，讓玩家感覺自己正在與一個有連續人生、記憶和情感反應的角色互動。",
@@ -759,7 +763,7 @@ Deno.serve(async (request) => {
     characterName,
     currentStoryWorldState,
     currentPhoneStates,
-    previousSuggestedReplies: Array.isArray(recentSuggestedReplies[0]) ? recentSuggestedReplies[0] : [],
+    previousSuggestedReplies: previousAiSuggestions,
   });
   if (!turnEnvelope.reply.trim()) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, {
@@ -811,6 +815,7 @@ Deno.serve(async (request) => {
       suggested_replies_source: turnEnvelope.suggested_replies_source,
       output_contract_valid: turnEnvelope.output_contract_valid,
       suggestions_reused_from_previous: turnEnvelope.suggested_replies_source === "previous",
+      suggestions_missing: turnEnvelope.suggested_replies_source === "missing",
       finish_reason: providerResponse.finishReason || null,
     },
   });
