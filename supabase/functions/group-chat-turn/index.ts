@@ -8,7 +8,7 @@ import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, resolveRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, findLatestValidRoleplaySuggestions, resolveRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
 import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
@@ -384,9 +384,7 @@ Deno.serve(async (request) => {
   if (previousSuggestionsResult.error) {
     console.warn("group_chat_turn_previous_suggestions_lookup_failed", { code: previousSuggestionsResult.error.code || "unknown" });
   }
-  const previousAiGroupSuggestions = previousGroupSuggestions.find((items: unknown[]) =>
-    resolveRoleplaySuggestions([], items).source === "previous"
-  ) || [];
+  const previousAiGroupSuggestions = findLatestValidRoleplaySuggestions(previousGroupSuggestions);
   const player = asRow(playerResult.data);
   const playerName = asText(player.nickname) || "玩家";
   const worldAnchor = speakers.find(speaker => speaker.id === asText(group.world_character_id));
