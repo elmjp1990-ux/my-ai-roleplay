@@ -45,6 +45,7 @@ Deno.test("parses a valid reply and bounded side effects", () => {
     phone_events: [{ event_type: "message", title: "晚安", body: "今天聊得很開心。" }],
     suggested_replies: validSuggestions,
     suggested_replies_source: "current",
+    output_contract_valid: true,
     story_world_state: { story_time: "2026-11-10T21:30:00+08:00", story_location: "江辰遠的公寓・客廳" },
   });
 });
@@ -62,9 +63,25 @@ Deno.test("legacy plain text reuses the previous AI suggestions and never invent
   assertEquals(parsed.reply, "自然的角色回覆");
   assertEquals(parsed.suggested_replies, validSuggestions);
   assertEquals(parsed.suggested_replies_source, "previous");
+  assertEquals(parsed.output_contract_valid, false);
   const firstTurn = parseStoryTurnEnvelope("第一回合自然回覆");
   assertEquals(firstTurn.suggested_replies, []);
   assertEquals(firstTurn.suggested_replies_source, "missing");
+});
+
+Deno.test("plain-text output preserves configured phone snapshots and marks the output contract invalid", () => {
+  const parsed = parseStoryTurnEnvelope("江辰遠：我先把車停好，妳等我一下。", {
+    configuredPrompts: ["💭 {CHAR}目前的想法|想法", "🗒️ {CHAR}待辦事項|待辦"],
+    configuredFieldIds: ["field-thought", "field-todo"],
+    characterName: "江辰遠",
+    currentPhoneStates: [
+      { field_index: 0, field_id: "field-thought", title: "💭 江辰遠目前的想法", body: "他正在留意路況。" },
+      { field_index: 1, field_id: "field-todo", title: "🗒️ 江辰遠待辦事項", body: "確認工地材料到貨。" },
+    ],
+  });
+  assertEquals(parsed.output_contract_valid, false);
+  assertEquals(parsed.phone_events.map((event) => event.body), ["他正在留意路況。", "確認工地材料到貨。"]);
+  assertEquals(parsed.phone_events.map((event) => event.field_id), ["field-thought", "field-todo"]);
 });
 
 Deno.test("missing or partial Story suggestions reuse the previous AI set without generating new copy", () => {
