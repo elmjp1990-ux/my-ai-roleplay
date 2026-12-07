@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { filterGroupPhoneNotificationsToConfiguredFields, mergeGroupSuggestedReplies, parseGroupSuggestedReplies, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
+import { filterGroupPhoneNotificationsToConfiguredFields, mergeGroupSuggestedReplies, parseGroupSuggestedReplies, parseGroupSuggestedRepliesDetailed, parseGroupTurnEnvelope, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "./group-turn-envelope.ts";
 
 const roster = [
   { id: "a", name: "夜辰", sceneId: "scene-1", sceneName: "客廳", phoneSettings: { noticePrompts: ["👔{CHAR}衣著/姿勢 | 角色目前狀態"] }, phoneNotifications: [{ title: "舊訊息", body: "保留既有狀態" }] },
@@ -189,6 +189,17 @@ Deno.test("group suggestions preserve slots, trim values, and leave missing posi
     ["  本輪第一則  ", null, ""],
   ), ["本輪第一則", "", ""]);
   assertEquals(mergeGroupSuggestedReplies([]), ["", "", ""]);
+});
+
+Deno.test("group suggestion diagnostics distinguish current, reused and missing choices", () => {
+  const previous = [
+    "我想先陪你到工地看看實際進度，再確認下午是否還有時間挑家具。",
+    "我先問清楚今天現場遇到什麼問題，確認後再決定要不要調整原本安排。",
+    "我把手上的工作先處理完，晚一點再和你一起討論家具的款式與預算。",
+  ];
+  assertEquals(parseGroupSuggestedRepliesDetailed(JSON.stringify({ suggested_replies: previous }), previous).source, "current");
+  assertEquals(parseGroupSuggestedRepliesDetailed('{"speeches":[]}', previous).source, "previous");
+  assertEquals(parseGroupSuggestedRepliesDetailed('{"speeches":[]}', []).source, "missing");
 });
 
 Deno.test("group suggestion parser accepts fresh AI choices and otherwise reuses the previous AI set", () => {
