@@ -761,33 +761,36 @@ Deno.serve(async (request) => {
   });
   let continuationAttempted = false;
   let continuationAddedChars = 0;
-  if (shouldContinueShortRoleplayReply(turnEnvelope.reply, currentUserMessageText)) {
+  let continuationAttempts = 0;
+  // Up to two continuation passes: the first may still be short, so measure
+  // the accumulated prose again before deciding the turn is complete.
+  while (shouldContinueShortRoleplayReply(turnEnvelope.reply, currentUserMessageText) && continuationAttempts < 2) {
     const remainingMs = GENERATION_TIMEOUT_MS - (Date.now() - generationStartedAt) - 2500;
-    if (remainingMs >= 3500) {
-      continuationAttempted = true;
-      try {
-        const continuationResult = await requestOpenRouterChatCompletion({
-          messages: [
-            messages[0],
-            ...messages.slice(-4),
-            { role: "assistant", content: turnEnvelope.reply },
-            { role: "user", content: "請直接從上一段最後一個動作或句子自然續寫，不要重述、不要總結、不要重新開場。請補足尚未完成的情緒、互動與場景推進，使用角色原本的口吻與單星號旁白格式，只輸出可直接接在原文後面的續寫正文，不要輸出 JSON、標題或解說。" },
-          ],
-          apiKey: openRouterKey,
-          model,
-          timeoutMs: Math.min(10_000, remainingMs),
-          maxTokens: 1024,
-        });
-        if (continuationResult.result.kind === "generated") {
-          const continuationText = extractRoleplayContinuationText(continuationResult.result.text);
-          if (continuationText && !findPrivateContextLeak(continuationText, protectedContext, [])) {
-            turnEnvelope.reply = turnEnvelope.reply.trimEnd() + "\n\n" + continuationText;
-            continuationAddedChars = continuationText.length;
-          }
-        }
-      } catch (error) {
-        console.warn("story_reply_continuation_failed", error instanceof Error ? error.message : "unknown_error");
-      }
+    if (remainingMs < 3500) break;
+    continuationAttempted = true;
+    continuationAttempts += 1;
+    const missingChars = Math.max(0, 320 - turnEnvelope.reply.length);
+    try {
+      const continuationResult = await requestOpenRouterChatCompletion({
+        messages: [
+          messages[0],
+          ...messages.slice(-4),
+          { role: "assistant", content: turnEnvelope.reply },
+          { role: "user", content: "請直接從上一段最後一個動作或句子自然續寫，不要重述、不要總結、不要重新開場。這次至少再補寫 " + Math.max(180, missingChars + 80) + " 個中文字元，補足具體互動、動作、情緒與場景推進，使用角色原本口吻與單星號旁白格式。只輸出可直接接在原文後面的正文，不要 JSON、標題或解說。" },
+        ],
+        apiKey: openRouterKey,
+        model,
+        timeoutMs: Math.min(10_000, remainingMs),
+        maxTokens: 1536,
+      });
+      if (continuationResult.result.kind !== "generated") break;
+      const continuationText = extractRoleplayContinuationText(continuationResult.result.text);
+      if (!continuationText || findPrivateContextLeak(continuationText, protectedContext, [])) break;
+      turnEnvelope.reply = turnEnvelope.reply.trimEnd() + "\n\n" + continuationText;
+      continuationAddedChars += continuationText.length;
+    } catch (error) {
+      console.warn("story_reply_continuation_failed", error instanceof Error ? error.message : "unknown_error");
+      break;
     }
   }
   if (!turnEnvelope.reply.trim()) {
@@ -835,6 +838,8 @@ Deno.serve(async (request) => {
       reply_chars: turnEnvelope.reply.length,
       continuation_attempted: continuationAttempted,
       continuation_added_chars: continuationAddedChars,
+      continuation_attempts: continuationAttempts,
+      minimum_reply_chars_reached: turnEnvelope.reply.length >= 320,
       phone_event_count: turnEnvelope.phone_events.length,
       phone_nonempty_count: turnEnvelope.phone_events.filter((event) => Boolean(event.body.trim())).length,
       suggested_reply_count: turnEnvelope.suggested_replies.filter(Boolean).length,
