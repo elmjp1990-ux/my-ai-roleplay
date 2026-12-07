@@ -1,4 +1,4 @@
-import { buildFallbackSuggestedReplies, ensureThreeDistinctRoleplaySuggestions } from "./roleplay-response-guidelines.ts";
+import { resolveRoleplaySuggestions, type RoleplaySuggestionSource } from "./roleplay-response-guidelines.ts";
 
 export type StoryPhoneEvent = {
   event_type: "message" | "social_post" | "missed_call" | "voice_message" | "notification";
@@ -37,7 +37,7 @@ export type StoryTurnEnvelopeOptions = {
   playerName?: string;
   characterName?: string;
   currentStoryWorldState?: { story_time?: string; story_location?: string } | null;
-  currentPhoneStates?: Array<{ field_index: number; field_id?: string; title: string; body: string }>;
+  currentPhoneStates?: Array<{ field_index: number; field_id?: string; title: string; body: string }>;\n  previousSuggestedReplies?: string[];
 };
 
 const allowedPhoneEventTypes = new Set([
@@ -196,12 +196,33 @@ function extractStoryJsonObject(text: string): string {
  * count/order and safe empty-state copy rather than trusting model compliance.
  */
 export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOptions = {}): StoryTurnEnvelope {
+  const previousSuggestions = resolveRoleplaySuggestions([], options.previousSuggestedReplies);
+  const fallbackPhoneEvents: StoryPhoneEvent[] = (options.configuredPrompts ?? []).slice(0, 8).map((prompt, index) => {
+    const label = promptLabel(prompt, boundedText(options.characterName, 80) || "角色", boundedText(options.playerName, 80) || "玩家");
+    const fieldId = boundedText(options.configuredFieldIds?.[index], 120);
+    const prior = (options.currentPhoneStates ?? []).find((state) =>
+      Boolean(fieldId && state.field_id === fieldId) && boundedText(state.body, 600)
+    ) ?? (options.currentPhoneStates ?? []).find((state) =>
+      (!state.field_id || state.field_id.startsWith("legacy-")) &&
+      canonicalPhoneFieldTitle(state.title, boundedText(options.playerName, 80) || "玩家", boundedText(options.characterName, 80) || "角色") ===
+        canonicalPhoneFieldTitle(label, boundedText(options.playerName, 80) || "玩家", boundedText(options.characterName, 80) || "角色") &&
+      boundedText(state.body, 600)
+    );
+    return {
+      event_type: "notification",
+      title: label,
+      body: prior ? boundedText(prior.body, 600) : fallbackBodyForLabel(label),
+      field_index: index,
+      ...(fieldId ? { field_id: fieldId } : {}),
+    };
+  });
   const fallback: StoryTurnEnvelope = {
     reply: normalizeStoryDialogueSpeaker(raw.trim(), options.characterName || ""),
     affinity_delta: 0,
     affinity_reason: "",
-    phone_events: [],
-    suggested_replies: buildFallbackSuggestedReplies(raw.trim()),
+    phone_events: fallbackPhoneEvents,
+    suggested_replies: previousSuggestions.suggestions,
+    suggested_replies_source: previousSuggestions.source,
     story_world_state: options.currentStoryWorldState?.story_time && options.currentStoryWorldState?.story_location
       ? { story_time: boundedText(options.currentStoryWorldState.story_time, 80), story_location: boundedText(options.currentStoryWorldState.story_location, 120) }
       : null,
@@ -374,7 +395,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     : [];
   // Suggestions are turn-specific. Never recycle older turns; repair only missing
   // slots from this turn's reply so the UI always receives three usable choices.
-  const suggestedReplies = ensureThreeDistinctRoleplaySuggestions(rawSuggestions, reply);
+  const suggestionResolution = resolveRoleplaySuggestions(rawSuggestions, options.previousSuggestedReplies);\n  const suggestedReplies = suggestionResolution.suggestions;
 
   const rawWorldState = asObject(value.story_world_state);
   const storyTime = boundedText(rawWorldState?.story_time, 80);
