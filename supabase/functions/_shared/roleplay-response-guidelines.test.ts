@@ -40,7 +40,7 @@ Deno.test("fresh suggestions win; missing slots are filled one-by-one from previ
   ];
   assertEquals(resolveRoleplaySuggestions(fresh, previous), { suggestions: fresh, source: "current" });
   assertEquals(resolveRoleplaySuggestions(["短句"], previous), { suggestions: previous, source: "previous" });
-  assertEquals(resolveRoleplaySuggestions(fresh.slice(0, 2), previous), { suggestions: [fresh[0], fresh[1], previous[2]], source: "mixed" });
+  assertEquals(resolveRoleplaySuggestions(fresh.slice(0, 2), previous), { suggestions: [fresh[0], fresh[1], previous[0]], source: "mixed" });
   assertEquals(resolveRoleplaySuggestions(fresh.slice(0, 1), previous), { suggestions: [fresh[0], previous[0], previous[1]], source: "mixed" });
   assertEquals(resolveRoleplaySuggestions([], previous), { suggestions: previous, source: "previous" });
   assertEquals(resolveRoleplaySuggestions(fresh, fresh), { suggestions: fresh, source: "previous" });
