@@ -301,9 +301,13 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
         ? parsedPhoneEvents.find((event) => event?.field_id === configuredFieldIds[index])
         : undefined;
       const indexedCandidate = parsedPhoneEvents.find((event) =>
-        event && typeof event.field_index === "number" && event.field_index === index
+        event && (!event.field_id || event.field_id === configuredFieldIds[index]) &&
+        typeof event.field_index === "number" && event.field_index === index
       );
-      const positionalCandidate = parsedPhoneEvents[index];
+      const rawPositionalCandidate = parsedPhoneEvents[index];
+      const positionalCandidate = rawPositionalCandidate &&
+        (!rawPositionalCandidate.field_id || rawPositionalCandidate.field_id === configuredFieldIds[index])
+        ? rawPositionalCandidate : undefined;
       const candidate = stableIdCandidate ?? indexedCandidate ?? (positionalCandidate && typeof positionalCandidate.field_index !== "number"
         ? positionalCandidate : undefined);
       if (index === explicitPlayerAppearanceIndex && explicitPlayerAppearance) {
@@ -330,6 +334,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
         Boolean(configuredFieldIds[index] && state.field_id === configuredFieldIds[index]) &&
         boundedText(state.body, 600)
       ) ?? (options.currentPhoneStates ?? []).find((state) =>
+        (!state.field_id || state.field_id.startsWith("legacy-")) &&
         canonicalPhoneFieldTitle(state.title, playerName, boundedText(options.characterName, 80) || "角色")
           === canonicalPhoneFieldTitle(label, playerName, boundedText(options.characterName, 80) || "角色")
         && boundedText(state.body, 600)
