@@ -8,7 +8,7 @@ import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, extractRoleplayContinuationText, POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS, shouldContinueShortRoleplayReply } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS } from "../_shared/roleplay-response-guidelines.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
@@ -527,41 +527,6 @@ Deno.serve(async (request) => {
     const refunded = await refund(admin, user.id, turnId, "invalid_group_turn_envelope");
     return json({ status: refunded.confirmed ? "refunded" : "needs_reconciliation", error: "invalid_group_turn_envelope", failureReason: envelopeResult.errorCode || "unknown", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
   }
-  let continuationAttempted = false;
-  let continuationAddedChars = 0;
-  let continuationAttempts = 0;
-  const groupSpeechChars = () => parsed.speeches.reduce((total, speech) => total + speech.content.length, 0);
-  while (shouldContinueShortRoleplayReply(parsed.speeches.map((speech) => speech.content).join("\n"), currentMessage) && continuationAttempts < 2) {
-    const remainingMs = processingDeadlineAt - Date.now() - 3000;
-    if (remainingMs < 3500) break;
-    continuationAttempted = true;
-    continuationAttempts += 1;
-    const lastSpeech = parsed.speeches[parsed.speeches.length - 1];
-    const speaker = speakers.find((item) => item.id === lastSpeech.speakerId);
-    const missingChars = Math.max(0, 320 - groupSpeechChars());
-    try {
-      const continuationResult = await requestOpenRouterChatCompletion({
-        messages: [
-          { role: "system", content: systemPrompt + "\n請只續寫指定角色的主劇情，不要重複前文，不要替玩家發言。" },
-          { role: "user", content: currentMessage },
-          { role: "assistant", content: lastSpeech.content },
-          { role: "user", content: "請以「" + (speaker?.name || lastSpeech.speakerName) + "」的身份直接續寫上一段，這次至少再補寫 " + Math.max(180, missingChars + 80) + " 個中文字元，補足具體互動、動作、情緒與場景推進；只輸出續寫正文，不要 JSON、標題或解說。" },
-        ],
-        apiKey,
-        model: MODEL,
-        timeoutMs: Math.min(10_000, remainingMs),
-        maxTokens: 1536,
-      });
-      if (continuationResult.result.kind !== "generated") break;
-      const continuationText = extractRoleplayContinuationText(continuationResult.result.text);
-      if (!continuationText || findPrivateContextLeak(continuationText, protectedContext, [])) break;
-      lastSpeech.content = lastSpeech.content.trimEnd() + "\n\n" + continuationText;
-      continuationAddedChars += continuationText.length;
-    } catch (error) {
-      console.warn("group_reply_continuation_failed", error instanceof Error ? error.message : "unknown_error");
-      break;
-    }
-  }
   if (envelopeResult.warningCount > 0) {
     console.info("group_chat_turn_metadata_warnings", { warningCount: envelopeResult.warningCount });
   }
@@ -571,9 +536,6 @@ Deno.serve(async (request) => {
     metadata: {
       parsed_speech_count: parsed.speeches.length,
       speech_chars: groupSpeechChars(),
-      continuation_attempted: continuationAttempted,
-      continuation_added_chars: continuationAddedChars,
-      continuation_attempts: continuationAttempts,
       minimum_reply_chars_reached: groupSpeechChars() >= 320,
       phone_character_count: parsed.phoneUpdates.length,
       phone_notification_count: parsed.phoneUpdates.reduce((total, update) => total + update.notifications.length, 0),
