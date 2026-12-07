@@ -4,7 +4,7 @@ export const POYOZZ_ROLEPLAY_MIN_REPLY_CHARS = 800;
 
 /** Count only Han ideographs in the main reply, never JSON or side-channel metadata. */
 export function countRoleplayChineseCharacters(value: string): number {
-  return Array.from(String(value || "")).filter((character) => /\\p{Script=Han}/u.test(character)).length;
+  return Array.from(String(value || "")).filter((character) => /\p{Script=Han}/u.test(character)).length;
 }
 
 export type RoleplaySuggestionSource = "current" | "mixed" | "partial" | "previous" | "missing";
