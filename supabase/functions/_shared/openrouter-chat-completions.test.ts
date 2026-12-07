@@ -39,7 +39,7 @@ Deno.test("shared OpenRouter transport applies model options, privacy policy and
     assertEquals(body.model, "openai/gpt-oss-20b");
     assertEquals(body.temperature, 0.2);
     assertEquals(body.response_format, { type: "json_object" });
-    assertEquals(body.provider, buildOpenRouterProviderOptions());
+    assertEquals(body.provider, { ...buildOpenRouterProviderOptions(), require_parameters: true });
     assertEquals(body.messages, [{ role: "user", content: "summarize" }]);
     assertEquals(result.result, { kind: "generated", text: '{"summary":"ok"}' });
     assertEquals(result.httpStatus, 200);
@@ -250,4 +250,52 @@ Deno.test("summary provider retries one explicit rate limit on DeepInfra without
     assertEquals(result.httpStatus, 200);
     assertEquals(result.provider, "deepinfra");
   } finally { globalThis.fetch = originalFetch; }
+});
+
+
+Deno.test("strict JSON Schema is passed in the same provider request without adding an output token cap", async () => {
+  const originalFetch = globalThis.fetch;
+  let callCount = 0;
+  let capturedBody: Record<string, unknown> = {};
+  const responseFormat = {
+    type: "json_schema" as const,
+    json_schema: {
+      name: "poyozz_test",
+      strict: true as const,
+      schema: {
+        type: "object",
+        properties: { reply: { type: "string" } },
+        required: ["reply"],
+        additionalProperties: false,
+      },
+    },
+  };
+  globalThis.fetch = async (_input, init) => {
+    callCount += 1;
+    capturedBody = JSON.parse(String(init?.body));
+    return new Response(JSON.stringify({
+      provider: "deepinfra",
+      model: "deepseek/deepseek-v4-flash-20260423",
+      choices: [{ message: { content: '{"reply":"one call"}' }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const result = await requestOpenRouterChatCompletion({
+      messages: [{ role: "user", content: "test schema" }],
+      apiKey: "test-key",
+      responseFormat,
+      timeoutMs: 1_000,
+    });
+    assertEquals(callCount, 1);
+    assertEquals(capturedBody.response_format, responseFormat);
+    assertEquals(capturedBody.provider, {
+      ...buildOpenRouterProviderOptions(),
+      require_parameters: true,
+    });
+    assertEquals("max_tokens" in capturedBody, false);
+    assertEquals(result.result, { kind: "generated", text: '{"reply":"one call"}' });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
