@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert";
 import {
   buildRoleplayResponseGuidelines,
   resolveRoleplaySuggestions,
+  findLatestValidRoleplaySuggestions,
   POYOZZ_ROLEPLAY_MIN_REPLY_CHARS,
 } from "./roleplay-response-guidelines.ts";
 
@@ -14,6 +15,16 @@ Deno.test("single and group prompts require one-shot 320+ character roleplay rep
     assertEquals(prompt.includes("續寫"), false);
     assertEquals(prompt.includes("再次呼叫"), false);
   }
+});
+
+Deno.test("latest valid prior AI suggestion set skips newer malformed history entries", () => {
+  const latestValid = [
+    "我想先知道你今天是不是遇到什麼麻煩，再決定要不要陪你一起去現場看看。",
+    "我先把手邊工作安排好，晚點再和你確認明天出發的時間與交通方式。",
+    "我有點在意你剛才說的狀況，想先聽你說明白，再一起想接下來怎麼處理。",
+  ];
+  assertEquals(findLatestValidRoleplaySuggestions([["只剩一則"], latestValid, []]), latestValid);
+  assertEquals(findLatestValidRoleplaySuggestions([["不完整"], []]), []);
 });
 
 Deno.test("fresh suggestions win; missing or invalid suggestions reuse the previous AI set", () => {
