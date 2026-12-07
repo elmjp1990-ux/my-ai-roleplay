@@ -36,7 +36,7 @@ async function buildStoryMessages(
   userId: string,
   userMessageId: string,
   currentUserMessage: DbRow,
-): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; phoneFieldIds: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; field_id?: string; title: string; body: string }> }> {
+): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; phoneFieldIds: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; field_id?: string; title: string; body: string }>; previousSuggestedReplies: string[] }> {
   const characterId = String(session.character_id);
   const relationshipScopeKey = asDbRow(session.session_data).affinityMode === "shared" ? "shared" : "story:" + String(session.id);
   const [characterResult, profileResult, historyResult, summaryResult, relationshipResult, relationshipEventsResult, previousSuggestionsResult] = await Promise.all([
@@ -308,6 +308,7 @@ async function buildStoryMessages(
     characterName: asString(character.name) || asString(snapshot.name) || "角色",
     currentStoryWorldState,
     currentPhoneStates: phoneHistory,
+    previousSuggestedReplies: previousAiSuggestions,
   };
 }
 
@@ -529,6 +530,7 @@ Deno.serve(async (request) => {
   let characterName = "角色";
   let currentStoryWorldState: { story_time: string; story_location: string } | null = null;
   let currentPhoneStates: Array<{ field_index: number; field_id?: string; title: string; body: string }> = [];
+  let previousSuggestedReplies: string[] = [];
   try {
     const storyContext = await buildStoryMessages(admin, session, user.id, userMessageId, userMessage);
     messages = storyContext.messages;
@@ -541,6 +543,7 @@ Deno.serve(async (request) => {
     characterName = storyContext.characterName;
     currentStoryWorldState = storyContext.currentStoryWorldState;
     currentPhoneStates = storyContext.currentPhoneStates;
+    previousSuggestedReplies = storyContext.previousSuggestedReplies;
   } catch (error) {
     const code = String(error instanceof Error ? error.message : "story_context_failed").slice(0, 80);
     const released = await releaseGenerationClaim(admin, turnId, user.id);
@@ -768,7 +771,7 @@ Deno.serve(async (request) => {
     characterName,
     currentStoryWorldState,
     currentPhoneStates,
-    previousSuggestedReplies: previousAiSuggestionsFromHistory,
+    previousSuggestedReplies,
   });
   if (!turnEnvelope.reply.trim()) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, {
