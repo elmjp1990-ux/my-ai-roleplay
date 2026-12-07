@@ -39,7 +39,7 @@ async function buildStoryMessages(
 ): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; phoneFieldIds: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; field_id?: string; title: string; body: string }> }> {
   const characterId = String(session.character_id);
   const relationshipScopeKey = asDbRow(session.session_data).affinityMode === "shared" ? "shared" : "story:" + String(session.id);
-  const [characterResult, profileResult, historyResult, summaryResult, relationshipResult, relationshipEventsResult] = await Promise.all([
+  const [characterResult, profileResult, historyResult, summaryResult, relationshipResult, relationshipEventsResult, previousSuggestionsResult] = await Promise.all([
     admin.from("characters")
       .select("id,author_id,name,intro,style,gender,age,race,phone_settings,visibility,deleted_at")
       .eq("id", characterId)
@@ -66,6 +66,9 @@ async function buildStoryMessages(
       .eq("session_id", String(session.id)).eq("user_id", userId).maybeSingle(),
     admin.from("relationship_events").select("event_type,relationship_status_after,affinity_at_event,relationship_stage_at_event,event_note,created_at")
       .eq("relationship_scope_key", relationshipScopeKey).eq("user_id", userId).eq("character_id", characterId).order("created_at", { ascending: true }).limit(20),
+    admin.from("chat_messages").select("suggested_replies")
+      .eq("session_id", String(session.id)).eq("role", "assistant").is("deleted_at", null)
+      .not("suggested_replies", "is", null).order("created_at", { ascending: false }).limit(20),
   ]);
 
   if (characterResult.error) throw new Error("story_character_context_unavailable");
@@ -74,6 +77,7 @@ async function buildStoryMessages(
   if (summaryResult.error) throw new Error("story_summary_unavailable");
   if (relationshipResult.error) throw new Error("story_relationship_state_unavailable");
   if (relationshipEventsResult.error) throw new Error("story_relationship_events_unavailable");
+  if (previousSuggestionsResult.error) console.warn("story_previous_suggestions_lookup_failed", { code: previousSuggestionsResult.error.code || "unknown" });
 
   const snapshot = asDbRow(session.character_snapshot);
   const liveCharacter = characterResult.data ? asDbRow(characterResult.data) : null;
@@ -221,7 +225,7 @@ async function buildStoryMessages(
     .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
     .slice(0, 3);
 
-  const previousAiSuggestions = findLatestValidRoleplaySuggestions(recentSuggestedReplies);
+  const previousAiSuggestions = findLatestValidRoleplaySuggestions((previousSuggestionsResult.data || []).map((row: DbRow) => row.suggested_replies));
 
   const systemTemplate = [
     "你是 POYOZZ 互動故事中的角色扮演者。你的首要任務是持續、可信、細膩地扮演角色，讓玩家感覺自己正在與一個有連續人生、記憶和情感反應的角色互動。",
