@@ -84,6 +84,8 @@ on:
     paths:
       - "supabase/functions/_shared/roleplay-response-guidelines.ts"
       - "supabase/functions/_shared/roleplay-response-guidelines.test.ts"
+      - "supabase/functions/_shared/roleplay-output-schemas.ts"
+      - "supabase/functions/_shared/roleplay-output-schemas.test.ts"
       - "supabase/migrations/20261207090000_story_phone_stable_field_identity.sql"
       - "supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql"
       - "scripts/test-story-phone-and-suggestions-regression.mjs"
