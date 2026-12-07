@@ -23,11 +23,12 @@ Deno.test("fresh suggestions win; missing or invalid suggestions reuse the previ
     "我先不急著答應，想知道你今天是不是還有其他重要的事情要處理。",
   ];
   const previous = [
-    "我想先問清楚你剛才提到的工作安排，再決定是否一起過去看看現場。",
-    "我把手邊的事情先收好，直接陪你去確認工地目前的進度與狀況。",
-    "我先不急著答應，想知道你今天是不是還有其他重要的事情要處理。",
+    "我想先知道你今天是不是遇到什麼麻煩，再決定要不要陪你一起去現場看看。",
+    "我先把手邊工作安排好，晚點再和你確認明天出發的時間與交通方式。",
+    "我有點在意你剛才說的狀況，想先聽你說明白，再一起想接下來怎麼處理。",
   ];
   assertEquals(resolveRoleplaySuggestions(fresh, previous), { suggestions: fresh, source: "current" });
   assertEquals(resolveRoleplaySuggestions(["短句"], previous), { suggestions: previous, source: "previous" });
+  assertEquals(resolveRoleplaySuggestions(fresh, fresh), { suggestions: fresh, source: "previous" });
   assertEquals(resolveRoleplaySuggestions([], []), { suggestions: [], source: "missing" });
 });
