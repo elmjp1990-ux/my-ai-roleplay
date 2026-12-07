@@ -41,5 +41,6 @@ Deno.test("fresh suggestions win; missing or invalid suggestions reuse the previ
   assertEquals(resolveRoleplaySuggestions(fresh, previous), { suggestions: fresh, source: "current" });
   assertEquals(resolveRoleplaySuggestions(["短句"], previous), { suggestions: previous, source: "previous" });
   assertEquals(resolveRoleplaySuggestions(fresh, fresh), { suggestions: fresh, source: "previous" });
+  assertEquals(resolveRoleplaySuggestions([...fresh].reverse(), fresh).source, "previous");
   assertEquals(resolveRoleplaySuggestions([], []), { suggestions: [], source: "missing" });
 });
