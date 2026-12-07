@@ -8,7 +8,7 @@ import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, findLatestValidRoleplaySuggestions, resolveRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, findLatestValidRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
 import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
