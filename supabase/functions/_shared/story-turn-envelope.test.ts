@@ -542,3 +542,49 @@ Deno.test("stable phone field ids preserve state and accept renamed current-turn
   assertEquals(parsed.phone_events[1].body, "白襯衫與長裙");
   assertEquals(parsed.phone_events[1].field_id, "field-outfit");
 });
+
+
+Deno.test("stale single-chat model field ids and prior snapshots never fall back to index or title", () => {
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "本回合角色回覆",
+    phone_events: [{
+      field_id: "deleted-field-id",
+      field_index: 0,
+      event_type: "notification",
+      title: "今日穿搭",
+      body: "舊欄位模型狀態不可寫入新欄位",
+    }],
+  }), {
+    configuredPrompts: ["今日穿搭|新欄位規則"],
+    configuredFieldIds: ["replacement-field-id"],
+    characterName: "夜辰",
+    currentPhoneStates: [{
+      field_index: 0,
+      field_id: "deleted-field-id",
+      title: "今日穿搭",
+      body: "舊欄位資料不可沿用",
+    }],
+  });
+  assertEquals(parsed.phone_events, [{
+    event_type: "notification",
+    title: "今日穿搭",
+    body: "目前沒有足夠資訊",
+    field_id: "replacement-field-id",
+  }]);
+});
+
+Deno.test("legacy synthetic field ids still allow canonical title migration fallback", () => {
+  const filtered = filterStoryPhoneStatesToConfiguredPrompts(
+    [{ field_index: 0, field_id: "legacy-0", title: "今日穿搭", body: "既有舊狀態" }],
+    ["今日穿搭|作者指示"],
+    "夜辰",
+    "玩家",
+    ["legacy-0-abc123"],
+  );
+  assertEquals(filtered, [{
+    field_index: 0,
+    field_id: "legacy-0-abc123",
+    title: "今日穿搭",
+    body: "既有舊狀態",
+  }]);
+});
