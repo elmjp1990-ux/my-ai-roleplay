@@ -2,10 +2,6 @@ export type RoleplayResponseMode = "single" | "group";
 
 export const POYOZZ_ROLEPLAY_MIN_REPLY_CHARS = 320;
 
-// A generous provider ceiling, not a target length. Omitting max_tokens lets
-// provider defaults silently constrain POYOZZ roleplay output.
-export const POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS = 4096;
-
 export type RoleplaySuggestionSource = "current" | "previous" | "missing";
 
 function validSuggestionSet(values: unknown): string[] | null {
