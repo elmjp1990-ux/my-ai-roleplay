@@ -104,7 +104,7 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
     }
     const cloudMessages=(rows||[]).slice().reverse().map(message=>{
       const normalized={id:message.id,role:message.role==='user'?'user':'assistant',text:message.content||'',at:message.created_at?new Date(message.created_at).getTime():Date.now(),cloudSynced:true};
-      const persistedSuggestions=Array.isArray(message.suggested_replies)?Array.from({length:3},(_,index)=>String(message.suggested_replies[index]||'').trim()):[];
+      const persistedSuggestions=Array.isArray(message.suggested_replies)?message.suggested_replies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[];
       const metadata=roleplayMeta[message.id];
       if(metadata&&typeof metadata==='object'){
         const {displaySegments:_staleDisplaySegments,...safeMetadata}=metadata;
@@ -126,14 +126,15 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
     session.messages=[...merged.values()].sort((a,b)=>(Number(a.at)||0)-(Number(b.at)||0)||String(a.id).localeCompare(String(b.id)));
     // Restore the suggestion set attached to the newest assistant turn first.
     // session_data remains a backward-compatible fallback for older sessions.
-    const latestAssistantSuggestions=[...session.messages].reverse().find(message=>
-      message.role==='assistant'&&Array.isArray(message.suggestedReplies)&&message.suggestedReplies.length>0
-    )?.suggestedReplies;
-    if(Array.isArray(latestAssistantSuggestions)){
-      session.suggestedReplies=Array.from({length:3},(_,index)=>String(latestAssistantSuggestions[index]||'').trim());
-    }else if(!Array.isArray(session.suggestedReplies)||!session.suggestedReplies.length){
+    const latestAssistantMessage=[...session.messages].reverse().find(message=>
+      message.role==='assistant'&&Array.isArray(message.suggestedReplies)
+    );
+    if(latestAssistantMessage){
+      // An empty per-message array is authoritative; do not resurrect stale session-level choices.
+      session.suggestedReplies=latestAssistantMessage.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);
+    }else{
       const fallbackSuggestions=Array.isArray(data.suggestedReplies)?data.suggestedReplies:[];
-      session.suggestedReplies=Array.from({length:3},(_,index)=>String(fallbackSuggestions[index]||'').trim());
+      session.suggestedReplies=fallbackSuggestions.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);
     }
     const opening=session.initialOpeningMessage;
     if(opening){
