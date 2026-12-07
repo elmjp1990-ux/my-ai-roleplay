@@ -30,7 +30,6 @@ export const STORY_TURN_RESPONSE_FORMAT = {
         affinity_reason: { type: "string" },
         phone_events: {
           type: "array",
-          maxItems: 8,
           items: {
             type: "object",
             properties: {
@@ -46,9 +45,7 @@ export const STORY_TURN_RESPONSE_FORMAT = {
         },
         suggested_replies: {
           type: "array",
-          minItems: 3,
-          maxItems: 3,
-          items: { type: "string", minLength: 30, maxLength: 90 },
+          items: { type: "string" },
         },
         story_world_state: {
           type: ["object", "null"],
@@ -85,8 +82,6 @@ export const GROUP_TURN_RESPONSE_FORMAT = {
       properties: {
         speeches: {
           type: "array",
-          minItems: 1,
-          maxItems: 3,
           items: {
             type: "object",
             properties: {
@@ -107,7 +102,6 @@ export const GROUP_TURN_RESPONSE_FORMAT = {
               character_id: { type: "string" },
               notifications: {
                 type: "array",
-                maxItems: 8,
                 items: {
                   type: "object",
                   properties: {
