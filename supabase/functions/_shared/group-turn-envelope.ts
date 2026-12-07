@@ -1,5 +1,5 @@
 import { buildStoryPhoneFieldConfigs, buildStoryPhonePrompts } from "./story-phone-fields.ts";
-import { ensureThreeDistinctRoleplaySuggestions } from "./roleplay-response-guidelines.ts";
+import { resolveRoleplaySuggestions } from "./roleplay-response-guidelines.ts";
 
 export type GroupTurnSpeaker = { id: string; name: string; sceneId?: string | null; sceneName?: string; phoneSettings?: Record<string, unknown>; phoneNotifications?: GroupPhoneNotification[] };
 export type GroupPhoneNotification = { title: string; body: string; field_index?: number; field_id?: string };
@@ -19,22 +19,17 @@ export function mergeGroupSuggestedReplies(currentSuggestions: unknown): string[
   return Array.from({ length: 3 }, (_, index) => asText(current[index]));
 }
 
-export function parseGroupSuggestedReplies(raw: string): string[] {
+export function parseGroupSuggestedReplies(raw: string, previousSuggestions: unknown = []): string[] {
   const objectText = extractJsonObject(asText(raw));
   let root: Record<string, unknown> = {};
   if (objectText) {
-    try { root = asObject(JSON.parse(objectText)); } catch { /* Use reply-derived suggestions below. */ }
+    try { root = asObject(JSON.parse(objectText)); } catch { /* Reuse only a prior AI suggestion set. */ }
   }
   const suggestions = Array.isArray(root.suggested_replies) ? root.suggested_replies
     : Array.isArray(root.suggestedReplies) ? root.suggestedReplies
     : Array.isArray(root.suggestions) ? root.suggestions
     : [];
-  const speeches = Array.isArray(root.speeches) ? root.speeches : Array.isArray(root.messages) ? root.messages : [];
-  const reply = speeches.map((item) => {
-    const row = asObject(item);
-    return asText(row.content) || asText(row.text);
-  }).filter(Boolean).join("\\n") || asText(root.reply) || asText(root.content) || asText(root.text);
-  return ensureThreeDistinctRoleplaySuggestions(suggestions, reply);
+  return resolveRoleplaySuggestions(suggestions, previousSuggestions).suggestions;
 }
 
 export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["phoneUpdates"]) {
