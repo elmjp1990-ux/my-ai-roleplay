@@ -245,6 +245,13 @@ Deno.test("recovers dialogue when the JSON wrapper omits or corrupts the speaker
   }), roster);
   assertEquals(malformedId.errorCode, null);
   assertEquals(malformedId.envelope?.speeches[0].speakerId, "a");
+
+  const unknownIdTextAlias = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{ speaker_id: "not-a-roster-id", text: "*夜辰放下杯子*我已經知道了。" }],
+  }), roster);
+  assertEquals(unknownIdTextAlias.errorCode, null);
+  assertEquals(unknownIdTextAlias.envelope?.speeches[0].speakerId, "a");
+  assertEquals(unknownIdTextAlias.envelope?.speeches[0].content.includes("我已經知道了"), true);
 });
 
 Deno.test("recovers usable text from a JSON reply field even when the expected envelope is absent", () => {
