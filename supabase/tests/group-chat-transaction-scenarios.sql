@@ -157,6 +157,44 @@ BEGIN
     RAISE EXCEPTION 'fresh post-timeout request did not charge exactly once';
   END IF;
 
+  -- An 800+ character speech must still complete when the model only returns
+  -- one valid suggestion and there is no previous set to fill the other slots.
+  IF public.complete_group_chat_turn(
+    '10000000-0000-4000-8000-000000000002', v_turn,
+    jsonb_build_array(jsonb_build_object(
+      'speaker_id','30000000-0000-4000-8000-000000000003',
+      'content',repeat('角色動作與對白交錯。',80)
+    )),
+    '[{"character_id":"30000000-0000-4000-8000-000000000003","notifications":[]}]'::jsonb,
+    '["我想先確認你現在最在意的事情，再決定接下來要怎麼安排今天的時間。"]'::jsonb
+  ) <> 'completed' THEN RAISE EXCEPTION 'valid long speech was blocked by partial suggestions'; END IF;
+  IF (SELECT jsonb_array_length(suggested_replies) FROM public.chat_group_turns WHERE id=v_turn) <> 1
+    OR (SELECT max(char_length(content)) FROM public.chat_group_messages WHERE turn_id=v_turn AND deleted_at IS NULL) < 800 THEN
+    RAISE EXCEPTION 'partial suggestion completion did not preserve the long speech and available choice';
+  END IF;
+
+  -- Zero usable suggestions must also be non-fatal to the main AI reply.
+  SELECT * INTO r FROM public.reserve_group_chat_turn(
+    '10000000-0000-4000-8000-000000000002',
+    '20000000-0000-4000-8000-000000000002',
+    '40000000-0000-4000-8000-000000000010',
+    'complete without suggestions'
+  );
+  v_turn := r.turn_id;
+  IF public.complete_group_chat_turn(
+    '10000000-0000-4000-8000-000000000002', v_turn,
+    jsonb_build_array(jsonb_build_object(
+      'speaker_id','30000000-0000-4000-8000-000000000003',
+      'content',repeat('角色動作與對白交錯。',80)
+    )),
+    '[{"character_id":"30000000-0000-4000-8000-000000000003","notifications":[]}]'::jsonb,
+    '[]'::jsonb
+  ) <> 'completed' THEN RAISE EXCEPTION 'valid long speech was blocked by missing suggestions'; END IF;
+  IF (SELECT jsonb_array_length(suggested_replies) FROM public.chat_group_turns WHERE id=v_turn) <> 0
+    OR (SELECT max(char_length(content)) FROM public.chat_group_messages WHERE turn_id=v_turn AND deleted_at IS NULL) < 800 THEN
+    RAISE EXCEPTION 'missing-suggestion completion did not preserve the long speech';
+  END IF;
+
   -- A soft-deleted group must still allow a previously reserved refund.
   SELECT * INTO r FROM public.reserve_group_chat_turn(
     '10000000-0000-4000-8000-000000000003',
