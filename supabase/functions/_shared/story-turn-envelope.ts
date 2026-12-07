@@ -27,6 +27,7 @@ export type StoryTurnEnvelope = {
   affinity_reason: string;
   phone_events: StoryPhoneEvent[];
   suggested_replies: string[];
+  suggested_replies_source: RoleplaySuggestionSource;
   story_world_state: { story_time: string; story_location: string } | null;
 };
 
