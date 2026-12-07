@@ -229,7 +229,7 @@ assert.match(groupEdge, /group_chat_turn_suggestions_not_fresh/);
 assert.match(groupEdge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
 assert.match(groupEdge, /suggested_replies 必須恰好提供 3 則非空/);
 assert.doesNotMatch(groupEdge, /fillMissingGroupSuggestedReplies/);
-assert.match(groupEnvelopeTests, /reuses the previous AI set/);
+assert.match(groupEnvelopeTests, /fill only missing slots and never invent choices/);
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries
 // explicitly marked important are promoted into the long-term MEMORY slot from the retained summary rows.
