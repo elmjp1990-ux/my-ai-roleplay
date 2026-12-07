@@ -94,7 +94,8 @@ export function filterStoryPhoneStatesToConfiguredPrompts(
       && state.field_index < configuredTitles.length ? state.field_index : null;
     // A persisted stable ID is authoritative. If it no longer exists in the
     // current author config, never attach its old state to a same-title/index field.
-    const matchingIndex = state?.field_id ? idIndex
+    const hasAuthorStableId = Boolean(state?.field_id && !state.field_id.startsWith("legacy-"));
+    const matchingIndex = hasAuthorStableId ? idIndex
       : matchingTitleIndex >= 0 ? matchingTitleIndex
       : explicitIndex !== null && configuredTitles[explicitIndex] === savedTitle && !usedIndexes.has(explicitIndex)
         ? explicitIndex : -1;
