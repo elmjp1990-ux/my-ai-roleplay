@@ -58,6 +58,16 @@ Deno.test("does not treat a JSON control object without reply as character dialo
   assertEquals(parsed.story_world_state, null);
 });
 
+Deno.test("recovers a complete main reply when trailing JSON metadata is truncated", () => {
+  const parsed = parseStoryTurnEnvelope(
+    '{"reply":"*他微微一笑*江辰遠：我已經確認好了，接下來陪妳一起過去。","phone_events":[',
+    { characterName: "江辰遠", previousSuggestedReplies: validSuggestions },
+  );
+  assertEquals(parsed.reply.includes("我已經確認好了"), true);
+  assertEquals(parsed.suggested_replies, validSuggestions);
+  assertEquals(parsed.output_contract_valid, false);
+});
+
 Deno.test("legacy plain text reuses the previous AI suggestions and never invents narration templates", () => {
   const parsed = parseStoryTurnEnvelope("自然的角色回覆", { previousSuggestedReplies: validSuggestions });
   assertEquals(parsed.reply, "自然的角色回覆");
