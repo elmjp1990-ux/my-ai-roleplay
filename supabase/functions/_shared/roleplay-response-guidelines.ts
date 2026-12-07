@@ -11,7 +11,7 @@ export type RoleplaySuggestionSource = "current" | "previous" | "missing";
 function validSuggestionSet(values: unknown): string[] | null {
   if (!Array.isArray(values) || values.length !== 3) return null;
   const suggestions = values.map((value) => typeof value === "string" ? value.trim() : "");
-  const keys = suggestions.map((value) => value.normalize("NFKC").replace(/\\s+/gu, "").toLocaleLowerCase());
+  const keys = suggestions.map((value) => value.normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase());
   if (suggestions.some((value) => value.length < 30 || value.length > 90) || new Set(keys).size !== 3) return null;
   return suggestions;
 }
