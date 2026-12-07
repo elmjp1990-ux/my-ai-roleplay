@@ -516,6 +516,9 @@ Deno.serve(async (request) => {
 
   const envelopeResult = parseGroupTurnEnvelopeDetailed(provider.result.text, speakers, asText(group.player_name) || playerName);
   const parsed = envelopeResult.envelope;
+  const groupSpeechChars = parsed
+    ? parsed.speeches.reduce((total, speech) => total + Array.from(speech.content).length, 0)
+    : 0;
   const suggestedReplies = parseGroupSuggestedReplies(provider.result.text);
   if (!parsed) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_parsing", failureCode: envelopeResult.errorCode || "invalid_group_turn_envelope", validationErrors: [envelopeResult.errorCode || "invalid_group_turn_envelope"] });
@@ -534,8 +537,8 @@ Deno.serve(async (request) => {
     status: "completed", failureStage: null, failureCode: null,
     metadata: {
       parsed_speech_count: parsed.speeches.length,
-      speech_chars: groupSpeechChars(),
-      minimum_reply_chars_reached: groupSpeechChars() >= 320,
+      speech_chars: groupSpeechChars,
+      minimum_reply_chars_reached: groupSpeechChars >= 320,
       phone_character_count: parsed.phoneUpdates.length,
       phone_notification_count: parsed.phoneUpdates.reduce((total, update) => total + update.notifications.length, 0),
       phone_nonempty_count: parsed.phoneUpdates.reduce((total, update) =>
