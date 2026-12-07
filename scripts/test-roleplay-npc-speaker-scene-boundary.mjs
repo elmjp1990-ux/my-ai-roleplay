@@ -126,9 +126,9 @@ assert.match(groupTurn, /buildRoleplayResponseGuidelines/u);
 assert.match(app, /parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user,playerNames:currentPlayerSpeakerNames\(\)\}\)/u);
 assert.match(app, /parseRoleplaySegments\(displayContent,roleplayRoles,\{isUser,allowUnknownSpeakers:!isUser&&!isSystem,playerNames:currentPlayerSpeakerNames\(\)\}\)/u);
 assert.match(app, /parseRoleplaySegments\(text, availableRoles, \{isUser:true,playerNames:currentPlayerSpeakerNames\(\)\}\)/u);
-assert.match(app, /if \\(segment.kind === 'plain'\\) return formatMessage\\(segment.text \\|\\| ''\\)/u,
+assert.match(app, /if \(segment.kind === 'plain'\) return formatMessage\(segment.text \|\| ''\)/u,
   "plain AI content must render without a fabricated speaker name or avatar");
-assert.match(app, /if \\(segment.kind === 'user'\\) \\{[\\s\\S]*?roleplay-segment is-player-speech/u,
+assert.match(app, /if \(segment.kind === 'user'\) \{[\s\S]*?roleplay-segment is-player-speech/u,
   "player speech must be wrapped for right alignment without restoring player identity");
 assert.doesNotMatch(app, /currentUser\(\)\?\.nickname \|\| '你'\) \+ '<\/div>' \+ formatMessage\(displayText\)/u,
   "single-chat player messages must not render the account nickname");
