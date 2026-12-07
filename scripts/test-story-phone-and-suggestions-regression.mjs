@@ -192,13 +192,15 @@ assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // DB range su
 assert.match(edge, /最多 8 筆；不得自行改成公版五欄/);
 assert.match(edge, /每個設定欄位恰好一筆，數量與順序完全一致/);
 
-// Story suggestions are specific to the current turn. Missing slots are repaired
-// from the current reply; older suggestions remain anti-repetition context only.
+// Suggestions are generated fresh every turn. If omitted or repeated, reuse the latest valid AI set;
+// never manufacture suggestions from narration or generic templates, and record stale turns.
 assert.match(edge, /suggested_replies 每回合必須提供 3 則/);
 assert.match(edge, /phone_events.*field_id.*field_index/s, 'Single Story model output must carry the stable field id as well as the current order');
 assert.match(edge, /recentSuggestedReplies/);
-assert.match(edge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
-assert.doesNotMatch(edge, /fillMissingStorySuggestedReplies|previousSuggestedReplies/);
+assert.match(edge, /findLatestValidRoleplaySuggestions/);
+assert.match(edge, /previousSuggestedReplies: previousAiSuggestions/);
+assert.match(edge, /suggested_replies_source/);
+assert.match(edge, /story_chat_suggestions_not_fresh/);
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 assert.doesNotMatch(edge, /shouldContinueShortRoleplayReply|continueShortReply|continuationRequest/,
   'Single Story turn must not issue a second AI call to extend a short reply');
@@ -210,24 +212,24 @@ assert.match(edge, /applyRetry = await admin\.rpc\("apply_story_turn_evaluation"
 assert.match(edge, /phoneUpdateStatus/);
 assert.match(groupEdge, /p_suggested_replies: suggestedReplies/);
 assert.doesNotMatch(groupEdge, /suggestionSaveError/);
-assert.match(env, /const suggestedReplies = ensureThreeDistinctRoleplaySuggestions\(rawSuggestions, reply\)/);
-assert.doesNotMatch(env, /previousSuggestionSets|const candidate = previous/);
-assert.match(env, /repair only missing/);
-assert.match(env, /buildFallbackSuggestedReplies\(raw\.trim\(\)\)/);
+assert.match(env, /resolveRoleplaySuggestions/);
+assert.match(env, /previousSuggestedReplies/);
+assert.match(env, /output_contract_valid/);
+assert.doesNotMatch(env, /buildFallbackSuggestedReplies|ensureThreeDistinctRoleplaySuggestions/);
 assert.match(env, /extractStoryJsonObject/);
 assert.match(env, /recoveredObject/);
-assert.match(groupEnvelope, /parseGroupSuggestedReplies/);
+assert.match(groupEnvelope, /parseGroupSuggestedRepliesDetailed/);
 assert.match(groupEnvelope, /root\.suggestedReplies/);
 assert.match(groupEnvelope, /root\.suggestions/);
-assert.match(groupEdge, /parseGroupSuggestedReplies\(provider\.result\.text\)/);
+assert.match(groupEdge, /parseGroupSuggestedRepliesDetailed\(provider\.result\.text, previousAiGroupSuggestions\)/);
 assert.match(groupEdge, /previousSuggestionsResult/);
-assert.match(groupEdge, /previousGroupSuggestions/);
+assert.match(groupEdge, /previousAiGroupSuggestions/);
+assert.match(groupEdge, /suggested_replies_source/);
+assert.match(groupEdge, /group_chat_turn_suggestions_not_fresh/);
 assert.match(groupEdge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
 assert.match(groupEdge, /suggested_replies 必須恰好提供 3 則非空/);
 assert.doesNotMatch(groupEdge, /fillMissingGroupSuggestedReplies/);
-assert.match(groupEnvelope, /never recycle older turns/);
-assert.doesNotMatch(groupEnvelope, /previousSuggestionSets/);
-assert.match(groupEnvelopeTests, /never recycle prior-turn choices/);
+assert.match(groupEnvelopeTests, /reuses the previous AI set/);
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries
 // explicitly marked important are promoted into the long-term MEMORY slot from the retained summary rows.
@@ -292,8 +294,8 @@ assert.match(groupCreateSource,/updated\.player_persona!==playerPersonaForSave/,
 assert.match(html,/const selected=presets\.find\(item=>String\(item\.id\)===String\(groupPersonaPickerSelection\)\)/,'A saved persona may only be applied after an explicit picker selection');
 assert.match(html,/if\(!selected\)\{toast\('請先選擇一組人設。'\)/,'The saved-persona picker must not auto-select the default preset');
 assert.match(readFileSync('supabase/functions/_shared/roleplay-response-guidelines.ts','utf8'),/至少 320 個中文字元/,'Single and group main replies must explicitly target more than 300 Chinese characters');
-assert.match(env,/ensureThreeDistinctRoleplaySuggestions\(rawSuggestions, reply\)/,'Single Story must return three distinct suggestions from the current reply');
-assert.match(groupEnvelope,/ensureThreeDistinctRoleplaySuggestions\(suggestions, reply\)/,'Group chat must return three distinct suggestions from the current speeches');
+assert.match(env,/resolveRoleplaySuggestions\(rawSuggestions, options\.previousSuggestedReplies\)/,'Single Story must return three distinct suggestions from the current reply');
+assert.match(groupEnvelope,/resolveRoleplaySuggestions\(suggestions, previousSuggestions\)/,'Group chat must return three distinct suggestions from the current speeches');
 assert.match(groupEnvelope,/stablePrior/,'Group phone state must resolve by persistent field_id before legacy title matching');
 assert.match(phoneFields,/const idIndex = state\?\.field_id[\s\S]*?matchingTitleIndex/,'Single Story phone state must resolve by persistent field_id before title fallback');
 assert.match(phoneEditor,/phoneFieldId/,'Author editor must preserve the same field id when a title or order changes');
