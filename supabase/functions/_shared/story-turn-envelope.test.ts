@@ -66,6 +66,13 @@ Deno.test("recovers a complete main reply when trailing JSON metadata is truncat
   assertEquals(parsed.reply.includes("我已經確認好了"), true);
   assertEquals(parsed.suggested_replies, validSuggestions);
   assertEquals(parsed.output_contract_valid, false);
+
+  const malformed = parseStoryTurnEnvelope(
+    '{"reply":"*他點點頭*江辰遠：我會陪妳一起確認。","phone_events":[,]}',
+    { characterName: "江辰遠" },
+  );
+  assertEquals(malformed.reply.includes("我會陪妳一起確認"), true);
+  assertEquals(malformed.output_contract_valid, false);
 });
 
 Deno.test("legacy plain text reuses the previous AI suggestions and never invents narration templates", () => {
