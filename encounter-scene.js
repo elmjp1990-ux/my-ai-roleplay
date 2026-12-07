@@ -78,15 +78,19 @@
     }
     return beats;
   };
-  const encounterBeatMarkup=value=>{
+  const encounterBeatMarkup=(value,character,playerNames=[])=>{
     const source=String(value||'');
     const match=source.match(/^([^:：\n]{1,40})[:：]\s*(.*)$/u);
-    const speakerName=match?match[1].trim():'';
     const body=match?match[2]:source;
+    const roles=character?[{id:character.id||character.characterId||null,name:character.name||character.display_name||character.character_name||'角色',image:character.image||character.avatar_url||''}]:[];
+    const parsed=typeof parseRoleplaySegments==='function'
+      ?parseRoleplaySegments(source,roles,{allowUnknownSpeakers:true,playerNames})
+      :[];
+    const speaker=parsed.find(segment=>segment.kind==='character'||segment.kind==='temporary');
     const parts=body.split(/(\*(?!\*)[^*]+?\*(?!\*))/gu).filter(Boolean);
     const isNarration=p=>p[0]==='*'&&p[1]!=='*'&&p[p.length-1]==='*'&&p[p.length-2]!=='*';
     const hasSpeech=parts.some(p=>!isNarration(p)&&p.trim());
-    return{speakerName:hasSpeech?speakerName:'',html:parts.map(p=>isNarration(p)?'<em>'+e(p.slice(1,-1))+'</em>':e(p)).join(''),hasSpeech};
+    return{speakerName:hasSpeech?(speaker?.speakerName||''):'',html:parts.map(p=>isNarration(p)?'<em>'+e(p.slice(1,-1))+'</em>':e(p)).join(''),hasSpeech};
   };
   const encounterTypingMarkup=(name)=>'<div class="encounter-typing-indicator" role="status" aria-live="polite"><span>'+e(name)+' 正在回覆...</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>';
   const applyEncounterDialogue=(panel,session)=>{
@@ -128,7 +132,7 @@
     const speakerCharacter=sessionCharacter(session);
     const speakerName=String(speakerCharacter?.name||speakerCharacter?.display_name||speakerCharacter?.character_name||'角色').trim();
     const beat=beats[idx]||'';
-    const formattedBeat=encounterBeatMarkup(beat);
+    const formattedBeat=encounterBeatMarkup(beat,speakerCharacter,typeof currentPlayerSpeakerNames==='function'?currentPlayerSpeakerNames():[]);
     const speakerLabel=formattedBeat.hasSpeech&&formattedBeat.speakerName?'<span class="encounter-speaker-label">'+e(formattedBeat.speakerName)+'</span>':'';
     const replayButton=idx===beats.length-1?'<button type="button" class="encounter-dialogue-replay" data-action="encounter-replay-beat">再看一次</button>':'';
     const dialogueMarkup=beats.length
