@@ -43,6 +43,22 @@ assert.equal(inventedNameNpc[0].speakerName, "林沐晴");
 assert.equal(inventedNameNpc[0].characterId, null);
 assert.equal(inventedNameNpc[0].avatar, "");
 
+// Multiple arbitrary third-party labels in one player message must each remain
+// independent temporary speakers; neither may inherit the active character avatar.
+const multiplePlayerNpcs = parseRoleplaySegments(
+  "同事A：早安。\\n同事B：會議開始了。\\n林沐晴：我也到了。",
+  roles,
+  { isUser: true },
+);
+assert.deepEqual(
+  multiplePlayerNpcs.map(({kind,speakerName,characterId,avatar}) => ({kind,speakerName,characterId,avatar})),
+  [
+    {kind:"temporary",speakerName:"同事A",characterId:null,avatar:""},
+    {kind:"temporary",speakerName:"同事B",characterId:null,avatar:""},
+    {kind:"temporary",speakerName:"林沐晴",characterId:null,avatar:""},
+  ],
+);
+
 // AI-authored invented names must also remain independent supplementary speakers.
 const aiInventedNameNpc = parseRoleplaySegments("周予安：我先幫你留個位置。", roles, {
   isUser: false, allowUnknownSpeakers: true,
@@ -50,6 +66,20 @@ const aiInventedNameNpc = parseRoleplaySegments("周予安：我先幫你留個�
 assert.equal(aiInventedNameNpc[0].kind, "temporary");
 assert.equal(aiInventedNameNpc[0].speakerName, "周予安");
 assert.equal(aiInventedNameNpc[0].characterId, null);
+
+// Multiple AI-created speakers are also independent, regardless of label vocabulary.
+const multipleAiNpcs = parseRoleplaySegments(
+  "同事A：我先去拿資料。\\n同事B：我去通知主管。",
+  roles,
+  { isUser: false, allowUnknownSpeakers: true },
+);
+assert.deepEqual(
+  multipleAiNpcs.map(({kind,speakerName,characterId,avatar}) => ({kind,speakerName,characterId,avatar})),
+  [
+    {kind:"temporary",speakerName:"同事A",characterId:null,avatar:""},
+    {kind:"temporary",speakerName:"同事B",characterId:null,avatar:""},
+  ],
+);
 
 // Registered character labels must still resolve to the actual character.
 const registered = parseRoleplaySegments("江辰遠：我知道了。", roles, { isUser: true });
@@ -75,6 +105,13 @@ assert.equal(aiAlias[0].characterId, "jiang");
 // Both turn handlers consume the shared scene-boundary guideline.
 assert.match(singleTurn, /buildRoleplayResponseGuidelines/u);
 assert.match(groupTurn, /buildRoleplayResponseGuidelines/u);
+
+// The real single/group render and player-submit call sites must explicitly
+// mark player-authored messages so unmatched labels never use the active avatar.
+assert.match(app, /parseRoleplaySegments\\(displayText, roles, \\{isUser:user,allowUnknownSpeakers:!user\\}\\)/u);
+assert.match(app, /parseRoleplaySegments\\(displayContent,roleplayRoles,\\{isUser,allowUnknownSpeakers:!isUser&&!isSystem\\}\\)/u);
+assert.match(app, /parseRoleplaySegments\\(text, availableRoles, \\{isUser:true\\}\\)/u);
+assert.match(app, /const messageInput=\\$\\('messageInput'\\);\\s*if\\(messageInput\\) messageInput\\.value='';/u);
 assert.match(guidelines, /場景隔離與資訊來源/u);
 assert.match(guidelines, /不得把這些內容寫成角色親眼目睹、親耳聽到/u);
 assert.match(guidelines, /角色只能知道訊息實際包含的部分/u);
