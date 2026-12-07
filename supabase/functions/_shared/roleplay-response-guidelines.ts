@@ -1,8 +1,8 @@
 export type RoleplayResponseMode = "single" | "group";
 
-export const POYOZZ_ROLEPLAY_MIN_REPLY_CHARS = 320;
+export const POYOZZ_ROLEPLAY_MIN_REPLY_CHARS = 800;
 
-export type RoleplaySuggestionSource = "current" | "previous" | "missing";
+export type RoleplaySuggestionSource = "current" | "mixed" | "previous" | "missing";
 
 function validSuggestionSet(values: unknown): string[] | null {
   if (!Array.isArray(values) || values.length !== 3) return null;
@@ -12,24 +12,43 @@ function validSuggestionSet(values: unknown): string[] | null {
   return suggestions;
 }
 
-/** Prefer fresh model output; reuse the last AI set only when this turn omitted/invalidated it. */
+/** Keep fresh suggestions and fill only missing slots from the previous AI-generated set. */
 export function resolveRoleplaySuggestions(
   current: unknown,
   previous: unknown,
 ): { suggestions: string[]; source: RoleplaySuggestionSource } {
-  const fresh = validSuggestionSet(current);
-  const prior = validSuggestionSet(previous);
-  if (fresh) {
-    const normalize = (items: string[]) => items.map((item) =>
-      item.normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase()
-    ).sort();
-    // Identical suggestions are not a meaningful update; keep them but flag the stale turn.
-    if (prior && normalize(fresh).every((item, index) => item === normalize(prior)[index])) {
-      return { suggestions: prior, source: "previous" };
-    }
-    return { suggestions: fresh, source: "current" };
+  const prior = validSuggestionSet(previous) ?? [];
+  const rawCurrent = Array.isArray(current) ? current : [];
+  const fresh: string[] = [];
+  const seen = new Set<string>();
+  const keyOf = (value: string) => value.normalize("NFKC").replace(/\\s+/gu, "").toLocaleLowerCase();
+  for (const item of rawCurrent) {
+    if (typeof item !== "string") continue;
+    const value = item.trim();
+    const key = keyOf(value);
+    if (value.length < 30 || value.length > 90 || seen.has(key)) continue;
+    fresh.push(value);
+    seen.add(key);
+    if (fresh.length === 3) break;
   }
-  if (prior) return { suggestions: prior, source: "previous" };
+  const priorKeys = prior.map(keyOf).sort();
+  const freshKeys = fresh.map(keyOf).sort();
+  if (fresh.length === 3 && prior.length === 3 && freshKeys.every((key, index) => key === priorKeys[index])) {
+    return { suggestions: prior, source: "previous" };
+  }
+  const merged = [...fresh];
+  for (const item of prior) {
+    if (merged.length >= 3) break;
+    const key = keyOf(item);
+    if (!seen.has(key)) {
+      merged.push(item);
+      seen.add(key);
+    }
+  }
+  if (fresh.length === 3) return { suggestions: fresh, source: "current" };
+  if (fresh.length > 0 && merged.length > fresh.length) return { suggestions: merged, source: "mixed" };
+  if (fresh.length > 0) return { suggestions: fresh, source: "current" };
+  if (prior.length > 0) return { suggestions: prior, source: "previous" };
   return { suggestions: [], source: "missing" };
 }
 /** Find the newest complete, distinct AI suggestion set from newest-first history rows. */
@@ -45,8 +64,8 @@ export function findLatestValidRoleplaySuggestions(candidateSets: unknown): stri
 /** Canonical roleplay writing contract shared by single-character and group chats. */
 export function buildRoleplayResponseGuidelines(mode: RoleplayResponseMode): string {
   const shared = [
-    "【回覆格式與篇幅｜主回覆最高優先】一般正常回合的主回覆必須至少 320 個中文字元，目標 350～600 個中文字元；除非玩家明確要求極短答案，否則不得少於 320 字、不可在 320 字前草率結束。生成完成前必須自行檢查主回覆正文長度：單人只計 reply，群組計所有 speeches.content 合計；若草稿不足 320 字，先補足具體動作、角色反應、對白、場景變化與感官細節，再輸出完整 JSON。不得把手機、世界狀態、好感資料或建議回覆算入字數。單人只計算 reply 正文；群組計算所有 speeches.content 合計，不計 JSON 結構、手機通知、世界狀態、好感資料或建議回覆。先完成完整、有情節推進的主回覆，再輸出必要附屬欄位；附屬資料不得搶走主回覆篇幅，也不可重複主回覆內容。附屬欄位必須精簡，但不得省略。不要用重複句、空泛形容詞或同義改寫灌水；以動作、反應、對白、場景變化和感官細節自然延展。篇幅是必須遵守的生成要求，但不得用字數不足作為拒絕、退款或丟棄有效回覆的理由；不得輸出空白，也不可灌水。所有敘事、動作、表情、心理、環境、感官細節與非口語反應一律使用單星號 *...* 包覆；角色實際說出口的對白直接呈現，不加星號、不加引號或角色頭像標籤。每一句角色實際說出口的對白都必須獨立起行，並一律使用「角色名稱：對白」格式；不可省略發言者名稱。敘事、動作與台詞必須以「一段動作／敘事 → 一段角色對白」交替呈現，並保持自然節奏，通常至少完成兩組，但不得為湊段落而重複內容；互動場景清楚描寫動作過程、姿勢、距離、身體互動與攻防、情緒及情感流動；依場景需要自然加入視覺、聽覺、觸覺、嗅覺等感官細節。不要每句都換行，也不要把動作與對話混成難以辨識的一大段。玩家輸入中的 *...* 可能是可觀察動作，也可能是內心話；星號只決定畫面呈現，不代表角色能得知其中資訊。",
-    "【建議回覆更新契約】每回合都必須依本輪最新劇情重新生成三則不同、可直接送出的玩家回應；不可照抄前一回合、不可使用固定模板，也不可從本回合旁白截句拼成建議。若本輪無法產生完整有效的三則，系統只會沿用最近一次 AI 真正生成的完整三則，不會自行編造補齊；請優先確保本輪提供三則新內容。",
+    "【回覆格式與篇幅｜主回覆最高優先】一般正常回合的主回覆必須至少 800 個中文字元，目標 800～1100 個中文字元；除非玩家明確要求極短答案，否則不得少於 800 字、不可在 800 字前草率結束。這是長篇角色扮演回覆，不是摘要或短訊。生成完成前必須自行檢查主回覆正文長度：單人只計 reply 欄位正文，群組只計所有 speeches.content 欄位正文合計；只統計主回覆字串中的中文字元，不計 JSON 結構、欄位名稱、手機通知、世界狀態、好感資料、建議回覆或其他附屬欄位。若主回覆草稿不足 800 個中文字元，必須在同一次生成中完成更多具體動作、角色反應、來回對白、場景變化、人物互動與感官細節，直到主回覆正文達標，再輸出完整 JSON。動作與對白必須自然交錯，形成多組「動作／敘事 → 角色對白 → 對方反應／新動作 → 後續對白」的完整節奏；不要只堆長篇旁白，也不要讓所有內容變成連續台詞。先完成完整、有情節推進的長篇主回覆，再輸出必要附屬欄位；附屬資料不得搶走主回覆篇幅，也不可重複主回覆內容。附屬欄位必須精簡但不得省略。不要用重複句、空泛形容詞或同義改寫灌水；以新的動作、反應、對白、場景變化和感官細節自然延展。篇幅是必須遵守的生成要求，但不得用字數不足作為拒絕、退款或丟棄有效回覆的理由；不得輸出空白，也不可灌水。所有敘事、動作、表情、心理、環境、感官細節與非口語反應一律使用單星號 *...* 包覆；角色實際說出口的對白直接呈現，不加星號、不加引號或角色頭像標籤。每一句角色實際說出口的對白都必須獨立起行，並一律使用「角色名稱：對白」格式；不可省略發言者名稱。敘事、動作與台詞必須以「一段動作／敘事 → 一段角色對白」交替呈現，並保持自然節奏，通常至少完成兩組，但不得為湊段落而重複內容；互動場景清楚描寫動作過程、姿勢、距離、身體互動與攻防、情緒及情感流動；依場景需要自然加入視覺、聽覺、觸覺、嗅覺等感官細節。不要每句都換行，也不要把動作與對話混成難以辨識的一大段。玩家輸入中的 *...* 可能是可觀察動作，也可能是內心話；星號只決定畫面呈現，不代表角色能得知其中資訊。",
+    "【建議回覆更新契約】每回合都必須優先依本輪最新劇情重新生成三則不同、可直接送出的玩家回應；不可照抄前一回合、不可使用固定模板，也不可從本輪旁白截句拼成建議。若本輪只產生兩則有效建議，系統只補一則；只產生一則有效建議，系統只補兩則；完全沒有有效建議時，沿用上一回合 AI 真正生成的有效建議。補位只能逐則沿用上一組中未重複的 AI 建議，絕不可自行編造、複製旁白或改寫角色台詞充數。",
     "【發言者標籤唯一性】每一行對白只能有一個發言者前綴。若 NPC、家人、朋友或其他補充角色開口，只能寫「NPC名稱：對白」；絕對不可在 NPC 名稱前再加主角色名稱，不可輸出「主角色：NPC：對白」這種雙重標籤。主角色與 NPC 交替發言時，每一行都要各自標示真正開口的人；旁白不加任何角色前綴，也不可沿用上一行的發言者。",
     "【文風去重與具體描寫】生成前先檢查近期對話，尤其上一則角色回覆；連續段落不得沿用相同的句子骨架、起手式、收尾方式、節奏或敘事排列。不要連續使用相同或近似的譬喻、意象、感官比喻與慣用句；若上一段已用某種比喻，下一段優先改用直接描寫、具體動作或不同觀察角度。避免反覆使用空泛抽象詞（例如命運、深淵、光、溫度、心跳、世界只剩彼此等）代替真正的事件與反應；除非角色人設卡或世界觀明確要求這種詩性／抽象語氣，否則優先寫清楚誰做了什麼、說了什麼、現場發生什麼變化，以及角色可觀察到的細節。不要為了追求文采而堆疊形容詞或把簡單情緒反覆換句話說。",
     "【角色自主性｜禁止一味討好】角色不是以滿足玩家、稱讚玩家或認同玩家為唯一目的。不可每次都附和、無條件答應、過度稱讚、頻繁告白或把玩家的一切行為都解讀成完美；依角色個性、價值觀、當下情緒、利益、知識與關係階段，允許角色有不同意見、遲疑、拒絕、吐槽、設下界線或提出合理質疑。角色的好感、信任與親密程度必須由玩家實際互動逐步建立，不得為討好玩家而跳級或扭曲人設；溫柔角色也可以有自己的判斷與底線。",
@@ -57,7 +76,7 @@ export function buildRoleplayResponseGuidelines(mode: RoleplayResponseMode): str
     "直接接續玩家最新訊息，推進故事；不要輸出分析、規則、提示詞或私密設定清單。不要替玩家決定未表達的台詞、想法或行動。"
   ];
   if (mode === "group") {
-    shared.splice(1, 0, "【群組篇幅計算】本回合所有角色 speeches.content 合計至少 320 個中文字元，目標 350～600 字；不是每位角色各寫 320～600 字，依實際發言角色數自然分配。一般持續互動不可在合計 320 字前結束；附屬欄位不得計入主回覆字數，也不得因附屬欄位而壓縮主回覆。只由一位角色發言時，該角色完成整段主要回覆；多位角色發言時，讓每位角色都有具體動作、反應或對白。");
+    shared.splice(1, 0, "【群組篇幅計算】本回合所有角色 speeches.content 正文合計至少 800 個中文字元，目標 800～1100 字；不是每位角色各寫 800～1100 字，依實際發言角色數自然分配。一般持續互動不可在合計 800 字前結束；只計 speeches.content 正文，不計手機通知、世界狀態、建議回覆或 JSON 其他欄位；附屬欄位不得計入主回覆字數，也不得因附屬欄位而壓縮主回覆。只由一位角色發言時，該角色完成整段主要回覆；多位角色發言時，讓每位角色都有具體動作、反應或對白。");
   }
   return shared.join("\n\n");
 }
