@@ -42,7 +42,7 @@ INSERT INTO public.chat_group_members(group_id,character_id,position,character_s
 
 SET ROLE service_role;
 DO $$
-DECLARE r record; v_turn uuid; v_count integer; v_balance public.wallet_accounts%rowtype; v_phone jsonb;
+DECLARE r record; v_turn uuid; v_count integer; v_balance public.wallet_accounts%rowtype; v_phone jsonb; v_suggestions jsonb;
 BEGIN
   -- 2 members cost 6; consume 4 silver first and 2 diamonds second.
   SELECT * INTO r FROM public.reserve_group_chat_turn(
@@ -71,8 +71,13 @@ BEGIN
   IF public.complete_group_chat_turn(
     '10000000-0000-4000-8000-000000000001', v_turn,
     '[{"speaker_id":"30000000-0000-4000-8000-000000000001","content":"completed reply"}]'::jsonb,
-    '[{"character_id":"30000000-0000-4000-8000-000000000001","notifications":[{"title":"最新訊息","body":"客戶確認會議時間。"}]},{"character_id":"30000000-0000-4000-8000-000000000002","notifications":[{"title":"待辦事項","body":"目前沒有待辦事項"}]}]'::jsonb
+    '[{"character_id":"30000000-0000-4000-8000-000000000001","notifications":[{"title":"最新訊息","body":"客戶確認會議時間。"}]},{"character_id":"30000000-0000-4000-8000-000000000002","notifications":[{"title":"待辦事項","body":"目前沒有待辦事項"}]}]'::jsonb,
+    '["我想先了解這次安排背後的原因，再一起確認接下來最重要的步驟。","如果你願意，我們可以先把目前的疑問整理清楚，再決定下一步怎麼做。","我想陪你一起處理眼前的事情，也想知道你最在意的是哪個部分，可以嗎？"]'::jsonb
   ) <> 'completed' THEN RAISE EXCEPTION 'completion did not settle'; END IF;
+  SELECT suggested_replies INTO v_suggestions FROM public.chat_group_turns WHERE id = v_turn;
+  IF v_suggestions <> '["我想先了解這次安排背後的原因，再一起確認接下來最重要的步驟。","如果你願意，我們可以先把目前的疑問整理清楚，再決定下一步怎麼做。","我想陪你一起處理眼前的事情，也想知道你最在意的是哪個部分，可以嗎？"]'::jsonb THEN
+    RAISE EXCEPTION 'group suggestions were not committed atomically with the turn: %', v_suggestions;
+  END IF;
   SELECT phone_notifications INTO v_phone FROM public.chat_group_members
   WHERE group_id='20000000-0000-4000-8000-000000000001' AND character_id='30000000-0000-4000-8000-000000000001';
   IF v_phone->0->>'title' <> '最新訊息' OR v_phone->0->>'body' <> '客戶確認會議時間。' THEN
@@ -146,10 +151,48 @@ BEGIN
   IF r.turn_id = v_turn OR NOT r.is_new OR r.turn_status <> 'processing' THEN
     RAISE EXCEPTION 'fresh request after timeout did not create a new processing turn';
   END IF;
+  v_turn := r.turn_id;
   SELECT * INTO v_balance FROM public.wallet_accounts
   WHERE user_id = '10000000-0000-4000-8000-000000000002';
   IF v_balance.silver_coins <> 7 OR v_balance.diamonds <> 0 THEN
     RAISE EXCEPTION 'fresh post-timeout request did not charge exactly once';
+  END IF;
+
+  -- An 800+ character speech must still complete when the model only returns
+  -- one valid suggestion and there is no previous set to fill the other slots.
+  IF public.complete_group_chat_turn(
+    '10000000-0000-4000-8000-000000000002', v_turn,
+    jsonb_build_array(jsonb_build_object(
+      'speaker_id','30000000-0000-4000-8000-000000000003',
+      'content',repeat('角色動作與對白交錯。',90)
+    )),
+    '[{"character_id":"30000000-0000-4000-8000-000000000003","notifications":[]}]'::jsonb,
+    '["我想先確認你現在最在意的事情，再決定接下來要怎麼安排今天的時間。"]'::jsonb
+  ) <> 'completed' THEN RAISE EXCEPTION 'valid long speech was blocked by partial suggestions'; END IF;
+  IF (SELECT jsonb_array_length(suggested_replies) FROM public.chat_group_turns WHERE id=v_turn) <> 1
+    OR (SELECT max(char_length(replace(content,'。',''))) FROM public.chat_group_messages WHERE turn_id=v_turn AND deleted_at IS NULL) < 800 THEN
+    RAISE EXCEPTION 'partial suggestion completion did not preserve the long speech and available choice';
+  END IF;
+
+  -- Zero usable suggestions must also be non-fatal to the main AI reply.
+  SELECT * INTO r FROM public.reserve_group_chat_turn(
+    '10000000-0000-4000-8000-000000000002',
+    '20000000-0000-4000-8000-000000000002',
+    '40000000-0000-4000-8000-000000000010',
+    'complete without suggestions'
+  );
+  v_turn := r.turn_id;
+  IF public.complete_group_chat_turn(
+    '10000000-0000-4000-8000-000000000002', v_turn,
+    jsonb_build_array(jsonb_build_object(
+      'speaker_id','30000000-0000-4000-8000-000000000003',
+      'content',repeat('角色動作與對白交錯。',90)
+    )),
+    '[{"character_id":"30000000-0000-4000-8000-000000000003","notifications":[]}]'::jsonb
+  ) <> 'completed' THEN RAISE EXCEPTION 'valid long speech was blocked by missing suggestions'; END IF;
+  IF (SELECT jsonb_array_length(suggested_replies) FROM public.chat_group_turns WHERE id=v_turn) <> 0
+    OR (SELECT max(char_length(replace(content,'。',''))) FROM public.chat_group_messages WHERE turn_id=v_turn AND deleted_at IS NULL) < 800 THEN
+    RAISE EXCEPTION 'missing-suggestion completion did not preserve the long speech';
   END IF;
 
   -- A soft-deleted group must still allow a previously reserved refund.

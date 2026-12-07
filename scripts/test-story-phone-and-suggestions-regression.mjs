@@ -3,13 +3,23 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 
 const html = readFileSync("index.html", "utf8") + "\n" + readFileSync("app.js", "utf8") + "\n" + readFileSync("chat-session-messages.js", "utf8");
+const app = readFileSync("app.js", "utf8");
+const chatMessages = readFileSync("chat-session-messages.js", "utf8");
 const phone = readFileSync("phone-modal.js", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
 const shellCss = readFileSync("index-shell.css", "utf8");
 const edge = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
+const groupEdge = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
 const env = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
+const groupEnvelope = readFileSync("supabase/functions/_shared/group-turn-envelope.ts", "utf8");
+const groupEnvelopeTests = readFileSync("supabase/functions/_shared/group-turn-envelope.test.ts", "utf8");
+const phoneStatePreservationMigration = readFileSync("supabase/migrations/20261206115631_preserve_story_phone_state_on_omitted_metadata.sql", "utf8");
 const phoneMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
+const stablePhoneIdentityMigration = readFileSync("supabase/migrations/20261207090000_story_phone_stable_field_identity.sql", "utf8");
+const atomicGroupSuggestionMigration = readFileSync("supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql", "utf8");
+const phoneFields = readFileSync("supabase/functions/_shared/story-phone-fields.ts", "utf8");
+const phoneEditor = readFileSync("city-map.js", "utf8");
 const worldMigration = readFileSync("supabase/migrations/20261110235500_story_world_state_contextual_time_location.sql", "utf8");
 const suggestionMigration = readFileSync("supabase/migrations/20261111100000_story_suggested_replies_persistence.sql", "utf8");
 const eightFieldMigration = readFileSync("supabase/migrations/20261106140000_expand_story_phone_events_to_five_fields.sql", "utf8");
@@ -125,7 +135,7 @@ assert.doesNotMatch(html, /每累積 5 個已結算故事回合，AI 會整理�
 assert.doesNotMatch(html, /AI 劇情回憶摘要 · 第 /);
 assert.doesNotMatch(html, /勾選「重大記憶」即可珍藏這段回憶/);
 
-// Story Phone is a fixed five-field latest-state panel with no history timeline.
+// Story Phone is an author-configurable (up to eight fields) latest-state panel with no history timeline.
 assert.match(phone, /const extraStoryStates=!isGroup&&session\?\.storyMode\?\[\]:storyPhoneStates\.filter/);
 assert.match(phone, /const storyEventHTML=''/);
 assert.doesNotMatch(html, /storyPhoneEvents\.filter/);
@@ -148,12 +158,12 @@ assert.match(html,/setTimeout\(\(\)=>\{timedOut=true;resolve\(\);\},70000\)/,
 // Per-message persisted suggestions override stale session metadata on reload.
 assert.match(html, /s\.suggestions=savedData\.suggestions!==false/,
   'the persisted suggestion visibility toggle must be restored before rendering the composer');
-assert.ok(html.includes("const persistedSuggestions=Array.isArray(message.suggested_replies)?Array.from({length:3},(_,index)=>String(message.suggested_replies[index]||'').trim()):[];"),
-  'cloud history hydration must preserve each suggestion slot, including blanks');
+assert.ok(html.includes("const persistedSuggestions=Array.isArray(message.suggested_replies)?message.suggested_replies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[];"),
+  'cloud history hydration must preserve only non-empty suggestions');
 assert.ok(html.includes("if(Array.isArray(message.suggested_replies))normalized.suggestedReplies=persistedSuggestions;"),
   'the per-message suggestion column must remain authoritative without compacting slots');
-assert.ok(html.includes("const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());"),
-  'Story responses must preserve three positional slots rather than compacting later suggestions');
+assert.ok(html.includes("const validResponseSuggestions=responseSuggestions.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);"),
+  'Story responses must keep only valid, non-empty suggestions without blank padding');
 
 // Refresh Story relationship state once through renderConversation after settlement.
 assert.match(html, /render\(\);\s*if\(s\.storyMode\) storyPhoneRuntimeCache\.delete/);
@@ -174,28 +184,70 @@ assert.match(edge, /p_affinity_delta: turnEnvelope\.affinity_delta/);
 assert.match(edge, /affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估/);
 assert.match(affinityMigration, /v_affinity := GREATEST\(-100, LEAST\(100, v_state\.affinity \+ v_eval\.affinity_delta\)\)/);
 assert.match(phoneMigration, /turn_count_since_summary = mod\(turn_count_since_summary \+ 1, 5\)/);
+assert.match(phoneStatePreservationMigration, /IF jsonb_array_length\(v_eval\.phone_events\) > 0 THEN[\s\S]*?DELETE FROM public\.story_phone_states/);
+assert.match(phoneStatePreservationMigration, /WITH latest_meaningful AS/);
+assert.match(phoneStatePreservationMigration, /IF jsonb_array_length\(v_eval\.phone_events\) > 0 THEN\s+DELETE FROM public\.story_phone_states\s+WHERE session_id = v_eval\.session_id/);
 
 // The eight author-defined phone fields fit both the DB event index and payload limits.
 assert.match(eightFieldMigration, /jsonb_array_length\(COALESCE\(p_phone_events,/);
-assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // legacy DB range remains for old rows; new Story writes use five statuses only.
+assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // DB range supports all eight author-defined fields.
+assert.match(edge, /最多 8 筆；不得自行改成公版五欄/);
+assert.match(edge, /每個設定欄位恰好一筆，數量與順序完全一致/);
 
-// Story suggestions: word count and narration/dialogue are prompt guidance only;
-// preserve each position, and fill only blank positions from the same prior position.
-assert.match(edge, /suggested_replies 每回合請盡量提供 3 則(?=[\s\S]*?每則建議約 30～90 個中文字)(?=[\s\S]*?一段旁白)(?=[\s\S]*?一段角色對話)(?=[\s\S]*?不是硬性限制)[\s\S]*?不是硬性限制/);
-assert.match(edge, /previousSuggestedReplies: historyRows\.filter\(\(row: DbRow\) => row\.role === "assistant"\)[\s\S]*?\.slice\(\)\.reverse\(\)/);
-assert.match(edge, /\.select\("id,role,content,created_at,suggested_replies"\)/);
-assert.match(env, /Array\.from\(\{ length: 3 \}, \(_, index\) =>/);
-assert.match(env, /if \(typeof current === "string" && current\.trim\(\)\) return current\.trim\(\)/);
-assert.match(env, /const candidate = previous\[index\]/);
-assert.match(env, /if \(typeof candidate === "string" && candidate\.trim\(\)\) return candidate\.trim\(\)/);
-assert.match(env, /return "";/,
-  'a missing current and historical suggestion must remain blank rather than use a public template');
-assert.doesNotMatch(env, /我還想再聽你多說一點|那我們先把眼前這件事處理好|如果你願意，我想陪你一起確認/);
-// Exactly three suggestions are persisted on the assistant message and restored on reload.
-assert.match(edge,/async function fillMissingStorySuggestedReplies/);
-assert.match(edge,/turnEnvelope\.suggested_replies = await fillMissingStorySuggestedReplies\(admin, sessionId, turnEnvelope\.suggested_replies\)/);
-assert.match(edge,/admin\.from\("chat_messages"\)[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/,
-  'single chat must continue searching older assistant turns until each missing suggestion position is filled');
+// Suggestions are generated fresh every turn. If omitted or repeated, reuse the latest valid AI set;
+// never manufacture suggestions from narration or generic templates, and record stale turns.
+assert.match(edge, /suggested_replies 每回合必須提供 3 則/);
+assert.match(edge, /phone_events.*field_id.*field_index/s, 'Single Story model output must carry the stable field id as well as the current order');
+assert.match(edge, /recentSuggestedReplies/);
+assert.match(edge, /findLatestValidRoleplaySuggestions/);
+assert.match(edge, /previousSuggestedReplies: previousAiSuggestions/);
+assert.match(edge, /suggested_replies_source/);
+assert.match(edge, /story_chat_suggestions_not_fresh/);
+assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
+const assistantPersistenceCheck = edge.slice(edge.indexOf("const assistantRow = {"), edge.indexOf("// Queue structured side effects before settlement"));
+assert.match(assistantPersistenceCheck, /String\(possibleReply\.content\) !== turnEnvelope\.reply/);
+assert.doesNotMatch(assistantPersistenceCheck, /String\(possibleReply\.content\) !== providerResult\.text/);
+assert.doesNotMatch(edge, /shouldContinueShortRoleplayReply|continueShortReply|continuationRequest/,
+  'Single Story turn must not issue a second AI call to extend a short reply');
+assert.doesNotMatch(groupEdge, /shouldContinueShortRoleplayReply|continueShortReply|continuationRequest/,
+  'Group Story turn must use the same one-call generation policy');
+assert.match(edge, /evaluationQueuePayload/);
+assert.match(edge, /queue_story_turn_evaluation", evaluationQueuePayload/);
+assert.match(edge, /applyRetry = await admin\.rpc\("apply_story_turn_evaluation"/);
+assert.match(edge, /phoneUpdateStatus/);
+assert.match(groupEdge, /p_suggested_replies: suggestedReplies/);
+assert.match(groupEdge, /group_chat_turn_completion_ack_recovered/);
+assert.match(groupEdge, /turnCheck\.data\?\.status === "completed"/);
+assert.match(groupEdge, /chargeCheck\.data\?\.status === "settled"/);
+assert.match(groupEdge, /recoveredSavedMessages = messageCheck\.data/);
+assert.doesNotMatch(groupEdge, /suggestionSaveError/);
+assert.match(env, /resolveRoleplaySuggestions/);
+assert.match(env, /previousSuggestedReplies/);
+assert.match(env, /output_contract_valid/);
+assert.doesNotMatch(env, /buildFallbackSuggestedReplies|ensureThreeDistinctRoleplaySuggestions/);
+assert.match(env, /extractStoryJsonObject/);
+assert.match(env, /recoveredObject/);
+assert.match(groupEnvelope, /parseGroupSuggestedRepliesDetailed/);
+assert.match(groupEnvelope, /root\.suggestedReplies/);
+assert.match(groupEnvelope, /root\.suggestions/);
+assert.match(groupEdge, /parseGroupSuggestedRepliesDetailed\(provider\.result\.text, previousAiGroupSuggestions\)/);
+assert.match(groupEdge, /previousSuggestionsResult/);
+assert.match(groupEdge, /previousAiGroupSuggestions/);
+assert.match(groupEdge, /suggested_replies_source/);
+assert.match(groupEdge, /group_chat_turn_suggestions_not_fresh/);
+assert.match(groupEdge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
+assert.match(groupEdge, /suggested_replies 必須恰好提供 3 則非空/);
+assert.doesNotMatch(groupEdge, /fillMissingGroupSuggestedReplies/);
+assert.match(groupEnvelopeTests, /fill only missing slots and never invent choices/);
+assert.match(atomicGroupSuggestionMigration, /jsonb_array_length\(p_suggested_replies\) > 3/);
+assert.match(atomicGroupSuggestionMigration, /<> jsonb_array_length\(p_suggested_replies\)/);
+assert.match(atomicGroupSuggestionMigration, /complete_group_chat_turn\(uuid, uuid, jsonb, jsonb\)/);
+assert.match(app, /validResponseSuggestions=responseSuggestions\.map/);
+assert.match(app, /filter\(Boolean\)\.slice\(0,3\)/);
+assert.doesNotMatch(app, /Array\.from\(\{length:3\}/);
+assert.match(app, /latestAssistantMessage/);
+assert.match(chatMessages, /empty per-message array is authoritative/);
+assert.doesNotMatch(chatMessages, /Array\.from\(\{length:3\}/);
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries
 // explicitly marked important are promoted into the long-term MEMORY slot from the retained summary rows.
@@ -259,4 +311,15 @@ assert.match(groupCreateSource,/player_persona:playerPersonaForSave/,'Group crea
 assert.match(groupCreateSource,/updated\.player_persona!==playerPersonaForSave/,'Group creation must read back and verify the exact frozen persona');
 assert.match(html,/const selected=presets\.find\(item=>String\(item\.id\)===String\(groupPersonaPickerSelection\)\)/,'A saved persona may only be applied after an explicit picker selection');
 assert.match(html,/if\(!selected\)\{toast\('請先選擇一組人設。'\)/,'The saved-persona picker must not auto-select the default preset');
+assert.match(readFileSync('supabase/functions/_shared/roleplay-response-guidelines.ts','utf8'),/至少 800 個中文字元/,'Single and group main replies must explicitly target at least 800 Chinese characters');
+assert.match(env,/resolveRoleplaySuggestions\(rawSuggestions, options\.previousSuggestedReplies\)/,'Single Story must use fresh AI suggestions or the previous valid AI set');
+assert.match(groupEnvelope,/resolveRoleplaySuggestions\(suggestions, previousSuggestions\)/,'Group chat must use fresh AI suggestions or the previous valid AI set');
+assert.match(groupEnvelope,/stablePrior/,'Group phone state must resolve by persistent field_id before legacy title matching');
+assert.match(phoneFields,/const idIndex = state\?\.field_id[\s\S]*?matchingTitleIndex/,'Single Story phone state must resolve by persistent field_id before title fallback');
+assert.match(phoneEditor,/phoneFieldId/,'Author editor must preserve the same field id when a title or order changes');
+assert.match(stablePhoneIdentityMigration,/ADD COLUMN IF NOT EXISTS field_id text/,'Story phone state rows must persist a stable field id');
+assert.match(stablePhoneIdentityMigration,/field_id = EXCLUDED\.field_id/,'Story phone upserts must persist the configured stable field id');
+assert.match(stablePhoneIdentityMigration,/IF jsonb_array_length\(v_eval\.phone_events\) > 0 THEN[\s\S]*?DELETE FROM public\.story_phone_states/,'Omitted phone metadata must preserve existing snapshots');
+assert.match(atomicGroupSuggestionMigration,/p_suggested_replies jsonb/,'Group suggestions must be accepted by the atomic completion RPC');
+assert.match(atomicGroupSuggestionMigration,/suggested_replies = p_suggested_replies/,'Group suggestions must be committed in the same transaction as speeches and phone snapshots');
 console.log('Group persona creation preserves manual text; saved presets require explicit selection and Apply.');

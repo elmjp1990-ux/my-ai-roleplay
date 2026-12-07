@@ -30,13 +30,18 @@ export type OpenRouterCompletionResult = {
   finishReason: string;
 };
 
+export type OpenRouterResponseFormat =
+  | { type: "json_object" }
+  | { type: "json_schema"; json_schema: { name: string; strict: true; schema: Record<string, unknown> } };
+
 type RequestOptions = {
   messages: OpenRouterChatMessage[];
   apiKey: string;
   model?: string;
   timeoutMs?: number;
   temperature?: number;
-  responseFormat?: { type: "json_object" };
+  maxTokens?: number;
+  responseFormat?: OpenRouterResponseFormat;
   provider?: ApprovedOpenRouterProvider;
   disableProviderFallback?: boolean;
   retrySameProviderOnRateLimit?: boolean;
@@ -75,8 +80,14 @@ async function requestFromProvider(
       model,
       messages: options.messages,
       temperature: options.temperature ?? 0.85,
-      provider: buildOpenRouterProviderOptions(provider),
+      provider: {
+        ...buildOpenRouterProviderOptions(provider),
+        ...(options.responseFormat ? { require_parameters: true } : {}),
+      },
     };
+    if (Number.isFinite(options.maxTokens) && Number(options.maxTokens) > 0) {
+      body.max_tokens = Math.floor(Number(options.maxTokens));
+    }
     if (options.responseFormat) body.response_format = options.responseFormat;
 
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -113,10 +124,10 @@ async function requestFromProvider(
       Array.isArray(message.content) ? message.content.map((part) => {
         const item = asRow(part);
         return typeof item.text === "string" ? item.text : "";
-      }).join("\\n") : "";
+      }).join("\n") : "";
     const rawOutputText = rawContent || (typeof payload.output_text === "string" ? payload.output_text : "");
     const rawRefusalText = asText(message.refusal) || (Array.isArray(message.annotations)
-      ? message.annotations.map((item) => asRow(item)).map((item) => asText(item.refusal || item.text)).filter(Boolean).join("\\n")
+      ? message.annotations.map((item) => asRow(item)).map((item) => asText(item.refusal || item.text)).filter(Boolean).join("\n")
       : "");
     const finishReason = asText(firstChoice.finish_reason || payload.finish_reason ||
       asRow(payload.incomplete_details).reason);

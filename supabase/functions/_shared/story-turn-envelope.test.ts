@@ -1,11 +1,34 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { normalizeStoryDialogueSpeaker, parseStoryTurnEnvelope } from "./story-turn-envelope.ts";
+import { filterStoryPhoneStatesToConfiguredPrompts } from "./story-phone-fields.ts";
 
 const validSuggestions = [
   "*我稍微靠近桌邊，指尖輕敲杯沿*那你呢？你平常也會這麼晚才休息嗎？",
   "*我把手中的飲料推到你面前，語氣放輕*先喝一點吧，等你舒服些，我再陪你慢慢聊今天發生的事。",
   "*我停下腳步，回頭看向你，忍不住笑了*其實我還有件事想告訴你，只是一直在想該怎麼開口。",
 ];
+
+Deno.test("latest author phone fields filter deleted, renamed, and repurposed state before AI context", () => {
+  const filtered = filterStoryPhoneStatesToConfiguredPrompts([
+    { field_index: 0, title: "💭 江辰遠目前的想法", body: "有效的舊狀態" },
+    { field_index: 2, field_id: "field-outfit", title: "👔 江辰遠衣著/姿勢", body: "同一欄位改名後仍保留狀態" },
+    { field_index: 3, title: "👗 Una衣著/姿勢", body: "玩家衣著" },
+    { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "待辦" },
+    { field_index: 5, title: "舊的第六欄", body: "超出欄位數" },
+  ], [
+    "💭 {CHAR}目前的想法 | 保留想法",
+    "🆕 新增欄位 | 新欄位規則",
+    "👔 {CHAR}穿著 | 修改後的衣著規則",
+    "👗 {USER}衣著/姿勢 | 玩家衣著",
+    "🗒️ {CHAR}代辦事項 | 待辦",
+  ], "江辰遠", "Una", ["", "", "field-outfit", "", ""]);
+  assertEquals(filtered, [
+    { field_index: 0, title: "💭 江辰遠目前的想法", body: "有效的舊狀態" },
+    { field_index: 2, field_id: "field-outfit", title: "👔 江辰遠穿著", body: "同一欄位改名後仍保留狀態" },
+    { field_index: 3, title: "👗 Una衣著/姿勢", body: "玩家衣著" },
+    { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "待辦" },
+  ]);
+});
 
 Deno.test("parses a valid reply and bounded side effects", () => {
   assertEquals(parseStoryTurnEnvelope(JSON.stringify({
@@ -21,19 +44,76 @@ Deno.test("parses a valid reply and bounded side effects", () => {
     affinity_reason: "角色感受到玩家的信任。",
     phone_events: [{ event_type: "message", title: "晚安", body: "今天聊得很開心。" }],
     suggested_replies: validSuggestions,
+    suggested_replies_source: "current",
+    output_contract_valid: true,
     story_world_state: { story_time: "2026-11-10T21:30:00+08:00", story_location: "江辰遠的公寓・客廳" },
   });
 });
 
-Deno.test("legacy plain text remains a reply without inferred effects or fabricated suggestions", () => {
-  assertEquals(parseStoryTurnEnvelope("自然的角色回覆"), {
-    reply: "自然的角色回覆",
-    affinity_delta: 0,
-    affinity_reason: "",
-    phone_events: [],
-    suggested_replies: ["", "", ""],
-    story_world_state: null,
+Deno.test("does not treat a JSON control object without reply as character dialogue", () => {
+  const parsed = parseStoryTurnEnvelope('{ "type": "json_object" }');
+  assertEquals(parsed.reply, "");
+  assertEquals(parsed.affinity_delta, 0);
+  assertEquals(parsed.phone_events, []);
+  assertEquals(parsed.story_world_state, null);
+});
+
+Deno.test("recovers a complete main reply when trailing JSON metadata is truncated", () => {
+  const parsed = parseStoryTurnEnvelope(
+    '{"reply":"*他微微一笑*江辰遠：我已經確認好了，接下來陪妳一起過去。","phone_events":[',
+    { characterName: "江辰遠", previousSuggestedReplies: validSuggestions },
+  );
+  assertEquals(parsed.reply.includes("我已經確認好了"), true);
+  assertEquals(parsed.suggested_replies, validSuggestions);
+  assertEquals(parsed.output_contract_valid, false);
+
+  const malformed = parseStoryTurnEnvelope(
+    '{"reply":"*他點點頭*江辰遠：我會陪妳一起確認。","phone_events":[,]}',
+    { characterName: "江辰遠" },
+  );
+  assertEquals(malformed.reply.includes("我會陪妳一起確認"), true);
+  assertEquals(malformed.output_contract_valid, false);
+});
+
+Deno.test("legacy plain text reuses the previous AI suggestions and never invents narration templates", () => {
+  const parsed = parseStoryTurnEnvelope("自然的角色回覆", { previousSuggestedReplies: validSuggestions });
+  assertEquals(parsed.reply, "自然的角色回覆");
+  assertEquals(parsed.suggested_replies, validSuggestions);
+  assertEquals(parsed.suggested_replies_source, "previous");
+  assertEquals(parsed.output_contract_valid, false);
+  const firstTurn = parseStoryTurnEnvelope("第一回合自然回覆");
+  assertEquals(firstTurn.suggested_replies, []);
+  assertEquals(firstTurn.suggested_replies_source, "missing");
+});
+
+Deno.test("plain-text output preserves configured phone snapshots and marks the output contract invalid", () => {
+  const parsed = parseStoryTurnEnvelope("江辰遠：我先把車停好，妳等我一下。", {
+    configuredPrompts: ["💭 {CHAR}目前的想法|想法", "🗒️ {CHAR}待辦事項|待辦"],
+    configuredFieldIds: ["field-thought", "field-todo"],
+    characterName: "江辰遠",
+    currentPhoneStates: [
+      { field_index: 0, field_id: "field-thought", title: "💭 江辰遠目前的想法", body: "他正在留意路況。" },
+      { field_index: 1, field_id: "field-todo", title: "🗒️ 江辰遠待辦事項", body: "確認工地材料到貨。" },
+    ],
   });
+  assertEquals(parsed.output_contract_valid, false);
+  assertEquals(parsed.phone_events.map((event) => event.body), ["他正在留意路況。", "確認工地材料到貨。"]);
+  assertEquals(parsed.phone_events.map((event) => event.field_id), ["field-thought", "field-todo"]);
+});
+
+Deno.test("missing or partial Story suggestions reuse the previous AI set without generating new copy", () => {
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "江辰遠：明天我會先去工地確認進度，下午再陪妳去挑選家具。",
+    suggested_replies: ["", "只有部分建議", ""],
+  }), { previousSuggestedReplies: validSuggestions });
+  assertEquals(parsed.suggested_replies, validSuggestions);
+  assertEquals(parsed.suggested_replies_source, "previous");
+});
+
+Deno.test("recovers fresh Story suggestions from prose-wrapped JSON", () => {
+  const parsed = parseStoryTurnEnvelope('以下是本輪結果：\n```json\n{"reply":"角色回覆","suggested_replies":["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？","你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？","等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]}\n```');
+  assertEquals(parsed.reply, "角色回覆");
+  assertEquals(parsed.suggested_replies, ["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]);
 });
 
 Deno.test("out-of-range affinity is neutralized and invalid phone events are dropped", () => {
@@ -51,12 +131,12 @@ Deno.test("out-of-range affinity is neutralized and invalid phone events are dro
   assertEquals(parsed.phone_events, [{ event_type: "message", title: "有效", body: "內容" }]);
 });
 
-Deno.test("Story Phone accepts only five configured status fields and text is bounded", () => {
+Deno.test("Story Phone accepts up to eight configured status fields and text is bounded", () => {
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "回覆",
     affinity_delta: -3,
     affinity_reason: "x".repeat(400),
-    phone_events: Array.from({ length: 5 }, (_, index) => ({
+    phone_events: Array.from({ length: 8 }, (_, index) => ({
       event_type: "notification",
       title: "事件" + index,
       body: "內文",
@@ -64,39 +144,24 @@ Deno.test("Story Phone accepts only five configured status fields and text is bo
   }));
   assertEquals(parsed.affinity_delta, -3);
   assertEquals(parsed.affinity_reason.length, 280);
-  assertEquals(parsed.phone_events.length, 5);
+  assertEquals(parsed.phone_events.length, 8);
   assertEquals(parsed.phone_events.every((event) => event.event_type === "notification"), true);
 });
 
-Deno.test("suggested replies accept any non-empty model text without format or length checks", () => {
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: validSuggestions })).suggested_replies,
-    validSuggestions,
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["短句", "只有對白，沒有動作也可以。", "*只有動作也可以*"] })).suggested_replies,
-    ["短句", "只有對白，沒有動作也可以。", "*只有動作也可以*"],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null, "第三則"] })).suggested_replies,
-    ["第一則", "", ""],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "第二則", "第三則", "第四則"] })).suggested_replies,
-    ["第一則", "第二則", "第三則"],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [] })).suggested_replies,
-    ["", "", ""],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestedReplies: ["任意格式"] })).suggested_replies,
-    ["任意格式", "", ""],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestions: ["備選文字"] })).suggested_replies,
-    ["備選文字", "", ""],
-  );
+Deno.test("Story suggestion contract accepts exactly three fresh suggestions or reuses the previous AI set", () => {
+  const fresh = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: validSuggestions }));
+  assertEquals(fresh.suggested_replies, validSuggestions);
+  assertEquals(fresh.suggested_replies_source, "current");
+
+  const previous = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null] }), {
+    previousSuggestedReplies: validSuggestions,
+  });
+  assertEquals(previous.suggested_replies, validSuggestions);
+  assertEquals(previous.suggested_replies_source, "previous");
+
+  const missing = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆" }));
+  assertEquals(missing.suggested_replies, []);
+  assertEquals(missing.suggested_replies_source, "missing");
 });
 
 Deno.test("configured phone fields are returned in exact order with safe empty-state fallbacks", () => {
@@ -122,6 +187,96 @@ Deno.test("configured phone fields are returned in exact order with safe empty-s
     { event_type: "notification", title: "待辦事項", body: "目前沒有待辦事項" },
     { event_type: "notification", title: "手機通知", body: "目前沒有足夠資訊" },
   ]);
+});
+
+Deno.test("explicit field_index is authoritative when generated title wording differs from the configured label", () => {
+  const prompts = [
+    "💭 {CHAR}目前的想法|角色當下想法",
+    "📨 最近收到的訊息|最近訊息",
+    "👔 {CHAR}衣著/姿勢|角色衣著",
+    "👗 {USER}衣著/姿勢|玩家衣著",
+    "🗒️ {CHAR}代辦事項|待辦事項",
+  ];
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "兩人坐上車，準備前往溫泉區。",
+    phone_events: [
+      { field_index: 0, event_type: "notification", title: "江辰遠的內心想法", body: "看她開心的樣子就值得了。" },
+      { field_index: 1, event_type: "notification", title: "手機訊息", body: "目前沒有新的手機訊息" },
+      { field_index: 2, event_type: "notification", title: "江辰遠穿著", body: "淺灰色亞麻襯衫，單手扶方向盤。" },
+      { field_index: 3, event_type: "notification", title: "玩家穿著", body: "粉色針織外套搭配杏色長裙。" },
+      { field_index: 4, event_type: "notification", title: "江辰遠待辦", body: "載妳去溫泉區、勘查工地、傍晚接妳回家。" },
+    ],
+  }), { configuredPrompts: prompts, playerName: "Una Kao", characterName: "江辰遠" });
+
+  assertEquals(parsed.phone_events.map((event) => event.body), [
+    "看她開心的樣子就值得了。",
+    "目前沒有新的手機訊息",
+    "淺灰色亞麻襯衫，單手扶方向盤。",
+    "粉色針織外套搭配杏色長裙。",
+    "載妳去溫泉區、勘查工地、傍晚接妳回家。",
+  ]);
+  assertEquals(parsed.phone_events.map((event) => event.title), [
+    "💭 江辰遠目前的想法",
+    "📨 最近收到的訊息",
+    "👔 江辰遠衣著/姿勢",
+    "👗 Una Kao衣著/姿勢",
+    "🗒️ 江辰遠代辦事項",
+  ]);
+});
+
+Deno.test("player outfit state comes from explicit current-message evidence even when the model omits phone_events", () => {
+  const prompts = [
+    "💭 {CHAR}目前的想法|想法",
+    "📨 最近收到的訊息|訊息",
+    "👔 {CHAR}衣著/姿勢|角色衣著",
+    "👗 {USER}衣著/姿勢|玩家衣著",
+    "🗒️ {CHAR}代辦事項|待辦",
+  ];
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "江辰遠看見妳的打扮，稱讚這身很好看。",
+  }), {
+    configuredPrompts: prompts,
+    currentUserMessage: "*隔天一早，我帶著泳衣、毛巾；穿著粉色針織外套搭配杏色長裙，走出門去隔壁敲了敲江大哥的家門*",
+    playerName: "Una Kao",
+    characterName: "江辰遠",
+    currentPhoneStates: [
+      { field_index: 0, title: "💭 江辰遠目前的想法", body: "他正在準備早餐。" },
+      { field_index: 1, title: "📨 最近收到的訊息", body: "目前沒有新的手機訊息" },
+      { field_index: 2, title: "👔 江辰遠衣著/姿勢", body: "淺灰色亞麻襯衫。" },
+      { field_index: 3, title: "👗 Una Kao衣著/姿勢", body: "目前沒有足夠資訊" },
+      { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "確認工地工具。" },
+    ],
+  });
+  assertEquals(parsed.phone_events.map((event) => event.body), [
+    "他正在準備早餐。",
+    "目前沒有新的手機訊息",
+    "淺灰色亞麻襯衫。",
+    "Una Kao目前穿著粉色針織外套搭配杏色長裙",
+    "確認工地工具。",
+  ]);
+});
+
+Deno.test("player appearance evidence follows the author's custom field position, not a hard-coded slot", () => {
+  const prompts = [
+    "自訂想法|角色當下想法",
+    "工作安排|工作待辦",
+    "重要約定|雙方約定",
+    "今日穿搭|記錄玩家衣著與姿勢",
+    "最新訊息|最近收到的手機訊息",
+    "物品清單|玩家隨身物品",
+    "角色狀態|角色目前狀態",
+  ];
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "角色注意到妳今天的穿著。",
+  }), {
+    configuredPrompts: prompts,
+    currentUserMessage: "*我穿著白色襯衫和深藍色長裙，走進客廳*",
+    playerName: "Una",
+    characterName: "江辰遠",
+  });
+  assertEquals(parsed.phone_events.length, 7);
+  assertEquals(parsed.phone_events[3].title, "今日穿搭");
+  assertEquals(parsed.phone_events[3].body, "Una目前穿著白色襯衫和深藍色長裙");
 });
 
 Deno.test("configured phone fields preserve snapshot versus genuine event classification", () => {
@@ -214,7 +369,7 @@ Deno.test("story world state follows contextual time jumps and location correcti
   assertEquals(omitted.story_world_state, previous);
 });
 
-Deno.test("fixed Story Phone fields map by explicit index and reject only invalid fields", () => {
+Deno.test("author-configured Story Phone fields map by explicit index and reject only invalid fields", () => {
   const prompts = [
     "💭 {CHAR}目前的想法|想法",
     "📨 最近收到的訊息|最新手機訊息",
@@ -252,9 +407,43 @@ Deno.test("fixed Story Phone fields map by explicit index and reject only invali
   });
   assertEquals(partial.reply, "江辰遠：主要回覆仍然成功");
   assertEquals(partial.phone_events.length, 5);
-  assertEquals(partial.phone_events[1].body, "B 的上次有效內容");
+  assertEquals(partial.phone_events[1].body, "不應寫入欄位 B"); // Explicit field_index is authoritative; the configured label is applied on save.
 });
 
+
+Deno.test("generic Story Phone placeholders never overwrite prior meaningful field snapshots", () => {
+  const prompts = [
+    "💭 {CHAR}目前的想法|角色目前的想法",
+    "📨 最近收到的訊息|最新手機訊息",
+    "👔 {CHAR}衣著/姿勢|角色衣著",
+    "👗 {USER}衣著/姿勢|玩家衣著",
+    "🗒️ {CHAR}代辦事項|待辦",
+  ];
+  const previous = [
+    { field_index: 0, title: "💭江辰遠目前的想法", body: "他想著今天要陪Una去泡溫泉。" },
+    { field_index: 1, title: "📨最近收到的訊息", body: "工頭傳來明早八點集合的訊息。" },
+    { field_index: 2, title: "👔江辰遠衣著/姿勢", body: "淺灰色亞麻襯衫、深色休閒褲，正在車內開車。" },
+    { field_index: 3, title: "👗Una Kao衣著/姿勢", body: "Una Kao目前穿著粉色針織外套搭配杏色長裙" },
+    { field_index: 4, title: "🗒️ 江辰遠代辦事項", body: "1. 帶Una去泡溫泉；2. 確認工地勘查時間。" },
+  ];
+  const raw = JSON.stringify({
+    reply: "正常回覆",
+    phone_events: [
+      { field_index: 0, event_type: "notification", title: "💭江辰遠目前的想法", body: "目前沒有足夠資訊" },
+      { field_index: 1, event_type: "notification", title: "📨最近收到的訊息", body: "目前沒有新的手機訊息" },
+      { field_index: 2, event_type: "notification", title: "👔江辰遠衣著/姿勢", body: "目前沒有足夠資訊" },
+      { field_index: 3, event_type: "notification", title: "👗Una Kao衣著/姿勢", body: "目前沒有足夠資訊" },
+      { field_index: 4, event_type: "notification", title: "🗒️ 江辰遠代辦事項", body: "目前沒有待辦事項" },
+    ],
+  });
+  const parsed = parseStoryTurnEnvelope(raw, {
+    configuredPrompts: prompts,
+    characterName: "江辰遠",
+    playerName: "Una Kao",
+    currentPhoneStates: previous,
+  });
+  assertEquals(parsed.phone_events.map((event) => event.body), previous.map((state) => state.body));
+});
 
 Deno.test("relationship milestone candidates require both verbatim party confirmations", () => {
   const accepted = parseStoryTurnEnvelope(JSON.stringify({
@@ -359,4 +548,65 @@ Deno.test("Story normalizer removes a redundant active-character prefix before a
     "江辰遠：我哥今天不在。",
     "Ordinary dialogue mentioning an NPC must keep the active speaker",
   );
+});
+
+
+Deno.test("stable phone field ids preserve state and accept renamed current-turn fields", () => {
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "角色自然接續劇情。",
+    phone_events: [{ field_id: "field-outfit", field_index: 1, event_type: "notification", title: "全新欄位名稱", body: "白襯衫與長裙" }],
+  }), {
+    configuredPrompts: ["工作|待辦", "今日造型|依場景更新"],
+    configuredFieldIds: ["field-work", "field-outfit"],
+    currentPhoneStates: [{ field_index: 1, field_id: "field-outfit", title: "舊衣著標題", body: "深色襯衫" }],
+  });
+  assertEquals(parsed.phone_events[1].title, "今日造型");
+  assertEquals(parsed.phone_events[1].body, "白襯衫與長裙");
+  assertEquals(parsed.phone_events[1].field_id, "field-outfit");
+});
+
+
+Deno.test("stale single-chat model field ids and prior snapshots never fall back to index or title", () => {
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: "本回合角色回覆",
+    phone_events: [{
+      field_id: "deleted-field-id",
+      field_index: 0,
+      event_type: "notification",
+      title: "今日穿搭",
+      body: "舊欄位模型狀態不可寫入新欄位",
+    }],
+  }), {
+    configuredPrompts: ["今日穿搭|新欄位規則"],
+    configuredFieldIds: ["replacement-field-id"],
+    characterName: "夜辰",
+    currentPhoneStates: [{
+      field_index: 0,
+      field_id: "deleted-field-id",
+      title: "今日穿搭",
+      body: "舊欄位資料不可沿用",
+    }],
+  });
+  assertEquals(parsed.phone_events, [{
+    event_type: "notification",
+    title: "今日穿搭",
+    body: "目前沒有足夠資訊",
+    field_id: "replacement-field-id",
+  }]);
+});
+
+Deno.test("legacy synthetic field ids still allow canonical title migration fallback", () => {
+  const filtered = filterStoryPhoneStatesToConfiguredPrompts(
+    [{ field_index: 0, field_id: "legacy-0", title: "今日穿搭", body: "既有舊狀態" }],
+    ["今日穿搭|作者指示"],
+    "夜辰",
+    "玩家",
+    ["legacy-0-abc123"],
+  );
+  assertEquals(filtered, [{
+    field_index: 0,
+    field_id: "legacy-0-abc123",
+    title: "今日穿搭",
+    body: "既有舊狀態",
+  }]);
 });

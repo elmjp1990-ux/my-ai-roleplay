@@ -10,9 +10,10 @@ import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } fr
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLatestValidRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { STORY_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
-import { buildStoryPhonePrompts } from "../_shared/story-phone-fields.ts";
+import { buildStoryPhoneFieldConfigs, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
 import { buildStoryMemoryContext } from "../_shared/story-memory-context.ts";
 
 const corsHeaders = {
@@ -35,10 +36,10 @@ async function buildStoryMessages(
   userId: string,
   userMessageId: string,
   currentUserMessage: DbRow,
-): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; title: string; body: string }>; previousSuggestedReplies: string[][] }> {
+): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; phonePrompts: string[]; phoneFieldIds: string[]; currentUserMessage: string; playerName: string; characterName: string; currentStoryWorldState: { story_time: string; story_location: string } | null; currentPhoneStates: Array<{ field_index: number; field_id?: string; title: string; body: string }>; previousSuggestedReplies: string[] }> {
   const characterId = String(session.character_id);
   const relationshipScopeKey = asDbRow(session.session_data).affinityMode === "shared" ? "shared" : "story:" + String(session.id);
-  const [characterResult, profileResult, historyResult, summaryResult, relationshipResult, relationshipEventsResult] = await Promise.all([
+  const [characterResult, profileResult, historyResult, summaryResult, relationshipResult, relationshipEventsResult, previousSuggestionsResult] = await Promise.all([
     admin.from("characters")
       .select("id,author_id,name,intro,style,gender,age,race,phone_settings,visibility,deleted_at")
       .eq("id", characterId)
@@ -65,6 +66,9 @@ async function buildStoryMessages(
       .eq("session_id", String(session.id)).eq("user_id", userId).maybeSingle(),
     admin.from("relationship_events").select("event_type,relationship_status_after,affinity_at_event,relationship_stage_at_event,event_note,created_at")
       .eq("relationship_scope_key", relationshipScopeKey).eq("user_id", userId).eq("character_id", characterId).order("created_at", { ascending: true }).limit(20),
+    admin.from("chat_messages").select("suggested_replies")
+      .eq("session_id", String(session.id)).eq("role", "assistant").is("deleted_at", null)
+      .not("suggested_replies", "is", null).order("created_at", { ascending: false }).limit(20),
   ]);
 
   if (characterResult.error) throw new Error("story_character_context_unavailable");
@@ -73,6 +77,7 @@ async function buildStoryMessages(
   if (summaryResult.error) throw new Error("story_summary_unavailable");
   if (relationshipResult.error) throw new Error("story_relationship_state_unavailable");
   if (relationshipEventsResult.error) throw new Error("story_relationship_events_unavailable");
+  if (previousSuggestionsResult.error) console.warn("story_previous_suggestions_lookup_failed", { code: previousSuggestionsResult.error.code || "unknown" });
 
   const snapshot = asDbRow(session.character_snapshot);
   const liveCharacter = characterResult.data ? asDbRow(characterResult.data) : null;
@@ -88,7 +93,7 @@ async function buildStoryMessages(
 
   // Author-only private notes and derived profile must never be loaded into
   // a non-author player's Story context, even when service_role can read them.
-  const authorId = characterSource.isAuthor
+  const authorId = characterSource.isAuthor && !characterSource.usingSnapshot
     ? (asString(liveCharacter?.author_id) || asString(snapshot.authorId))
     : "";
   let privateInfo = "";
@@ -177,13 +182,18 @@ async function buildStoryMessages(
     currentUserMessageId: userMessageId,
   });
 
-  const phonePrompts = buildStoryPhonePrompts(
+  const phoneFields = buildStoryPhoneFieldConfigs(
     Array.isArray(phoneSettings.noticePrompts) ? phoneSettings.noticePrompts : phoneSettings.notices,
   );
-  const phoneSettingsPrompt = applyPromptVariables(JSON.stringify({ ...phoneSettings, noticePrompts: phonePrompts }), values).slice(0, 4000);
+  const phonePrompts = phoneFields.map((field) => field.prompt);
+  const phoneFieldIds = phoneFields.map((field) => field.id);
+  const phoneSettingsPrompt = applyPromptVariables(JSON.stringify({
+    ...phoneSettings,
+    noticePrompts: phoneFields.map((field) => ({ field_id: field.id, prompt: field.prompt })),
+  }), values).slice(0, 4000);
   const [phoneStateResult, worldStateResult] = await Promise.all([
     admin.from("story_phone_states")
-      .select("title,body,field_index,updated_at").eq("session_id", String(session.id))
+      .select("title,body,field_index,field_id,updated_at").eq("session_id", String(session.id))
       .order("field_index", { ascending: true }),
     admin.from("story_world_states")
       .select("story_time,story_location").eq("session_id", String(session.id)).maybeSingle(),
@@ -194,13 +204,31 @@ async function buildStoryMessages(
   const currentStoryWorldState = worldStateResult.data
     ? { story_time: asString(worldStateResult.data.story_time), story_location: asString(worldStateResult.data.story_location) }
     : null;
-  const phoneHistory = (Array.isArray(phoneStateResult.data) ? phoneStateResult.data : [])
-    .map((item: DbRow) => ({
+  const currentCharacterName = asString(character.name) || asString(snapshot.name) || "角色";
+  const currentPlayerName = asString(profile.nickname) || "玩家";
+  const phoneHistory = filterStoryPhoneStatesToConfiguredPrompts(
+    (Array.isArray(phoneStateResult.data) ? phoneStateResult.data : []).map((item: DbRow) => ({
       field_index: Number(item.field_index),
+      field_id: asString(item.field_id) || undefined,
       title: asString(item.title),
       body: asString(item.body),
-    }))
-    .filter((item: DbRow) => item.title && item.body);
+    })),
+    phonePrompts,
+    currentCharacterName,
+    currentPlayerName,
+    phoneFieldIds,
+  );
+  // historyRows is chronological (oldest-first); reverse assistant turns to reuse the newest valid AI set.
+  const recentSuggestedReplies = historyRows.filter((row: DbRow) => row.role === "assistant")
+    .slice().reverse()
+    .map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
+    .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
+    .slice(0, 3);
+
+  const previousAiSuggestionsFromHistory = findLatestValidRoleplaySuggestions((previousSuggestionsResult.data || []).map((row: DbRow) => row.suggested_replies));
+  const previousAiSuggestions = previousAiSuggestionsFromHistory.length
+    ? previousAiSuggestionsFromHistory
+    : findLatestValidRoleplaySuggestions(recentSuggestedReplies);
 
   const systemTemplate = [
     "你是 POYOZZ 互動故事中的角色扮演者。你的首要任務是持續、可信、細膩地扮演角色，讓玩家感覺自己正在與一個有連續人生、記憶和情感反應的角色互動。",
@@ -227,9 +255,10 @@ async function buildStoryMessages(
       : "目前尚無已確認的關係狀態。請讀取玩家人設（USER_DESC／玩家自訂人設）、角色公開介紹、開場情境及玩家已說過的身分資訊。只有上下文能明確證明「玩家與這個角色」目前是單身、交往、訂婚、已婚或離異時，才可回傳 relationship_initialization。若玩家人設或劇情明確指出玩家是這個角色的妻子／丈夫、伴侶、未婚夫／未婚妻或前配偶，可依此判定；證據必須能把玩家身分與目前角色連結，只寫「玩家已婚」但沒有指出配偶就是目前角色時不可判定 married。角色自己有配偶但沒有證據指出那個人就是玩家，不可推定玩家是其配偶。若只寫未婚，且沒有交往或訂婚線索，可判定 single；沒有足夠資訊時回傳 null，保持待確認，讓玩家自然表明身份或在合適時機詢問，不要每回合反覆追問。evidence 必須逐字引用實際存在於玩家人設、角色介紹／開場情境或玩家訊息中的連續原文，至少 6 個字，不可改寫或捏造。有可靠證據時，relationship_initialization 必須使用物件格式 {\"relationship_status\":\"married\",\"evidence\":\"逐字引用的原文\"}；否則為 null。relationship_status 只能是 single、dating、engaged、married、divorced。若本回合剛好發生雙方明確確認的新關係轉折，請只回傳 relationship_event，relationship_initialization 必須為 null，避免把既有狀態初始化與新事件混在同一回合。此初始化只記錄既有劇情前提，不增加或扣除好感度；初始化成功後系統會永久鎖定初始判定，後續只能由明確關係事件改變。未有可靠證據時必須輸出 null。"),
     "【關係里程碑判定】只有玩家與角色在實際對話中都明確表達並確認，才可回傳 relationship_event；單方面告白、玩笑、幻想、假設、拒絕、含糊回應、模型旁白或好感分數達標都不能改變關係狀態。可用事件：confession_accepted（雙方確認交往）、engagement（雙方確認訂婚）、marriage（雙方確認結婚）、divorce（雙方確認離婚）、breakup（雙方確認分手）。未發生時必須回傳 null。若發生，player_confirmation 必須逐字引用玩家訊息中確認該事件的原句，character_confirmation 必須逐字引用角色先前或本回合訊息中確認該事件的原句；不可改寫或捏造引文。若找不到雙方各自的明確原文證據，一律回傳 null。",
     "【角色手機設定｜作者定義的手機欄位】" + phoneSettingsPrompt,
-    "【故事時間與所在地（盡力維護；資訊不足時沿用）】目前狀態：" + JSON.stringify(currentStoryWorldState || {}) + "；故事建立時間：" + asString(session.created_at) + "。請依開場情境、角色背景、完整近期對話及玩家最新訊息，推斷目前故事世界的當地日期時間與所在地。若沒有既有狀態，第一次就要從上下文推定；不可直接用現實系統現在時間代替故事時間。若沒有明確時間，依故事建立時間、對話時間線、白天／夜晚線索與事件順序推定合理時間；若有「睡到隔天」「過了幾小時」「隔天早上」等敘述，必須正確推進日期與時間。一般聊天沒有時間推進時延續舊時間；不得每回合自行跳時。所在地優先依開場場景、世界觀、角色位置、玩家敘述及最新場景行動判斷；場景未變就延續舊地點，明確移動才更新。若新資訊明確更正舊狀態，採用最新資訊。不得捏造無上下文支持的具體地址；可使用合理場景層級（如「江辰遠的公寓・臥室」）。若能可靠判斷，請提供 story_world_state；沒有明確變化時沿用既有時間與地點。資訊不足時可省略或留空，系統會沿用上一筆狀態，不可為了填欄位而捏造。{\"story_time\":\"含時區的 ISO 8601 日期時間或故事當地日期時間字串\",\"story_location\":\"目前所在地\"}，兩欄都要填寫。",
+    "【故事時間與所在地（盡力維護；資訊不足時沿用）】目前狀態：" + JSON.stringify(currentStoryWorldState || {}) + "；故事建立時間：" + asString(session.created_at) + "。請依開場情境、角色背景、完整近期對話及玩家最新訊息，推斷目前故事世界的當地日期時間與所在地。若沒有既有狀態，第一次就要從上下文推定；不可直接用現實系統現在時間代替故事時間。若沒有明確時間，依故事建立時間、對話時間線、白天／夜晚線索與事件順序推定合理時間；若有「睡到隔天」「過了幾小時」「隔天早上」等敘述，必須正確推進日期與時間。一般聊天沒有時間推進時延續舊時間；不得每回合自行跳時。所在地優先依開場場景、世界觀、角色位置、玩家敘述及最新場景行動判斷；場景未變就延續舊地點，明確移動才更新。若新資訊明確更正舊狀態，採用最新資訊。不得捏造無上下文支持的具體地址；可使用合理場景層級（如「江辰遠的公寓・臥室」）。若能可靠判斷，請提供 story_world_state；沒有明確變化時沿用既有時間與地點。資訊不足時 story_world_state 必須回傳 null，系統會沿用上一筆狀態，不可省略欄位或為了填欄位而捏造。{\"story_time\":\"含時區的 ISO 8601 日期時間或故事當地日期時間字串\",\"story_location\":\"目前所在地\"}，兩欄都要填寫。",
     "【最近手機狀態（用於延續，不可無故改寫）】" + JSON.stringify(phoneHistory).slice(0, 3000),
-    "【每回合結構化輸出】只輸出一個 JSON object，不要 Markdown code fence。格式：{\"reply\":\"角色對玩家的完整自然回覆\",\"relationship_event\":null,\"relationship_initialization\":null,\"story_world_state\":{\"story_time\":\"2026-11-10T21:30:00+08:00\",\"story_location\":\"江辰遠的公寓・客廳\"},\"affinity_delta\":0,\"affinity_reason\":\"簡短說明這次互動為何影響或不影響關係\",\"phone_events\":[{\"field_index\":0,\"event_type\":\"notification\",\"title\":\"💭 {CHAR}目前的想法\",\"body\":\"內容一\"},{\"field_index\":1,\"event_type\":\"notification\",\"title\":\"📨 最近收到的訊息\",\"body\":\"內容二\"},{\"field_index\":2,\"event_type\":\"notification\",\"title\":\"👔 {CHAR}衣著/姿勢\",\"body\":\"內容三\"},{\"field_index\":3,\"event_type\":\"notification\",\"title\":\"👗 {USER}衣著/姿勢\",\"body\":\"內容四\"},{\"field_index\":4,\"event_type\":\"notification\",\"title\":\"🗒️ {CHAR}代辦事項\",\"body\":\"內容五\"}],\"suggested_replies\":[\"第一則玩家可直接送出的自然回覆\",\"第二則不同方向的自然回覆\",\"第三則不同方向的自然回覆\"]}。suggested_replies 每回合請盡量提供 3 則，緊扣角色人設、當前場景、最近幾輪對話及玩家最新一句話，提供三種自然且有劇情連貫性的玩家回應方向。每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制；可以較短或較長。每則請盡量包含一段旁白（動作、神情或心理反應）及一段角色對話，這也是寫作建議，不是格式要求；即使只產生旁白、只有對話、格式不同或字數不符，也照常輸出實際生成內容，不要為了符合格式而刪除。絕不可使用公版回覆、固定模板或與當前劇情無關的內容。只有某一則確實沒有內容時，該位置回傳空字串；不要用公版內容填補。建議回覆屬於附屬資料，未能生成時不影響主要角色回覆。affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估，不可因為前幾回合沒有變化就持續填 0，也不可把 0 當預設答案。只有本回合確實沒有改變信任、好感、親近感、失望或衝突時才填 0；小幅但明確的正向互動（主動關心、尊重界線、真誠回應、互相分享）可填 +1，明顯加深信任或情感連結可填 +2，重大且有充分劇情依據的關係轉折才填 +3；負向互動依影響程度使用 -1 到 -3。必須依角色人格、當下關係、互動脈絡與玩家實際行為判斷，不得為討好玩家而加分，也不得把一般禮貌自動視為好感增加。affinity_reason 必須簡短說明本回合變化或維持不變的具體原因。phone_events 固定只有 5 筆，field_index 依序對應角色手機的五個固定欄位：💭 {CHAR}目前的想法、📨 最近收到的訊息、👔 {CHAR}衣著/姿勢、👗 {USER}衣著/姿勢、🗒️ {CHAR}代辦事項。所有 phone_events 都是可覆蓋的最新狀態，event_type 一律使用 notification；不得建立訊息、社群貼文、未接來電、語音留言等歷史事件，也不得輸出額外訊息紀錄。最近收到的訊息欄只呈現目前最新的一則手機訊息；本回合沒有新訊息時顯示「目前沒有新的手機訊息」，不要重複舊訊息。每筆 title 必須使用上述固定標題並替換 {CHAR}/{USER}，field_index 必須是 0 到 4，順序不可互換。若欄位沒有可靠資料，玩家衣著／姿勢使用「目前沒有足夠資訊」，待辦事項沒有未完成事項使用「目前沒有待辦事項」。不得捏造玩家傳訊息；只有玩家明確描述拿起手機傳送或撥打電話，才可更新最近收到的訊息欄。角色想法、角色衣著／姿勢與待辦事項需符合角色人設及最近已知狀態；沒有新資訊時原樣延續，不要為了更新而改寫。每個欄位 body 以簡短一行為主。reply 內的旁白仍使用單星號格式，實際對白不加星號。",
+    "【最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）】" + JSON.stringify(recentSuggestedReplies).slice(0, 1000),
+    "【每回合結構化輸出】只輸出一個 JSON object，不要 Markdown code fence。格式：{\"reply\":\"角色對玩家的完整自然回覆\",\"relationship_event\":null,\"relationship_initialization\":null,\"story_world_state\":{\"story_time\":\"2026-11-10T21:30:00+08:00\",\"story_location\":\"江辰遠的公寓・客廳\"},\"affinity_delta\":0,\"affinity_reason\":\"簡短說明這次互動為何影響或不影響關係\",\"phone_events\":[{\"field_index\":0,\"event_type\":\"notification\",\"title\":\"作者欄位標題\",\"body\":\"本回合最新狀態\"}],\"suggested_replies\":[\"第一則玩家可直接送出的自然回覆\",\"第二則不同方向的自然回覆\",\"第三則不同方向的自然回覆\"]}。suggested_replies 每回合必須提供 3 則，緊扣角色人設、當前場景、最近幾輪對話及玩家最新一句話，提供三種不同方向且有劇情連貫性的玩家回應。必須參考最近已顯示的建議回覆避免重複，不可照抄或只替換少數詞語；若劇情已變化，建議內容也必須反映本回合的新情境。每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制；可以較短或較長。每則建議都是玩家可以直接送出的內容，使用玩家視角；可以是玩家可執行的動作搭配玩家會說出口的話，但不得包含角色的旁白、動作、心理或台詞，也不可從 AI 主回覆截取旁白充當建議。絕不可使用公版回覆、固定模板或與當前劇情無關的內容。三則都必須依當前劇情寫出具體、可直接送出的不同回應，不可留空、不可使用公版或固定模板。建議回覆雖屬附屬資料，仍是每回合必填的三個欄位；必須精簡其他 metadata 以保留三則有效內容，不得輸出空字串。affinity_delta 必須是 -3 到 3 的整數，而且每回合都要重新評估，不可因為前幾回合沒有變化就持續填 0，也不可把 0 當預設答案。只有本回合確實沒有改變信任、好感、親近感、失望或衝突時才填 0；小幅但明確的正向互動（主動關心、尊重界線、真誠回應、互相分享）可填 +1，明顯加深信任或情感連結可填 +2，重大且有充分劇情依據的關係轉折才填 +3；負向互動依影響程度使用 -1 到 -3。必須依角色人格、當下關係、互動脈絡與玩家實際行為判斷，不得為討好玩家而加分，也不得把一般禮貌自動視為好感增加。affinity_reason 必須簡短說明本回合變化或維持不變的具體原因。phone_events 是每回合必要欄位，不得整個省略。必須依【角色手機設定】中作者實際設定的欄位逐項輸出，每個設定欄位恰好一筆，數量與順序完全一致，最多 8 筆；不得自行改成公版五欄、刪除、增加、合併或重新排列欄位。field_id 必須逐字使用【角色手機設定】中該欄位的 field_id，field_id 是跨改名與排序的永久識別；field_index 從 0 開始，只代表本輪顯示順序，不可當成永久識別。title 必須使用該欄位作者設定的名稱（只取 | 之前的名稱，並替換 {CHAR}/{USER} 變數），不得自行改寫。若作者沒有設定任何欄位，系統提供的預設欄位才適用。所有 phone_events 都是可覆蓋的最新狀態，event_type 一律使用 notification；不得建立訊息、社群貼文、未接來電、語音留言等歷史事件，也不得輸出額外訊息紀錄。若某個作者欄位涉及最近收到的訊息，只呈現目前最新且確實收到的一則手機訊息；本回合沒有新訊息時沿用有效舊狀態或顯示「目前沒有新的手機訊息」，不得捏造玩家傳訊息。若某個作者欄位的名稱或指示涉及玩家衣著、穿搭、姿勢或外觀，必須優先忠實整理玩家最新訊息中明確寫出的服裝與可觀察姿勢；若玩家本回合沒有明確描述，才沿用該欄位最近一次有效狀態。若欄位沒有可靠資料，玩家衣著／姿勢使用「目前沒有足夠資訊」，待辦事項沒有未完成事項使用「目前沒有待辦事項」。不得捏造玩家傳訊息；只有玩家明確描述拿起手機傳送或撥打電話，才可更新最近收到的訊息欄。角色想法、角色衣著／姿勢與待辦事項需符合角色人設及最近已知狀態；沒有新資訊時原樣延續，不要為了更新而改寫。每個欄位 body 以簡短一行為主；每回合必須為作者目前設定的每個欄位各輸出一筆，不能省略整個 phone_events 或只輸出部分欄位。資訊未變時沿用最近有效狀態，不代表可以省略該欄位。reply 內的旁白仍使用單星號格式，實際對白不加星號。",
     "",
     "【第三優先｜喜好與不喜愛的點】自然融入角色的偏好、興趣、厭惡事項與雷點；遇到喜歡的事物可有符合個性的反應，遇到雷點則依角色設定表現，不要機械式列清單，也不要為迎合玩家而忽略角色界線。",
     "{CHAR_LIKES}",
@@ -273,45 +302,16 @@ async function buildStoryMessages(
     priorAssistantOutputs: historyRows.filter((row: DbRow) => row.role === "assistant")
       .slice(-5).map((row: DbRow) => asString(row.content)).filter(Boolean),
     phonePrompts,
+    phoneFieldIds,
     currentUserMessage: asString(currentUserMessage.content),
     playerName: asString(profile.nickname) || "玩家",
     characterName: asString(character.name) || asString(snapshot.name) || "角色",
     currentStoryWorldState,
-    previousSuggestedReplies: historyRows.filter((row: DbRow) => row.role === "assistant")
-      .slice().reverse().map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : []),
     currentPhoneStates: phoneHistory,
+    previousSuggestedReplies: previousAiSuggestions,
   };
 }
 
-async function fillMissingStorySuggestedReplies(admin: any, sessionId: string, current: unknown): Promise<string[]> {
-  const replies = Array.from({ length: 3 }, (_, index) =>
-    Array.isArray(current) && typeof current[index] === "string" ? current[index].trim() : ""
-  );
-  if (replies.every(Boolean)) return replies;
-  const pageSize = 100;
-  for (let offset = 0; replies.some((reply) => !reply); offset += pageSize) {
-    const { data, error } = await admin.from("chat_messages")
-      .select("suggested_replies")
-      .eq("session_id", sessionId).eq("role", "assistant").is("deleted_at", null)
-      .order("created_at", { ascending: false }).order("id", { ascending: false })
-      .range(offset, offset + pageSize - 1);
-    if (error) {
-      console.warn("story_turn_suggestion_history_lookup_failed", { code: error.code || "unknown" });
-      break;
-    }
-    const rows = Array.isArray(data) ? data : [];
-    for (const row of rows) {
-      const previous = Array.isArray(row.suggested_replies) ? row.suggested_replies : [];
-      for (let index = 0; index < 3; index += 1) {
-        if (!replies[index] && typeof previous[index] === "string" && previous[index].trim()) {
-          replies[index] = previous[index].trim();
-        }
-      }
-    }
-    if (rows.length < pageSize) break;
-  }
-  return replies;
-}
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -429,7 +429,20 @@ Deno.serve(async (request) => {
     p_user_message_id: userMessageId,
     p_assistant_message_id: assistantMessageId,
   });
-  if (reserveError) return json({ error: "reservation_failed" }, 503);
+  if (reserveError) {
+    const message = String(reserveError.message || "");
+    const cooldown = message.match(/roleplay_(?:generation_cooldown|provider_circuit_open):(\d+)/);
+    if (cooldown) {
+      const retryAfterSeconds = Math.max(1, Number(cooldown[1]) || 60);
+      return json({
+        status: "cooldown",
+        error: message.includes("provider_circuit_open") ? "ai_provider_temporarily_unavailable" : "roleplay_generation_cooldown",
+        retryAllowed: false,
+        retryAfterSeconds,
+      }, 429);
+    }
+    return json({ error: "reservation_failed" }, 503);
+  }
   const charge = Array.isArray(reservation) ? reservation[0] : reservation;
   if (!charge) return json({ error: "reservation_state_missing" }, 503);
 
@@ -511,18 +524,20 @@ Deno.serve(async (request) => {
   let protectedContext: string[] = [];
   let priorAssistantOutputs: string[] = [];
   let phonePrompts: string[] = [];
+  let phoneFieldIds: string[] = [];
   let currentUserMessageText = "";
   let playerName = "玩家";
   let characterName = "角色";
   let currentStoryWorldState: { story_time: string; story_location: string } | null = null;
-  let currentPhoneStates: Array<{ field_index: number; title: string; body: string }> = [];
-  let previousSuggestedReplies: string[][] = [];
+  let currentPhoneStates: Array<{ field_index: number; field_id?: string; title: string; body: string }> = [];
+  let previousSuggestedReplies: string[] = [];
   try {
     const storyContext = await buildStoryMessages(admin, session, user.id, userMessageId, userMessage);
     messages = storyContext.messages;
     protectedContext = storyContext.protectedContext;
     priorAssistantOutputs = storyContext.priorAssistantOutputs;
     phonePrompts = storyContext.phonePrompts;
+    phoneFieldIds = storyContext.phoneFieldIds;
     currentUserMessageText = storyContext.currentUserMessage;
     playerName = storyContext.playerName;
     characterName = storyContext.characterName;
@@ -540,6 +555,7 @@ Deno.serve(async (request) => {
     return json({ error: "story_context_unavailable", retryAllowed: true }, 503);
   }
 
+  const generationStartedAt = Date.now();
   let providerResponse: Awaited<ReturnType<typeof requestOpenRouterChatCompletion>>;
   try {
     providerResponse = await requestOpenRouterChatCompletion({
@@ -547,7 +563,8 @@ Deno.serve(async (request) => {
       apiKey: openRouterKey,
       model,
       timeoutMs: GENERATION_TIMEOUT_MS,
-      responseFormat: { type: "json_object" },
+      responseFormat: STORY_TURN_RESPONSE_FORMAT,
+      // Strict JSON Schema is enforced only on compatible approved providers.
     });
   } catch (error) {
     const code = error instanceof Error && error.name === "AbortError"
@@ -656,7 +673,7 @@ Deno.serve(async (request) => {
       p_user_id: user.id,
       p_turn_id: turnId,
       p_assistant_message_id: assistantMessageId,
-      p_failure_code: "provider_content_rejected",
+      p_failure_code: "invalid_story_envelope",
     });
     if (refundError) {
       await admin.from("chat_turn_events").insert({
@@ -748,6 +765,7 @@ Deno.serve(async (request) => {
 
   const turnEnvelope = parseStoryTurnEnvelope(providerResult.text, {
     configuredPrompts: phonePrompts,
+    configuredFieldIds: phoneFieldIds,
     currentUserMessage: currentUserMessageText,
     playerName,
     characterName,
@@ -755,8 +773,67 @@ Deno.serve(async (request) => {
     currentPhoneStates,
     previousSuggestedReplies,
   });
-  turnEnvelope.suggested_replies = await fillMissingStorySuggestedReplies(admin, sessionId, turnEnvelope.suggested_replies);
-  await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null });
+  if (!turnEnvelope.reply.trim()) {
+    await updateAiGenerationDiagnostic(admin, diagnosticId, {
+      status: "failed", failureStage: "envelope_validation", failureCode: "invalid_story_envelope",
+    });
+    await recordUsage(null, "failed");
+    await admin.from("chat_turn_events").insert({
+      turn_id: turnId, user_id: user.id, event_type: "provider_invalid_envelope",
+      stage: "envelope_validation", error_code: "invalid_story_envelope",
+    });
+    const { data: refunded, error: refundError } = await admin.rpc("refund_chat_turn", {
+      p_user_id: user.id,
+      p_turn_id: turnId,
+      p_assistant_message_id: assistantMessageId,
+      p_failure_code: "provider_content_rejected",
+    });
+    if (refundError) {
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "needs_reconciliation",
+        stage: "invalid_envelope_refund", error_code: "refund_rpc_failed",
+      });
+      return json({ status: "needs_reconciliation", error: "invalid_envelope_refund_unknown", retryAllowed: false }, 503);
+    }
+    const refundResult = Array.isArray(refunded) ? refunded[0] : refunded;
+    if (refundResult?.status !== "refunded") {
+      return json({ status: "needs_reconciliation", error: "invalid_envelope_refund_unconfirmed", retryAllowed: false }, 503);
+    }
+    await admin.from("chat_turn_events").insert({
+      turn_id: turnId, user_id: user.id, event_type: "refunded",
+      stage: "envelope_validation", error_code: "invalid_story_envelope",
+    });
+    return json({
+      status: "provider_error_refunded",
+      error: "invalid_story_envelope",
+      balance: {
+        silver_coins: refundResult.balance_silver,
+        diamonds: refundResult.balance_diamonds,
+      },
+    });
+  }
+  if (turnEnvelope.suggested_replies_source !== "current") {
+    console.warn("story_chat_suggestions_not_fresh", { source: turnEnvelope.suggested_replies_source, turnId });
+  }
+  await updateAiGenerationDiagnostic(admin, diagnosticId, {
+    status: "completed", failureStage: null, failureCode: null,
+    metadata: {
+      reply_chars: turnEnvelope.reply.length,
+      reply_han_chars: countRoleplayChineseCharacters(turnEnvelope.reply),
+      main_reply_valid: Boolean(turnEnvelope.reply.trim()),
+      minimum_reply_chars_reached: countRoleplayChineseCharacters(turnEnvelope.reply) >= 800,
+      phone_event_count: turnEnvelope.phone_events.length,
+      phone_nonempty_count: turnEnvelope.phone_events.filter((event) => Boolean(event.body.trim())).length,
+      suggested_reply_count: turnEnvelope.suggested_replies.filter(Boolean).length,
+      suggested_replies_complete: turnEnvelope.suggested_replies.filter(Boolean).length === 3,
+      suggested_replies_source: turnEnvelope.suggested_replies_source,
+      output_contract_valid: turnEnvelope.output_contract_valid,
+      suggestions_reused_from_previous: turnEnvelope.suggested_replies_source === "previous",
+      suggestions_partially_reused_from_previous: turnEnvelope.suggested_replies_source === "mixed",
+      suggestions_missing: turnEnvelope.suggested_replies_source === "missing",
+      finish_reason: providerResponse.finishReason || null,
+    },
+  });
   const assistantRow = {
     id: assistantMessageId,
     session_id: sessionId,
@@ -804,7 +881,7 @@ Deno.serve(async (request) => {
       }
       return json({ status: "needs_reconciliation", error: "assistant_persistence_refund_unknown", retryAllowed: false }, 503);
     }
-    if (String(possibleReply.content) !== providerResult.text) {
+    if (String(possibleReply.content) !== turnEnvelope.reply) {
       await recordUsage(null, "failed");
       return json({ status: "needs_reconciliation", error: "assistant_message_id_collision", retryAllowed: false }, 409);
     }
@@ -812,7 +889,7 @@ Deno.serve(async (request) => {
 
   // Queue structured side effects before settlement. The database applies them
   // only after the matching wallet charge is confirmed settled.
-  const { error: evaluationQueueError } = await admin.rpc("queue_story_turn_evaluation", {
+  const evaluationQueuePayload = {
     p_turn_id: turnId,
     p_session_id: sessionId,
     p_user_id: user.id,
@@ -822,7 +899,8 @@ Deno.serve(async (request) => {
     p_affinity_delta: turnEnvelope.affinity_delta,
     p_reason: turnEnvelope.affinity_reason,
     p_phone_events: turnEnvelope.phone_events,
-  });
+  };
+  let evaluationQueueError = (await admin.rpc("queue_story_turn_evaluation", evaluationQueuePayload)).error;
   if (evaluationQueueError) {
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_queue_failed",
@@ -847,6 +925,28 @@ Deno.serve(async (request) => {
     return json({ status: "needs_reconciliation", replySaved: true, retryAllowed: false }, 503);
   }
 
+  // If the first side-effect enqueue hit a transient database error, retry
+  // once after settlement. The main reply remains successful either way;
+  // this retry only recovers phone/affinity side effects and never recharges.
+  let phoneUpdateStatus: "queued" | "retry_recovered" | "retry_failed" | "apply_failed" = evaluationQueueError ? "retry_failed" : "queued";
+  if (evaluationQueueError) {
+    const retryResult = await admin.rpc("queue_story_turn_evaluation", evaluationQueuePayload);
+    evaluationQueueError = retryResult.error;
+    if (!evaluationQueueError) {
+      phoneUpdateStatus = "retry_recovered";
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_queue_recovered",
+        stage: "story_turn_effects", error_code: "queue_retry_succeeded",
+      });
+    } else {
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_queue_retry_failed",
+        stage: "story_turn_effects", error_code: "evaluation_queue_retry_failed",
+      });
+      console.error("Story turn evaluation queue retry failed:", evaluationQueueError.message);
+    }
+  }
+
   if (turnEnvelope.story_world_state) {
     const { error: worldStateWriteError } = await admin.from("story_world_states").upsert({
       session_id: sessionId,
@@ -863,16 +963,27 @@ Deno.serve(async (request) => {
     }
   }
 
-  const { data: storyEffects, error: storyEffectsError } = await admin.rpc("apply_story_turn_evaluation", {
-    p_turn_id: turnId,
-  });
-  if (storyEffectsError) {
-    await admin.from("chat_turn_events").insert({
-      turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_apply_failed",
-      stage: "story_turn_effects", error_code: "evaluation_apply_failed",
-    });
-    console.error("Story turn evaluation apply failed:", storyEffectsError.message);
+  let storyEffectsResult = await admin.rpc("apply_story_turn_evaluation", { p_turn_id: turnId });
+  if (storyEffectsResult.error) {
+    const applyRetry = await admin.rpc("apply_story_turn_evaluation", { p_turn_id: turnId });
+    storyEffectsResult = applyRetry;
+    if (!applyRetry.error) {
+      if (phoneUpdateStatus === "queued") phoneUpdateStatus = "retry_recovered";
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_apply_recovered",
+        stage: "story_turn_effects", error_code: "evaluation_apply_retry_succeeded",
+      });
+    } else {
+      phoneUpdateStatus = "apply_failed";
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "story_turn_evaluation_apply_failed",
+        stage: "story_turn_effects", error_code: "evaluation_apply_retry_failed",
+      });
+      console.error("Story turn evaluation apply retry failed:", applyRetry.error.message);
+    }
   }
+  const storyEffects = storyEffectsResult.data;
+  const storyEffectsError = storyEffectsResult.error;
 
   let relationshipInitialization: Record<string, unknown> | null = null;
   const initializationCandidate = turnEnvelope.relationship_initialization;
@@ -954,6 +1065,7 @@ Deno.serve(async (request) => {
     status: settled,
     assistantMessage: { id: assistantMessageId, content: turnEnvelope.reply, role: "assistant" },
     suggestedReplies: turnEnvelope.suggested_replies,
+    phoneUpdateStatus,
     relationship: storyEffects || null,
     relationshipMilestone,
     relationshipInitialization,

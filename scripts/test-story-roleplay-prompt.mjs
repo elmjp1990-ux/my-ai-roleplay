@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
+const groupSource = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
+assert.ok(source.includes('buildRoleplayResponseGuidelines("single")'), "Single Story endpoint must inject the shared 800-character prompt");
+assert.ok(groupSource.includes('buildRoleplayResponseGuidelines("group")'), "Group Story endpoint must inject the shared 800-character prompt");
 const start = source.indexOf("const systemTemplate = [");
 const end = source.indexOf("].join(\"\\n\");", start);
 assert.ok(start >= 0 && end > start, "Story system prompt must exist");
@@ -9,6 +12,12 @@ const sharedGuidelines = readFileSync("supabase/functions/_shared/roleplay-respo
 const prompt = source.slice(start, end) + "\\n" + sharedGuidelines;
 
 const requiredRules = [
+  ["main reply targets at least 800 Chinese characters", "至少 800 個中文字元"],
+  ["single counts reply and group sums speeches", "群組只計所有 speeches.content 欄位正文合計"],
+  ["main reply length excludes phone, world state, affinity and suggestions", "不計 JSON 結構、欄位名稱、手機通知、世界狀態、好感資料、建議回覆"],
+  ["long-form narration and dialogue alternate", "動作與對白必須自然交錯"],
+  ["sidecar metadata must not take space from the main reply", "附屬資料不得搶走主回覆篇幅"],
+  ["short replies are not rejected or refunded", "不得輸出空白，也不可灌水"],
   ["vary paragraph and sentence structures", "連續段落不得沿用相同的句子骨架"],
   ["avoid repeated metaphors and imagery", "不要連續使用相同或近似的譬喻"],
   ["prefer concrete descriptions", "優先寫清楚誰做了什麼"],
@@ -38,7 +47,7 @@ assert.ok(
 );
 
 const immersiveRules = [
-  ["narration and dialogue naturally interleave", "敘事、動作與台詞應依情境自然交錯推進"],
+  ["narration and dialogue alternate in paired paragraphs", "必須以「一段動作／敘事 → 一段角色對白」交替呈現"],
   ["sensory detail when appropriate", "視覺、聽覺、觸覺、嗅覺等感官細節"],
   ["physical interaction and emotional movement", "身體互動與攻防"],
   ["clear pronoun subjects", "【代詞主體與段落推進】"],
@@ -54,14 +63,12 @@ assert.ok(
   "Reply endings must remain in-scene and must not instruct the player",
 );
 
+assert.ok(source.includes("suggested_replies 每回合必須提供 3 則") && source.includes("三則都必須依當前劇情寫出具體") && source.includes("不可留空"), "Story must request three non-empty suggestions every turn");
+assert.ok(source.includes("phone_events 是每回合必要欄位，不得整個省略"), "Story Phone state must be required every turn");
+assert.ok(!source.includes("\\\"phone_events\\\":[]"), "the example JSON must not contradict the required Story Phone payload");
 assert.ok(
-  source.includes("每則建議約 30～90 個中文字，這只是創作目標，不是硬性限制"),
-  "Story suggestions should recommend 30–90 Chinese characters without validating length",
-);
-assert.ok(
-  source.includes("每則請盡量包含一段旁白") && source.includes("及一段角色對話") &&
-    source.includes("這也是寫作建議，不是格式要求"),
-  "Story suggestions should recommend narration plus dialogue without enforcing the format",
+  source.includes("每則建議都是玩家可以直接送出的內容") && source.includes("不得包含角色的旁白、動作、心理或台詞"),
+  "Story suggestions must be directly sendable player-perspective replies, never character narration",
 );
 assert.ok(
   !prompt.includes("只有在角色確實有動機詢問，或事情需要玩家作出關鍵選擇時才提問"),

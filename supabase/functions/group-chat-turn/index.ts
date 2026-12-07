@@ -2,15 +2,17 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { findPrivateContextLeak, preparePrivateContext } from "../_shared/private-context-guard.ts";
 import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } from "../_shared/character-ai-profile-prompt.ts";
-import { mergeGroupSuggestedReplies, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "../_shared/group-turn-envelope.ts";
+import { filterGroupPhoneNotificationsToConfiguredFields, parseGroupSuggestedRepliesDetailed, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "../_shared/group-turn-envelope.ts";
 import { buildGroupMemoryContext, getGroupHistoryLimit, isCurrentGroupMemorySummary } from "../_shared/group-memory-context.ts";
 import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLatestValidRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
+import { buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,51 +36,6 @@ async function refund(admin: any, userId: string, turnId: string, code: string) 
 }
 
 
-function extractGroupSuggestedReplies(output: string): string[] {
-  let text = asText(output).trim();
-  if (text.startsWith("```")) {
-    const firstLine = text.indexOf("\n");
-    const lastFence = text.lastIndexOf("```");
-    if (firstLine >= 0 && lastFence > firstLine) text = text.slice(firstLine + 1, lastFence).trim();
-  }
-  let raw: unknown[] = [];
-  try {
-    const root = asRow(JSON.parse(text));
-    raw = Array.isArray(root.suggested_replies) ? root.suggested_replies : [];
-  } catch { /* Suggestions are optional; preserve three empty positions for fallback. */ }
-  return mergeGroupSuggestedReplies(raw);
-}
-
-async function fillMissingGroupSuggestedReplies(
-  admin: any, groupId: string, userId: string, turnId: string, current: string[],
-): Promise<string[]> {
-  const replies = mergeGroupSuggestedReplies(current);
-  if (replies.every(Boolean)) return replies;
-  const pageSize = 100;
-  for (let offset = 0; replies.some((reply) => !reply); offset += pageSize) {
-    const { data, error } = await admin.from("chat_group_turns")
-      .select("suggested_replies")
-      .eq("group_id", groupId).eq("user_id", userId).eq("status", "completed")
-      .neq("id", turnId)
-      .order("created_at", { ascending: false })
-      .range(offset, offset + pageSize - 1);
-    if (error) {
-      console.warn("group_chat_turn_suggestion_history_lookup_failed", { code: error.code || "unknown" });
-      break;
-    }
-    const rows = Array.isArray(data) ? data : [];
-    for (const row of rows) {
-      const previous = Array.isArray(row.suggested_replies) ? row.suggested_replies : [];
-      for (let index = 0; index < 3; index += 1) {
-        if (!replies[index] && typeof previous[index] === "string" && previous[index].trim()) {
-          replies[index] = previous[index].trim();
-        }
-      }
-    }
-    if (rows.length < pageSize) break;
-  }
-  return replies;
-}
 function scheduleGroupMemorySummary(admin: any, groupId: string, userId: string, apiKey: string, conversationModel: string, conversationProvider: string) {
   const task = processDueGroupMemorySummary(admin, groupId, userId, apiKey, conversationModel, conversationProvider).catch((error) => {
     console.error("Group memory summary background task failed:", error instanceof Error ? error.message : "unknown_error");
@@ -137,6 +94,16 @@ Deno.serve(async (request) => {
     const message = asText(reserveError.message);
     if (message.includes("group_insufficient_funds")) return json({ status: "insufficient_funds", error: "group_insufficient_funds" });
     if (message.includes("group_not_found_or_not_accessible")) return json({ error: "group_not_found_or_not_accessible" }, 403);
+    const cooldown = message.match(/roleplay_(?:generation_cooldown|provider_circuit_open):(\d+)/);
+    if (cooldown) {
+      const retryAfterSeconds = Math.max(1, Number(cooldown[1]) || 60);
+      return json({
+        status: "cooldown",
+        error: message.includes("provider_circuit_open") ? "ai_provider_temporarily_unavailable" : "roleplay_generation_cooldown",
+        retryAllowed: false,
+        retryAfterSeconds,
+      }, 429);
+    }
     if (message.includes("group_turn_in_progress")) return json({ status: "needs_reconciliation", error: "group_turn_in_progress", retryAllowed: false }, 409);
     return json({ error: "group_turn_reservation_failed" }, 503);
   }
@@ -280,7 +247,7 @@ Deno.serve(async (request) => {
   const scenes = new Map((sceneResult.data || []).map((scene: any) => [scene.id, scene]));
   const members = memberResult.data as any[];
   const characterIds = members.map(m => m.character_id).filter(isUuid);
-  const [historyResult, charactersResult, privateRowsResult] = await Promise.all([
+  const [historyResult, charactersResult, previousSuggestionsResult] = await Promise.all([
     admin.from("chat_group_messages")
       .select("turn_id,scene_id,speaker_type,speaker_snapshot,content")
       .eq("group_id", groupId).is("deleted_at", null)
@@ -288,16 +255,32 @@ Deno.serve(async (request) => {
     characterIds.length ? admin.from("characters")
       .select("id,author_id,name,intro,style,gender,age,race,tags,phone_settings,visibility,deleted_at")
       .in("id", characterIds) : Promise.resolve({ data: [], error: null }),
-    characterIds.length ? admin.from("character_private_info")
-      .select("character_id,author_id,private_info,personality_profile")
-      .in("character_id", characterIds) : Promise.resolve({ data: [], error: null }),
+    admin.from("chat_group_turns").select("suggested_replies")
+      .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
+      .neq("id", turnId).order("created_at", { ascending: false }).limit(20),
   ]);
-  if (historyResult.error || charactersResult.error || privateRowsResult.error) {
+  if (historyResult.error || charactersResult.error) {
     const refunded = await refund(admin, user.id, turnId, "character_context_lookup_failed");
     return json({ status: refunded.confirmed ? "refunded" : "needs_reconciliation", error: "character_context_unavailable", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
   }
 
   const characters = new Map((charactersResult.data || []).map((row: any) => [row.id, row]));
+  const authorPublicCharacterIds = members.flatMap((member: any) => {
+    const snapshot = asRow(member.character_snapshot);
+    const characterId = asText(member.character_id) || asText(snapshot.id);
+    const liveCharacter = characters.get(characterId) || null;
+    const source = resolveStoryCharacterSource(liveCharacter, snapshot, user.id);
+    return source.isAuthor && !source.usingSnapshot && isUuid(characterId) ? [characterId] : [];
+  });
+  const privateRowsResult = authorPublicCharacterIds.length
+    ? await admin.from("character_private_info")
+      .select("character_id,author_id,private_info,personality_profile")
+      .in("character_id", authorPublicCharacterIds)
+    : { data: [], error: null };
+  if (privateRowsResult.error) {
+    const refunded = await refund(admin, user.id, turnId, "character_private_context_lookup_failed");
+    return json({ status: refunded.confirmed ? "refunded" : "needs_reconciliation", error: "character_context_unavailable", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
+  }
   const privateRows = new Map((privateRowsResult.data || []).map((row: any) => [row.character_id, row]));
   const speakers: Speaker[] = [];
   const protectedContext: string[] = [];
@@ -309,7 +292,7 @@ Deno.serve(async (request) => {
     const liveCharacter = characters.get(characterId) || null;
     const source = resolveStoryCharacterSource(liveCharacter, snapshot, user.id);
     const character = source.character;
-    if (!source.isAuthor || !isUuid(characterId) || !asText(liveCharacter?.author_id)) return [characterId, null] as const;
+    if (!source.isAuthor || source.usingSnapshot || !isUuid(characterId) || !asText(liveCharacter?.author_id)) return [characterId, null] as const;
     const { data, error } = await admin.rpc("get_character_ai_profile_for_chat", {
       p_character_id: characterId, p_author_id: liveCharacter.author_id,
     });
@@ -324,7 +307,7 @@ Deno.serve(async (request) => {
     const liveCharacter = characters.get(characterId) || null;
     const characterSource = resolveStoryCharacterSource(liveCharacter, snapshot, user.id);
     const character = characterSource.character;
-    const privateInfo = characterSource.isAuthor ? (privateRows.get(characterId) || {}) : {};
+    const privateInfo = characterSource.isAuthor && !characterSource.usingSnapshot ? (privateRows.get(characterId) || {}) : {};
     const scene = scenes.get(member.scene_id) || {};
     const name = asText(character.name) || asText(snapshot.name) || "角色";
     if (!isUuid(characterId) || !name) continue;
@@ -339,12 +322,29 @@ Deno.serve(async (request) => {
     protectedContext.push(...rawPrivate.protectedValues);
     const personality = asText(asRow(privateInfo.personality_profile).personality) ||
       asText(asRow(privateInfo.personality_profile).personality_summary);
-    const phoneSettings = asRow(character.phone_settings ?? character.phoneSettings ?? {});
+    const rawPhoneSettings = asRow(character.phone_settings ?? character.phoneSettings ?? {});
+    const phoneSettings = {
+      ...rawPhoneSettings,
+      noticePrompts: buildStoryPhoneFieldConfigs(
+        Array.isArray(rawPhoneSettings.noticePrompts) ? rawPhoneSettings.noticePrompts : rawPhoneSettings.notices,
+      ).map((field) => {
+        const [display, ...rest] = field.prompt.split("|");
+        return { id: field.id, display: display.trim(), instruction: rest.join("|").trim() };
+      }),
+    };
     const rawPhoneNotifications = Array.isArray(member.phone_notifications) ? member.phone_notifications : [];
-    const phoneNotifications = rawPhoneNotifications.map((item: unknown) => {
-      const notice = asRow(item);
-      return { title: asText(notice.title), body: asText(notice.body) };
-    }).filter((notice: { title: string; body: string }) => notice.title && notice.body).slice(0, 8);
+    const phoneNotifications = filterGroupPhoneNotificationsToConfiguredFields({
+      id: characterId, name, phoneSettings,
+      phoneNotifications: rawPhoneNotifications.map((item: unknown) => {
+        const notice = asRow(item);
+        return {
+          title: asText(notice.title),
+          body: asText(notice.body),
+          ...(Number.isInteger(notice.field_index) ? { field_index: Number(notice.field_index) } : {}),
+          ...(asText(notice.field_id) ? { field_id: asText(notice.field_id) } : {}),
+        };
+      }).filter((notice: { title: string; body: string }) => notice.title && notice.body).slice(0, 8),
+    }, asText(group.player_name) || "玩家");
     speakers.push({
       id: characterId, name, sceneId: isUuid(member.scene_id) ? member.scene_id : null,
       sceneName: asText(scene.name), snapshot, phoneSettings, phoneNotifications,
@@ -377,6 +377,14 @@ Deno.serve(async (request) => {
   const currentMessage = content === "__GROUP_CONTINUE__"
     ? "（玩家沒有輸入新文字，請自然延續目前場景，不要替玩家發言或決定行動。）"
     : content;
+  const previousGroupSuggestions = Array.isArray(previousSuggestionsResult.data)
+    ? previousSuggestionsResult.data.map((row: any) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
+      .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
+    : [];
+  if (previousSuggestionsResult.error) {
+    console.warn("group_chat_turn_previous_suggestions_lookup_failed", { code: previousSuggestionsResult.error.code || "unknown" });
+  }
+  const previousAiGroupSuggestions = findLatestValidRoleplaySuggestions(previousGroupSuggestions);
   const player = asRow(playerResult.data);
   const playerName = asText(player.nickname) || "玩家";
   const worldAnchor = speakers.find(speaker => speaker.id === asText(group.world_character_id));
@@ -391,16 +399,19 @@ Deno.serve(async (request) => {
     "玩家稱呼：" + (asText(group.player_name) || playerName) + "。玩家人設：" + asText(group.player_persona) + "。玩家是劇情主導者；絕不可替玩家創作台詞、思想、感受、決定或未描述的行動。",
     "【角色卡】\n" + profileSections.join("\n\n").slice(0, 24000),
     "【群組場景模式】" + asText(group.scene_mode) + "。shared 代表角色處於同一共同場景；separate 代表每位角色只知道自己所屬場景。近期對話每行都有場景 ID；separate 模式下，角色只能依自己所屬場景的訊息回應，除非對話已合理建立資訊傳遞，否則不可引用其他場景的即時事件。",
-    "【遊戲時間與地點】目前故事時間：" + (asText(group.story_time) || "尚未確認") + "；目前故事地點：" + (asText(group.story_location) || "尚未確認") + "。這是劇情內的世界狀態，不是現實時間或手機裝置時間；只能依故事事件推進，不可讀取、推測或使用系統現在時間。若尚未有足夠線索，保留空字串，不可用現實時間補值。",
+    "【遊戲時間與地點】目前故事時間：" + (asText(group.story_time) || "尚未確認") + "；目前故事地點：" + (asText(group.story_location) || "尚未確認") + "。這是劇情內的世界狀態，不是現實時間或手機裝置時間；只能依故事事件推進，不可讀取、推測或使用系統現在時間。每回合都要依近期對話與本輪行動檢查是否經過時間或移動場景；有明確變化就更新，沒有變化就沿用目前值。若目前值尚未確認，依開場及對話線索合理推定，不可用現實時間補值。",
+    "【故事世界狀態唯一資料契約】每回合必須輸出 story_world_state，格式固定為 {\"story_time\":\"故事內日期時間\",\"story_location\":\"玩家目前所在的故事場景\"}。兩欄都必須有值；沒有變化時原樣沿用目前狀態，有移動或時間推進時更新對應欄位。只允許 story_time 與 story_location，不可使用 current_time、current_location、time、location 等其他欄名。",
     "【玩家設定的初始開場情境】\n" + (initialOpeningContext || "（玩家未提供初始開場情境）") + "。這是玩家建立群組時提供的原始開場內容，必須視為故事已成立的共同上下文；不得重新生成、改寫或摘要開場。AI 只在玩家送出第一則訊息後才回覆，並須同時依據這段開場與本輪玩家訊息自然承接劇情。",
     ...(groupMemoryContext ? [groupMemoryContext] : []),
     "【近期群組對話】\n" + history.slice(-14000),
+    "【最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）】" + JSON.stringify(previousGroupSuggestions).slice(0, 1200),
     "【本輪玩家訊息】\n" + currentMessage,
     "【本輪角色選擇與發言規則】每輪由你自行判斷 1～3 名最適合回應的角色，不要求每個角色輪流發言，也不可為了湊人數讓所有人都說話。可以由一位角色回應，也可以讓角色之間自然互動。若玩家明確以 @角色名稱 指定對象，優先由該角色回應，但仍可在劇情確有必要時讓另一角色補充。未被選中的角色保持安靜，不要輸出空白發言。",
     "【角色卡遵循】每位角色只能以自己的角色卡、已知記憶、可觀察資訊和合理推論行動。不得混用人格、口吻或背景；不得擅自替另一角色決定內心或行為。角色可對玩家說話，也可彼此對話。分開場景的角色不得跨場景瞬間出現。",
     buildRoleplayResponseGuidelines("group"),
-    "【群組建議回覆｜附屬資料】盡量產生三則繁體中文建議回覆，每則約 30～80 字，方向盡量不同，包含玩家可選擇的動作與自然對白；若本輪來不及或格式不完整，可省略，絕不可因此縮短、犧牲或取消角色 speeches。",
-    "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates、story_world_state、suggested_replies 都是附屬資料，可以省略或不完整；缺少時由系統沿用既有手機狀態／故事狀態或使用備援，不可因此影響角色回覆。手機有明確變化才更新，未知資訊不可編造；建議回覆盡量提供三則，但不得為了補齊建議回覆而犧牲角色內容。若無法輸出完整 JSON，仍以完整自然的角色回覆為優先。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
+    "【群組建議回覆｜每回合必填】必須產生恰好三則非空的繁體中文建議回覆，每則約 30～90 字，方向盡量不同。每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成：動作用單星號 *...* 包覆，對白使用自然口語並以「……」呈現；例如 *拿起手機回覆蘇清雅*「包廂已經確認好了，妳路上小心。」。不可只輸出命令式動作提示，不可只寫台詞；三則需提供不同互動方向。三則都必須是不同方向、緊扣本輪劇情且可直接送出的玩家回應；不得留空或省略。請精簡 JSON 其他欄位，不可縮短主回覆。",
+    "【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式：陣列中的每個角色物件都只能包含 character_id（群組角色精確 UUID）與 notifications（陣列）；notifications 每筆必須包含 field_id（作者設定中的永久識別）、field_index（依作者目前欄位順序從 0 開始）、title（作者目前欄位標題）及 body（最新狀態）。field_id 是欄位永久識別，field_index 只是目前位置，title 只是顯示文字；必須依每位角色最新設定的順序輸出。格式範例：{\\\"phone_updates\\\":[{\\\"character_id\\\":\\\"角色 UUID\\\",\\\"notifications\\\":[{\\\"field_id\\\":\\\"作者欄位 ID\\\",\\\"field_index\\\":0,\\\"title\\\":\\\"👔角色衣著/姿勢\\\",\\\"body\\\":\\\"目前穿著深色襯衫，坐在窗邊。\\\"}]}]}。每位群組角色都必須有一筆 phone_updates，包含本輪未發言角色。禁止使用 notice、updates、notice_title、notice_body、speaker_id、characterName 等任何替代欄位，也禁止把 title/body 平鋪在角色物件上。欄位沒有新變化時仍輸出既有狀態，不可留空；不得把一位角色的資訊寫進另一位角色的欄位。",
+    "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 必須完整遵守上方唯一資料契約，不可省略；時間地點沒有變化時沿用既有值。suggested_replies 必須恰好提供 3 則非空、緊扣本輪場景、角色互動與玩家最新訊息的不同回應方向；必須參考最近已顯示的建議回覆避免重複，不可照抄或只替換少數詞語。phone_updates、story_world_state、suggested_replies 都是必填欄位，不可省略或留空；先確保 speeches.content 正文合計至少 800 個中文字元，目標 800～1100 字；只計 speeches.content，不計手機、世界狀態、建議回覆或 JSON 其他欄位，再完整輸出每位角色所有手機欄位及三則建議。附屬資料使用精簡文字，但不可犧牲任何一項。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
   ].join("\n\n");
 
   let provider;
@@ -425,7 +436,8 @@ Deno.serve(async (request) => {
       apiKey,
       model: MODEL,
       timeoutMs: providerTimeoutMs,
-      responseFormat: { type: "json_object" },
+      responseFormat: GROUP_TURN_RESPONSE_FORMAT,
+      // Strict JSON Schema is enforced only on compatible approved providers.
     });
   } catch (error) {
     // The provider request has a firm 55-second deadline. If our own AbortController
@@ -506,7 +518,11 @@ Deno.serve(async (request) => {
 
   const envelopeResult = parseGroupTurnEnvelopeDetailed(provider.result.text, speakers, asText(group.player_name) || playerName);
   const parsed = envelopeResult.envelope;
-  let suggestedReplies = extractGroupSuggestedReplies(provider.result.text);
+  const groupSpeechChars = parsed
+    ? parsed.speeches.reduce((total, speech) => total + countRoleplayChineseCharacters(speech.content), 0)
+    : 0;
+  const suggestionResolution = parseGroupSuggestedRepliesDetailed(provider.result.text, previousAiGroupSuggestions);
+  const suggestedReplies = suggestionResolution.suggestions;
   if (!parsed) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_parsing", failureCode: envelopeResult.errorCode || "invalid_group_turn_envelope", validationErrors: [envelopeResult.errorCode || "invalid_group_turn_envelope"] });
     console.warn("group_chat_turn_envelope_rejected", {
@@ -520,13 +536,37 @@ Deno.serve(async (request) => {
     console.info("group_chat_turn_metadata_warnings", { warningCount: envelopeResult.warningCount });
   }
 
-  suggestedReplies = await fillMissingGroupSuggestedReplies(admin, groupId, user.id, turnId, suggestedReplies);
-  await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "completed", failureStage: null, failureCode: null, metadata: { parsed_speech_count: parsed.speeches.length, suggested_reply_count: suggestedReplies.filter(Boolean).length } });
+  if (suggestionResolution.source !== "current") {
+    console.warn("group_chat_turn_suggestions_not_fresh", { source: suggestionResolution.source, turnId });
+  }
+  await updateAiGenerationDiagnostic(admin, diagnosticId, {
+    status: "completed", failureStage: null, failureCode: null,
+    metadata: {
+      parsed_speech_count: parsed.speeches.length,
+      main_reply_valid: parsed.speeches.length > 0,
+      speech_han_chars: groupSpeechChars,
+      minimum_reply_chars_reached: groupSpeechChars >= 800,
+      phone_character_count: parsed.phoneUpdates.length,
+      phone_notification_count: parsed.phoneUpdates.reduce((total, update) => total + update.notifications.length, 0),
+      phone_nonempty_count: parsed.phoneUpdates.reduce((total, update) =>
+        total + update.notifications.filter((notice) => Boolean(notice.body.trim())).length, 0),
+      suggested_reply_count: suggestedReplies.filter(Boolean).length,
+      suggested_replies_complete: suggestedReplies.filter(Boolean).length === 3,
+      suggested_replies_source: suggestionResolution.source,
+      output_contract_valid: envelopeResult.warningCount === 0,
+      suggestions_reused_from_previous: suggestionResolution.source === "previous",
+      suggestions_partially_reused_from_previous: suggestionResolution.source === "mixed",
+      suggestions_missing: suggestionResolution.source === "missing",
+      finish_reason: provider.finishReason || null,
+    },
+  });
   const speeches = parsed.speeches.map(item => ({ speaker_id: item.speakerId, content: item.content }));
   const phoneUpdatesForRpc = serializeGroupPhoneUpdatesForRpc(parsed.phoneUpdates);
   const { data: completed, error: completeError } = await admin.rpc("complete_group_chat_turn", {
     p_user_id: user.id, p_turn_id: turnId, p_speeches: speeches, p_phone_updates: phoneUpdatesForRpc,
+    p_suggested_replies: suggestedReplies,
   });
+  let recoveredSavedMessages: any[] | null = null;
   if (completeError || completed !== "completed") {
     // A completion RPC that acquires the transaction locks after the deadline
     // must lose to the timeout policy, even if the provider returned content.
@@ -539,20 +579,44 @@ Deno.serve(async (request) => {
         retryAllowed: false,
       }, refunded.confirmed ? 200 : 503);
     }
-    // If persistence definitely did not settle, refund atomically. If the
-    // completion committed but its acknowledgement was lost, the refund RPC
-    // refuses to reverse a settled charge and the turn remains reconcilable.
-    const refunded = await refund(admin, user.id, turnId, "group_reply_persistence_failed");
-    if (refunded.confirmed) {
-      const { data: persistedTurn } = await admin.from("chat_group_turns")
-        .select("failure_code").eq("id", turnId).eq("user_id", user.id).maybeSingle();
-      if (persistedTurn?.failure_code === "provider_timeout" ||
-          persistedTurn?.failure_code === "provider_timeout_watchdog") {
-        return json({ status: "timed_out", error: "provider_timeout", balance: refunded.balance, retryAllowed: false });
+
+    // The database transaction may have committed while the RPC acknowledgement
+    // was lost. Verify the atomic turn, charge, and saved speech before refunding.
+    const [turnCheck, chargeCheck, messageCheck] = await Promise.all([
+      admin.from("chat_group_turns").select("status,failure_code,suggested_replies")
+        .eq("id", turnId).eq("user_id", user.id).maybeSingle(),
+      admin.from("chat_group_turn_charges").select("status")
+        .eq("group_turn_id", turnId).eq("user_id", user.id).maybeSingle(),
+      admin.from("chat_group_messages")
+        .select("id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at")
+        .eq("group_id", groupId).eq("turn_id", turnId).is("deleted_at", null)
+        .order("sequence_no", { ascending: true }),
+    ]);
+    const completionCommitted = !turnCheck.error && !chargeCheck.error &&
+      turnCheck.data?.status === "completed" && chargeCheck.data?.status === "settled";
+    if (completionCommitted) {
+      if (messageCheck.error || !messageCheck.data?.length) {
+        return json({ status: "needs_reconciliation", error: "completed_turn_read_failed", retryAllowed: false }, 503);
       }
-      return json({ status: "refunded", error: "group_reply_persistence_failed", balance: refunded.balance, retryAllowed: false });
+      recoveredSavedMessages = messageCheck.data;
+      console.warn("group_chat_turn_completion_ack_recovered", {
+        turnId, messageCount: recoveredSavedMessages.length,
+      });
+    } else {
+      // If persistence did not settle, refund atomically. The RPC itself is the
+      // final guard against refunding a turn that settled during this check.
+      const refunded = await refund(admin, user.id, turnId, "group_reply_persistence_failed");
+      if (refunded.confirmed) {
+        const { data: persistedTurn } = await admin.from("chat_group_turns")
+          .select("failure_code").eq("id", turnId).eq("user_id", user.id).maybeSingle();
+        if (persistedTurn?.failure_code === "provider_timeout" ||
+            persistedTurn?.failure_code === "provider_timeout_watchdog") {
+          return json({ status: "timed_out", error: "provider_timeout", balance: refunded.balance, retryAllowed: false });
+        }
+        return json({ status: "refunded", error: "group_reply_persistence_failed", balance: refunded.balance, retryAllowed: false });
+      }
+      return json({ status: "needs_reconciliation", error: "group_reply_persistence_unknown", retryAllowed: false }, 503);
     }
-    return json({ status: "needs_reconciliation", error: "group_reply_persistence_unknown", retryAllowed: false }, 503);
   }
 
   let nextStoryWorldState = {
@@ -575,16 +639,16 @@ Deno.serve(async (request) => {
     }
   }
 
-  const { error: suggestionSaveError } = await admin.from("chat_group_turns")
-    .update({ suggested_replies: suggestedReplies })
-    .eq("id", turnId).eq("user_id", user.id);
-  if (suggestionSaveError) console.warn("group_chat_turn_suggestions_persist_failed", { code: suggestionSaveError.code || "unknown" });
-
-  const { data: saved, error: savedError } = await admin.from("chat_group_messages")
-    .select("id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at")
-    .eq("group_id", groupId).eq("turn_id", turnId).is("deleted_at", null)
-    .order("sequence_no", { ascending: true });
-  if (savedError || !saved?.length) return json({ status: "needs_reconciliation", error: "completed_turn_read_failed", retryAllowed: false }, 503);
+  let saved = recoveredSavedMessages;
+  if (!saved) {
+    const savedResult = await admin.from("chat_group_messages")
+      .select("id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at")
+      .eq("group_id", groupId).eq("turn_id", turnId).is("deleted_at", null)
+      .order("sequence_no", { ascending: true });
+    saved = savedResult.data;
+    if (savedResult.error) return json({ status: "needs_reconciliation", error: "completed_turn_read_failed", retryAllowed: false }, 503);
+  }
+  if (!saved?.length) return json({ status: "needs_reconciliation", error: "completed_turn_read_failed", retryAllowed: false }, 503);
   scheduleGroupMemorySummary(admin, groupId, user.id, apiKey, provider.model || MODEL, provider.provider || "deepinfra");
 
   return json({

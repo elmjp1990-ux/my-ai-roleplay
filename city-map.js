@@ -55,15 +55,23 @@
      </div>
    </section>`;
  };
+ const createPhoneFieldId = () => {
+   try { return "phone-field-" + crypto.randomUUID(); }
+   catch { return "phone-field-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
+ };
  const normalizePhoneNoticeRows = value => (Array.isArray(value) ? value : []).slice(0,8).map(item => {
    if(item&&typeof item==='object')return {
+     id:String(item.id??item.field_id??'').trim()||createPhoneFieldId(),
      display:String(item.display??item.name??'').trim().slice(0,80),
      instruction:String(item.instruction??item.prompt??'').trim().slice(0,150)
    };
    const raw = String(item || "");
    const separator = raw.indexOf("|");
-   return separator < 0 ? { display: raw.trim().slice(0,80), instruction: "" }
-     : { display: raw.slice(0, separator).trim().slice(0,80), instruction: raw.slice(separator + 1).trim().slice(0,150) };
+   return {
+     id:createPhoneFieldId(),
+     display:(separator < 0 ? raw : raw.slice(0, separator)).trim().slice(0,80),
+     instruction:separator < 0 ? "" : raw.slice(separator + 1).trim().slice(0,150)
+   };
  });
  const readPhoneNoticeRows = form => {
    const values = new FormData(form);
@@ -71,7 +79,8 @@
    return Array.from({ length: count }, (_, index) => {
      const display = String(values.get("phoneDisplay" + index) || "").trim().slice(0, 80);
      const instruction = String(values.get("phoneInstruction" + index) || "").trim().slice(0, 150);
-     return display || instruction ? display + " | " + instruction : "";
+     const id = String(values.get("phoneFieldId" + index) || "").trim() || createPhoneFieldId();
+     return display || instruction ? { id, display, instruction } : null;
    }).filter(Boolean);
  };
  const editorCharacterFingerprint = character => {
@@ -82,7 +91,7 @@
      String(c.name || ""), String(c.intro || ""), String(c.opening || ""),
      String(c.privateInfo || ""), String(c.style || ""),
      ["coreTraits", "values", "speechStyle", "behaviorRules", "boundaries", "relationshipPacing", "likes", "dislikes", "primaryIllustrationName"].map(key => String(profile[key] || "")),
-     (Array.isArray(phone.noticePrompts) ? phone.noticePrompts : Array.isArray(phone.notices) ? phone.notices : []).map(value => String(value))
+     (Array.isArray(phone.noticePrompts) ? phone.noticePrompts : Array.isArray(phone.notices) ? phone.notices : []).map(value => value && typeof value === 'object' ? JSON.stringify({id:value.id||value.field_id||'',display:value.display||value.name||'',instruction:value.instruction||value.prompt||''}) : String(value))
    ]);
    let hash = 2166136261;
    for (let index = 0; index < source.length; index++) hash = Math.imul(hash ^ source.charCodeAt(index), 16777619);
