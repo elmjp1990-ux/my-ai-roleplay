@@ -200,8 +200,10 @@ assert.match(edge, /recentSuggestedReplies/);
 assert.match(edge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
 assert.doesNotMatch(edge, /fillMissingStorySuggestedReplies|previousSuggestedReplies/);
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
-assert.match(edge, /shouldContinueShortRoleplayReply\(turnEnvelope\.reply/);
-assert.match(groupEdge, /shouldContinueShortRoleplayReply\(parsed\.speeches/);
+assert.doesNotMatch(edge, /shouldContinueShortRoleplayReply|continueShortReply|continuationRequest/,
+  'Single Story turn must not issue a second AI call to extend a short reply');
+assert.doesNotMatch(groupEdge, /shouldContinueShortRoleplayReply|continueShortReply|continuationRequest/,
+  'Group Story turn must use the same one-call generation policy');
 assert.match(edge, /evaluationQueuePayload/);
 assert.match(edge, /queue_story_turn_evaluation", evaluationQueuePayload/);
 assert.match(edge, /applyRetry = await admin\.rpc\("apply_story_turn_evaluation"/);
