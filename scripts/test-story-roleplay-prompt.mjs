@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
+const groupSource = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
+assert.ok(source.includes('buildRoleplayResponseGuidelines("single")'), "Single Story endpoint must inject the shared 800-character prompt");
+assert.ok(groupSource.includes('buildRoleplayResponseGuidelines("group")'), "Group Story endpoint must inject the shared 800-character prompt");
 const start = source.indexOf("const systemTemplate = [");
 const end = source.indexOf("].join(\"\\n\");", start);
 assert.ok(start >= 0 && end > start, "Story system prompt must exist");
