@@ -46,7 +46,7 @@ assert.equal(inventedNameNpc[0].avatar, "");
 // Multiple arbitrary third-party labels in one player message must each remain
 // independent temporary speakers; neither may inherit the active character avatar.
 const multiplePlayerNpcs = parseRoleplaySegments(
-  "同事A：早安。\\n同事B：會議開始了。\\n林沐晴：我也到了。",
+  "同事A：早安。\n同事B：會議開始了。\n林沐晴：我也到了。",
   roles,
   { isUser: true },
 );
@@ -67,7 +67,7 @@ assert.equal(aiInventedNameNpc[0].characterId, null);
 
 // Multiple AI-created speakers are also independent, regardless of label vocabulary.
 const multipleAiNpcs = parseRoleplaySegments(
-  "同事A：我先去拿資料。\\n同事B：我去通知主管。",
+  "同事A：我先去拿資料。\n同事B：我去通知主管。",
   roles,
   { isUser: false, allowUnknownSpeakers: true },
 );
