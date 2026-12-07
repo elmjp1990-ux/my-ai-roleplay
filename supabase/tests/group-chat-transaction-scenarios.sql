@@ -188,8 +188,7 @@ BEGIN
       'speaker_id','30000000-0000-4000-8000-000000000003',
       'content',repeat('角色動作與對白交錯。',80)
     )),
-    '[{"character_id":"30000000-0000-4000-8000-000000000003","notifications":[]}]'::jsonb,
-    '[]'::jsonb
+    '[{"character_id":"30000000-0000-4000-8000-000000000003","notifications":[]}]'::jsonb
   ) <> 'completed' THEN RAISE EXCEPTION 'valid long speech was blocked by missing suggestions'; END IF;
   IF (SELECT jsonb_array_length(suggested_replies) FROM public.chat_group_turns WHERE id=v_turn) <> 0
     OR (SELECT max(char_length(content)) FROM public.chat_group_messages WHERE turn_id=v_turn AND deleted_at IS NULL) < 800 THEN
