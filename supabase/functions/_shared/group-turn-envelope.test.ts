@@ -178,19 +178,6 @@ Deno.test("rejects output with no recoverable character content and invalid rost
 });
 
 
-Deno.test("group suggestions never recycle prior-turn choices into a new turn", () => {
-  assertEquals(mergeGroupSuggestedReplies(
-    ["本輪第一則", "", "本輪第三則"],
-  ), ["本輪第一則", "", "本輪第三則"]);
-});
-
-Deno.test("group suggestions preserve slots, trim values, and leave missing positions blank", () => {
-  assertEquals(mergeGroupSuggestedReplies(
-    ["  本輪第一則  ", null, ""],
-  ), ["本輪第一則", "", ""]);
-  assertEquals(mergeGroupSuggestedReplies([]), ["", "", ""]);
-});
-
 Deno.test("group suggestion diagnostics distinguish current, reused and missing choices", () => {
   const previous = [
     "我想先陪你到工地看看實際進度，再確認下午是否還有時間挑家具。",
@@ -208,16 +195,34 @@ Deno.test("group suggestion diagnostics distinguish current, reused and missing 
   assertEquals(parseGroupSuggestedRepliesDetailed('{"speeches":[]}', []).source, "missing");
 });
 
-Deno.test("group suggestion parser accepts fresh AI choices and otherwise reuses the previous AI set", () => {
-  const fresh = ["我想先陪你到工地看看實際進度，再確認下午是否還有時間挑家具。", "我先問清楚今天現場遇到什麼問題，確認後再決定要不要調整原本安排。", "我把手上的工作先處理完，晚一點再和你一起討論家具的款式與預算。"];
-  assertEquals(parseGroupSuggestedReplies(JSON.stringify({ suggested_replies: fresh })), fresh);
-  const recovered = parseGroupSuggestedReplies(JSON.stringify({
-    speeches: [{ speaker_id: "a", content: "夜辰：我已經把明天的安排處理好了。" }],
-    suggested_replies: ["", "只有一則", ""],
-  }), fresh);
-  assertEquals(recovered, fresh);
-  const noModelSuggestions = parseGroupSuggestedReplies('{"speeches":[]}', []);
-  assertEquals(noModelSuggestions, []);
+Deno.test("group suggestions fill only missing slots and never invent choices without prior AI output", () => {
+  const previous = [
+    "我想先陪你到工地看看實際進度，再確認下午是否還有時間挑家具。",
+    "我先問清楚今天現場遇到什麼問題，確認後再決定要不要調整原本安排。",
+    "我把手上的工作先處理完，晚一點再和你一起討論家具的款式與預算。",
+  ];
+  const fresh = "我想先確認你現在最在意的事情，再決定接下來要怎麼安排今天的時間。";
+  const oneFresh = parseGroupSuggestedRepliesDetailed(JSON.stringify({
+    suggested_replies: [fresh],
+  }), previous);
+  assertEquals(oneFresh.source, "mixed");
+  assertEquals(oneFresh.suggestions, [fresh, previous[0], previous[1]]);
+
+  const twoFresh = parseGroupSuggestedRepliesDetailed(JSON.stringify({
+    suggested_replies: [fresh, previous[2]],
+  }), previous);
+  assertEquals(twoFresh.source, "mixed");
+  assertEquals(twoFresh.suggestions.length, 3);
+
+  const noPrior = parseGroupSuggestedRepliesDetailed(JSON.stringify({
+    suggested_replies: [fresh],
+  }), []);
+  assertEquals(noPrior.source, "partial");
+  assertEquals(noPrior.suggestions, [fresh]);
+
+  const noModelSuggestions = parseGroupSuggestedRepliesDetailed('{"speeches":[]}', []);
+  assertEquals(noModelSuggestions.source, "missing");
+  assertEquals(noModelSuggestions.suggestions, []);
 });
 
 Deno.test("group suggestion parser accepts the same common field aliases as single chat", () => {
