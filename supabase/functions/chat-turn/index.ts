@@ -768,7 +768,7 @@ Deno.serve(async (request) => {
     characterName,
     currentStoryWorldState,
     currentPhoneStates,
-    previousSuggestedReplies: previousAiSuggestions,
+    previousSuggestedReplies: previousAiSuggestionsFromHistory,
   });
   if (!turnEnvelope.reply.trim()) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, {
