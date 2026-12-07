@@ -118,7 +118,7 @@ function normalizeGroupDialogueSpeaker(reply: string, characterName: string): st
 
 function extractEmbeddedReplyText(text: string): string {
   for (const key of ["content", "reply", "text", "message", "output", "response"]) {
-    const pattern = new RegExp('"' + key + '"\s*:\s*"((?:\\\\.|[^"\\\\])*)"', "s");
+    const pattern = new RegExp('"' + key + '"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"', "s");
     const match = text.match(pattern);
     if (!match?.[1]) continue;
     try {
@@ -305,7 +305,7 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
       asText(root.response) || asText(root.text) || asText(root.message) ||
       (typeof root.speeches === "string" ? root.speeches : "") ||
       (typeof root.dialogue === "string" ? root.dialogue : "") ||
-      messageText || (!parsedJson ? extractPlainReply(text) : extractEmbeddedReplyText(text));
+      messageText || extractEmbeddedReplyText(text) || (!parsedJson ? extractPlainReply(text) : "");
     if (plainReply) {
       speeches.push(...makeFallbackSpeech(plainReply, speakers));
       warningCount += 1;
