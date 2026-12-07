@@ -21,7 +21,7 @@ export function resolveRoleplaySuggestions(
   const rawCurrent = Array.isArray(current) ? current : [];
   const fresh: string[] = [];
   const seen = new Set<string>();
-  const keyOf = (value: string) => value.normalize("NFKC").replace(/\\s+/gu, "").toLocaleLowerCase();
+  const keyOf = (value: string) => value.normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase();
   for (const item of rawCurrent) {
     if (typeof item !== "string") continue;
     const value = item.trim();
