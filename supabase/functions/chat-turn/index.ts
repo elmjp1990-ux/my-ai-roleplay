@@ -10,7 +10,7 @@ import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } fr
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS } from "../_shared/roleplay-response-guidelines.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
 import { buildStoryMemoryContext } from "../_shared/story-memory-context.ts";
@@ -213,8 +213,9 @@ async function buildStoryMessages(
     currentPlayerName,
     phoneFieldIds,
   );
+  // historyRows is newest-first; keep the newest AI suggestion set first.
   const recentSuggestedReplies = historyRows.filter((row: DbRow) => row.role === "assistant")
-    .slice().reverse().map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
+    .map((row: DbRow) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
     .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))
     .slice(0, 3);
 
@@ -548,6 +549,7 @@ Deno.serve(async (request) => {
       apiKey: openRouterKey,
       model,
       timeoutMs: GENERATION_TIMEOUT_MS,
+      maxTokens: POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS,
       // DeepInfra returned the literal JSON-mode descriptor as completion content
       // for DeepSeek V4 Flash. Keep the envelope contract in the prompt and parser,
       // but do not send response_format for roleplay generation.
@@ -757,6 +759,7 @@ Deno.serve(async (request) => {
     characterName,
     currentStoryWorldState,
     currentPhoneStates,
+    previousSuggestedReplies: Array.isArray(recentSuggestedReplies[0]) ? recentSuggestedReplies[0] : [],
   });
   if (!turnEnvelope.reply.trim()) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, {
@@ -805,6 +808,8 @@ Deno.serve(async (request) => {
       phone_event_count: turnEnvelope.phone_events.length,
       phone_nonempty_count: turnEnvelope.phone_events.filter((event) => Boolean(event.body.trim())).length,
       suggested_reply_count: turnEnvelope.suggested_replies.filter(Boolean).length,
+      suggested_replies_source: turnEnvelope.suggested_replies_source,
+      suggestions_reused_from_previous: turnEnvelope.suggested_replies_source === "previous",
       finish_reason: providerResponse.finishReason || null,
     },
   });
