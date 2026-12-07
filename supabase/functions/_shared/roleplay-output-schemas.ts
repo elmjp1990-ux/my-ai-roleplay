@@ -6,7 +6,7 @@ export const STORY_TURN_RESPONSE_FORMAT = {
     schema: {
       type: "object",
       properties: {
-        reply: { type: "string" },
+        reply: { type: "string", description: "主回覆至少 320 個中文字元，目標 350 至 600 個中文字元；只計 reply 本文，不可用附屬欄位補字數。" },
         relationship_event: {
           anyOf: [
             {
@@ -40,6 +40,7 @@ export const STORY_TURN_RESPONSE_FORMAT = {
         affinity_reason: { type: "string" },
         phone_events: {
           type: "array",
+          description: "每個作者設定欄位恰好輸出一筆最新狀態，field_id 必須沿用作者永久 ID；未變動欄位沿用目前狀態。",
           items: {
             type: "object",
             properties: {
@@ -55,7 +56,8 @@ export const STORY_TURN_RESPONSE_FORMAT = {
         },
         suggested_replies: {
           type: "array",
-          items: { type: "string" },
+          description: "恰好三則不同方向、30 至 90 個中文字的玩家視角回應；不可輸出角色旁白、角色台詞或公版模板。",
+          items: { type: "string", description: "玩家可直接送出的自然回覆，不是角色回覆或旁白。" },
         },
         story_world_state: {
           anyOf: [
@@ -97,6 +99,7 @@ export const GROUP_TURN_RESPONSE_FORMAT = {
       properties: {
         speeches: {
           type: "array",
+          description: "所有角色主回覆合計至少 320 個中文字元，目標 350 至 600 個中文字元。",
           items: {
             type: "object",
             properties: {
@@ -143,7 +146,8 @@ export const GROUP_TURN_RESPONSE_FORMAT = {
         },
         suggested_replies: {
           type: "array",
-          items: { type: "string" },
+          description: "恰好三則不同方向、30 至 90 個中文字的玩家視角回應；不可輸出角色旁白、角色台詞或公版模板.",
+          items: { type: "string", description: "玩家可直接送出的自然回覆，不是角色回覆或旁白。" },
         },
       },
       required: ["speeches", "phone_updates", "story_world_state", "suggested_replies"],
