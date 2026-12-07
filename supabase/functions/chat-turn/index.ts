@@ -881,7 +881,7 @@ Deno.serve(async (request) => {
       }
       return json({ status: "needs_reconciliation", error: "assistant_persistence_refund_unknown", retryAllowed: false }, 503);
     }
-    if (String(possibleReply.content) !== providerResult.text) {
+    if (String(possibleReply.content) !== turnEnvelope.reply) {
       await recordUsage(null, "failed");
       return json({ status: "needs_reconciliation", error: "assistant_message_id_collision", retryAllowed: false }, 409);
     }
