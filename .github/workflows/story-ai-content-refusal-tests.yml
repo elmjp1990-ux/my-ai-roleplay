@@ -5,6 +5,8 @@ on:
     paths:
       - "supabase/functions/_shared/roleplay-response-guidelines.ts"
       - "supabase/functions/_shared/roleplay-response-guidelines.test.ts"
+      - "supabase/functions/_shared/roleplay-output-schemas.ts"
+      - "supabase/functions/_shared/roleplay-output-schemas.test.ts"
       - "supabase/migrations/20261207090000_story_phone_stable_field_identity.sql"
       - "supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql"
       - "scripts/test-story-phone-and-suggestions-regression.mjs"
@@ -286,6 +288,8 @@ jobs:
           deno-version: v2.x
       - name: Test shared roleplay continuation policy
         run: deno test supabase/functions/_shared/roleplay-response-guidelines.test.ts
+      - name: Test strict single and group roleplay output schemas
+        run: deno test supabase/functions/_shared/roleplay-output-schemas.test.ts
       - name: Type-check Story chat-turn Edge Function
         run: deno check supabase/functions/chat-turn/index.ts
       - name: Type-check Group Story chat-turn Edge Function
