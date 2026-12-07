@@ -11,6 +11,7 @@ import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_
 import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
 import { buildRoleplayResponseGuidelines, resolveRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { STORY_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
 import { buildStoryMemoryContext } from "../_shared/story-memory-context.ts";
@@ -553,9 +554,8 @@ Deno.serve(async (request) => {
       apiKey: openRouterKey,
       model,
       timeoutMs: GENERATION_TIMEOUT_MS,
-      // DeepInfra returned the literal JSON-mode descriptor as completion content
-      // for DeepSeek V4 Flash. Keep the envelope contract in the prompt and parser,
-      // but do not send response_format for roleplay generation.
+      responseFormat: STORY_TURN_RESPONSE_FORMAT,
+      // Strict JSON Schema is enforced only on compatible approved providers.
     });
   } catch (error) {
     const code = error instanceof Error && error.name === "AbortError"
