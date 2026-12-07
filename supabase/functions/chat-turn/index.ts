@@ -10,7 +10,7 @@ import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } fr
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines } from "../_shared/roleplay-response-guidelines.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
 import { buildStoryMemoryContext } from "../_shared/story-memory-context.ts";
@@ -548,7 +548,6 @@ Deno.serve(async (request) => {
       apiKey: openRouterKey,
       model,
       timeoutMs: GENERATION_TIMEOUT_MS,
-      maxTokens: POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS,
       // DeepInfra returned the literal JSON-mode descriptor as completion content
       // for DeepSeek V4 Flash. Keep the envelope contract in the prompt and parser,
       // but do not send response_format for roleplay generation.
