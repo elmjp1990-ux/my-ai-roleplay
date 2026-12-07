@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 
 const html = readFileSync("index.html", "utf8") + "\n" + readFileSync("app.js", "utf8") + "\n" + readFileSync("chat-session-messages.js", "utf8");
+const app = readFileSync("app.js", "utf8");
+const chatMessages = readFileSync("chat-session-messages.js", "utf8");
 const phone = readFileSync("phone-modal.js", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
@@ -230,6 +232,14 @@ assert.match(groupEdge, /最近已顯示的建議回覆（只供避重複，不�
 assert.match(groupEdge, /suggested_replies 必須恰好提供 3 則非空/);
 assert.doesNotMatch(groupEdge, /fillMissingGroupSuggestedReplies/);
 assert.match(groupEnvelopeTests, /fill only missing slots and never invent choices/);
+assert.match(atomicGroupSuggestionMigration, /jsonb_array_length\(p_suggested_replies\) > 3/);
+assert.match(atomicGroupSuggestionMigration, /<> jsonb_array_length\(p_suggested_replies\)/);
+assert.match(atomicGroupSuggestionMigration, /complete_group_chat_turn\(uuid, uuid, jsonb, jsonb\)/);
+assert.match(app, /validResponseSuggestions=responseSuggestions\.map\(value=>String\(value\|\|'\'\)\.trim\(\)\)\.filter\(Boolean\)\.slice\(0,3\)/);
+assert.doesNotMatch(app, /Array\.from\(\{length:3\}/);
+assert.match(app, /latestAssistantMessage/);
+assert.match(chatMessages, /empty per-message array is authoritative/);
+assert.doesNotMatch(chatMessages, /Array\.from\(\{length:3\}/);
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries
 // explicitly marked important are promoted into the long-term MEMORY slot from the retained summary rows.
