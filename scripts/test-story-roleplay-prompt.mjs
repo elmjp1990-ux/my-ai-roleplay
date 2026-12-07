@@ -64,10 +64,8 @@ assert.ok(source.includes("suggested_replies 每回合必須提供 3 則") && so
 assert.ok(source.includes("phone_events 是每回合必要欄位，不得整個省略"), "Story Phone state must be required every turn");
 assert.ok(!source.includes("\\\"phone_events\\\":[]"), "the example JSON must not contradict the required Story Phone payload");
 assert.ok(
-assert.ok(
   source.includes("每則建議都是玩家可以直接送出的內容") && source.includes("不得包含角色的旁白、動作、心理或台詞"),
   "Story suggestions must be directly sendable player-perspective replies, never character narration",
-);
 );
 assert.ok(
   !prompt.includes("只有在角色確實有動機詢問，或事情需要玩家作出關鍵選擇時才提問"),
