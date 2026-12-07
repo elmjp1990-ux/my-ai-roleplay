@@ -30,14 +30,14 @@ export type OpenRouterCompletionResult = {
   finishReason: string;
 };
 
-type RequestOptions = {
+export type OpenRouterResponseFormat =\n  | { type: "json_object" }\n  | { type: "json_schema"; json_schema: { name: string; strict: true; schema: Record<string, unknown> } };\n\ntype RequestOptions = {
   messages: OpenRouterChatMessage[];
   apiKey: string;
   model?: string;
   timeoutMs?: number;
   temperature?: number;
   maxTokens?: number;
-  responseFormat?: { type: "json_object" };
+  responseFormat?: OpenRouterResponseFormat;
   provider?: ApprovedOpenRouterProvider;
   disableProviderFallback?: boolean;
   retrySameProviderOnRateLimit?: boolean;
@@ -76,7 +76,7 @@ async function requestFromProvider(
       model,
       messages: options.messages,
       temperature: options.temperature ?? 0.85,
-      provider: buildOpenRouterProviderOptions(provider),
+      provider: {\n        ...buildOpenRouterProviderOptions(provider),\n        ...(options.responseFormat ? { require_parameters: true } : {}),\n      },
     };
     if (Number.isFinite(options.maxTokens) && Number(options.maxTokens) > 0) {
       body.max_tokens = Math.floor(Number(options.maxTokens));
