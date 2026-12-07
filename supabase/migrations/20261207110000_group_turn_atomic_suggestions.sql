@@ -93,7 +93,7 @@ BEGIN
   IF (
     SELECT count(DISTINCT lower(btrim(item.value #>> '{}')))
     FROM jsonb_array_elements(p_suggested_replies) AS item(value)
-  ) <> 3 THEN
+  ) <> jsonb_array_length(p_suggested_replies) THEN
     RAISE EXCEPTION 'duplicate_group_suggested_replies' USING ERRCODE = '22023';
   END IF;
 
