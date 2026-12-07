@@ -1,19 +1,66 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const guidelines = await readFile(new URL("../supabase/functions/_shared/roleplay-response-guidelines.ts", import.meta.url), "utf8");
+const singleTurn = await readFile(new URL("../supabase/functions/chat-turn/index.ts", import.meta.url), "utf8");
+const groupTurn = await readFile(new URL("../supabase/functions/group-chat-turn/index.ts", import.meta.url), "utf8");
 
-// Player-authored third-party labels must never inherit the sole active character avatar.
-assert.match(app, /const activeAlias = !options\.isUser && !role && !isNpcSpeaker && options\.allowActiveAlias && roles\.length === 1/u);
-assert.match(app, /同事\|同學\|朋友/u);
-assert.match(app, /kind\s*:\s*isNpcSpeaker\s*\?\s*[\'"]temporary[\'"]/u);
+// Execute the real parser function in isolation so this test checks behavior,
+// not merely whether a particular source-code phrase exists.
+const parserStart = app.indexOf("function parseRoleplaySegments(");
+const parserEnd = app.indexOf("\nfunction renderCharacterSpeechSegments(", parserStart);
+assert.notEqual(parserStart, -1, "parser function must exist");
+assert.notEqual(parserEnd, -1, "parser extraction boundary must exist");
+const parserSource = app.slice(parserStart, parserEnd);
+const parseRoleplaySegments = vm.runInNewContext(`${parserSource}; parseRoleplaySegments;`);
 
-// The shared rule is used by both single and group turn generation; assert the
-// exact scene-knowledge boundary remains in the shared contract.
+const roles = [{ id: "jiang", name: "江辰遠", image: "jiang-avatar.webp" }];
+const colleague = parseRoleplaySegments("同事：Una，談戀愛厚？", roles, {
+  isUser: true, allowActiveAlias: true,
+});
+assert.equal(colleague.length, 1);
+assert.equal(colleague[0].kind, "temporary");
+assert.equal(colleague[0].speakerName, "同事");
+assert.equal(colleague[0].characterId, null);
+assert.equal(colleague[0].avatar, "");
+
+// Any explicit non-roster label in a player-authored message is supplementary,
+// including labels not in the built-in NPC vocabulary.
+const unknownNpc = parseRoleplaySegments("櫃台人員：請問有預約嗎？", roles, {
+  isUser: true, allowActiveAlias: true,
+});
+assert.equal(unknownNpc[0].kind, "temporary");
+assert.equal(unknownNpc[0].characterId, null);
+
+// Registered character labels must still resolve to the actual character.
+const registered = parseRoleplaySegments("江辰遠：我知道了。", roles, { isUser: true });
+assert.equal(registered[0].kind, "character");
+assert.equal(registered[0].characterId, "jiang");
+assert.equal(registered[0].avatar, "jiang-avatar.webp");
+
+// Unlabelled player narration remains a player segment.
+const narration = parseRoleplaySegments("*我低頭看著手機。*", roles, { isUser: true });
+assert.equal(narration[0].kind, "narration");
+
+// AI-authored unknown speakers remain supplementary, and active aliases remain supported.
+const aiNpc = parseRoleplaySegments("同事：你今天看起來很開心。", roles, {
+  isUser: false, allowUnknownSpeakers: true,
+});
+assert.equal(aiNpc[0].kind, "temporary");
+const aiAlias = parseRoleplaySegments("他：我到了。", roles, {
+  isUser: false, allowActiveAlias: true,
+});
+assert.equal(aiAlias[0].kind, "character");
+assert.equal(aiAlias[0].characterId, "jiang");
+
+// Both turn handlers consume the shared scene-boundary guideline.
+assert.match(singleTurn, /buildRoleplayResponseGuidelines/u);
+assert.match(groupTurn, /buildRoleplayResponseGuidelines/u);
 assert.match(guidelines, /場景隔離與資訊來源/u);
 assert.match(guidelines, /不得把這些內容寫成角色親眼目睹、親耳聽到/u);
 assert.match(guidelines, /角色只能知道訊息實際包含的部分/u);
 assert.match(guidelines, /有限推測/u);
 
-console.log("NPC speaker attribution and cross-scene knowledge boundary checks passed.");
+console.log("NPC parser behavior and single/group scene-boundary contract checks passed.");
