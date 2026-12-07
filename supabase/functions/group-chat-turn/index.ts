@@ -439,8 +439,7 @@ Deno.serve(async (request) => {
       model: MODEL,
       timeoutMs: providerTimeoutMs,
       responseFormat: GROUP_TURN_RESPONSE_FORMAT,
-      // Keep group JSON structure prompt-driven; avoid the DeepInfra JSON-mode
-      // descriptor leak observed on DeepSeek V4 Flash roleplay completions.
+      // Strict JSON Schema is enforced only on compatible approved providers.
     });
   } catch (error) {
     // The provider request has a firm 55-second deadline. If our own AbortController
