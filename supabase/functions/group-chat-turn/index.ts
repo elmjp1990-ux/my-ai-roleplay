@@ -539,6 +539,9 @@ Deno.serve(async (request) => {
     console.info("group_chat_turn_metadata_warnings", { warningCount: envelopeResult.warningCount });
   }
 
+  if (suggestionResolution.source !== "current") {
+    console.warn("group_chat_turn_suggestions_not_fresh", { source: suggestionResolution.source, turnId });
+  }
   await updateAiGenerationDiagnostic(admin, diagnosticId, {
     status: "completed", failureStage: null, failureCode: null,
     metadata: {
