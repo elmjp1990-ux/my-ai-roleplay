@@ -44,6 +44,7 @@ Deno.test("parses a valid reply and bounded side effects", () => {
     affinity_reason: "角色感受到玩家的信任。",
     phone_events: [{ event_type: "message", title: "晚安", body: "今天聊得很開心。" }],
     suggested_replies: validSuggestions,
+    suggested_replies_source: "current",
     story_world_state: { story_time: "2026-11-10T21:30:00+08:00", story_location: "江辰遠的公寓・客廳" },
   });
 });
@@ -56,22 +57,23 @@ Deno.test("does not treat a JSON control object without reply as character dialo
   assertEquals(parsed.story_world_state, null);
 });
 
-Deno.test("legacy plain text remains a reply and receives three fresh fallback suggestions", () => {
-  const parsed = parseStoryTurnEnvelope("自然的角色回覆");
+Deno.test("legacy plain text reuses the previous AI suggestions and never invents narration templates", () => {
+  const parsed = parseStoryTurnEnvelope("自然的角色回覆", { previousSuggestedReplies: validSuggestions });
   assertEquals(parsed.reply, "自然的角色回覆");
-  assertEquals(parsed.phone_events, []);
-  assertEquals(parsed.suggested_replies.length, 3);
-  assertEquals(parsed.suggested_replies.every((item) => item.trim().length > 0), true);
+  assertEquals(parsed.suggested_replies, validSuggestions);
+  assertEquals(parsed.suggested_replies_source, "previous");
+  const firstTurn = parseStoryTurnEnvelope("第一回合自然回覆");
+  assertEquals(firstTurn.suggested_replies, []);
+  assertEquals(firstTurn.suggested_replies_source, "missing");
 });
 
-Deno.test("missing Story suggestions are filled from the current reply, never from an older turn", () => {
+Deno.test("missing or partial Story suggestions reuse the previous AI set without generating new copy", () => {
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "江辰遠：明天我會先去工地確認進度，下午再陪妳去挑選家具。",
-    suggested_replies: ["", "我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", ""],
-  }));
-  assertEquals(parsed.suggested_replies.length, 3);
-  assertEquals(parsed.suggested_replies.every((item) => item.trim().length > 0), true);
-  assertEquals(parsed.suggested_replies[1], "我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？");
+    suggested_replies: ["", "只有部分建議", ""],
+  }), { previousSuggestedReplies: validSuggestions });
+  assertEquals(parsed.suggested_replies, validSuggestions);
+  assertEquals(parsed.suggested_replies_source, "previous");
 });
 
 Deno.test("recovers fresh Story suggestions from prose-wrapped JSON", () => {
@@ -112,34 +114,20 @@ Deno.test("Story Phone accepts up to eight configured status fields and text is 
   assertEquals(parsed.phone_events.every((event) => event.event_type === "notification"), true);
 });
 
-Deno.test("suggested replies accept model text and fill every missing slot from the current reply", () => {
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: validSuggestions })).suggested_replies,
-    validSuggestions,
-  );
-  const shortAndDuplicate = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["短句", "短句", ""] })).suggested_replies;
-  assertEquals(shortAndDuplicate.length, 3);
-  assertEquals(shortAndDuplicate.every((item) => item.length >= 30 && item.length <= 90), true);
-  assertEquals(new Set(shortAndDuplicate).size, 3);
-  const recoveredMissing = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null, "第三則"] })).suggested_replies;
-  assertEquals(recoveredMissing.length, 3);
-  assertEquals(recoveredMissing.every((item) => item.length >= 30 && item.length <= 90), true);
-  assertEquals(new Set(recoveredMissing).size, 3);
-  const tooMany = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [ "我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？", "第四則" ] })).suggested_replies;
-  assertEquals(tooMany, ["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]);
-  for (const payload of [
-    { reply: "回覆", suggested_replies: [] },
-    { reply: "回覆", suggestedReplies: ["任意格式"] },
-  ]) {
-    const fallback = parseStoryTurnEnvelope(JSON.stringify(payload)).suggested_replies;
-    assertEquals(fallback.length, 3);
-    assertEquals(fallback.every((item) => item.length >= 30 && item.length <= 90), true);
-    assertEquals(new Set(fallback).size, 3);
-  }
-  const aliasFallback = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestions: ["備選文字"] })).suggested_replies;
-  assertEquals(aliasFallback.length, 3);
-  assertEquals(aliasFallback.every((item) => Boolean(item.trim())), true);
-  assertEquals(new Set(aliasFallback).size, 3);
+Deno.test("Story suggestion contract accepts exactly three fresh suggestions or reuses the previous AI set", () => {
+  const fresh = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: validSuggestions }));
+  assertEquals(fresh.suggested_replies, validSuggestions);
+  assertEquals(fresh.suggested_replies_source, "current");
+
+  const previous = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null] }), {
+    previousSuggestedReplies: validSuggestions,
+  });
+  assertEquals(previous.suggested_replies, validSuggestions);
+  assertEquals(previous.suggested_replies_source, "previous");
+
+  const missing = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆" }));
+  assertEquals(missing.suggested_replies, []);
+  assertEquals(missing.suggested_replies_source, "missing");
 });
 
 Deno.test("configured phone fields are returned in exact order with safe empty-state fallbacks", () => {
