@@ -68,3 +68,20 @@ Deno.test("structured phone rows keep their stable field ids through prompt norm
     { id: "stable-work", prompt: "工作 | 只列未完成" },
   ]);
 });
+
+
+Deno.test("a stale stable field id never falls back to a matching title or index", () => {
+  const states = [{
+    field_index: 0,
+    field_id: "deleted-field-id",
+    title: "今日穿搭",
+    body: "舊欄位內容不可移植",
+  }];
+  assertEquals(filterStoryPhoneStatesToConfiguredPrompts(
+    states,
+    ["今日穿搭|新欄位的新指示"],
+    "角色",
+    "玩家",
+    ["replacement-field-id"],
+  ), []);
+});
