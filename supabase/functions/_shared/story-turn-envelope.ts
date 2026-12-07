@@ -38,7 +38,8 @@ export type StoryTurnEnvelopeOptions = {
   playerName?: string;
   characterName?: string;
   currentStoryWorldState?: { story_time?: string; story_location?: string } | null;
-  currentPhoneStates?: Array<{ field_index: number; field_id?: string; title: string; body: string }>;\n  previousSuggestedReplies?: string[];
+  currentPhoneStates?: Array<{ field_index: number; field_id?: string; title: string; body: string }>;
+  previousSuggestedReplies?: string[];
 };
 
 const allowedPhoneEventTypes = new Set([
