@@ -50,14 +50,12 @@ const multiplePlayerNpcs = parseRoleplaySegments(
   roles,
   { isUser: true },
 );
-assert.deepEqual(
-  multiplePlayerNpcs.map(({kind,speakerName,characterId,avatar}) => ({kind,speakerName,characterId,avatar})),
+assert.equal(JSON.stringify(multiplePlayerNpcs.map(({kind,speakerName,characterId,avatar}) => ({kind,speakerName,characterId,avatar}))), JSON.stringify(
   [
     {kind:"temporary",speakerName:"同事A",characterId:null,avatar:""},
     {kind:"temporary",speakerName:"同事B",characterId:null,avatar:""},
     {kind:"temporary",speakerName:"林沐晴",characterId:null,avatar:""},
-  ],
-);
+  ]));
 
 // AI-authored invented names must also remain independent supplementary speakers.
 const aiInventedNameNpc = parseRoleplaySegments("周予安：我先幫你留個位置。", roles, {
@@ -73,13 +71,11 @@ const multipleAiNpcs = parseRoleplaySegments(
   roles,
   { isUser: false, allowUnknownSpeakers: true },
 );
-assert.deepEqual(
-  multipleAiNpcs.map(({kind,speakerName,characterId,avatar}) => ({kind,speakerName,characterId,avatar})),
+assert.equal(JSON.stringify(multipleAiNpcs.map(({kind,speakerName,characterId,avatar}) => ({kind,speakerName,characterId,avatar}))), JSON.stringify(
   [
     {kind:"temporary",speakerName:"同事A",characterId:null,avatar:""},
     {kind:"temporary",speakerName:"同事B",characterId:null,avatar:""},
-  ],
-);
+  ]));
 
 // Registered character labels must still resolve to the actual character.
 const registered = parseRoleplaySegments("江辰遠：我知道了。", roles, { isUser: true });
@@ -108,10 +104,10 @@ assert.match(groupTurn, /buildRoleplayResponseGuidelines/u);
 
 // The real single/group render and player-submit call sites must explicitly
 // mark player-authored messages so unmatched labels never use the active avatar.
-assert.match(app, /parseRoleplaySegments\\(displayText, roles, \\{isUser:user,allowUnknownSpeakers:!user\\}\\)/u);
-assert.match(app, /parseRoleplaySegments\\(displayContent,roleplayRoles,\\{isUser,allowUnknownSpeakers:!isUser&&!isSystem\\}\\)/u);
-assert.match(app, /parseRoleplaySegments\\(text, availableRoles, \\{isUser:true\\}\\)/u);
-assert.match(app, /const messageInput=\\$\\('messageInput'\\);\\s*if\\(messageInput\\) messageInput\\.value='';/u);
+assert.match(app, /parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user\}\)/u);
+assert.match(app, /parseRoleplaySegments\(displayContent,roleplayRoles,\{isUser,allowUnknownSpeakers:!isUser&&!isSystem\}\)/u);
+assert.match(app, /parseRoleplaySegments\(text, availableRoles, \{isUser:true\}\)/u);
+assert.match(app, /const messageInput=\$\('messageInput'\);\\s*if\(messageInput\) messageInput\\.value='';/u);
 assert.match(guidelines, /場景隔離與資訊來源/u);
 assert.match(guidelines, /不得把這些內容寫成角色親眼目睹、親耳聽到/u);
 assert.match(guidelines, /角色只能知道訊息實際包含的部分/u);
