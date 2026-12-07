@@ -566,6 +566,7 @@ Deno.serve(async (request) => {
     p_user_id: user.id, p_turn_id: turnId, p_speeches: speeches, p_phone_updates: phoneUpdatesForRpc,
     p_suggested_replies: suggestedReplies,
   });
+  let recoveredSavedMessages: any[] | null = null;
   if (completeError || completed !== "completed") {
     // A completion RPC that acquires the transaction locks after the deadline
     // must lose to the timeout policy, even if the provider returned content.
@@ -578,20 +579,44 @@ Deno.serve(async (request) => {
         retryAllowed: false,
       }, refunded.confirmed ? 200 : 503);
     }
-    // If persistence definitely did not settle, refund atomically. If the
-    // completion committed but its acknowledgement was lost, the refund RPC
-    // refuses to reverse a settled charge and the turn remains reconcilable.
-    const refunded = await refund(admin, user.id, turnId, "group_reply_persistence_failed");
-    if (refunded.confirmed) {
-      const { data: persistedTurn } = await admin.from("chat_group_turns")
-        .select("failure_code").eq("id", turnId).eq("user_id", user.id).maybeSingle();
-      if (persistedTurn?.failure_code === "provider_timeout" ||
-          persistedTurn?.failure_code === "provider_timeout_watchdog") {
-        return json({ status: "timed_out", error: "provider_timeout", balance: refunded.balance, retryAllowed: false });
+
+    // The database transaction may have committed while the RPC acknowledgement
+    // was lost. Verify the atomic turn, charge, and saved speech before refunding.
+    const [turnCheck, chargeCheck, messageCheck] = await Promise.all([
+      admin.from("chat_group_turns").select("status,failure_code,suggested_replies")
+        .eq("id", turnId).eq("user_id", user.id).maybeSingle(),
+      admin.from("chat_group_turn_charges").select("status")
+        .eq("group_turn_id", turnId).eq("user_id", user.id).maybeSingle(),
+      admin.from("chat_group_messages")
+        .select("id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at")
+        .eq("group_id", groupId).eq("turn_id", turnId).is("deleted_at", null)
+        .order("sequence_no", { ascending: true }),
+    ]);
+    const completionCommitted = !turnCheck.error && !chargeCheck.error &&
+      turnCheck.data?.status === "completed" && chargeCheck.data?.status === "settled";
+    if (completionCommitted) {
+      if (messageCheck.error || !messageCheck.data?.length) {
+        return json({ status: "needs_reconciliation", error: "completed_turn_read_failed", retryAllowed: false }, 503);
       }
-      return json({ status: "refunded", error: "group_reply_persistence_failed", balance: refunded.balance, retryAllowed: false });
+      recoveredSavedMessages = messageCheck.data;
+      console.warn("group_chat_turn_completion_ack_recovered", {
+        turnId, messageCount: recoveredSavedMessages.length,
+      });
+    } else {
+      // If persistence did not settle, refund atomically. The RPC itself is the
+      // final guard against refunding a turn that settled during this check.
+      const refunded = await refund(admin, user.id, turnId, "group_reply_persistence_failed");
+      if (refunded.confirmed) {
+        const { data: persistedTurn } = await admin.from("chat_group_turns")
+          .select("failure_code").eq("id", turnId).eq("user_id", user.id).maybeSingle();
+        if (persistedTurn?.failure_code === "provider_timeout" ||
+            persistedTurn?.failure_code === "provider_timeout_watchdog") {
+          return json({ status: "timed_out", error: "provider_timeout", balance: refunded.balance, retryAllowed: false });
+        }
+        return json({ status: "refunded", error: "group_reply_persistence_failed", balance: refunded.balance, retryAllowed: false });
+      }
+      return json({ status: "needs_reconciliation", error: "group_reply_persistence_unknown", retryAllowed: false }, 503);
     }
-    return json({ status: "needs_reconciliation", error: "group_reply_persistence_unknown", retryAllowed: false }, 503);
   }
 
   let nextStoryWorldState = {
@@ -614,11 +639,16 @@ Deno.serve(async (request) => {
     }
   }
 
-  const { data: saved, error: savedError } = await admin.from("chat_group_messages")
-    .select("id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at")
-    .eq("group_id", groupId).eq("turn_id", turnId).is("deleted_at", null)
-    .order("sequence_no", { ascending: true });
-  if (savedError || !saved?.length) return json({ status: "needs_reconciliation", error: "completed_turn_read_failed", retryAllowed: false }, 503);
+  let saved = recoveredSavedMessages;
+  if (!saved) {
+    const savedResult = await admin.from("chat_group_messages")
+      .select("id,group_id,scene_id,turn_id,sequence_no,speaker_type,character_id,speaker_snapshot,content,created_at")
+      .eq("group_id", groupId).eq("turn_id", turnId).is("deleted_at", null)
+      .order("sequence_no", { ascending: true });
+    saved = savedResult.data;
+    if (savedResult.error) return json({ status: "needs_reconciliation", error: "completed_turn_read_failed", retryAllowed: false }, 503);
+  }
+  if (!saved?.length) return json({ status: "needs_reconciliation", error: "completed_turn_read_failed", retryAllowed: false }, 503);
   scheduleGroupMemorySummary(admin, groupId, user.id, apiKey, provider.model || MODEL, provider.provider || "deepinfra");
 
   return json({
