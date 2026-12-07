@@ -7,7 +7,7 @@ const guidelines = await readFile(new URL("../supabase/functions/_shared/rolepla
 // Player-authored third-party labels must never inherit the sole active character avatar.
 assert.match(app, /const activeAlias = !options\.isUser && !role && !isNpcSpeaker && options\.allowActiveAlias && roles\.length === 1/u);
 assert.match(app, /同事\|同學\|朋友/u);
-assert.match(app, /kind:isNpcSpeaker\?'temporary'/u);
+assert.match(app, /kind\s*:\s*isNpcSpeaker\s*\?\s*[\'"]temporary[\'"]/u);
 
 // The shared rule is used by both single and group turn generation; assert the
 // exact scene-knowledge boundary remains in the shared contract.
