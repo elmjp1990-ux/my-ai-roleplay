@@ -42,8 +42,6 @@ export function buildRoleplayResponseGuidelines(mode: RoleplayResponseMode): str
 }
 
 
-export const POYOZZ_ROLEPLAY_MIN_REPLY_CHARS = 320;
-
 /** Always return three non-empty, distinct choices grounded in the current reply. */
 export function ensureThreeDistinctRoleplaySuggestions(values: unknown[], reply: string): string[] {
   const fallback = buildFallbackSuggestedReplies(reply);
