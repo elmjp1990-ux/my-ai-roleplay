@@ -158,12 +158,12 @@ assert.match(html,/setTimeout\(\(\)=>\{timedOut=true;resolve\(\);\},70000\)/,
 // Per-message persisted suggestions override stale session metadata on reload.
 assert.match(html, /s\.suggestions=savedData\.suggestions!==false/,
   'the persisted suggestion visibility toggle must be restored before rendering the composer');
-assert.ok(html.includes("const persistedSuggestions=Array.isArray(message.suggested_replies)?Array.from({length:3},(_,index)=>String(message.suggested_replies[index]||'').trim()):[];"),
-  'cloud history hydration must preserve each suggestion slot, including blanks');
+assert.ok(html.includes("const persistedSuggestions=Array.isArray(message.suggested_replies)?message.suggested_replies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[];"),
+  'cloud history hydration must preserve only non-empty suggestions');
 assert.ok(html.includes("if(Array.isArray(message.suggested_replies))normalized.suggestedReplies=persistedSuggestions;"),
   'the per-message suggestion column must remain authoritative without compacting slots');
-assert.ok(html.includes("const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());"),
-  'Story responses must preserve three positional slots rather than compacting later suggestions');
+assert.ok(html.includes("const validResponseSuggestions=responseSuggestions.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);"),
+  'Story responses must keep only valid, non-empty suggestions without blank padding');
 
 // Refresh Story relationship state once through renderConversation after settlement.
 assert.match(html, /render\(\);\s*if\(s\.storyMode\) storyPhoneRuntimeCache\.delete/);
