@@ -19,7 +19,7 @@ export function mergeGroupSuggestedReplies(currentSuggestions: unknown): string[
   return Array.from({ length: 3 }, (_, index) => asText(current[index]));
 }
 
-export function parseGroupSuggestedReplies(raw: string, previousSuggestions: unknown = []): string[] {
+export function parseGroupSuggestedRepliesDetailed(raw: string, previousSuggestions: unknown = []) {
   const objectText = extractJsonObject(asText(raw));
   let root: Record<string, unknown> = {};
   if (objectText) {
@@ -29,7 +29,11 @@ export function parseGroupSuggestedReplies(raw: string, previousSuggestions: unk
     : Array.isArray(root.suggestedReplies) ? root.suggestedReplies
     : Array.isArray(root.suggestions) ? root.suggestions
     : [];
-  return resolveRoleplaySuggestions(suggestions, previousSuggestions).suggestions;
+  return resolveRoleplaySuggestions(suggestions, previousSuggestions);
+}
+
+export function parseGroupSuggestedReplies(raw: string, previousSuggestions: unknown = []): string[] {
+  return parseGroupSuggestedRepliesDetailed(raw, previousSuggestions).suggestions;
 }
 
 export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["phoneUpdates"]) {
