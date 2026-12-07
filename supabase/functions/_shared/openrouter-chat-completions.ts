@@ -117,10 +117,12 @@ async function requestFromProvider(
       Array.isArray(message.content) ? message.content.map((part) => {
         const item = asRow(part);
         return typeof item.text === "string" ? item.text : "";
-      }).join("\\n") : "";
+      }).join("
+") : "";
     const rawOutputText = rawContent || (typeof payload.output_text === "string" ? payload.output_text : "");
     const rawRefusalText = asText(message.refusal) || (Array.isArray(message.annotations)
-      ? message.annotations.map((item) => asRow(item)).map((item) => asText(item.refusal || item.text)).filter(Boolean).join("\\n")
+      ? message.annotations.map((item) => asRow(item)).map((item) => asText(item.refusal || item.text)).filter(Boolean).join("
+")
       : "");
     const finishReason = asText(firstChoice.finish_reason || payload.finish_reason ||
       asRow(payload.incomplete_details).reason);
