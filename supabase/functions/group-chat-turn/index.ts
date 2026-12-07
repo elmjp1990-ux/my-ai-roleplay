@@ -8,7 +8,7 @@ import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, findLatestValidRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLatestValidRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
 import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
@@ -519,7 +519,7 @@ Deno.serve(async (request) => {
   const envelopeResult = parseGroupTurnEnvelopeDetailed(provider.result.text, speakers, asText(group.player_name) || playerName);
   const parsed = envelopeResult.envelope;
   const groupSpeechChars = parsed
-    ? parsed.speeches.reduce((total, speech) => total + Array.from(speech.content).length, 0)
+    ? parsed.speeches.reduce((total, speech) => total + countRoleplayChineseCharacters(speech.content), 0)
     : 0;
   const suggestionResolution = parseGroupSuggestedRepliesDetailed(provider.result.text, previousAiGroupSuggestions);
   const suggestedReplies = suggestionResolution.suggestions;
