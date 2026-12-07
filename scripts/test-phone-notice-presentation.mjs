@@ -128,9 +128,9 @@ assert.match(html, /latestAssistantSuggestionMessage/,
   'Cloud roleplay metadata must identify the latest assistant message with suggestions');
 assert.match(html, /message === latestAssistantSuggestionMessage/,
   'Cloud roleplay metadata must persist suggestions on the exact latest assistant message');
-assert.match(html, /latestAssistantSuggestions/,
+assert.match(html, /latestAssistantMessage/,
   'Cloud hydration must restore suggestions from the latest assistant turn before session fallback');
-assert.match(html, /suggestedReplies:message\.suggestedReplies\.slice\(0,3\)/,
+assert.match(html, /suggestedReplies:message\.suggestedReplies\.map\(value=>String\(value\|\|'\'\)\.trim\(\)\)\.filter\(Boolean\)\.slice\(0,3\)/,
   'Assistant-turn suggestion metadata must be bounded to three options');
 assert.ok(html.includes('const preview=latestAssistantPreview(s)'), 'Single-chat list must not use the latest player message or narration');
 assert.ok(html.includes('firstSpokenDialoguePreview(item.preview.content)'), 'Group previews must also strip narration');
