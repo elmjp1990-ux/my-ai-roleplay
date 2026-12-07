@@ -293,7 +293,7 @@ assert.match(groupCreateSource,/player_persona:playerPersonaForSave/,'Group crea
 assert.match(groupCreateSource,/updated\.player_persona!==playerPersonaForSave/,'Group creation must read back and verify the exact frozen persona');
 assert.match(html,/const selected=presets\.find\(item=>String\(item\.id\)===String\(groupPersonaPickerSelection\)\)/,'A saved persona may only be applied after an explicit picker selection');
 assert.match(html,/if\(!selected\)\{toast\('請先選擇一組人設。'\)/,'The saved-persona picker must not auto-select the default preset');
-assert.match(readFileSync('supabase/functions/_shared/roleplay-response-guidelines.ts','utf8'),/至少 320 個中文字元/,'Single and group main replies must explicitly target more than 300 Chinese characters');
+assert.match(readFileSync('supabase/functions/_shared/roleplay-response-guidelines.ts','utf8'),/至少 800 個中文字元/,'Single and group main replies must explicitly target at least 800 Chinese characters');
 assert.match(env,/resolveRoleplaySuggestions\(rawSuggestions, options\.previousSuggestedReplies\)/,'Single Story must use fresh AI suggestions or the previous valid AI set');
 assert.match(groupEnvelope,/resolveRoleplaySuggestions\(suggestions, previousSuggestions\)/,'Group chat must use fresh AI suggestions or the previous valid AI set');
 assert.match(groupEnvelope,/stablePrior/,'Group phone state must resolve by persistent field_id before legacy title matching');
