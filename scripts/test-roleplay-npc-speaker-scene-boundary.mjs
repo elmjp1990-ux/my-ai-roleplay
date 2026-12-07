@@ -107,7 +107,7 @@ assert.match(groupTurn, /buildRoleplayResponseGuidelines/u);
 assert.match(app, /parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user\}\)/u);
 assert.match(app, /parseRoleplaySegments\(displayContent,roleplayRoles,\{isUser,allowUnknownSpeakers:!isUser&&!isSystem\}\)/u);
 assert.match(app, /parseRoleplaySegments\(text, availableRoles, \{isUser:true\}\)/u);
-assert.match(app, /const messageInput=\$\('messageInput'\);\\s*if\(messageInput\) messageInput\\.value='';/u);
+assert.match(app, /const messageInput=\$\('messageInput'\);\s*if\(messageInput\) messageInput\.value='';/u);
 assert.match(guidelines, /場景隔離與資訊來源/u);
 assert.match(guidelines, /不得把這些內容寫成角色親眼目睹、親耳聽到/u);
 assert.match(guidelines, /角色只能知道訊息實際包含的部分/u);
