@@ -21,7 +21,7 @@ export function resolveRoleplaySuggestions(
   const prior = validSuggestionSet(previous);
   if (fresh) {
     const normalize = (items: string[]) => items.map((item) =>
-      item.normalize("NFKC").replace(/\\s+/gu, "").toLocaleLowerCase()
+      item.normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase()
     );
     // Identical suggestions are not a meaningful update; keep them but flag the stale turn.
     if (prior && normalize(fresh).every((item, index) => item === normalize(prior)[index])) {
