@@ -162,7 +162,7 @@ assert.doesNotMatch(source, /requestStoryGeneration/,
   "single Story must not keep a private provider wrapper beside the shared transport");
 assert.doesNotMatch(groupSource, /fetch\(/,
   "group Story must use the shared provider transport, not its own HTTP request");
-assert.match(openRouterShared, /provider:\s*\{[\s\S]{0,120}buildOpenRouterProviderOptions\(/);
+assert.match(openRouterShared, /provider:\s*\{[\s\S]{0,120}buildOpenRouterProviderOptions\(/,
   "all chat and summary requests must use the shared approved provider allowlist");
 
 console.log("Dual-model Story chat and five-turn memory-summary contract passed.");
