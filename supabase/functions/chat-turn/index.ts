@@ -10,7 +10,7 @@ import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } fr
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asDbRow, asTrimmedString as asString, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, findLatestValidRoleplaySuggestions, resolveRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, findLatestValidRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
 import { STORY_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
