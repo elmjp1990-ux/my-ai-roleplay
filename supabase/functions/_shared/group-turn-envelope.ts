@@ -183,13 +183,15 @@ export function filterGroupPhoneNotificationsToConfiguredFields(
     const titleKey = normalizePhoneTitle(title);
     // Title/index compatibility is for legacy snapshots only. A row carrying
     // a stable ID must never be rebound to a different author field.
-    const legacyPrevious = previous.filter((item) => !asText(item.field_id));
+    const legacyPrevious = previous.filter((item) =>
+      !asText(item.field_id) || asText(item.field_id).startsWith("legacy-")
+    );
     const titleMatch = legacyPrevious.find((item) => normalizePhoneTitle(item.title) === titleKey);
     const indexedPrior = legacyPrevious.find((item) =>
       Number.isInteger(item.field_index) && item.field_index === index &&
       normalizePhoneTitle(item.title) === titleKey
     );
-    const prior = ids[index] ? stablePrior : titleMatch ?? indexedPrior;
+    const prior = stablePrior ?? titleMatch ?? indexedPrior;
     return prior && asText(prior.body) ? [{
       title, body: asText(prior.body).slice(0, 500), field_index: index,
       ...(ids[index] ? { field_id: ids[index] } : {}),
