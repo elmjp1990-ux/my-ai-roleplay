@@ -257,7 +257,7 @@ Deno.serve(async (request) => {
       .in("id", characterIds) : Promise.resolve({ data: [], error: null }),
     admin.from("chat_group_turns").select("suggested_replies")
       .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
-      .neq("id", turnId).order("created_at", { ascending: false }).limit(3),
+      .neq("id", turnId).order("created_at", { ascending: false }).limit(20),
   ]);
   if (historyResult.error || charactersResult.error) {
     const refunded = await refund(admin, user.id, turnId, "character_context_lookup_failed");
