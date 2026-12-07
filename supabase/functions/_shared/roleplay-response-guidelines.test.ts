@@ -30,7 +30,7 @@ Deno.test("latest valid prior AI suggestion set skips newer malformed history en
 Deno.test("fresh suggestions win; missing slots are filled one-by-one from previous AI suggestions", () => {
   const fresh = [
     "我想先問清楚你剛才提到的工作安排，再決定是否一起過去看看現場。",
-    "我把手邊的事情先收好，直接陪你去確認工地目前的進度與狀況。",
+    "我把手邊的事情先收好，直接陪你去確認工地目前的進度與狀況，也順便確認明天的安排。",
     "我先不急著答應，想知道你今天是不是還有其他重要的事情要處理。",
   ];
   const previous = [
