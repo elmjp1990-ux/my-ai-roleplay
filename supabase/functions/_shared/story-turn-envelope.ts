@@ -194,7 +194,7 @@ function extractStoryJsonObject(text: string): string {
 }
 
 function extractEmbeddedStoryReplyText(text: string): string {
-  const match = text.match(/"reply"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/s);
+  const match = text.match(/"reply"\s*:\s*"((?:\\.|[^"\\])*)"/s);
   if (!match?.[1]) return "";
   try {
     const decoded = JSON.parse('"' + match[1] + '"');
