@@ -30,7 +30,11 @@ export type OpenRouterCompletionResult = {
   finishReason: string;
 };
 
-export type OpenRouterResponseFormat =\n  | { type: "json_object" }\n  | { type: "json_schema"; json_schema: { name: string; strict: true; schema: Record<string, unknown> } };\n\ntype RequestOptions = {
+export type OpenRouterResponseFormat =
+  | { type: "json_object" }
+  | { type: "json_schema"; json_schema: { name: string; strict: true; schema: Record<string, unknown> } };
+
+type RequestOptions = {
   messages: OpenRouterChatMessage[];
   apiKey: string;
   model?: string;
@@ -76,7 +80,10 @@ async function requestFromProvider(
       model,
       messages: options.messages,
       temperature: options.temperature ?? 0.85,
-      provider: {\n        ...buildOpenRouterProviderOptions(provider),\n        ...(options.responseFormat ? { require_parameters: true } : {}),\n      },
+      provider: {
+        ...buildOpenRouterProviderOptions(provider),
+        ...(options.responseFormat ? { require_parameters: true } : {}),
+      },
     };
     if (Number.isFinite(options.maxTokens) && Number(options.maxTokens) > 0) {
       body.max_tokens = Math.floor(Number(options.maxTokens));
