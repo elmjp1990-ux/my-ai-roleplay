@@ -1,12 +1,14 @@
 import { assertEquals } from "jsr:@std/assert";
 import {
   buildRoleplayResponseGuidelines,
-  ensureThreeDistinctRoleplaySuggestions,
+  resolveRoleplaySuggestions,
+  POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS,
   POYOZZ_ROLEPLAY_MIN_REPLY_CHARS,
 } from "./roleplay-response-guidelines.ts";
 
 Deno.test("single and group prompts require one-shot 320+ character roleplay replies", () => {
   assertEquals(POYOZZ_ROLEPLAY_MIN_REPLY_CHARS, 320);
+  assertEquals(POYOZZ_ROLEPLAY_MAX_OUTPUT_TOKENS, 4096);
   for (const mode of ["single", "group"] as const) {
     const prompt = buildRoleplayResponseGuidelines(mode);
     assertEquals(prompt.includes("至少 320 個中文字元"), true);
@@ -15,9 +17,18 @@ Deno.test("single and group prompts require one-shot 320+ character roleplay rep
   }
 });
 
-Deno.test("suggestions are always three distinct, non-empty choices from the current reply", () => {
-  const result = ensureThreeDistinctRoleplaySuggestions(["重複選項", "重複選項", ""], "角色提到明天要去工地確認進度。");
-  assertEquals(result.length, 3);
-  assertEquals(result.every((item) => item.trim().length >= 30 && item.trim().length <= 90), true);
-  assertEquals(new Set(result.map((item) => item.normalize("NFKC").replace(/\\s+/gu, ""))).size, 3);
+Deno.test("fresh suggestions win; missing or invalid suggestions reuse the previous AI set", () => {
+  const fresh = [
+    "我想先問清楚你剛才提到的工作安排，再決定是否一起過去看看現場。",
+    "我把手邊的事情先收好，直接陪你去確認工地目前的進度與狀況。",
+    "我先不急著答應，想知道你今天是不是還有其他重要的事情要處理。",
+  ];
+  const previous = [
+    "我想先問清楚你剛才提到的工作安排，再決定是否一起過去看看現場。",
+    "我把手邊的事情先收好，直接陪你去確認工地目前的進度與狀況。",
+    "我先不急著答應，想知道你今天是不是還有其他重要的事情要處理。",
+  ];
+  assertEquals(resolveRoleplaySuggestions(fresh, previous), { suggestions: fresh, source: "current" });
+  assertEquals(resolveRoleplaySuggestions(["短句"], previous), { suggestions: previous, source: "previous" });
+  assertEquals(resolveRoleplaySuggestions([], []), { suggestions: [], source: "missing" });
 });
