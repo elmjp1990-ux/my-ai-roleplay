@@ -6,6 +6,7 @@ const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const guidelines = await readFile(new URL("../supabase/functions/_shared/roleplay-response-guidelines.ts", import.meta.url), "utf8");
 const singleTurn = await readFile(new URL("../supabase/functions/chat-turn/index.ts", import.meta.url), "utf8");
 const groupTurn = await readFile(new URL("../supabase/functions/group-chat-turn/index.ts", import.meta.url), "utf8");
+const encounterScene = await readFile(new URL("../encounter-scene.js", import.meta.url), "utf8");
 
 // Execute the real parser function in isolation so this test checks behavior,
 // not merely whether a particular source-code phrase exists.
@@ -77,6 +78,15 @@ assert.equal(JSON.stringify(multipleAiNpcs.map(({kind,speakerName,characterId,av
     {kind:"temporary",speakerName:"同事B",characterId:null,avatar:""},
   ]));
 
+// A player identity accidentally emitted as a speaker prefix is suppressed, never
+// rendered as a character or an unrelated temporary NPC.
+const playerIdentityPrefix = parseRoleplaySegments("Una Kao：我已經到了。", roles, {
+  isUser: false, allowUnknownSpeakers: true, playerNames: ["Una Kao"],
+});
+assert.equal(playerIdentityPrefix[0].kind, "plain");
+assert.equal(playerIdentityPrefix[0].speakerName, "");
+assert.equal(playerIdentityPrefix[0].text, "我已經到了。");
+
 // Registered character labels must still resolve to the actual character.
 const registered = parseRoleplaySegments("江辰遠：我知道了。", roles, { isUser: true });
 assert.equal(registered[0].kind, "character");
@@ -104,9 +114,17 @@ assert.match(groupTurn, /buildRoleplayResponseGuidelines/u);
 
 // The real single/group render and player-submit call sites must explicitly
 // mark player-authored messages so unmatched labels never use the active avatar.
-assert.match(app, /parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user\}\)/u);
-assert.match(app, /parseRoleplaySegments\(displayContent,roleplayRoles,\{isUser,allowUnknownSpeakers:!isUser&&!isSystem\}\)/u);
-assert.match(app, /parseRoleplaySegments\(text, availableRoles, \{isUser:true\}\)/u);
+assert.match(app, /parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user,playerNames:currentPlayerSpeakerNames\(\)\}\)/u);
+assert.match(app, /parseRoleplaySegments\(displayContent,roleplayRoles,\{isUser,allowUnknownSpeakers:!isUser&&!isSystem,playerNames:currentPlayerSpeakerNames\(\)\}\)/u);
+assert.match(app, /parseRoleplaySegments\(text, availableRoles, \{isUser:true,playerNames:currentPlayerSpeakerNames\(\)\}\)/u);
+assert.match(app, /if \(segment.kind === 'plain' \|\| segment.kind === 'user'\) return formatMessage\(segment.text \|\| ''\)/u,
+  "player-authored messages must render without a player name or avatar");
+assert.doesNotMatch(app, /currentUser\(\)\?\.nickname \|\| '你'\) \+ '<\/div>' \+ formatMessage\(displayText\)/u,
+  "single-chat player messages must not render the account nickname");
+assert.match(encounterScene, /parseRoleplaySegments\(source,roles,\{allowUnknownSpeakers:true,playerNames\}\)/u,
+  "Encounter must use the same registered-character and supplementary-NPC parser");
+assert.match(encounterScene, /encounterBeatMarkup\(beat,speakerCharacter,typeof currentPlayerSpeakerNames==='function'\?currentPlayerSpeakerNames\(\):\[\]\)/u,
+  "Encounter must suppress the current player's own identity in speaker labels");
 assert.match(app, /const messageInput=\$\('messageInput'\);\s*if\(messageInput\) messageInput\.value='';/u);
 assert.match(guidelines, /場景隔離與資訊來源/u);
 assert.match(guidelines, /不得把這些內容寫成角色親眼目睹、親耳聽到/u);
