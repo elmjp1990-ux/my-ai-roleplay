@@ -34,6 +34,23 @@ const unknownNpc = parseRoleplaySegments("櫃台人員：請問有預約嗎？",
 assert.equal(unknownNpc[0].kind, "temporary");
 assert.equal(unknownNpc[0].characterId, null);
 
+// A user-invented personal name must work without adding it to any NPC whitelist.
+const inventedNameNpc = parseRoleplaySegments("林沐晴：我剛好也要去樓下。", roles, {
+  isUser: true, allowActiveAlias: true,
+});
+assert.equal(inventedNameNpc[0].kind, "temporary");
+assert.equal(inventedNameNpc[0].speakerName, "林沐晴");
+assert.equal(inventedNameNpc[0].characterId, null);
+assert.equal(inventedNameNpc[0].avatar, "");
+
+// AI-authored invented names must also remain independent supplementary speakers.
+const aiInventedNameNpc = parseRoleplaySegments("周予安：我先幫你留個位置。", roles, {
+  isUser: false, allowUnknownSpeakers: true,
+});
+assert.equal(aiInventedNameNpc[0].kind, "temporary");
+assert.equal(aiInventedNameNpc[0].speakerName, "周予安");
+assert.equal(aiInventedNameNpc[0].characterId, null);
+
 // Registered character labels must still resolve to the actual character.
 const registered = parseRoleplaySegments("江辰遠：我知道了。", roles, { isUser: true });
 assert.equal(registered[0].kind, "character");
