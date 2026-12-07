@@ -177,14 +177,19 @@ export function filterGroupPhoneNotificationsToConfiguredFields(
   if (!prompts.length) return previous.slice(0, 8).filter((item) => asText(item.title) && asText(item.body));
   const ids = configuredFieldIds(speaker);
   return prompts.flatMap((title, index) => {
-    const stablePrior = previous.find((item) => Boolean(ids[index] && item.field_id === ids[index]));
+    const stablePrior = ids[index]
+      ? previous.find((item) => item.field_id === ids[index])
+      : undefined;
     const titleKey = normalizePhoneTitle(title);
-    const titleMatch = previous.find((item) => normalizePhoneTitle(item.title) === titleKey);
-    const indexedPrior = previous.find((item) =>
+    // Title/index compatibility is for legacy snapshots only. A row carrying
+    // a stable ID must never be rebound to a different author field.
+    const legacyPrevious = previous.filter((item) => !asText(item.field_id));
+    const titleMatch = legacyPrevious.find((item) => normalizePhoneTitle(item.title) === titleKey);
+    const indexedPrior = legacyPrevious.find((item) =>
       Number.isInteger(item.field_index) && item.field_index === index &&
       normalizePhoneTitle(item.title) === titleKey
     );
-    const prior = stablePrior ?? titleMatch ?? indexedPrior;
+    const prior = ids[index] ? stablePrior : titleMatch ?? indexedPrior;
     return prior && asText(prior.body) ? [{
       title, body: asText(prior.body).slice(0, 500), field_index: index,
       ...(ids[index] ? { field_id: ids[index] } : {}),
@@ -330,8 +335,14 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
     const explicitFieldId = asText(notice.field_id);
     const ids = configuredFieldIds(speaker);
     const stableIdIndex = explicitFieldId ? ids.findIndex((id) => id === explicitFieldId) : -1;
-    // field_id is durable across edits; field_index remains a legacy position hint.
-    const targetIndex = stableIdIndex >= 0 ? stableIdIndex
+    // A supplied stable ID is authoritative: an unknown ID is stale metadata,
+    // not permission to fall back to the same array index.
+    if (explicitFieldId && stableIdIndex < 0) {
+      warningCount += 1;
+      return;
+    }
+    // field_index remains a compatibility hint only when no stable ID is supplied.
+    const targetIndex = explicitFieldId ? stableIdIndex
       : explicitIndex !== null ? explicitIndex : title ? matchedIndex : preferredIndex;
     if (prompts.length && (targetIndex < 0 || targetIndex >= prompts.length)) {
       warningCount += 1;
