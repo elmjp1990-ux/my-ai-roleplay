@@ -38,6 +38,7 @@ Deno.test("shared OpenRouter transport applies model options, privacy policy and
     const body = JSON.parse(String(capturedInit?.body));
     assertEquals(body.model, "openai/gpt-oss-20b");
     assertEquals(body.temperature, 0.2);
+    assertEquals(body.max_tokens, undefined, "roleplay transport must not add a local output-token ceiling");
     assertEquals(body.response_format, { type: "json_object" });
     assertEquals(body.provider, { ...buildOpenRouterProviderOptions(), require_parameters: true });
     assertEquals(body.messages, [{ role: "user", content: "summarize" }]);
