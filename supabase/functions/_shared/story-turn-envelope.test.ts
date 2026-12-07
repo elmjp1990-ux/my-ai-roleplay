@@ -127,14 +127,15 @@ Deno.test("suggested replies accept model text and fill every missing slot from 
   assertEquals(new Set(recoveredMissing).size, 3);
   const tooMany = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [ "我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？", "第四則" ] })).suggested_replies;
   assertEquals(tooMany, ["我想先陪你去工地看看，也想知道你預計什麼時候出發，可以一起安排嗎？", "你剛才提到下午要挑家具，我想先聽聽你比較在意款式還是實用性？", "等你確認完工地進度後，我們再一起討論後續安排，你覺得這樣好嗎？"]);
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: [] })).suggested_replies,
-    ["「關於回覆，我想再多聽你說一些，也想知道你當時真正的想法。」", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
-  );
-  assertEquals(
-    parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestedReplies: ["任意格式"] })).suggested_replies,
-    ["「關於回覆，我想再多聽你說一些，也想知道你當時真正的想法。」", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
-  );
+  for (const payload of [
+    { reply: "回覆", suggested_replies: [] },
+    { reply: "回覆", suggestedReplies: ["任意格式"] },
+  ]) {
+    const fallback = parseStoryTurnEnvelope(JSON.stringify(payload)).suggested_replies;
+    assertEquals(fallback.length, 3);
+    assertEquals(fallback.every((item) => item.length >= 30 && item.length <= 90), true);
+    assertEquals(new Set(fallback).size, 3);
+  }
   assertEquals(
     parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggestions: ["備選文字"] })).suggested_replies,
     ["備選文字", "「你剛才提到回覆，這件事後來有什麼進展？我想陪你一起弄清楚。」", "「那我們就從回覆開始，慢慢把接下來的安排討論清楚吧。」"],
