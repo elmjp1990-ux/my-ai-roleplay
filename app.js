@@ -7595,6 +7595,11 @@ function conversationTypingIndicatorHTML() {
 }
 // **...** and *...* are narration markers. Legacy single-asterisk *...* narration remains supported.
 // Roleplay speaker prefix display. The message author remains the authenticated player.
+function currentPlayerSpeakerNames() {
+  const account=currentUser()||{};
+  return [...new Set([account.nickname,account.handle,account.displayName,account.name,'你']
+    .map(value=>String(value||'').trim()).filter(Boolean))];
+}
 function parseRoleplaySegments(raw, roles = [], options = {}) {
   const text = String(raw ?? '');
   const segments = [];
@@ -7655,11 +7660,6 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
   }
   if (!segments.length) return [{kind:options.isUser?'user':'plain',speakerName:'',characterId:null,avatar:'',text}];
   return segments;
-}
-function currentPlayerSpeakerNames() {
-  const account=currentUser()||{};
-  return [...new Set([account.nickname,account.handle,account.displayName,account.name,'你']
-    .map(value=>String(value||'').trim()).filter(Boolean))];
 }
 function renderCharacterSpeechSegments(raw, role = {}) {
   const name = String(role.name || '角色');
