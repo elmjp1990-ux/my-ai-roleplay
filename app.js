@@ -6270,7 +6270,7 @@ function renderGroupConversation() {
     // Group replies use m.content (not m.text), so they must be parsed here separately.
     // Otherwise “夜辰：...” stays plain text and never renders the character portrait.
     const displayContent=replaceRoleplayVariables(m.content || '',group.playerName || state.account?.nickname || '你',member?.name || '角色');
-    const segments=!isSystem ? parseRoleplaySegments(displayContent,roleplayRoles,{allowUnknownSpeakers:!isUser&&!isSystem}) : [];
+    const segments=!isSystem ? parseRoleplaySegments(displayContent,roleplayRoles,{isUser,allowUnknownSpeakers:!isUser&&!isSystem}) : [];
     const hasSpeaker=segments.some(segment=>segment.kind==='character'||segment.kind==='temporary');
     const summonedByPlayer=isUser && segments.some(segment=>segment.kind==='character');
     // Match single chat: player identity is rendered only inside roleplay segments when needed.
@@ -7760,7 +7760,7 @@ function renderMessages(scroll = true) {
     // Always derive presentation from the authoritative raw message text.
     // displaySegments may survive in legacy session_data after an edit and must
     // never override newer chat_messages.content.
-    const segments = parseRoleplaySegments(displayText, roles, {allowActiveAlias:user,allowUnknownSpeakers:!user});
+    const segments = parseRoleplaySegments(displayText, roles, {isUser:user,allowUnknownSpeakers:!user});
     const hasSpeaker = segments.some(segment => segment.kind === 'character' || segment.kind === 'temporary');
     const summonedByPlayer = user && segments.some(segment => segment.kind === 'character');
     const contentHTML = hasSpeaker
@@ -11257,7 +11257,7 @@ const {
           toast(mention.reason + '，請確認角色名稱；本次沒有送出或扣款。');
           break;
         }
-        const displaySegments = parseRoleplaySegments(text, availableRoles, {allowActiveAlias:true})
+        const displaySegments = parseRoleplaySegments(text, availableRoles, {isUser:true})
           .map(({avatar:_avatar,...segment})=>segment);
         const messageMeta = {
           displaySegments,
@@ -11307,7 +11307,8 @@ const {
         }
 
         drafts[s.id]='';
-        $('messageInput').value='';
+        const messageInput=$('messageInput');
+        if(messageInput) messageInput.value='';
         persist();
         // runPendingChatTurn owns its best-effort repaint and must start even
         // when the caller's message-list renderer is temporarily unavailable.
