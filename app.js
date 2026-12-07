@@ -7624,7 +7624,7 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
       .map(name => String(name || '').trim()).filter(Boolean);
     if (playerNames.some(name => name.toLocaleLowerCase() === speakerName.toLocaleLowerCase())) {
       // A player's own identity is never a visible in-world speaker or NPC.
-      segments.push({kind:'plain',speakerName:'',characterId:null,avatar:'',text:match[2] || ''});
+      segments.push({kind:'user',speakerName:'',characterId:null,avatar:'',text:match[2] || ''});
       continue;
     }
     const exact = roles.filter(role => String(role.name || '').trim() === speakerName);
@@ -7711,7 +7711,19 @@ function roleplaySegmentHTML(segment, options = {}) {
     const content=String(segment.text||'');
     return '<div class="roleplay-segment is-action"><div class="narration">'+formatMessage(content)+'</div></div>';
   }
-  if (segment.kind === 'plain' || segment.kind === 'user') return formatMessage(segment.text || '');
+  if (segment.kind === 'user') {
+    const parts=String(segment.text || '').split(/(\\*\\*[\\s\\S]*?\\*\\*|\\*(?!\\*)[\\s\\S]+?\\*(?!\\*))/gu).filter(Boolean);
+    return parts.map(part => {
+      const isDoubleNarration=part.startsWith('**') && part.endsWith('**') && part.length>=4;
+      const isSingleNarration=part.startsWith('*') && !part.startsWith('**') && part.endsWith('*') && !part.endsWith('**');
+      if(isDoubleNarration||isSingleNarration){
+        const narration=isDoubleNarration?part.slice(2,-2):part.slice(1,-1);
+        return '<div class="roleplay-segment is-action"><div class="narration">'+formatMessage(narration)+'</div></div>';
+      }
+      return '<div class="roleplay-segment is-player-speech">'+formatMessage(part)+'</div>';
+    }).join('');
+  }
+  if (segment.kind === 'plain') return formatMessage(segment.text || '');
   const name = segment.speakerName;
   const temporaryHue = [...String(name || '?')].reduce((hash, char) => (hash * 31 + char.codePointAt(0)) >>> 0, 7) % 360;
   const characterAvatar = segment.kind !== 'user' && segment.avatar
