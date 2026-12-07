@@ -115,7 +115,7 @@ assert.match(html,/parseRoleplaySegments\(displayText, roles, \{isUser:user,allo
 assert.match(html,/const previousText=m\.text, wasEdited=!!m\.edited, previousDisplaySegments=m\.displaySegments/);
 assert.match(html,/m\.text=text;m\.edited=true;[\s\S]*?delete m\.displaySegments/,
   'editing a player message must invalidate any in-memory display cache');
-assert.match(html,/const segments = parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user\}\)/,
+assert.match(html,/const segments = parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user,playerNames:currentPlayerSpeakerNames\(\)\}\)/,
   'single-chat display must always parse the current raw message instead of rendering cached segments');
 assert.doesNotMatch(html,/m\.displaySegments\.map\(segment/,
   'legacy displaySegments must never override the latest edited raw message');
