@@ -32,6 +32,16 @@ export function resolveRoleplaySuggestions(
   if (prior) return { suggestions: prior, source: "previous" };
   return { suggestions: [], source: "missing" };
 }
+/** Find the newest complete, distinct AI suggestion set from newest-first history rows. */
+export function findLatestValidRoleplaySuggestions(candidateSets: unknown): string[] {
+  if (!Array.isArray(candidateSets)) return [];
+  for (const candidate of candidateSets) {
+    const resolved = resolveRoleplaySuggestions([], candidate);
+    if (resolved.source === "previous") return resolved.suggestions;
+  }
+  return [];
+}
+
 /** Canonical roleplay writing contract shared by single-character and group chats. */
 export function buildRoleplayResponseGuidelines(mode: RoleplayResponseMode): string {
   const shared = [
