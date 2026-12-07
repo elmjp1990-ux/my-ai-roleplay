@@ -392,3 +392,26 @@ Deno.test("group stale stable field ids never fall back to title or index", () =
     field_id: "replacement-field-id",
   }]);
 });
+
+
+Deno.test("group legacy synthetic field ids can migrate by canonical title", () => {
+  const speaker = {
+    id: "a",
+    name: "夜辰",
+    phoneSettings: { noticePrompts: [
+      { id: "legacy-0-hash", display: "今日穿搭", instruction: "依場景更新" },
+    ] },
+    phoneNotifications: [{
+      field_index: 0,
+      field_id: "legacy-0",
+      title: "今日穿搭",
+      body: "既有舊狀態",
+    }],
+  };
+  assertEquals(filterGroupPhoneNotificationsToConfiguredFields(speaker), [{
+    title: "今日穿搭",
+    body: "既有舊狀態",
+    field_index: 0,
+    field_id: "legacy-0-hash",
+  }]);
+});
