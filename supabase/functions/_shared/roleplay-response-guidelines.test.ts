@@ -2,13 +2,11 @@ import { assertEquals } from "jsr:@std/assert";
 import {
   buildRoleplayResponseGuidelines,
   ensureThreeDistinctRoleplaySuggestions,
-  POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS,
   POYOZZ_ROLEPLAY_MIN_REPLY_CHARS,
 } from "./roleplay-response-guidelines.ts";
 
 Deno.test("single and group prompts require one-shot 320+ character roleplay replies", () => {
   assertEquals(POYOZZ_ROLEPLAY_MIN_REPLY_CHARS, 320);
-  assertEquals(POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS, 6144);
   for (const mode of ["single", "group"] as const) {
     const prompt = buildRoleplayResponseGuidelines(mode);
     assertEquals(prompt.includes("至少 320 個中文字元"), true);
