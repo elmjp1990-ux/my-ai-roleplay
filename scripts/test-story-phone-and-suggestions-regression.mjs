@@ -294,8 +294,8 @@ assert.match(groupCreateSource,/updated\.player_persona!==playerPersonaForSave/,
 assert.match(html,/const selected=presets\.find\(item=>String\(item\.id\)===String\(groupPersonaPickerSelection\)\)/,'A saved persona may only be applied after an explicit picker selection');
 assert.match(html,/if\(!selected\)\{toast\('請先選擇一組人設。'\)/,'The saved-persona picker must not auto-select the default preset');
 assert.match(readFileSync('supabase/functions/_shared/roleplay-response-guidelines.ts','utf8'),/至少 320 個中文字元/,'Single and group main replies must explicitly target more than 300 Chinese characters');
-assert.match(env,/resolveRoleplaySuggestions\(rawSuggestions, options\.previousSuggestedReplies\)/,'Single Story must return three distinct suggestions from the current reply');
-assert.match(groupEnvelope,/resolveRoleplaySuggestions\(suggestions, previousSuggestions\)/,'Group chat must return three distinct suggestions from the current speeches');
+assert.match(env,/resolveRoleplaySuggestions\(rawSuggestions, options\.previousSuggestedReplies\)/,'Single Story must use fresh AI suggestions or the previous valid AI set');
+assert.match(groupEnvelope,/resolveRoleplaySuggestions\(suggestions, previousSuggestions\)/,'Group chat must use fresh AI suggestions or the previous valid AI set');
 assert.match(groupEnvelope,/stablePrior/,'Group phone state must resolve by persistent field_id before legacy title matching');
 assert.match(phoneFields,/const idIndex = state\?\.field_id[\s\S]*?matchingTitleIndex/,'Single Story phone state must resolve by persistent field_id before title fallback');
 assert.match(phoneEditor,/phoneFieldId/,'Author editor must preserve the same field id when a title or order changes');
