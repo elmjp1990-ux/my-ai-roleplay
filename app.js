@@ -7772,11 +7772,9 @@ function renderMessages(scroll = true) {
     const segments = parseRoleplaySegments(displayText, roles, {isUser:user,allowUnknownSpeakers:!user,playerNames:currentPlayerSpeakerNames()});
     const hasSpeaker = segments.some(segment => segment.kind === 'character' || segment.kind === 'temporary');
     const summonedByPlayer = user && segments.some(segment => segment.kind === 'character');
-    const contentHTML = hasSpeaker
+    const contentHTML = hasSpeaker || user
       ? '<div class="roleplay-segments">' + segments.map(segment => roleplaySegmentHTML(segment, {summonedByPlayer})).join('') + '</div>'
-      : !user
-        ? '<div class="roleplay-segments">' + segments.map(segment=>roleplaySegmentHTML(segment)).join('') + '</div>'
-        : formatMessage(displayText);
+      : '<div class="roleplay-segments">' + segments.map(segment=>roleplaySegmentHTML(segment)).join('') + '</div>';
     const latestEditableMessage=isLatestEditableChatMessage(s.messages,m,'role',['user','assistant'],s.cloudSearchJump);
     const actionButtons=(m.role==='user'||m.role==='assistant')
       ? renderMessageActionBar({
