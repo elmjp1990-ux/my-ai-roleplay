@@ -13,12 +13,6 @@ const asObject = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const asText = (value: unknown): string => typeof value === "string" ? value.trim() : "";
 
-/** Keep this turn's three suggestion positions stable; never recycle older turns. */
-export function mergeGroupSuggestedReplies(currentSuggestions: unknown): string[] {
-  const current = Array.isArray(currentSuggestions) ? currentSuggestions : [];
-  return Array.from({ length: 3 }, (_, index) => asText(current[index]));
-}
-
 export function parseGroupSuggestedRepliesDetailed(raw: string, previousSuggestions: unknown = []) {
   const objectText = extractJsonObject(asText(raw));
   let root: Record<string, unknown> = {};
