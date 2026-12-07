@@ -92,7 +92,9 @@ export function filterStoryPhoneStatesToConfiguredPrompts(
     );
     const explicitIndex = Number.isInteger(state?.field_index) && state.field_index >= 0
       && state.field_index < configuredTitles.length ? state.field_index : null;
-    const matchingIndex = idIndex >= 0 ? idIndex
+    // A persisted stable ID is authoritative. If it no longer exists in the
+    // current author config, never attach its old state to a same-title/index field.
+    const matchingIndex = state?.field_id ? idIndex
       : matchingTitleIndex >= 0 ? matchingTitleIndex
       : explicitIndex !== null && configuredTitles[explicitIndex] === savedTitle && !usedIndexes.has(explicitIndex)
         ? explicitIndex : -1;
