@@ -6,7 +6,8 @@ on:
       - "supabase/functions/_shared/roleplay-response-guidelines.ts"
       - "supabase/functions/_shared/roleplay-response-guidelines.test.ts"
       - "supabase/functions/_shared/roleplay-output-schemas.ts"
-      - "supabase/functions/_shared/roleplay-output-schemas.test.ts"\n      - "supabase/functions/_shared/roleplay-800-char-preservation.test.ts"
+      - "supabase/functions/_shared/roleplay-output-schemas.test.ts"
+      - "supabase/functions/_shared/roleplay-800-char-preservation.test.ts"
       - "supabase/migrations/20261207090000_story_phone_stable_field_identity.sql"
       - "supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql"
       - "scripts/test-story-phone-and-suggestions-regression.mjs"
@@ -86,6 +87,7 @@ on:
       - "supabase/functions/_shared/roleplay-response-guidelines.test.ts"
       - "supabase/functions/_shared/roleplay-output-schemas.ts"
       - "supabase/functions/_shared/roleplay-output-schemas.test.ts"
+      - "supabase/functions/_shared/roleplay-800-char-preservation.test.ts"
       - "supabase/migrations/20261207090000_story_phone_stable_field_identity.sql"
       - "supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql"
       - "scripts/test-story-phone-and-suggestions-regression.mjs"
@@ -292,6 +294,8 @@ jobs:
         run: deno test supabase/functions/_shared/roleplay-response-guidelines.test.ts
       - name: Test strict single and group roleplay output schemas
         run: deno test supabase/functions/_shared/roleplay-output-schemas.test.ts
+      - name: Run ten single/group 800-character preservation regression cases
+        run: deno test supabase/functions/_shared/roleplay-800-char-preservation.test.ts
       - name: Type-check Story chat-turn Edge Function
         run: deno check supabase/functions/chat-turn/index.ts
       - name: Type-check Group Story chat-turn Edge Function
