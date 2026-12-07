@@ -6,7 +6,7 @@ export const STORY_TURN_RESPONSE_FORMAT = {
     schema: {
       type: "object",
       properties: {
-        reply: { type: "string", description: "主回覆至少 320 個中文字元，目標 350 至 600 個中文字元；只計 reply 本文，不可用附屬欄位補字數。" },
+        reply: { type: "string", description: "長篇主回覆至少 800 個中文字元，目標 800 至 1100 個中文字元；只計 reply 字串正文，絕不可把手機、好感、世界狀態、建議回覆或 JSON 其他欄位算入字數。動作與對白交錯呈現。" },
         relationship_event: {
           anyOf: [
             {
@@ -56,7 +56,7 @@ export const STORY_TURN_RESPONSE_FORMAT = {
         },
         suggested_replies: {
           type: "array",
-          description: "恰好三則不同方向、30 至 90 個中文字的玩家視角回應；不可輸出角色旁白、角色台詞或公版模板。",
+          description: "優先輸出三則不同方向、30 至 90 個中文字的玩家視角回應；若本輪只產生一至兩則有效建議，剩餘位置由系統逐則沿用上一回合 AI 產生且未重複的建議；不可輸出角色旁白、角色台詞或公版模板。",
           items: { type: "string", description: "玩家可直接送出的自然回覆，不是角色回覆或旁白。" },
         },
         story_world_state: {
@@ -99,7 +99,7 @@ export const GROUP_TURN_RESPONSE_FORMAT = {
       properties: {
         speeches: {
           type: "array",
-          description: "所有角色主回覆合計至少 320 個中文字元，目標 350 至 600 個中文字元。",
+          description: "所有角色 speeches.content 正文合計至少 800 個中文字元，目標 800 至 1100 個中文字元；只計 speeches.content，不計其他欄位。",
           items: {
             type: "object",
             properties: {
