@@ -7712,7 +7712,7 @@ function roleplaySegmentHTML(segment, options = {}) {
     return '<div class="roleplay-segment is-action"><div class="narration">'+formatMessage(content)+'</div></div>';
   }
   if (segment.kind === 'user') {
-    const parts=String(segment.text || '').split(/(\\*\\*[\\s\\S]*?\\*\\*|\\*(?!\\*)[\\s\\S]+?\\*(?!\\*))/gu).filter(Boolean);
+    const parts=String(segment.text || '').split(/(\*\*[\s\S]*?\*\*|\*(?!\*)[\s\S]+?\*(?!\*))/gu).filter(Boolean);
     return parts.map(part => {
       const isDoubleNarration=part.startsWith('**') && part.endsWith('**') && part.length>=4;
       const isSingleNarration=part.startsWith('*') && !part.startsWith('**') && part.endsWith('*') && !part.endsWith('**');
