@@ -2369,7 +2369,7 @@ function chatSessionData(s) {
     (!s.cloudOwned && s.messages?.[0]?.role === 'assistant' ? s.messages[0] : null);
   const lastMessage = (s.messages || []).at(-1);
   const latestAssistantSuggestionMessage=[...(s.messages||[])].reverse().find(message=>
-    message.role==='assistant'&&Array.isArray(message.suggestedReplies)&&message.suggestedReplies.length>0
+    message.role==='assistant'&&Array.isArray(message.suggestedReplies)
   );
   return {
     name:s.name || '', archived:!!s.archived, hidden:!!s.hidden,
@@ -2387,7 +2387,7 @@ function chatSessionData(s) {
     }:null,
     pinned:!!s.pinned, persona:s.persona || '', personaCustom:s.personaCustom === true || (s.personaCustom !== false && !!s.persona),
     suggestions:s.suggestions !== false,
-    suggestedReplies:Array.isArray(s.suggestedReplies) ? Array.from({length:3},(_,index)=>String(s.suggestedReplies[index]||'').trim()) : ['', '', ''],
+    suggestedReplies:Array.isArray(s.suggestedReplies) ? s.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3) : [],
     background:s.background || 'avatar',
     startedAt:s.startedAt || Date.now(), archivedAt:s.archivedAt || null,
     hasUserMessage:s.cloudHasUserMessage===true ||
@@ -2412,7 +2412,7 @@ function chatSessionData(s) {
         )
         .map(message => [message.id, {
           ...(message.role === 'user' ? {aiTargetId:message.aiTargetId || null,commandType:message.commandType || null} : {}),
-          ...(message.role === 'assistant' ? {suggestedReplies:message.suggestedReplies.slice(0,3).map(value=>String(value||'').trim())} : {})
+          ...(message.role === 'assistant' ? {suggestedReplies:message.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3)} : {})
         }]))
     },
     pendingTurn:s.pendingTurn && isUuid(s.pendingTurn.turnId) && isUuid(s.pendingTurn.userMessageId) && isUuid(s.pendingTurn.assistantMessageId)
@@ -2483,7 +2483,7 @@ async function saveChatSessionToCloud(s, options = {}) {
       // Restore the persisted toggle before rendering the suggestion panel; otherwise
       // a stale local default can hide valid per-message suggestions after reload.
       s.suggestions=savedData.suggestions!==false;
-      s.suggestedReplies=Array.isArray(savedData.suggestedReplies)?Array.from({length:3},(_,index)=>String(savedData.suggestedReplies[index]||'').trim()):['','',''];
+      s.suggestedReplies=Array.isArray(savedData.suggestedReplies)?savedData.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[];
       s.cloudRoleplayMeta=savedData.roleplayMeta&&typeof savedData.roleplayMeta==='object'?savedData.roleplayMeta:{};
       s.pendingTurn=savedData.pendingTurn&&isUuid(savedData.pendingTurn.turnId)&&isUuid(savedData.pendingTurn.userMessageId)&&isUuid(savedData.pendingTurn.assistantMessageId)
         ? {turnId:savedData.pendingTurn.turnId,userMessageId:savedData.pendingTurn.userMessageId,assistantMessageId:savedData.pendingTurn.assistantMessageId,createdAt:Number(savedData.pendingTurn.createdAt)||Date.now()}
@@ -2549,7 +2549,7 @@ async function saveChatSessionToCloud(s, options = {}) {
       const existingData=existing.data.session_data&&typeof existing.data.session_data==='object'?existing.data.session_data:{};
       s.memories=Array.isArray(existingData.memories)?existingData.memories:[];
       s.album=Array.isArray(existingData.album)?existingData.album:[];
-      s.suggestedReplies=Array.isArray(existingData.suggestedReplies)?Array.from({length:3},(_,index)=>String(existingData.suggestedReplies[index]||'').trim()):['','',''];
+      s.suggestedReplies=Array.isArray(existingData.suggestedReplies)?existingData.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[];
       s.cloudRoleplayMeta=existingData.roleplayMeta&&typeof existingData.roleplayMeta==='object'?existingData.roleplayMeta:{};
       s.encounterMode=existing.data.chat_mode==='encounter'||s.encounterMode===true;
       s.storyMode=existingData.storyMode===true||s.storyMode===true;
@@ -2801,7 +2801,7 @@ async function recoverSettledPendingChatTurn(s, turn) {
     if(!data||data.role!=='assistant'||!String(data.content||'').trim())return false;
     const at=data.created_at?new Date(data.created_at).getTime():Date.now();
     const suggestions=Array.isArray(data.suggested_replies)
-      ?Array.from({length:3},(_,index)=>String(data.suggested_replies[index]||'').trim()):[];
+      ?data.suggested_replies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[];
     const existing=(s.messages||[]).find(message=>message.id===data.id);
     if(existing){
       existing.text=String(data.content);
@@ -3119,7 +3119,7 @@ async function executePendingChatTurn(s) {
   }
   const replyWasAdded = !s.messages.some(message => message.id === reply.id);
   const responseSuggestions=Array.isArray(result.suggestedReplies)?result.suggestedReplies:Array.isArray(result.suggested_replies)?result.suggested_replies:[];
-  const validResponseSuggestions=Array.from({length:3},(_,index)=>String(responseSuggestions[index]||'').trim());
+  const validResponseSuggestions=responseSuggestions.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);
   // Never substitute unrelated generic replies when contextual suggestions are absent.
   s.suggestedReplies=validResponseSuggestions;
   if (replyWasAdded) {
@@ -7436,11 +7436,12 @@ async function loadStoryRelationshipState(session) {
 function conversationSuggestionsHTML(s) {
   if(!s?.suggestions)return '';
   const hasPlayerMessage=typeof s?.hasUserMessageOverride==='boolean'?s.hasUserMessageOverride:hasUserMessage(s);
-  const latestAssistantSuggestions=[...(s.messages||[])].reverse().find(message=>
-    message.role==='assistant'&&Array.isArray(message.suggestedReplies)&&message.suggestedReplies.length>0
-  )?.suggestedReplies;
-  const replies=Array.isArray(latestAssistantSuggestions)?latestAssistantSuggestions.slice(0,3)
-    :(Array.isArray(s.suggestedReplies)?s.suggestedReplies.slice(0,3):[]);
+  const latestAssistantMessage=[...(s.messages||[])].reverse().find(message=>
+    message.role==='assistant'&&Array.isArray(message.suggestedReplies)
+  );
+  const replies=latestAssistantMessage
+    ?latestAssistantMessage.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3)
+    :(Array.isArray(s.suggestedReplies)?s.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[]);
   return `<div class="suggestions">
     <details class="suggestions-panel"${replies.length>0?' open':''}>
       <summary>建議回覆 <span class="suggestions-count">${replies.length>0?`${replies.length} 則可選・點選卡片即可帶入`:'尚無建議回覆'}</span></summary>
