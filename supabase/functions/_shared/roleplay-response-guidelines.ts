@@ -2,7 +2,7 @@ export type RoleplayResponseMode = "single" | "group";
 
 export const POYOZZ_ROLEPLAY_MIN_REPLY_CHARS = 800;
 
-export type RoleplaySuggestionSource = "current" | "mixed" | "previous" | "missing";
+export type RoleplaySuggestionSource = "current" | "mixed" | "partial" | "previous" | "missing";
 
 function validSuggestionSet(values: unknown): string[] | null {
   if (!Array.isArray(values) || values.length !== 3) return null;
@@ -47,7 +47,7 @@ export function resolveRoleplaySuggestions(
   }
   if (fresh.length === 3) return { suggestions: fresh, source: "current" };
   if (fresh.length > 0 && merged.length > fresh.length) return { suggestions: merged, source: "mixed" };
-  if (fresh.length > 0) return { suggestions: fresh, source: "current" };
+  if (fresh.length > 0) return { suggestions: fresh, source: "partial" };
   if (prior.length > 0) return { suggestions: prior, source: "previous" };
   return { suggestions: [], source: "missing" };
 }
