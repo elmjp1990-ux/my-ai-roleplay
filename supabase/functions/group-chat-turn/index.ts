@@ -2,7 +2,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { findPrivateContextLeak, preparePrivateContext } from "../_shared/private-context-guard.ts";
 import { collectDerivedPrivateProfileValues, formatCharacterAiProfilePrompt } from "../_shared/character-ai-profile-prompt.ts";
-import { filterGroupPhoneNotificationsToConfiguredFields, parseGroupSuggestedReplies, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "../_shared/group-turn-envelope.ts";
+import { filterGroupPhoneNotificationsToConfiguredFields, parseGroupSuggestedRepliesDetailed, parseGroupTurnEnvelopeDetailed, serializeGroupPhoneUpdatesForRpc } from "../_shared/group-turn-envelope.ts";
 import { buildGroupMemoryContext, getGroupHistoryLimit, isCurrentGroupMemorySummary } from "../_shared/group-memory-context.ts";
 import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
@@ -520,7 +520,8 @@ Deno.serve(async (request) => {
   const groupSpeechChars = parsed
     ? parsed.speeches.reduce((total, speech) => total + Array.from(speech.content).length, 0)
     : 0;
-  const suggestedReplies = parseGroupSuggestedReplies(provider.result.text, previousGroupSuggestions[0] || []);
+  const suggestionResolution = parseGroupSuggestedRepliesDetailed(provider.result.text, previousGroupSuggestions[0] || []);
+  const suggestedReplies = suggestionResolution.suggestions;
   if (!parsed) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_parsing", failureCode: envelopeResult.errorCode || "invalid_group_turn_envelope", validationErrors: [envelopeResult.errorCode || "invalid_group_turn_envelope"] });
     console.warn("group_chat_turn_envelope_rejected", {
@@ -545,7 +546,8 @@ Deno.serve(async (request) => {
       phone_nonempty_count: parsed.phoneUpdates.reduce((total, update) =>
         total + update.notifications.filter((notice) => Boolean(notice.body.trim())).length, 0),
       suggested_reply_count: suggestedReplies.filter(Boolean).length,
-      suggestions_reused_from_previous: Boolean(previousGroupSuggestions[0]?.length === 3 && JSON.stringify(suggestedReplies) === JSON.stringify(previousGroupSuggestions[0])),
+      suggested_replies_source: suggestionResolution.source,
+      suggestions_reused_from_previous: suggestionResolution.source === "previous",
       finish_reason: provider.finishReason || null,
     },
   });
