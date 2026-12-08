@@ -244,6 +244,8 @@ assert.doesNotMatch(walletUiSource,/圖片生成券/,'Voucher balance must be sh
 assert.doesNotMatch(storeCssSource,/\.store-package-gem-mark/,'Obsolete per-package gem ornaments must stay removed');
 assert.doesNotMatch(html, /<style\b/i, 'Main HTML must not retain inline style blocks after policy footer extraction.');
 assert.match(appSource,/items\.splice\(chatListVisibleLimit\)/,'Single and group chats must share a combined ten-room initial list');
+assert.match(appSource,/chatListVisibleLimit=10/,'Opening the chat list must reset the first page to ten rooms');
+assert.match(appSource,/chatListVisibleLimit\+=10/,'Scrolling the merged list must reveal the next ten rooms');
 assert.match(appSource,/Promise\.allSettled\(loads\)/,'Single and group chat list pages must hydrate together');
 assert.match(appSource,/!chatSessionListPager\.initialLoaded\|\|!groupPrototype\.groupsLoaded/,'The merged list must wait for both initial pages before showing either chat type');
 assert.match(appSource,/const cloudPreview=String\(session\?\.lastMessagePreview\|\|''\)\.trim\(\)/,'Single chat must display compact cloud preview without opening the room');
