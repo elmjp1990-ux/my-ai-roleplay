@@ -27,8 +27,11 @@
 @keyframes memory-photo-twinkle { to { transform:rotate(18deg) scale(.7); opacity:.35; } }
 @media(max-width:480px){.memory-photo-generating-card{gap:10px;padding:8px}.memory-photo-generating-frame{flex-basis:96px;width:96px;height:96px}}
 \n
-[data-action="chat-overlay"][data-kind="album"]{position:relative;overflow:visible!important}
+.memory-photo-album-anchor{position:relative!important;display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;overflow:visible!important}
+.memory-photo-album-anchor>[data-action="chat-overlay"][data-kind="album"]{position:relative!important;overflow:visible!important}
 .memory-photo-unread-dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;display:block;border:2px solid var(--panel);border-radius:50%;background:#a879d8;box-shadow:0 0 0 2px #a879d833;z-index:80;pointer-events:none}
-.memory-photo-unread-hint{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:90;padding:5px 9px;border:1px solid color-mix(in srgb,#a879d8 48%,var(--border));border-radius:9px;background:color-mix(in srgb,var(--panel2) 90%,#a879d8 10%);color:var(--text);font-size:11px;font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 5px 18px #0005;animation:memory-album-notice-float 2s ease-in-out infinite}
+.memory-photo-unread-hint{position:absolute;top:calc(100% + 10px);left:50%;right:auto;transform:translateX(-50%);z-index:999;padding:6px 10px;border:1px solid color-mix(in srgb,#a879d8 55%,var(--border));border-radius:9px;background:color-mix(in srgb,var(--panel2) 92%,#a879d8 8%);color:var(--text);font-size:11px;font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 5px 18px #0005;animation:memory-album-notice-float 2s ease-in-out infinite}
+.memory-photo-unread-hint:before{content:"";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);border:6px solid transparent;border-bottom-color:color-mix(in srgb,#a879d8 55%,var(--border))}
+.memory-photo-unread-hint:after{content:"👆";position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);font-size:15px;line-height:1;filter:drop-shadow(0 1px 2px #0005)}
 @keyframes memory-album-notice-float{0%,100%{translate:0 0;opacity:.94}50%{translate:0 3px;opacity:1}}
-@media(max-width:520px){.memory-photo-unread-hint{font-size:10px;left:auto;right:-28px;transform:none}}
+@media(max-width:520px){.memory-photo-unread-hint{font-size:10px}}
