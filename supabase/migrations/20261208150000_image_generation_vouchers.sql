@@ -69,7 +69,7 @@ CREATE OR REPLACE FUNCTION public.grant_image_generation_vouchers(
   p_user_id uuid, p_amount integer, p_reference_id text
 ) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $grant_image_vouchers$
 DECLARE
   v_balance integer;
 BEGIN
@@ -104,7 +104,7 @@ BEGIN
     'granted',p_amount,'balance_image_generation_vouchers',v_balance
   );
 END;
-$;
+$grant_image_vouchers$;
 REVOKE ALL ON FUNCTION public.grant_image_generation_vouchers(uuid,integer,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.grant_image_generation_vouchers(uuid,integer,text) TO service_role;
 
