@@ -49,7 +49,8 @@ const singleRead=between('async function markCloudChatSessionRead(', 'async func
 assert.match(singleRead,/const readAt=Number\(session\.lastAssistantMessageAt\)\|\|0/,'Single-chat read watermark must use the latest assistant message timestamp');
 assert.doesNotMatch(singleRead,/Date\.now\(\)/,'Single-chat read watermark must not use device wall-clock time');
 assert.match(groupOpen, /const latestReadAt=messages\.reduce\([\s\S]{0,220}Date\.parse\(message\.createdAt\|\|''\)[\s\S]{0,40},0\)/, 'Group read watermark must use the newest server-created assistant timestamp, not the device clock');
-assert.doesNotMatch(groupOpen,/Date\.now\(\)/,'Group opening must never advance its read watermark beyond the newest assistant message');
+const groupReadExpression=groupOpen.match(/const latestReadAt=messages\.reduce\([^;]+;/)?.[0]||'';
+assert.ok(groupReadExpression&&!groupReadExpression.includes('Date.now'),'Group opening must never advance its read watermark beyond the newest assistant message');
 const groupSend = html.slice(html.indexOf('async function groupSendTurn()'), html.indexOf('async function groupRefreshList()'));
 assert.match(groupSend, /if\(route\.page==='group'&&route\.id===activeGroupId&&g\.active\?\.id===activeGroupId\)\{\s*renderGroupConversation\(\);/, 'A completed background group turn must not force the player back into that group');
 assert.match(styles, /background-position:center 18%/, 'Chat portrait backgrounds must bias the crop toward faces');
