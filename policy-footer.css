@@ -2,4 +2,6 @@
 .poyozz-policy-footer a{color:inherit;text-decoration:none}
 .poyozz-policy-footer a:hover{color:var(--text);text-decoration:underline}
 @media(min-width:768px){.poyozz-policy-footer{padding-bottom:24px}}
+body.conversation .poyozz-policy-footer,
+body.group-chat-page:not(:has(.group-wizard)) .poyozz-policy-footer{display:none!important}
 #modal a[href*="policy-center"]{color:var(--text);text-decoration:underline;text-underline-offset:3px}
