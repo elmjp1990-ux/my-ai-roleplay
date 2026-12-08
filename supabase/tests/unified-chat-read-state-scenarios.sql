@@ -17,7 +17,6 @@ DO $$
 DECLARE
   v_read bigint;
   v_count integer;
-  v_now bigint;
 BEGIN
   -- Existing single-chat JSON watermarks must be backfilled before first use.
   SELECT last_read_at INTO v_read
@@ -53,17 +52,6 @@ BEGIN
   );
   IF v_read <> 3000 THEN RAISE EXCEPTION 'valid group read watermark moved backwards: %',v_read; END IF;
 
-  -- A stale future database watermark must be repaired on the next valid read.
-  UPDATE public.chat_conversation_read_states SET last_read_at=9000
-  WHERE user_id='70000000-0000-4000-8000-000000000001'
-    AND conversation_type='group'
-    AND conversation_id='72000000-0000-4000-8000-000000000001';
-  v_now := floor(extract(epoch FROM clock_timestamp() + interval '1 hour') * 1000)::bigint;
-  v_read := public.mark_chat_conversation_read(
-    'group','72000000-0000-4000-8000-000000000001',v_now
-  );
-  IF v_read <> 3000 THEN RAISE EXCEPTION 'future group watermark was not repaired: %',v_read; END IF;
-
   SELECT count(*) INTO v_count
   FROM public.get_my_chat_conversation_read_states(
     'single',ARRAY['71000000-0000-4000-8000-000000000001']::uuid[]
@@ -85,6 +73,27 @@ BEGIN
   END;
 END
 $$;
+RESET ROLE;
+
+-- Simulate an old device that persisted a future group read watermark. The
+-- authenticated RPC must repair it back to the newest real assistant message.
+UPDATE public.chat_conversation_read_states SET last_read_at=9000
+WHERE user_id='70000000-0000-4000-8000-000000000001'
+  AND conversation_type='group'
+  AND conversation_id='72000000-0000-4000-8000-000000000001';
+SET ROLE authenticated;
+DO $
+DECLARE
+  v_read bigint;
+  v_now bigint;
+BEGIN
+  v_now := floor(extract(epoch FROM clock_timestamp() + interval '1 hour') * 1000)::bigint;
+  v_read := public.mark_chat_conversation_read(
+    'group','72000000-0000-4000-8000-000000000001',v_now
+  );
+  IF v_read <> 3000 THEN RAISE EXCEPTION 'future group watermark was not repaired: %',v_read; END IF;
+END
+$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000002',false);
