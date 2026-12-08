@@ -345,7 +345,11 @@ assert.ok(memoryPhotoCapture.includes("await refreshWalletBalance()"), "photo ge
 assert.ok(memoryPhotoCapture.includes("setUnread();"), "photo generation submit must immediately show an unread cue");
 assert.ok(memoryAlbum.includes("clearMemoryPhotoAlbumUnread()"), "opening the chat album must clear the unread cue");
 assert.ok(memoryPhotoCapture.indexOf("dialog.close();") < memoryPhotoCapture.indexOf("await readCaptureReference(dialog)"), "capture dialog must close before slow image preparation");
-assert.ok(memoryAlbum.includes("anchor.appendChild(dot)") && memoryAlbum.includes("anchor.appendChild(hint)"), "album unread dot and floating hint must be real DOM elements");
+assert.ok(memoryAlbum.includes("button.appendChild(dot)"), "purple unread dot must be anchored directly to the album button");
+assert.ok(memoryAlbum.includes("document.body.appendChild(hint)"), "album hint must escape chat header stacking and overflow contexts");
+assert.ok(memoryAlbum.includes("getBoundingClientRect()") && memoryAlbum.includes("positionMemoryPhotoAlbumHint"), "album hint must follow the actual album button viewport position");
+assert.ok(memoryAlbum.includes("repositionMemoryPhotoAlbumHints") && memoryAlbum.includes("addEventListener('resize'") && memoryAlbum.includes("addEventListener('scroll'"), "album hint must reposition after viewport resize and scrolling");
+assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("position:fixed") && fs.readFileSync("memory-photo-states.css","utf8").includes("--memory-photo-pointer-offset"), "album hint pointer must align to the button even when the hint is clamped near viewport edges");
 assert.ok(memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "album unread hint copy must be attached to the album button");
 assert.ok(appHtml.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
 const albumNoticeCss=fs.readFileSync("memory-photo-states.css","utf8");
