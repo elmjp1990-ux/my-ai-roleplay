@@ -133,6 +133,7 @@ assert.match(memoryPhotoGenerationSource, /statusData\?\.status\s*===\s*'failed'
   'Extracted polling module must preserve failed generation handling.');
 const sourceHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const chatSessionSyncSource = fs.readFileSync(path.join(root, 'chat-session-sync.js'), 'utf8');
 const combinedAppSource = sourceHtml + appSource;
 assert.ok(html.includes('<script src="./app.js"></script>'), 'Main application must load from the extracted app.js file.');
 assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]{10000,}<\/script>/i, 'Index HTML must not retain a large inline application script.');
@@ -251,6 +252,7 @@ assert.match(appSource,/!chatSessionListPager\.initialLoaded\|\|!groupPrototype\
 assert.match(appSource,/const cloudPreview=String\(session\?\.lastMessagePreview\|\|''\)\.trim\(\)/,'Single chat must display compact cloud preview without opening the room');
 assert.doesNotMatch(appSource,/點擊載入最近訊息/,'The obsolete click-to-load preview label must stay removed');
 assert.doesNotMatch(appSource,/wallet-vouchers|store-package-gem-mark/,'Voucher balance and package gem ornaments must not appear in shared header/shop card markup');
+assert.match(chatSessionSyncSource,/lastReadAt:safeLastReadAt/,'Cloud single-chat read state must be bounded by its latest assistant message');
 
 assert.doesNotMatch(shellCssSource, /\.group-chat-entry|\.city-character-bookmark|#memoryCaptureAvatar|\.memory-photo-generating-card|\.memory-photo-unread-hint/,
   'Extracted feature selectors must have one stylesheet owner.');
