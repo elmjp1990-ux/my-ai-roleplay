@@ -200,13 +200,13 @@ assert.match(storyStart,/function isMissingRpcSchemaCacheError/);
 
 
 const backgroundPicker = frontend.slice(frontend.indexOf('function renderChatSettingsOverlay'), frontend.indexOf('function groupDiaryStorageKey'));
-assert.match(frontend, /awaitingAuthoritativeBackground=s\\.cloudOwned===true&&s\\.cloudSessionDataLoaded!==true/,
+assert.ok(frontend.includes("awaitingAuthoritativeBackground=s.cloudOwned===true&&s.cloudSessionDataLoaded!==true"),
   "cloud-owned chats must not flash a stale avatar before authoritative session data loads");
-assert.match(frontend, /selectedBackground==='none'\\|\\|selectedBackground\\.startsWith\\('memory-photo:'\\)\\|\\|awaitingAuthoritativeBackground/,
+assert.ok(frontend.includes("selectedBackground==='none'||selectedBackground.startsWith('memory-photo:')||awaitingAuthoritativeBackground"),
   "saved memory-photo backgrounds must remain hidden until their signed URL is ready");
-assert.match(backgroundPicker, /\\.eq\\('chat_type','group'\\)\\s*\\.eq\\('group_id',ctx\\.id\\)/,
+assert.ok(backgroundPicker.includes(".eq('chat_type','group')") && backgroundPicker.includes(".eq('group_id',ctx.id)"),
   "group background picker must query photos for the active group");
-assert.match(backgroundPicker, /memoryPhotoSignedUrlManager\\.getMany/,
+assert.ok(backgroundPicker.includes("memoryPhotoSignedUrlManager.getMany"),
   "group background thumbnails must use the shared signed URL manager");
-assert.doesNotMatch(backgroundPicker, /ctx\\.group\\.memoryPhotos\\|\\|\\[\\]/,
+assert.ok(!backgroundPicker.includes("ctx.group.memoryPhotos||[]"),
   "group picker must not depend on an unhydrated in-memory photo list");
