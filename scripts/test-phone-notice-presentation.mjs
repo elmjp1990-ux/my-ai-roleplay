@@ -140,8 +140,9 @@ assert.ok(html.includes('typing-dots') && shellStyles.includes('.typing-dots i{'
 assert.ok(!html.includes('🟢'), 'Reply indicator must not add a redundant green status dot');
 
 assert.ok(html.includes("return value||'你有新訊息'"), 'Narration-only assistant replies must show the new-message fallback');
-assert.ok(html.includes("return session?.cloudMessagesLoaded===false?'點擊載入最近訊息':'你有新訊息'"),
-  'Missing spoken dialogue must never fall back to narration');
+assert.ok(html.includes("const cloudPreview=String(session?.lastMessagePreview||'').trim()"),
+  'Single-chat list must use the cloud latest-message preview before opening a room');
+assert.ok(!html.includes('點擊載入最近訊息'), 'Chat list must not ask users to click to load the latest message');
 assert.ok(html.includes('lastAssistantMessageAt') && html.includes('lastReadAt'), 'Unread state must track assistant messages and read watermark');
 assert.ok(html.includes('chat-unread-pill') && html.includes('新訊息'), 'Unread sessions must show the compact new-message pill');
 assert.match(html,/await markCloudChatSessionRead\(latest\)/,'Opening a conversation must use the narrow read-watermark RPC rather than a full optimistic session save');
