@@ -75,7 +75,7 @@ assert.ok(memoryPhotoCapture.includes("clearUnread();") && memoryAlbum.includes(
 assert.ok(memoryAlbum.includes("memory_photo_album_notice_state") && memoryAlbum.includes("setInterval") && memoryAlbum.includes("visibilitychange"), "album unread state must sync from the account across devices and refresh while visible");
 assert.ok(memoryAlbum.includes("memoryPhotoNoticeWrite=memoryPhotoNoticeWrite.catch") && memoryAlbum.includes("writeVersion!==memoryPhotoNoticeWriteVersion"), "account notice writes must stay ordered and stale reads must not overwrite a newer click");
 assert.ok(memoryPhotoNoticeMigration.includes("ENABLE ROW LEVEL SECURITY") && memoryPhotoNoticeMigration.includes("auth.uid() = owner_id"), "cross-device notice state must be protected by owner-scoped RLS");
-assert.ok(memoryAlbum.includes("anchor.appendChild(dot)") && memoryAlbum.includes("anchor.appendChild(hint)"), "album cue elements must attach to the dedicated icon-sized anchor");
+assert.ok(memoryAlbum.includes("button.appendChild(dot)") && memoryAlbum.includes("document.body.appendChild(hint)"), "purple dot must attach to the album button while hint uses viewport positioning");
 assert.ok(appHtml.includes("memory-photo-album-anchor"), "single and group album controls must provide a dedicated positioning anchor");
 assert.ok(memoryPhotoGeneration.includes("data-memory-photo-progress-bar") && memoryPhotoGeneration.includes("Math.min(95"), "album placeholder must animate progress until the job succeeds");
 assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("memory-photo-generating-orbit"), "album generation placeholder must animate while processing");
@@ -354,6 +354,6 @@ assert.ok(memoryAlbum.includes("hint.textContent='前往此處確認圖片生成
 assert.ok(appHtml.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
 const albumNoticeCss=fs.readFileSync("memory-photo-states.css","utf8");
 assert.ok(albumNoticeCss.includes(".memory-photo-unread-dot") && albumNoticeCss.includes("background:#a879d8"), "unread album cue must show a POYOZZ purple dot");
-assert.ok(albumNoticeCss.includes(".memory-photo-unread-hint") && albumNoticeCss.includes("top:calc(100% + 10px)") && albumNoticeCss.includes("content:\"👆\"") && memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "unread album cue must float below the album icon with an upward hand pointer");
+assert.ok(albumNoticeCss.includes(".memory-photo-unread-hint") && albumNoticeCss.includes("position:fixed") && albumNoticeCss.includes("content:\"👆\"") && memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'") && memoryAlbum.includes("rect.bottom+12"), "unread album cue must float below the actual album icon with an upward hand pointer");
 assert.ok(albumNoticeCss.includes("#memoryCaptureAvatar > *"), "USER avatar image/upload control must be forced to the left edge");
 
