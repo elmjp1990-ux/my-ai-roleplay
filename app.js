@@ -144,7 +144,7 @@
         previous.silver ??
         0
       ),
-      imageGenerationVouchers: Number(previous.imageGenerationVouchers ?? 0),
+      imageGenerationVouchers: previous.uid === user.id ? Number(previous.imageGenerationVouchers || 0) : 0,
       // Membership is server-authoritative; never trust OAuth/user metadata.
       member: 'free'
     };
