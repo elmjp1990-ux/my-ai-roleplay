@@ -197,3 +197,15 @@ assert.match(storyStart,/\.is\('deleted_at',null\)/);
 assert.match(storyStart,/\.limit\(10\)/);
 assert.match(storyStart,/\.limit\(500\)/);
 assert.match(storyStart,/function isMissingRpcSchemaCacheError/);
+
+
+test('cloud-owned chat suppresses a stale avatar until authoritative background data is hydrated', () => {
+  assert.match(app, /awaitingAuthoritativeBackground=s\\.cloudOwned===true&&s\\.cloudSessionDataLoaded!==true/);
+  assert.match(app, /selectedBackground==='none'\\|\\|selectedBackground\\.startsWith\\('memory-photo:'\\)\\|\\|awaitingAuthoritativeBackground/);
+});
+test('group background picker loads its album directly from the group photo records', () => {
+  const picker = app.slice(app.indexOf('function renderChatSettingsOverlay'), app.indexOf('function groupDiaryStorageKey'));
+  assert.match(picker, /\\.eq\\('chat_type','group'\\)\\.eq\\('group_id',ctx\\.id\\)/);
+  assert.match(picker, /memoryPhotoSignedUrlManager\\.getMany/);
+  assert.doesNotMatch(picker, /ctx\\.group\\.memoryPhotos\\|\\|\\[\\]/);
+});
