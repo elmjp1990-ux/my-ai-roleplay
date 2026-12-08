@@ -1,6 +1,6 @@
 (function(global){
   'use strict';
-  function install({setUnread=()=>{},clearUnread=()=>{},onAccepted=()=>{}}={}){
+  function install({setUnread=()=>{},clearUnread=()=>{}}={}){
     const memoryPhotoPendingKey=(type,chatId,uid)=>'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;
       function captureDialogMarkup(roles,accountAvatar,isSingle){
         const cards=roles.map((role,index)=>'<button type="button" class="memory-capture-role" data-capture-role="'+index+'" '+(isSingle?'data-fixed="true"':'')+' aria-pressed="true">'+(role.image?'<img src="'+e(role.image)+'" alt="'+e(role.name)+'">':'<span class="memory-capture-upload">＋</span>')+'<span>'+e(role.name||'角色')+'</span></button>').join('');
@@ -80,12 +80,11 @@
             if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){clearPendingMemoryPhotoRequest(dialog);throw new Error(startData?.error||'無法建立圖片生成工作。');}
             const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
           }
-          onAccepted();
           void refreshWalletBalance().catch(walletRefreshError=>console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError));
         }catch(error){
           // Keep the cue for an ambiguous transport failure when the request ID
           // remains pending; the server may already have accepted and charged it.
-          if(dialog.dataset.generationRequestId)onAccepted();else clearUnread();
+          if(!dialog.dataset.generationRequestId)clearUnread();
           console.error('AI 回憶相片生成工作建立失敗',error);let rawMessage=error?.context?.json?.error||error?.message||'';
           if(typeof error?.context?.json==='function'){try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}}
           try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照後錢包餘額同步稍後重試',walletRefreshError);}
