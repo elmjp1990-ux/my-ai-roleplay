@@ -245,6 +245,7 @@ assert.doesNotMatch(storeCssSource,/\.store-package-gem-mark/,'Obsolete per-pack
 assert.doesNotMatch(html, /<style\b/i, 'Main HTML must not retain inline style blocks after policy footer extraction.');
 assert.match(appSource,/items\.splice\(chatListVisibleLimit\)/,'Single and group chats must share a combined ten-room initial list');
 assert.match(appSource,/Promise\.allSettled\(loads\)/,'Single and group chat list pages must hydrate together');
+assert.match(appSource,/!chatSessionListPager\.initialLoaded\|\|!groupPrototype\.groupsLoaded/,'The merged list must wait for both initial pages before showing either chat type');
 assert.match(appSource,/const cloudPreview=String\(session\?\.lastMessagePreview\|\|''\)\.trim\(\)/,'Single chat must display compact cloud preview without opening the room');
 assert.doesNotMatch(appSource,/點擊載入最近訊息/,'The obsolete click-to-load preview label must stay removed');
 assert.doesNotMatch(appSource,/wallet-vouchers|store-package-gem-mark/,'Voucher balance and package gem ornaments must not appear in shared header/shop card markup');
