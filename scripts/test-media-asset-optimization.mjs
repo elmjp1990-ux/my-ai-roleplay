@@ -13,6 +13,12 @@ const memoryPhotoNoticeMigration=fs.readFileSync("supabase/migrations/2026120810
 const shellCss=fs.readFileSync("index-shell.css","utf8");
 const encounterScene=fs.readFileSync("encounter-scene.js","utf8");
 assert.ok(html.includes('<script src="./memory-album.js"></script>'));
+const singleBackground = memoryAlbum.slice(memoryAlbum.indexOf('async function applySingleMemoryPhotoBackground'), memoryAlbum.indexOf('async function applyGroupMemoryPhotoBackground'));
+assert.match(singleBackground, /singleBackgroundRequests\.get\(panel\)===requestId/, 'Only the newest single-chat background request may update the panel');
+assert.match(singleBackground, /String\(session\.background\|\|''\)==='memory-photo:'\+photoId/, 'A stale generated-photo load must not override a newer avatar or other background choice');
+assert.ok((singleBackground.match(/if\(!isCurrentRequest\(\)\)return;/g)||[]).length>=2, 'Single-chat background loads must revalidate after each asynchronous fetch');
+assert.match(singleBackground, /\$\('view'\)\?\.querySelector\('\.chat-main'\)===panel/, 'Background load must not update a replaced chat panel');
+
 assert.doesNotMatch(html, /<script src=["']\.\/encounter-scene\.js["']><\/script>/,
   "Encounter presentation must not be downloaded during the initial app boot");
 assert.match(app, /loadRuntimeModule\('\.\/encounter-scene\.js'\)/,
