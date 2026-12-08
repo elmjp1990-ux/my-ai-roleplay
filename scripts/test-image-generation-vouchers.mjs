@@ -31,6 +31,8 @@ assert.ok(migration.includes("SET image_generation_vouchers=image_generation_vou
 assert.ok(migration.includes("SET diamonds=diamonds+20"),
   'Diamond refund path must remain available');
 assert.ok(migration.includes('get_my_image_generation_voucher_balance'));
+assert.ok(migration.includes('grant_image_generation_vouchers'));
+assert.ok(migration.includes('TO service_role'), 'Voucher issuance must remain service-role only');
 assert.ok(migration.includes("'payment_method',COALESCE(v_charge->>'payment_method','diamonds')"));
 assert.ok(edge.includes('payment_method:queued?.payment_method||"diamonds"'),
   'The Edge Function must return the server-authoritative payment method');
