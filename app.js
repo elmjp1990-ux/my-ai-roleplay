@@ -7643,8 +7643,13 @@ function renderConversation() {
       </section>
     </div>`;
   const panel = $('view').querySelector('.chat-main');
-  panel.style.setProperty('--chat-photo',
-    s.background === 'none' ? 'none' : `url(${JSON.stringify(safeImage(c.image))})`);
+  const selectedBackground=String(s.background||'avatar');
+  // A saved memory photo is resolved asynchronously by memory-album.js.
+  // Do not flash the character avatar while its signed URL is being loaded.
+  const initialChatPhoto=selectedBackground==='none'||selectedBackground.startsWith('memory-photo:')
+    ? 'none'
+    : `url(${JSON.stringify(safeImage(c.image))})`;
+  panel.style.setProperty('--chat-photo',initialChatPhoto);
   const messagesNode=$('messages');
   bindHistoryTopControl(messagesNode);
   if(messagesNode)messagesNode.addEventListener('click',event=>{
