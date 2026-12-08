@@ -1,15 +1,6 @@
 -- Exercises the unified read-state table and RPCs on the disposable CI database.
 \set ON_ERROR_STOP on
 
-INSERT INTO auth.users(id) VALUES
- ('70000000-0000-4000-8000-000000000001'),
- ('70000000-0000-4000-8000-000000000002');
-
-INSERT INTO public.chat_sessions(id,user_id,session_data) VALUES
- ('71000000-0000-4000-8000-000000000001',
-  '70000000-0000-4000-8000-000000000001',
-  '{"lastReadAt":1000}'::jsonb);
-
 INSERT INTO public.chat_groups(id,owner_id,name) VALUES
  ('72000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-000000000001','owner-a'),
  ('72000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000002','owner-b');
