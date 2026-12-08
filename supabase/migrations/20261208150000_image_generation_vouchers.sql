@@ -38,7 +38,7 @@ $photo_payment_method_constraint$;
 CREATE UNIQUE INDEX IF NOT EXISTS wallet_transactions_memory_photo_voucher_idempotency_uidx
   ON public.wallet_transactions(user_id, reference_id, biz_type)
   WHERE currency_type='image_generation_vouchers'
-    AND biz_type IN ('memory_photo_generation_voucher_charge','memory_photo_generation_voucher_refund');
+    AND biz_type IN ('memory_photo_generation_voucher_grant','memory_photo_generation_voucher_charge','memory_photo_generation_voucher_refund');
 
 COMMENT ON COLUMN public.wallet_accounts.image_generation_vouchers IS
   'Available one-use AI image-generation vouchers. Consumed before diamonds for memory-photo generation.';
@@ -62,6 +62,51 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.get_my_image_generation_voucher_balance() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_image_generation_voucher_balance() TO authenticated;
+
+-- Trusted server-side issuance hook for promotions, support grants, or future voucher packs.
+-- Clients cannot mint vouchers; each grant reference can be applied only once per user.
+CREATE OR REPLACE FUNCTION public.grant_image_generation_vouchers(
+  p_user_id uuid, p_amount integer, p_reference_id text
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE
+  v_balance integer;
+BEGIN
+  IF p_user_id IS NULL OR p_amount IS NULL OR p_amount<1 OR p_amount>1000
+     OR NULLIF(btrim(p_reference_id),'') IS NULL OR length(p_reference_id)>200 THEN
+    RAISE EXCEPTION 'invalid_image_generation_voucher_grant' USING ERRCODE='22023';
+  END IF;
+  SELECT image_generation_vouchers INTO v_balance
+    FROM public.wallet_accounts WHERE user_id=p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'wallet_not_initialized'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.wallet_transactions
+    WHERE user_id=p_user_id AND currency_type='image_generation_vouchers'
+      AND biz_type='memory_photo_generation_voucher_grant'
+      AND reference_id=p_reference_id
+  ) THEN
+    RETURN jsonb_build_object(
+      'status','granted','replayed',true,
+      'balance_image_generation_vouchers',v_balance
+    );
+  END IF;
+
+  UPDATE public.wallet_accounts
+    SET image_generation_vouchers=image_generation_vouchers+p_amount,updated_at=now()
+    WHERE user_id=p_user_id
+    RETURNING image_generation_vouchers INTO v_balance;
+  INSERT INTO public.wallet_transactions(user_id,currency_type,amount,biz_type,reference_id)
+    VALUES(p_user_id,'image_generation_vouchers',p_amount,'memory_photo_generation_voucher_grant',p_reference_id);
+  RETURN jsonb_build_object(
+    'status','granted','replayed',false,
+    'granted',p_amount,'balance_image_generation_vouchers',v_balance
+  );
+END;
+$;
+REVOKE ALL ON FUNCTION public.grant_image_generation_vouchers(uuid,integer,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.grant_image_generation_vouchers(uuid,integer,text) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.begin_memory_photo_generation(
   p_user_id uuid, p_request_id uuid, p_chat_type text, p_chat_id uuid
