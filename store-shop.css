@@ -217,6 +217,16 @@
   .store-shop-hero .store-shop-tagline{font-size:10px;letter-spacing:.045em}
 }
 
+/* Match every package's typography to the 200-diamond artwork while preserving
+   each package's own background image and original artwork. */
+.store-crystal-package .store-package-topline{color:#f4efff}
+.store-crystal-package .store-package-diamond-count{color:#f4efff}
+.store-crystal-package .store-package-diamond-count span{color:#e4dcf3a6}
+.store-crystal-package .store-package-bonus-line{color:#cbb6f2}
+.store-crystal-package .store-package-bonus-line strong{color:#e6d8ff}
+.store-crystal-package .store-package-bottom>strong{color:#f2edfb}
+.store-crystal-package .store-package-first-badge{color:#d8c5ff}
+
 /* Public shop browsing for signed-out visitors. */
 .store-guest-note{
   margin:-8px 0 2px;
