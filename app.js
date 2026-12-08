@@ -2678,7 +2678,7 @@ async function loadChatSessionAuthorProfiles(uid, authorIds) {
 }
 
 async function loadCloudChatSessions(user, options = {}) {
-  return window.PoyozzChatSessionSync.load(user, options, {
+  const result=await window.PoyozzChatSessionSync.load(user, options, {
     currentUser,
     getVerifiedAuthUser,
     isUuid,
@@ -2695,6 +2695,19 @@ async function loadCloudChatSessions(user, options = {}) {
     go,
     toast
   });
+  const uid=user?.id||user?.uid||currentUser()?.uid;
+  const sessionIds=Object.values(state.sessions||{})
+    .filter(session=>session.cloudOwned&&session.cloudOwnerUid===uid&&isUuid(session.id))
+    .map(session=>session.id);
+  if(uid&&sessionIds.length){
+    try{await loadChatConversationReadStates('single',sessionIds,uid);}
+    catch(error){console.warn('單人聊天室已讀狀態載入失敗，暫時沿用本機資料：',error?.message||error);}
+    if(route.page==='chat'){
+      refreshChatEntryList();
+      renderShell();
+    }
+  }
+  return result;
 }
 function captureChatScrollAnchor(pane) {
   if(!pane)return null;
