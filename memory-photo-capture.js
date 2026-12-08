@@ -1,6 +1,6 @@
 (function(global){
   'use strict';
-  function install({setUnread=()=>{}}={}){
+  function install({setUnread=()=>{},clearUnread=()=>{},onAccepted=()=>{}}={}){
     const memoryPhotoPendingKey=(type,chatId,uid)=>'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;
       function captureDialogMarkup(roles,accountAvatar,isSingle){
         const cards=roles.map((role,index)=>'<button type="button" class="memory-capture-role" data-capture-role="'+index+'" '+(isSingle?'data-fixed="true"':'')+' aria-pressed="true">'+(role.image?'<img src="'+e(role.image)+'" alt="'+e(role.name)+'">':'<span class="memory-capture-upload">＋</span>')+'<span>'+e(role.name||'角色')+'</span></button>').join('');
@@ -63,11 +63,13 @@
         if(!requestId&&!selected.length){toast('請至少選擇一位要入鏡的角色。');return;}
         if(!requestId&&mode==='custom'&&!customScene){toast('請先描述想要的場景構圖。');return;}
         if(!client||!uid||!chatId){toast('請先登入並開啟有效的聊天。');return;}
-        // Close the capture surface before compression or network work so the UI responds instantly.
-        dialog.close();
-        let reference='';if(!requestId){try{reference=await readCaptureReference(dialog);}catch(error){toast(error.message);return;}}
         const selectedIds=selected.map(index=>roles[index]?.id).filter(Boolean);
         if(!requestId&&selectedIds.length!==selected.length){toast('人物資料不完整，請重新開啟拍照視窗。');return;}
+        // Show the album cue immediately on the user's confirmed Generate click,
+        // before image compression or any network request can introduce latency.
+        setUnread();
+        dialog.close();
+        let reference='';if(!requestId){try{reference=await readCaptureReference(dialog);}catch(error){clearUnread();toast(error.message);return;}}
         button.disabled=true;button.textContent='正在送出…';dialog.querySelector('[data-capture-status]').textContent='正在建立圖片生成工作。';
         try{
           let activeRequestId=requestId;
@@ -78,9 +80,10 @@
             if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){clearPendingMemoryPhotoRequest(dialog);throw new Error(startData?.error||'無法建立圖片生成工作。');}
             const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
           }
-          setUnread();
+          onAccepted();
           void refreshWalletBalance().catch(walletRefreshError=>console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError));
         }catch(error){
+          clearUnread();
           console.error('AI 回憶相片生成工作建立失敗',error);let rawMessage=error?.context?.json?.error||error?.message||'';
           if(typeof error?.context?.json==='function'){try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}}
           try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照後錢包餘額同步稍後重試',walletRefreshError);}
