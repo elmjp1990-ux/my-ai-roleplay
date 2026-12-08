@@ -92,8 +92,12 @@ assert.match(playerSpeechMarkup, /roleplay-segment is-player-speech/u,
 assert.match(playerSpeechMarkup, /roleplay-segment is-action/u,
   "asterisk narration must remain an independent action segment");
 const chatCss = await readFile(new URL("../index-shell.css", import.meta.url), "utf8");
-assert.match(chatCss, /\.message\.user \.roleplay-segment\.is-player-speech\s*\{\s*justify-self:end;\s*margin-left:auto;/u,
-  "single and group player dialogue bubbles must align to the right");
+assert.match(chatCss, /\.message\.user \.roleplay-segment:not\(\.is-action\)\s*\{\s*justify-self:end;\s*margin-left:auto;/u,
+  "every player-authored dialogue segment, including third-party speaker labels, must align to the right");
+assert.match(chatCss, /\.message\.user \.roleplay-segment:not\(\.is-action\) \.roleplay-segment-heading\s*\{\s*justify-content:flex-end;/u,
+  "speaker labels for player-authored dialogue must follow the right-aligned bubble");
+assert.doesNotMatch(chatCss, /\.message:not\(\.user\) \.roleplay-segment:not\(\.is-action\)/u,
+  "AI-authored character and third-party dialogue must not inherit player right alignment");
 
 
 // Registered character labels must still resolve to the actual character.
