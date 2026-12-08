@@ -11,9 +11,7 @@
   function memoryPhotoPendingKey(type,chatId,uid=currentUser()?.uid){return 'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;}
   const memoryPhotoAlbumButtonSelector='[data-action="chat-overlay"][data-kind="album"]',memoryPhotoAlbumAnchorSelector='.memory-photo-album-anchor',memoryPhotoUnreadStorageKey=()=> 'poyozz-memory-photo-unread:'+String(currentUser()?.uid||'');
   let memoryPhotoNoticeChangedAt=0;
-  function setMemoryPhotoAlbumUnread(unread=true){
-    memoryPhotoNoticeChangedAt=Date.now();
-    try{localStorage[unread?'setItem':'removeItem'](memoryPhotoUnreadStorageKey(),'1');}catch(_){}
+  function renderMemoryPhotoAlbumUnread(unread){
     document.querySelectorAll(memoryPhotoAlbumButtonSelector).forEach(button=>{
       const anchor=button.closest(memoryPhotoAlbumAnchorSelector)||button;
       anchor.toggleAttribute('data-memory-photo-unread',unread);
@@ -23,6 +21,11 @@
         if(!hint){hint=document.createElement('span');hint.className='memory-photo-unread-hint';hint.textContent='前往此處確認圖片生成';hint.setAttribute('role','status');anchor.appendChild(hint);}
       }else{dot?.remove();hint?.remove();}
     });
+  }
+  function setMemoryPhotoAlbumUnread(unread=true){
+    memoryPhotoNoticeChangedAt=Date.now();
+    try{localStorage[unread?'setItem':'removeItem'](memoryPhotoUnreadStorageKey(),'1');}catch(_){}
+    renderMemoryPhotoAlbumUnread(unread);
   }
   async function persistMemoryPhotoAlbumUnread(unread){
     const uid=currentUser()?.uid,client=window.mySupabase;if(!uid||!client)return;
@@ -39,7 +42,7 @@
     }catch(error){console.warn('讀取回憶相簿提示同步狀態失敗',error.message);}
   }
   function clearMemoryPhotoAlbumUnread(){setMemoryPhotoAlbumUnread(false);void persistMemoryPhotoAlbumUnread(false);}
-  function syncMemoryPhotoAlbumUnread(){try{setMemoryPhotoAlbumUnread(localStorage.getItem(memoryPhotoUnreadStorageKey())==='1');}catch(_){setMemoryPhotoAlbumUnread(false);}}
+  function syncMemoryPhotoAlbumUnread(){try{renderMemoryPhotoAlbumUnread(localStorage.getItem(memoryPhotoUnreadStorageKey())==='1');}catch(_){renderMemoryPhotoAlbumUnread(false);}}
   document.addEventListener('click',event=>{if(event.target.closest(memoryPhotoAlbumButtonSelector))clearMemoryPhotoAlbumUnread();},true);
   if(document.body&&typeof MutationObserver!=='undefined')new MutationObserver(syncMemoryPhotoAlbumUnread).observe(document.body,{childList:true,subtree:true});
   syncMemoryPhotoAlbumUnread();
