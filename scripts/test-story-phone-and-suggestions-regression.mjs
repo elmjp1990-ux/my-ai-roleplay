@@ -55,7 +55,7 @@ assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = 
   'single and group chat must share the supplementary-speaker parser');
 assert.match(html,/options\.allowActiveAlias && roles\.length === 1/,
   'only explicitly prefixed player-authored aliases may map to the active character');
-assert.match(html,/const isNpcSpeaker = \/\^\(\?:我哥\|你哥\|哥哥\|我姐\|你姐\|姐姐\|姊姊\|你姊\|我弟\|你弟\|弟弟\|我妹\|你妹\|妹妹\)\$\/u\.test\(speakerName\)/,
+assert.ok(html.includes("const isNpcSpeaker = /^(?:我哥|你哥|哥哥|我姐|你姐|姐姐|姊姊|你姊|我弟|你弟|弟弟|我妹|你妹|妹妹|同事|同學|朋友|室友|主管|老闆|店員|服務生|醫生|護士|警察|司機|路人|客人|老師|同伴)$/u.test(speakerName);"),
   'explicit family/NPC labels must be excluded from active-character alias fallback');
 assert.doesNotMatch(html,/options\.defaultRole/,
   "unprefixed legacy AI content must not inherit the message author's avatar");
@@ -108,14 +108,14 @@ assert.match(html, /const hasPlayerMessage=typeof s\?\.hasUserMessageOverride===
   'shared suggestion renderer must accept the authoritative group player-turn state');
 assert.match(html, /hasUserMessageOverride:g\.turn>0/,
   'group chat must pass its real player-turn count instead of placeholder messages');
-assert.match(html,/parseRoleplaySegments\(displayContent,roleplayRoles,\{allowUnknownSpeakers:!isUser&&!isSystem\}\)/,
+assert.match(html,/parseRoleplaySegments\(displayContent,roleplayRoles,\{isUser,allowUnknownSpeakers:!isUser&&!isSystem,playerNames:currentPlayerSpeakerNames\(\)\}\)/,
   'group AI speeches must retain their roster speaker while supplementary names become temporary speakers');
-assert.match(html,/parseRoleplaySegments\(displayText, roles, \{allowActiveAlias:user,allowUnknownSpeakers:!user\}\)/,
+assert.match(html,/parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user,playerNames:currentPlayerSpeakerNames\(\)\}\)/,
   'single AI speeches must not assign unknown supplementary speakers the active character avatar');
 assert.match(html,/const previousText=m\.text, wasEdited=!!m\.edited, previousDisplaySegments=m\.displaySegments/);
 assert.match(html,/m\.text=text;m\.edited=true;[\s\S]*?delete m\.displaySegments/,
   'editing a player message must invalidate any in-memory display cache');
-assert.match(html,/const segments = parseRoleplaySegments\(displayText, roles, \{allowActiveAlias:user,allowUnknownSpeakers:!user\}\)/,
+assert.match(html,/const segments = parseRoleplaySegments\(displayText, roles, \{isUser:user,allowUnknownSpeakers:!user,playerNames:currentPlayerSpeakerNames\(\)\}\)/,
   'single-chat display must always parse the current raw message instead of rendering cached segments');
 assert.doesNotMatch(html,/m\.displaySegments\.map\(segment/,
   'legacy displaySegments must never override the latest edited raw message');

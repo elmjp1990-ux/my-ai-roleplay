@@ -571,8 +571,11 @@ body.group-chat-page:has(.group-wizard) #view {
 .user .message-name { text-align:right; }
 .roleplay-segments { display:grid; gap:5px; width:fit-content; max-width:100%; }
 .roleplay-segment { min-width:0; max-width:100%; }
-.message.user .roleplay-segment.is-user { justify-self:end; }
-.message.user .roleplay-segment.is-user .roleplay-segment-heading { justify-content:flex-end; }
+.message.user .roleplay-segments { width:100%; }
+/* Bubble alignment follows message authorship, not the in-world speaker label.
+   Player-authored third-party dialogue stays on the right; action beats keep their original flow. */
+.message.user .roleplay-segment:not(.is-action) { justify-self:end; margin-left:auto; }
+.message.user .roleplay-segment:not(.is-action) .roleplay-segment-heading { justify-content:flex-end; }
 .roleplay-segment-heading { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:11px; margin:4px 0 5px; }
 .roleplay-segment-heading .avatar { width:30px !important; height:30px !important; flex:0 0 30px; object-fit:cover; }
 .roleplay-avatar-wrap { position:relative; display:block; flex:0 0 30px; width:30px; min-width:30px; height:30px; min-height:30px; overflow:visible; }

@@ -3,6 +3,9 @@ name: Chat render lifecycle contract
 on:
   pull_request:
     paths:
+      - "app.js"
+      - "scripts/test-roleplay-npc-speaker-scene-boundary.mjs"
+      - "supabase/functions/_shared/roleplay-response-guidelines.ts"
       - "chat-render-lifecycle.js"
       - "image-compression.js"
       - "signed-url-manager.js"
@@ -32,6 +35,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Verify NPC speaker attribution and scene knowledge boundary
+        run: node scripts/test-roleplay-npc-speaker-scene-boundary.mjs
       - name: Verify shared signed URL manager
         run: node --test scripts/test-signed-url-manager.mjs
       - name: Verify shared image compression presets
