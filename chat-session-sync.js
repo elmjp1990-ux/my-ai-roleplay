@@ -53,6 +53,7 @@
       'character_snapshot_author_id:character_snapshot->>authorId',
       'session_name:session_data->>name','session_archived:session_data->>archived',
       'session_hidden:session_data->>hidden','session_pinned:session_data->>pinned',
+      'session_background:session_data->>background',
       'session_started_at:session_data->>startedAt','session_encounter_mode:session_data->>encounterMode',
       'session_has_user_message:session_data->>hasUserMessage',
       'session_last_message_preview:session_data->>lastMessagePreview','session_last_message_at:session_data->>lastMessageAt',
