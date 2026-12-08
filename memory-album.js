@@ -248,13 +248,27 @@
   if(route.page==='conversation'&&String(currentSession()?.background||'').startsWith('memory-photo:')){
     const panel=$('view').querySelector('.chat-main');if(panel)void applySingleMemoryPhotoBackground(currentSession(),panel);
   }
+  async function fetchMemoryPhotoDownloadBlob(cached){
+    const client=window.mySupabase;
+    if(!client||!cached?.photo?.id)throw new Error('請先登入後再下載相片。');
+    const {data:{session},error:sessionError}=await client.auth.getSession();
+    if(sessionError||!session?.access_token)throw new Error('登入狀態已失效，請重新登入後再試。');
+    const response=await fetch(SUPABASE_URL+'/functions/v1/memory-album-r2',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({action:'download',photo_id:cached.photo.id})
+    });
+    if(!response.ok){
+      let detail='圖片下載服務暫時無法讀取檔案。';
+      try{const payload=await response.json();if(payload?.error==='photo_file_unavailable')detail='圖片檔案目前無法讀取，請稍後再試。';}catch(_){}
+      throw new Error(detail);
+    }
+    return await response.blob();
+  }
   async function downloadCompressedMemoryPhoto(cached){
     let objectUrl='';
     try{
-      let url=cached.url,response=await fetch(url);
-      if(!response.ok){invalidateMemoryPhotoSignedUrl(cached.photo.storage_path,cached.photo.owner_id);url=await getMemoryPhotoSignedUrl(cached.photo.storage_path);if(!url)throw new Error('下載連結失效。');response=await fetch(url);}
-      if(!response.ok)throw new Error('下載連結已失效，請重新開啟相簿後再試。');
-      const sourceBlob=await response.blob(),compressor=window.PoyozzImageCompression;
+      const sourceBlob=await fetchMemoryPhotoDownloadBlob(cached),compressor=window.PoyozzImageCompression;
       if(!compressor?.compress)throw new Error('圖片壓縮功能尚未載入，請重新整理後再試。');
       const sourceExtension=(cached.photo.storage_path.split('.').pop()||'png').toLowerCase();
       const sourceType=sourceBlob.type||({'png':'image/png','jpg':'image/jpeg','jpeg':'image/jpeg','webp':'image/webp'})[sourceExtension]||'image/png';
@@ -344,9 +358,7 @@ document.addEventListener('click',event=>{
     }else{
       const ext=(cached.photo.storage_path.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'')||'jpg';
       try {
-        const response=await fetch(cached.url);
-        if(!response.ok)throw new Error('下載連結已失效，請重新開啟相簿。');
-        const blob=await response.blob(),objectUrl=URL.createObjectURL(blob);
+        const blob=await fetchMemoryPhotoDownloadBlob(cached),objectUrl=URL.createObjectURL(blob);
         const a=document.createElement('a');a.href=objectUrl;a.download=(cached.photo.caption||'personax-memory')+'.'+ext;
         document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
       } catch(error) { toast('下載失敗：'+(error.message||'請重新開啟相簿後再試。')); }

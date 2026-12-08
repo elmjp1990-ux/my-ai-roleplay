@@ -254,7 +254,10 @@ assert.ok(photoDelete.includes("invalidateMemoryPhotoSignedUrl(photo.storage_pat
 assert.ok(photoDelete.includes("functions.invoke('memory-album-r2'"));
 assert.ok(photoDelete.includes("action:'delete'"));
 const photoDownload=albumBlock("async function downloadCompressedMemoryPhoto","document.addEventListener");
-assert.ok(photoDownload.includes("getMemoryPhotoSignedUrl(cached.photo.storage_path)"));
+assert.ok(photoDownload.includes("fetchMemoryPhotoDownloadBlob(cached)"), "both album download paths must use the authenticated R2 proxy");
+assert.ok(photoDownload.includes("action:'download'"), "downloads must not depend on browser R2 CORS");
+assert.ok(app.includes("get_my_memory_photo_transaction_chat_names"), "wallet ledger resolves photo transactions to their chat");
+assert.ok(app.includes("memory_photo_generation_charge: '生成拍照'"), "photo charge uses a Chinese ledger label");
 
 const profileCompressorUpdated=block("async function compressProfileImage","// IMG-01:");
 assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,maxInputBytes:2*1024*1024,inputTooLargeError:'玩家頭像原始檔不可超過 2 MB。',preserveAlpha:true})"));

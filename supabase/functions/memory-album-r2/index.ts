@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
-import { deleteR2Object, putR2Object, signR2ReadUrl } from "../_shared/r2-memory-storage.ts";
+import { deleteR2Object, getR2Object, putR2Object, signR2ReadUrl } from "../_shared/r2-memory-storage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -147,6 +147,36 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "status") {
       return json(await getMemoryPhotoGenerationStatus(admin,user.id,body.request_id));
+    }
+    if (action === "download") {
+      const photoId = body.photo_id;
+      if (!isUuid(photoId)) return json({ error: "invalid_photo_id" }, 400);
+      const { data: photo, error: photoError } = await admin.from("chat_memory_photos")
+        .select("id,owner_id,chat_type,session_id,group_id,storage_path,caption,status,deleted_at,expires_at,generation_model")
+        .eq("id", photoId).eq("owner_id", user.id).maybeSingle();
+      if (photoError || !photo || photo.status !== "active" || photo.deleted_at || new Date(photo.expires_at).getTime() <= Date.now() || !photo.generation_model) {
+        return json({ error: "photo_not_available" }, 404);
+      }
+      const parentQuery = photo.chat_type === "single"
+        ? admin.from("chat_sessions").select("id").eq("id", photo.session_id).eq("user_id", user.id).is("deleted_at", null).maybeSingle()
+        : admin.from("chat_groups").select("id").eq("id", photo.group_id).eq("owner_id", user.id).is("archived_at", null).is("deleted_at", null).maybeSingle();
+      const { data: parent, error: parentError } = await parentQuery;
+      if (parentError || !parent) return json({ error: "photo_not_available" }, 404);
+      try {
+        const object = await getR2Object(photo.storage_path);
+        const safeName = String(photo.caption || "POYOZZ-回憶相片").replace(/[\\r\\n"]/g, "_").slice(0, 80);
+        return new Response(object.body, {
+          status: 200,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": object.contentType,
+            "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(safeName + ".webp"),
+            "Cache-Control": "private, no-store",
+          },
+        });
+      } catch {
+        return json({ error: "photo_file_unavailable" }, 503);
+      }
     }
     if (action === "delete") {
       const photoId = body.photo_id;
