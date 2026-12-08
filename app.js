@@ -2767,9 +2767,10 @@ async function saveChatSessionSafely(s) {
 async function markCloudChatSessionRead(session) {
   const user=currentUser();
   if(!session?.cloudOwned||!user?.uid||session.cloudOwnerUid!==user.uid||!window.mySupabase||!isUuid(session.id))return false;
-  const readAt=Math.max(Number(session.lastReadAt)||0,Number(session.lastAssistantMessageAt)||0,Date.now());
-  const savedAt=await markChatConversationRead('single',session.id,readAt,user.uid);
-  session.lastReadAt=Math.max(Number(session.lastReadAt)||0,savedAt);
+  const readAt=Number(session.lastAssistantMessageAt)||0;
+  if(readAt<=0)return false;
+  await markChatConversationRead('single',session.id,readAt,user.uid);
+  session.lastReadAt=readAt;
   persist();
   return true;
 }
@@ -5496,7 +5497,12 @@ async function markChatConversationRead(type,id,readAt,uid=currentUser()?.uid) {
   if(!uid||!client||!isUuid(id)||!['single','group'].includes(type))return 0;
   const key=chatReadStateKey(uid,type,id);
   const previous=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
-  const requestedAt=Math.max(previous,Number(readAt)||Date.now());
+  const requestedFromMessage=Number(readAt)||0;
+  if(requestedFromMessage<=0)return previous;
+  // A valid read watermark can never be newer than the latest assistant message.
+  // Discard a stale future value left by older Date.now()-based clients.
+  const safePrevious=previous>requestedFromMessage?0:previous;
+  const requestedAt=Math.max(safePrevious,requestedFromMessage);
   CHAT_CONVERSATION_READ_STATE_CACHE.set(key,requestedAt);
   try{
     const {data,error}=await client.rpc('mark_chat_conversation_read',{
@@ -5505,11 +5511,11 @@ async function markChatConversationRead(type,id,readAt,uid=currentUser()?.uid) {
     if(error)throw error;
     const savedAt=Number(Array.isArray(data)?data[0]:data);
     if(!Number.isFinite(savedAt)||savedAt<=0)throw new Error('雲端未確認聊天室已讀狀態。');
-    const confirmedAt=Math.max(previous,savedAt);
+    const confirmedAt=Math.min(savedAt,requestedAt);
     CHAT_CONVERSATION_READ_STATE_CACHE.set(key,confirmedAt);
     return confirmedAt;
   }catch(error){
-    if(previous)CHAT_CONVERSATION_READ_STATE_CACHE.set(key,previous);
+    if(safePrevious)CHAT_CONVERSATION_READ_STATE_CACHE.set(key,safePrevious);
     else CHAT_CONVERSATION_READ_STATE_CACHE.delete(key);
     throw error;
   }
@@ -5525,9 +5531,15 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
   const savedById=new Map((data||[]).map(row=>[row.conversation_id,Number(row.last_read_at)||0]));
   for(const id of conversationIds){
     const key=chatReadStateKey(uid,type,id);
+    const latestAssistantAt=type==='group'
+      ?groupPreviewLastAssistantAt(groupPrototype.groupPreviews?.[id])
+      :Number(state.sessions?.[id]?.lastAssistantMessageAt)||0;
     const cloudAt=savedById.get(id)||0;
     const cachedAt=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
-    CHAT_CONVERSATION_READ_STATE_CACHE.set(key,Math.max(cloudAt,cachedAt));
+    // Future watermarks from old clients must not hide a newer assistant reply.
+    const safeCloudAt=cloudAt>latestAssistantAt?0:cloudAt;
+    const safeCachedAt=cachedAt>latestAssistantAt?0:cachedAt;
+    CHAT_CONVERSATION_READ_STATE_CACHE.set(key,Math.max(safeCloudAt,safeCachedAt));
   }
   // Upgrade read watermarks written by older clients to localStorage. Keep the
   // legacy value until the shared cloud RPC confirms it has been migrated.
@@ -5535,9 +5547,12 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
     for(const id of conversationIds){
       const legacyAt=legacyGroupChatReadAt(uid,id);
       if(!legacyAt)continue;
+      const latestAssistantAt=groupPreviewLastAssistantAt(groupPrototype.groupPreviews?.[id]);
       const key=chatReadStateKey(uid,type,id);
       const cloudAt=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
-      if(legacyAt>cloudAt){
+      // Older clients stored Date.now(), which could be ahead of server-created group messages.
+      // Only migrate a legacy value that is bounded by the newest known assistant message.
+      if(latestAssistantAt>0&&legacyAt<=latestAssistantAt&&legacyAt>cloudAt){
         try{await markChatConversationRead(type,id,legacyAt,uid);}
         catch(error){console.warn('舊版群組已讀狀態遷移暫時失敗：',error?.message||error);continue;}
       }
@@ -5547,14 +5562,15 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
   }
 }
 function groupChatReadAt(uid,groupId) {
-  return Math.max(
-    chatConversationReadAt(uid,'group',groupId),
-    legacyGroupChatReadAt(uid,groupId)
-  );
+  const latestAssistantAt=groupPreviewLastAssistantAt(groupPrototype.groupPreviews?.[groupId]);
+  const legacyAt=legacyGroupChatReadAt(uid,groupId);
+  const safeLegacyAt=latestAssistantAt>0&&legacyAt<=latestAssistantAt?legacyAt:0;
+  return Math.max(chatConversationReadAt(uid,'group',groupId),safeLegacyAt);
 }
-async function markGroupChatRead(groupId,readAt=Date.now(),uid=currentUser()?.uid) {
+async function markGroupChatRead(groupId,readAt=0,uid=currentUser()?.uid) {
   if(!uid||!groupId)return 0;
-  const next=Math.max(groupChatReadAt(uid,groupId),Number(readAt)||Date.now());
+  const next=Math.max(chatConversationReadAt(uid,'group',groupId),Number(readAt)||0);
+  if(next<=0)return 0;
   try{
     const savedAt=await markChatConversationRead('group',groupId,next,uid);
     try{localStorage.removeItem(GROUP_CHAT_READ_AT_KEY_PREFIX+uid+':'+groupId);}catch(_){}
@@ -6201,7 +6217,7 @@ async function groupOpen(groupId) {
     });
     const membersNeedingPortraits=members.filter(member=>!safeImage(member.avatar_url)&&isUuid(member.characterId));
     g.active={id:group.id,name:group.name,world:group.world_background,mode:group.scene_mode,playerName:group.player_name||'',playerPersona:group.player_persona||'',worldCharacterId:group.world_character_id||'',backgroundMode:group.background_mode||'avatar',backgroundMemoryPhotoId:group.background_memory_photo_id||null,storyWorldState:{storyTime:group.story_time||'',storyLocation:group.story_location||''},memoryPhotos:[],scenes,members,suggestedReplies:suggestionRes.data?.status==='completed'&&Array.isArray(suggestionRes.data?.suggested_replies)?suggestionRes.data.suggested_replies.slice(0,3):[]};
-    const latestReadAt=messages.reduce((latest,message)=>message.type==='character'?Math.max(latest,Date.parse(message.createdAt||'')||0):latest,Date.now());
+    const latestReadAt=messages.reduce((latest,message)=>message.type==='character'?Math.max(latest,Date.parse(message.createdAt||'')||0):latest,0);
     await markGroupChatRead(group.id,latestReadAt,user.id);
     g.messages=messages;g.turn=messages.filter(m=>m.type==='user').length;
     if(groupListWasLoaded){
@@ -7632,7 +7648,7 @@ function renderConversation() {
           const latest=state.sessions?.[sessionId];
           if(!latest||currentUser()?.uid!==owner.uid||route.page!=='conversation'||route.id!==sessionId)return;
           const latestAssistantAt=Number(latest.lastAssistantMessageAt||0);
-          latest.lastReadAt=Math.max(Number(latest.lastReadAt||0),latestAssistantAt,Date.now());
+          latest.lastReadAt=latestAssistantAt;
           persist();
           // The shared read-state RPC mirrors single-chat watermarks into session_data
           // without bumping chat_sessions.updated_at or causing a false edit conflict.
@@ -7640,7 +7656,7 @@ function renderConversation() {
         })
         .catch(error=>console.warn('聊天室已讀狀態同步失敗：',error));
     }else{
-      s.lastReadAt=Math.max(Number(s.lastReadAt||0),Number(s.lastAssistantMessageAt||0),Date.now());
+      s.lastReadAt=Number(s.lastAssistantMessageAt)||0;
       persist();
     }
   }
