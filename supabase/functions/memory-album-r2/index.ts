@@ -164,8 +164,10 @@ Deno.serve(async (req: Request) => {
       if (parentError || !parent) return json({ error: "photo_not_available" }, 404);
       try {
         const object = await getR2Object(photo.storage_path);
+        const downloadBody = new ArrayBuffer(object.body.byteLength);
+        new Uint8Array(downloadBody).set(object.body);
         const safeName = String(photo.caption || "POYOZZ-回憶相片").replace(/[\\r\\n"]/g, "_").slice(0, 80);
-        return new Response(object.body, {
+        return new Response(downloadBody, {
           status: 200,
           headers: {
             ...corsHeaders,
