@@ -199,13 +199,14 @@ assert.match(storyStart,/\.limit\(500\)/);
 assert.match(storyStart,/function isMissingRpcSchemaCacheError/);
 
 
-test('cloud-owned chat suppresses a stale avatar until authoritative background data is hydrated', () => {
-  assert.match(frontend, /awaitingAuthoritativeBackground=s\\.cloudOwned===true&&s\\.cloudSessionDataLoaded!==true/);
-  assert.match(frontend, /selectedBackground==='none'\\|\\|selectedBackground\\.startsWith\\('memory-photo:'\\)\\|\\|awaitingAuthoritativeBackground/);
-});
-test('group background picker loads its album directly from the group photo records', () => {
-  const picker = frontend.slice(frontend.indexOf('function renderChatSettingsOverlay'), frontend.indexOf('function groupDiaryStorageKey'));
-  assert.match(picker, /\\.eq\\('chat_type','group'\\)\\s*\\.eq\\('group_id',ctx\\.id\\)/);
-  assert.match(picker, /memoryPhotoSignedUrlManager\\.getMany/);
-  assert.doesNotMatch(picker, /ctx\\.group\\.memoryPhotos\\|\\|\\[\\]/);
-});
+const backgroundPicker = frontend.slice(frontend.indexOf('function renderChatSettingsOverlay'), frontend.indexOf('function groupDiaryStorageKey'));
+assert.match(frontend, /awaitingAuthoritativeBackground=s\\.cloudOwned===true&&s\\.cloudSessionDataLoaded!==true/,
+  "cloud-owned chats must not flash a stale avatar before authoritative session data loads");
+assert.match(frontend, /selectedBackground==='none'\\|\\|selectedBackground\\.startsWith\\('memory-photo:'\\)\\|\\|awaitingAuthoritativeBackground/,
+  "saved memory-photo backgrounds must remain hidden until their signed URL is ready");
+assert.match(backgroundPicker, /\\.eq\\('chat_type','group'\\)\\s*\\.eq\\('group_id',ctx\\.id\\)/,
+  "group background picker must query photos for the active group");
+assert.match(backgroundPicker, /memoryPhotoSignedUrlManager\\.getMany/,
+  "group background thumbnails must use the shared signed URL manager");
+assert.doesNotMatch(backgroundPicker, /ctx\\.group\\.memoryPhotos\\|\\|\\[\\]/,
+  "group picker must not depend on an unhydrated in-memory photo list");
