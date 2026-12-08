@@ -135,7 +135,7 @@ INSERT INTO auth.users(id) VALUES
 INSERT INTO public.chat_sessions(id,user_id,session_data) VALUES
  ('71000000-0000-4000-8000-000000000001',
   '70000000-0000-4000-8000-000000000001',
-  '{"lastReadAt":1000}'::jsonb);
+  '{"lastReadAt":5000,"lastAssistantMessageAt":2000}'::jsonb);
 
 CREATE TABLE public.chat_turn_charges (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
