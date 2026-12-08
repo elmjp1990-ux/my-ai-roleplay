@@ -5465,8 +5465,8 @@ function firstSpokenDialoguePreview(rawText) {
   if(sentence)value=sentence[1];else value=value.split(/[\r\n]/,1)[0].trim();
   value=value.replace(/[「『“”"＂]+$/,'').trim();return value||'你有新訊息';
 }
-function latestAssistantPreview(session) {
-  const latest=[...(session?.messages||[])].reverse().find(message=>message?.role==='assistant'&&String(message.text||'').trim());
+function latestChatMessagePreview(session) {
+  const latest=[...(session?.messages||[])].reverse().find(message=>String(message.text||'').trim());
   if(latest)return firstSpokenDialoguePreview(latest.text);
   const cloudPreview=String(session?.lastMessagePreview||'').trim();
   if(cloudPreview)return firstSpokenDialoguePreview(cloudPreview)||'你有新訊息';
@@ -5610,7 +5610,7 @@ function chatEntries() {
     }
     const s=item.value,c=sessionCharacter(s);if(!c)return '';
     if(s.cloudOwned)void hydrateCloudSessionCharacterImage(s);
-    const preview=latestAssistantPreview(s);
+    const preview=latestChatMessagePreview(s);
     const lastAt=s.lastMessageAt||s.updatedAt||s.messages?.at(-1)?.at||s.startedAt;
     const hasUnread=chatHasUnreadAssistantMessage(s.lastAssistantMessageAt,s.lastReadAt);
     return `<div class="chat-entry ${route.page==='conversation'&&route.id===s.id?'active':''}">
