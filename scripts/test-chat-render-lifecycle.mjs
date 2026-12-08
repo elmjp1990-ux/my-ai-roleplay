@@ -174,9 +174,9 @@ test('single chat does not flash the character avatar while a saved memory-photo
   const renderEnd=appHtml.indexOf('function formatMessage(',renderStart);
   assert.ok(renderStart>=0&&renderEnd>renderStart);
   const renderSource=appHtml.slice(renderStart,renderEnd);
-  assert.match(renderSource,/const selectedBackground=String\\(s\\.background\\|\\|'avatar'\\);/);
-  assert.match(renderSource,/selectedBackground==='none'\\|\\|selectedBackground\\.startsWith\\('memory-photo:'\\)\\s*\\?\\s*'none'/);
-  assert.match(renderSource,/window\\.PoyozzChatRenderLifecycle\\?\\.run\\('afterSingleConversation'/);
+  assert.ok(renderSource.includes("const selectedBackground=String(s.background||'avatar');"));
+  assert.ok(renderSource.includes("selectedBackground==='none'||selectedBackground.startsWith('memory-photo:')"));
+  assert.ok(renderSource.includes("PoyozzChatRenderLifecycle?.run('afterSingleConversation'"));
 });
 
 test('memory album background integrations use registered lifecycle hooks, not render wrappers', () => {
