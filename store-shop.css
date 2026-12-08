@@ -240,3 +240,17 @@
   font-size:12px;
   line-height:1.7;
 }
+
+
+/* Make the entire first-purchase bonus line pure white on every diamond package. */
+.store-crystal-package.store-package-small .store-package-bonus-line,
+.store-crystal-package.store-package-basic .store-package-bonus-line,
+.store-crystal-package.store-package-light .store-package-bonus-line,
+.store-crystal-package.store-package-delight .store-package-bonus-line,
+.store-crystal-package.store-package-premium .store-package-bonus-line,
+.store-crystal-package.store-package-luxury .store-package-bonus-line{
+  color:#fff;
+}
+.store-crystal-package .store-package-bonus-line strong{
+  color:#fff;
+}
