@@ -15,10 +15,9 @@ DECLARE
 BEGIN
   -- Existing single-chat JSON watermarks must be backfilled before first use.
   SELECT last_read_at INTO v_read
-  FROM public.chat_conversation_read_states
-  WHERE user_id=auth.uid()
-    AND conversation_type='single'
-    AND conversation_id='71000000-0000-4000-8000-000000000001';
+  FROM public.get_my_chat_conversation_read_states(
+    'single',ARRAY['71000000-0000-4000-8000-000000000001']::uuid[]
+  );
   IF v_read <> 1000 THEN
     RAISE EXCEPTION 'single-chat watermark backfill mismatch: %',v_read;
   END IF;
