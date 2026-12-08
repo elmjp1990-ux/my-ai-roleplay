@@ -5483,7 +5483,7 @@ async function markChatConversationRead(type,id,readAt,uid=currentUser()?.uid) {
     if(error)throw error;
     const savedAt=Number(Array.isArray(data)?data[0]:data);
     if(!Number.isFinite(savedAt)||savedAt<=0)throw new Error('雲端未確認聊天室已讀狀態。');
-    const confirmedAt=Math.max(requestedAt,savedAt);
+    const confirmedAt=Math.max(previous,savedAt);
     CHAT_CONVERSATION_READ_STATE_CACHE.set(key,confirmedAt);
     return confirmedAt;
   }catch(error){
@@ -7579,8 +7579,8 @@ function renderConversation() {
           const latestAssistantAt=Number(latest.lastAssistantMessageAt||0);
           latest.lastReadAt=Math.max(Number(latest.lastReadAt||0),latestAssistantAt,Date.now());
           persist();
-          // Read watermarks update only session_data.lastReadAt atomically and do not
-          // bump chat_sessions.updated_at, so they cannot trigger a false edit conflict.
+          // The shared read-state RPC mirrors single-chat watermarks into session_data
+          // without bumping chat_sessions.updated_at or causing a false edit conflict.
           await markCloudChatSessionRead(latest);
         })
         .catch(error=>console.warn('聊天室已讀狀態同步失敗：',error));
