@@ -38,6 +38,14 @@ assert.match(sessionSync, /from\(['"]chat_messages['"]\)/,
 assert.match(sessionSync, /falseMarkerSessionIds/);
 assert.match(sessionSync, /\.select\('session_id'\)/);
 assert.match(sessionSync, /\.limit\(500\)/);
+const listSelectStart = sessionSync.indexOf("const listSessionSelect=[");
+const listSelectEnd = sessionSync.indexOf("].join(',');", listSelectStart);
+assert.ok(listSelectStart >= 0 && listSelectEnd > listSelectStart);
+const listSelect = sessionSync.slice(listSelectStart, listSelectEnd);
+assert.ok(listSelect.includes('session_background:session_data->>background'),
+  'chat-list hydration must fetch the saved background before its first conversation render');
+assert.ok(sessionSync.includes("background:row.session_background || existing?.background || 'avatar'"),
+  'the hydrated saved background must take precedence over the local fallback');
 assert.match(sessionSync, /session_name:session_data->>name/);
 assert.match(sessionSync, /session_last_message_preview:session_data->>lastMessagePreview/);
 assert.match(sessionSync, /session_has_user_message:session_data->>hasUserMessage/);
