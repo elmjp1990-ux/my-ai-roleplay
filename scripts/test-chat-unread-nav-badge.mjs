@@ -20,6 +20,9 @@ assert.match(readManager,/CHAT_CONVERSATION_READ_STATE_CACHE/);
 assert.match(readManager,/mark_chat_conversation_read/,'Single and group reads must share one cloud write RPC');
 assert.match(readManager,/get_my_chat_conversation_read_states/,'Group list hydration must restore cloud read watermarks');
 assert.match(readManager,/localStorage\.removeItem/,'Legacy group read values must be removed only after cloud migration');
+assert.match(readManager,/legacyAt<=latestAssistantAt/,'Legacy group watermarks must be bounded by a real assistant message');
+assert.match(readManager,/const next=Math\.max\(chatConversationReadAt\(uid,'group',groupId\),Number\(readAt\)\|\|0\)/,'Group reads must not use the device wall clock');
+assert.doesNotMatch(readManager,/markGroupChatRead\(groupId,readAt=Date\.now\(\)/,'Group read defaults must not use Date.now');
 assert.match(html,/loadChatConversationReadStates\('group',groupIds/,'Group list hydration must load shared read states');
 const groupList=between('async function groupLoadList(', 'async function groupOpen(');
 assert.ok(groupList.indexOf('renderShell();')>groupList.indexOf('refreshChatEntryList();'),'Cloud read-state hydration must refresh the shared navigation badge');
@@ -42,7 +45,8 @@ assert.match(send, /refreshChatEntryList\(\);\s*renderShell\(\);/);
 
 
 const groupOpen = html.slice(html.indexOf('async function groupOpen('), html.indexOf('async function groupRefreshList()'));
-assert.match(groupOpen, /const latestReadAt=messages\.reduce\([\s\S]{0,220}Date\.parse\(message\.createdAt\|\|''\)/, 'Group read watermark must include the newest server timestamp to tolerate client clock skew');
+assert.match(groupOpen, /const latestReadAt=messages\.reduce\([\s\S]{0,220}Date\.parse\(message\.createdAt\|\|''\)[\s\S]{0,40},0\)/, 'Group read watermark must use the newest server-created assistant timestamp, not the device clock');
+assert.doesNotMatch(groupOpen,/Date\.now\(\)/,'Group opening must never advance its read watermark beyond the newest assistant message');
 const groupSend = html.slice(html.indexOf('async function groupSendTurn()'), html.indexOf('async function groupRefreshList()'));
 assert.match(groupSend, /if\(route\.page==='group'&&route\.id===activeGroupId&&g\.active\?\.id===activeGroupId\)\{\s*renderGroupConversation\(\);/, 'A completed background group turn must not force the player back into that group');
 assert.match(styles, /background-position:center 18%/, 'Chat portrait backgrounds must bias the crop toward faces');
