@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const read = path => fs.readFileSync(path, 'utf8');
-const migration = read('supabase/migrations/20261208150000_image_generation_vouchers.sql');
+const migration = read('supabase/migrations/20261208083536_image_generation_vouchers.sql');
 const replay = read('supabase/drafts/replay-image-generation-vouchers.sql');
 const edge = read('supabase/functions/memory-album-r2/index.ts');
 const app = read('app.js');
@@ -47,7 +47,7 @@ assert.ok(replay.includes('voucher was not prioritized'));
 assert.ok(replay.includes('voucher refund did not restore the exact resource once'));
 assert.ok(replay.includes('diamond fallback failed'));
 assert.ok(replay.includes('empty wallet was allowed to generate a photo'));
-assert.ok(workflow.includes('20261208150000_image_generation_vouchers.sql'));
+assert.ok(workflow.includes('20261208083536_image_generation_vouchers.sql'));
 assert.ok(workflow.includes('replay-image-generation-vouchers.sql'));
 
 console.log('Image-generation voucher UI, billing, idempotency, and refund contracts passed.');
