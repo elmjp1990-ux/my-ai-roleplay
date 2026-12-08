@@ -20,6 +20,7 @@ assert.match(readManager,/CHAT_CONVERSATION_READ_STATE_CACHE/);
 assert.match(readManager,/mark_chat_conversation_read/,'Single and group reads must share one cloud write RPC');
 assert.match(readManager,/get_my_chat_conversation_read_states/,'Group list hydration must restore cloud read watermarks');
 assert.match(readManager,/if\(session\)session\.lastReadAt=effectiveReadAt/,'Cloud-confirmed single-chat read watermarks must update the session snapshot used by unread badges');
+assert.match(html,/await loadChatConversationReadStates\('single',sessionIds,uid\)/,'Cloud session hydration must load single-chat read watermarks before unread badges are refreshed');
 assert.match(readManager,/const effectiveReadAt=Math\.max\(safeCloudAt,safeCachedAt,safeSessionAt\)/,'Single-chat read hydration must reconcile cloud, cache, and session watermarks safely');
 assert.match(readManager,/localStorage\.removeItem/,'Legacy group read values must be removed only after cloud migration');
 assert.match(readManager,/legacyAt<=latestAssistantAt/,'Legacy group watermarks must be bounded by a real assistant message');
