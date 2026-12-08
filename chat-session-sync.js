@@ -173,6 +173,9 @@
           ? (existing?.cloudHasUserMessage===true||existingHasPlayerMessage ? true : null)
           : (parseBool(marker)||existingHasPlayerMessage)
       );
+      const latestAssistantAt=Number(row.session_last_assistant_message_at)||Number(existing?.lastAssistantMessageAt||0)||0;
+      const rawLastReadAt=Number(row.session_last_read_at)||Number(existing?.lastReadAt||0)||0;
+      const safeLastReadAt=latestAssistantAt>0?Math.min(rawLastReadAt,latestAssistantAt):0;
       state.sessions[row.id] = {
         ...(existing || {}), id:row.id, characterId:row.character_id,
         characterName:row.character_name || snapshot.name || '角色', name:row.session_name || existing?.name || '',
@@ -198,8 +201,8 @@
         updatedAt:row.updated_at ? new Date(row.updated_at).getTime() : Number(existing?.updatedAt || 0),
         lastMessagePreview:row.session_last_message_preview || existing?.lastMessagePreview || '',
         lastMessageAt:Number(row.session_last_message_at) || Number(existing?.lastMessageAt || 0) || (row.updated_at ? new Date(row.updated_at).getTime() : 0),
-        lastAssistantMessageAt:Number(row.session_last_assistant_message_at)||Number(existing?.lastAssistantMessageAt||0),
-        lastReadAt:Number(row.session_last_read_at)||Number(existing?.lastReadAt||0),
+        lastAssistantMessageAt:latestAssistantAt,
+        lastReadAt:safeLastReadAt,
         archivedAt:Number(row.session_archived_at) || existing?.archivedAt || null, persona:row.session_persona || existing?.persona || '',
         personaCustom:row.session_persona_custom===null||row.session_persona_custom===undefined
           ? existing?.personaCustom===true : parseBool(row.session_persona_custom),
