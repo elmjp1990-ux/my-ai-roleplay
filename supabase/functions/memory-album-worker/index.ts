@@ -134,6 +134,9 @@ async function runOne(admin: any) {
   const requestId = String(job.request_id), modelIndex = Number(job.model_index);
   const model = models[modelIndex];
   let stage = "preflight";
+  let providerRequestStarted = false;
+  let providerResponseStatus: number | null = null;
+  let providerCostUsd: number | null = null;
   try {
     if (!model) throw new Error("image_model_index_invalid");
     // A previous invocation may have inserted the metadata row and then died
@@ -158,9 +161,11 @@ async function runOne(admin: any) {
     }
     const apiKey = Deno.env.get("OPENROUTER_API_KEY");
     if (!apiKey) throw new Error("openrouter_key_missing");
+    stage = "prompt_build";
     const prompt = await buildPrompt(admin, job);
     const body: Record<string, unknown> = { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1, response_format: "b64_json" };
     if (job.user_reference_path) {
+      stage = "reference_load";
       const referencePath = String(job.user_reference_path);
       if (referencePath.startsWith("https://")) {
         body.input_references = [{ type: "image_url", image_url: { url: referencePath } }];
@@ -177,6 +182,7 @@ async function runOne(admin: any) {
     try {
       let response: Response;
       try {
+        providerRequestStarted = true;
         response = await fetch("https://openrouter.ai/api/v1/images", {
           method: "POST",
           headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "X-Title": "POYOZZ" },
@@ -186,16 +192,20 @@ async function runOne(admin: any) {
         if (error instanceof Error && error.name === "AbortError") throw error;
         throw new Error("image_provider_transport_error:" + (error instanceof Error ? error.message : "network_failure"));
       }
+      providerResponseStatus = response.status;
       stage = "provider_response";
       payload = asRow(await response.json().catch(() => ({})));
+      const rawProviderCost = Number(asRow(payload.usage).cost);
+      providerCostUsd = Number.isFinite(rawProviderCost) ? rawProviderCost : null;
       if (!response.ok) {
         const providerError = asRow(payload.error);
         throw new Error("image_provider_error:" + response.status + ":" + asText(providerError.message || providerError.code, 180));
       }
     } finally { clearTimeout(timeout); }
-    stage = "image_decode";
+    stage = "provider_response_parsed";
     const data = Array.isArray(payload.data) ? asRow(payload.data[0]) : {};
     if (typeof data.b64_json !== "string" || !data.b64_json) throw new Error("image_provider_returned_no_base64_data");
+    stage = "image_decode";
     const bytes = decodeBase64(data.b64_json);
     if (!bytes.byteLength || bytes.byteLength > 10 * 1024 * 1024) throw new Error("image_size_out_of_range");
     const contentType = asText(data.media_type, 80) || "image/png";
@@ -214,6 +224,7 @@ async function runOne(admin: any) {
     await putR2Object(path, bytes, contentType);
     const reportedCost = Number(asRow(payload.usage).cost);
     const cost = Number.isFinite(reportedCost) ? reportedCost : null;
+    stage = "photo_metadata_insert";
     let { data: photo, error: insertError } = await admin.from("chat_memory_photos").insert({
       id: photoId, owner_id: job.owner_id, chat_type: job.chat_type, storage_path: path, caption: "回憶快照",
       generation_model: model, generation_cost_usd: cost,
@@ -226,6 +237,7 @@ async function runOne(admin: any) {
       if (!recoveredPhoto) { await deleteR2Object(path).catch(() => undefined); throw new Error("memory_photo_record_create_failed"); }
       photo = recoveredPhoto;
     }
+    stage = "charge_settlement";
     const { error: completeError } = await admin.rpc("complete_memory_photo_generation_job", { p_request_id: requestId, p_photo_id: photo.id });
     if (completeError) {
       const { data: recoveredJob, error: recoveryError } = await admin.from("memory_photo_generation_jobs")
@@ -251,9 +263,10 @@ async function runOne(admin: any) {
     );
     const { error: recordError } = await admin.rpc("record_memory_photo_generation_attempt", {
       p_request_id: requestId, p_model_index: modelIndex,
-      p_attempt: { model: model || "unknown", stage, error: message },
+      p_attempt: { model: model || "unknown", stage, error: message, provider_request_started: providerRequestStarted, provider_response_status: providerResponseStatus, provider_cost_usd: providerCostUsd },
       p_retry: retry, p_error_code: retry ? null : message,
     });
+    console.error("memory photo generation attempt failed", JSON.stringify({ request_id: requestId, model: model || "unknown", stage, provider_request_started: providerRequestStarted, provider_response_status: providerResponseStatus, provider_cost_usd: providerCostUsd, error: message }));
     if (recordError) throw new Error("job_failure_record_failed:" + recordError.message);
     if (!retry) await cleanupTemporaryReference(admin,job);
     console.error("memory photo generation attempt failed", JSON.stringify({ request_id: requestId, model: model || "unknown", stage, error: message }));

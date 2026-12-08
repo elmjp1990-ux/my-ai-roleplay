@@ -30,6 +30,10 @@ export function getR2Client(): S3Client {
     region: "auto",
     endpoint,
     forcePathStyle: true,
+    // R2 does not require optional SDK CRC32 checksums. Avoid the Deno/Node
+    // signed-int CRC32 conversion failure when reading uploaded avatar refs.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
     credentials: {
       accessKeyId: requiredEnv("R2_ACCESS_KEY_ID"),
       secretAccessKey: requiredEnv("R2_SECRET_ACCESS_KEY"),
