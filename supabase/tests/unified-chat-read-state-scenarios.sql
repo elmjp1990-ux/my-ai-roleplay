@@ -82,7 +82,7 @@ WHERE user_id='70000000-0000-4000-8000-000000000001'
   AND conversation_type='group'
   AND conversation_id='72000000-0000-4000-8000-000000000001';
 SET ROLE authenticated;
-DO $
+DO $future_group_repair$
 DECLARE
   v_read bigint;
   v_now bigint;
@@ -93,7 +93,7 @@ BEGIN
   );
   IF v_read <> 3000 THEN RAISE EXCEPTION 'future group watermark was not repaired: %',v_read; END IF;
 END
-$;
+$future_group_repair$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000002',false);
