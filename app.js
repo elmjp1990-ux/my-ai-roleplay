@@ -6310,7 +6310,7 @@ function renderGroupConversation() {
             <div class="row" style="gap:1px">
               <button class="ghost" data-action="chat-overlay" data-kind="search" aria-label="搜尋過往聊天記錄">${ICON.search}</button>
               <button class="ghost" data-action="phone-open" aria-label="角色手機" title="角色手機">${ICON.phone}</button>
-              <button class="ghost" data-action="chat-overlay" data-kind="album" aria-label="回憶相簿">${ICON.album}</button>
+              <span class="memory-photo-album-anchor"><button class="ghost" data-action="chat-overlay" data-kind="album" aria-label="回憶相簿">${ICON.album}</button></span>
               <button class="ghost" data-action="chat-settings-menu" aria-label="聊天功能選單" title="聊天功能選單">${ICON.menu}</button>
             </div>
           </div>
@@ -7530,7 +7530,7 @@ function renderConversation() {
             <div class="row" style="gap:1px">
               <button class="ghost" data-action="chat-overlay" data-kind="search" aria-label="搜尋過往聊天記錄">${ICON.search}</button>
               <button class="ghost" data-action="phone-open" aria-label="角色手機" title="角色手機">${ICON.phone}</button>
-              <button class="ghost" data-action="chat-overlay" data-kind="album" aria-label="回憶相簿">${ICON.album}</button>
+              <span class="memory-photo-album-anchor"><button class="ghost" data-action="chat-overlay" data-kind="album" aria-label="回憶相簿">${ICON.album}</button></span>
               <button class="ghost" data-action="chat-settings-menu" aria-label="聊天功能選單" title="聊天功能選單">${ICON.menu}</button>
             </div>
           </div>
@@ -9051,6 +9051,9 @@ async function loadWalletLedger(currency) {
   const { data: roleNameRows, error: roleNameError } = await client.rpc('get_my_wallet_transaction_character_names');
   if (roleNameError) console.warn('讀取交易對應角色名稱失敗：', roleNameError.message);
   const roleNames = new Map((roleNameRows || []).map(item => [item.reference_id, item.character_name]));
+  const { data: photoChatRows, error: photoChatError } = await client.rpc('get_my_memory_photo_transaction_chat_names');
+  if (photoChatError) console.warn('讀取拍照交易聊天室名稱失敗：', photoChatError.message);
+  const photoChatNames = new Map((photoChatRows || []).map(item => [item.reference_id, item.chat_name]));
 
   const selectedType = currency === 'silver' ? 'silver_coins' : 'diamonds';
   let runningBalance = Number(currency === 'silver'
@@ -9069,6 +9072,8 @@ async function loadWalletLedger(currency) {
           chat_turn_refund: '聊天失敗退款',
           group_chat_turn_charge: '群組聊天回覆扣款',
           group_chat_turn_refund: '群組聊天失敗退款',
+          memory_photo_generation_charge: '生成拍照',
+          memory_photo_generation_refund: '生成拍照失敗退款',
           daily_checkin: '每日簽到',
           reward_ad: '觀看獎勵廣告',
           purchase: '購買',
@@ -9077,6 +9082,10 @@ async function loadWalletLedger(currency) {
           admin_adjustment: '餘額調整'
         })[row.biz_type] || row.biz_type || '錢包交易';
         const characterName = roleNames.get(row.reference_id);
+        const photoChatName = photoChatNames.get(row.reference_id);
+        if (photoChatName && ['memory_photo_generation_charge', 'memory_photo_generation_refund'].includes(row.biz_type)) {
+          return baseReason + '－' + photoChatName;
+        }
         return characterName && ['chat_turn_charge', 'chat_turn_refund'].includes(row.biz_type)
           ? baseReason + ' · ' + characterName
           : baseReason;

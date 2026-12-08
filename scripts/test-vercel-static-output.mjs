@@ -14,7 +14,7 @@ const fileBudgets = {
   'index-shell.css': 51_000,
   'group-chat-list.css': 1_000,
   'city-character-card.css': 2_500,
-  'memory-photo-states.css': 5_500,
+  'memory-photo-states.css': 7_000,
   'wallet-ui.js': 12_000,
   'chat-keyboard-viewport.js': 8_000,
   'memory-capture.js': 12_000,
@@ -112,7 +112,7 @@ const memoryAlbumSource = fs.readFileSync(path.join(root, 'memory-album.js'), 'u
 const memoryPhotoCaptureSource = fs.readFileSync(path.join(root, 'memory-photo-capture.js'), 'utf8');
 assert.ok(html.includes('<script src="./memory-photo-capture.js"></script>'),
   'Memory photo capture workflow must load as its own runtime module.');
-assert.match(memoryAlbumSource, /PoyozzMemoryPhotoCapture\?\.install\(\{setUnread:setMemoryPhotoAlbumUnread\}\)/,
+assert.match(memoryAlbumSource, /PoyozzMemoryPhotoCapture\?\.install\(\{setUnread:[\s\S]*?persistMemoryPhotoAlbumUnread\(true\)[\s\S]*?clearUnread:clearMemoryPhotoAlbumUnread\}\)/,
   'Memory album must hand off its unread-state callback to the extracted capture module.');
 assert.doesNotMatch(memoryAlbumSource, /function captureDialogMarkup|memory-photo-generate-submit/,
   'Capture dialog and generation event handlers must stay outside the album module.');

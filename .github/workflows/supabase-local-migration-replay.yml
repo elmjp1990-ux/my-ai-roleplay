@@ -194,6 +194,31 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261201180000_memory_album_r2_and_90_day_retention.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202100000_memory_photo_generation_billing.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202120000_memory_photo_async_jobs.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208100000_memory_photo_album_notice_sync.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $album_notice_contract$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_class c
+              JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public' AND c.relname='memory_photo_album_notice_state' AND c.relrowsecurity
+            ) THEN RAISE EXCEPTION 'memory photo album notice state must have RLS enabled'; END IF;
+            IF NOT has_table_privilege('authenticated','public.memory_photo_album_notice_state','SELECT')
+               OR NOT has_table_privilege('authenticated','public.memory_photo_album_notice_state','INSERT')
+               OR NOT has_table_privilege('authenticated','public.memory_photo_album_notice_state','UPDATE')
+               OR has_table_privilege('anon','public.memory_photo_album_notice_state','SELECT') THEN
+              RAISE EXCEPTION 'memory photo album notice state grants are incorrect';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_policy p
+              WHERE p.polrelid='public.memory_photo_album_notice_state'::regclass
+                AND p.polname='memory_photo_album_notice_owner_all'
+                AND pg_catalog.pg_get_expr(p.polqual,p.polrelid) ILIKE '%auth.uid()%owner_id%'
+                AND pg_catalog.pg_get_expr(p.polwithcheck,p.polrelid) ILIKE '%auth.uid()%owner_id%'
+            ) THEN RAISE EXCEPTION 'memory photo album notice state must be owner-scoped'; END IF;
+          END
+          $album_notice_contract$;
+          SQL
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-memory-album-billing-and-async-jobs.sql
 
       - name: Apply and behavior-test TEST diamond package purchase migration

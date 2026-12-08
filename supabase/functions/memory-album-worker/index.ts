@@ -133,6 +133,7 @@ async function runOne(admin: any) {
   if (!job) return { processed: false };
   const requestId = String(job.request_id), modelIndex = Number(job.model_index);
   const model = models[modelIndex];
+  let stage = "preflight";
   try {
     if (!model) throw new Error("image_model_index_invalid");
     // A previous invocation may have inserted the metadata row and then died
@@ -169,6 +170,7 @@ async function runOne(admin: any) {
         body.input_references = [{ type: "image_url", image_url: { url: "data:" + reference.contentType + ";base64," + encodeBase64(reference.body) } }];
       }
     }
+    stage = "provider_request";
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 135_000);
     let payload: Record<string, unknown>;
@@ -184,12 +186,14 @@ async function runOne(admin: any) {
         if (error instanceof Error && error.name === "AbortError") throw error;
         throw new Error("image_provider_transport_error:" + (error instanceof Error ? error.message : "network_failure"));
       }
+      stage = "provider_response";
       payload = asRow(await response.json().catch(() => ({})));
       if (!response.ok) {
         const providerError = asRow(payload.error);
         throw new Error("image_provider_error:" + response.status + ":" + asText(providerError.message || providerError.code, 180));
       }
     } finally { clearTimeout(timeout); }
+    stage = "image_decode";
     const data = Array.isArray(payload.data) ? asRow(payload.data[0]) : {};
     if (typeof data.b64_json !== "string" || !data.b64_json) throw new Error("image_provider_returned_no_base64_data");
     const bytes = decodeBase64(data.b64_json);
@@ -206,6 +210,7 @@ async function runOne(admin: any) {
       const oldPath = objectPrefix + "." + extension;
       if (oldPath !== path) await deleteR2Object(oldPath).catch(() => undefined);
     }
+    stage = "r2_upload";
     await putR2Object(path, bytes, contentType);
     const reportedCost = Number(asRow(payload.usage).cost);
     const cost = Number.isFinite(reportedCost) ? reportedCost : null;
@@ -246,12 +251,13 @@ async function runOne(admin: any) {
     );
     const { error: recordError } = await admin.rpc("record_memory_photo_generation_attempt", {
       p_request_id: requestId, p_model_index: modelIndex,
-      p_attempt: { model: model || "unknown", error: message },
+      p_attempt: { model: model || "unknown", stage, error: message },
       p_retry: retry, p_error_code: retry ? null : message,
     });
     if (recordError) throw new Error("job_failure_record_failed:" + recordError.message);
     if (!retry) await cleanupTemporaryReference(admin,job);
-    return { processed: true, status: retry ? "queued" : "failed", request_id: requestId, model, error: message };
+    console.error("memory photo generation attempt failed", JSON.stringify({ request_id: requestId, model: model || "unknown", stage, error: message }));
+    return { processed: true, status: retry ? "queued" : "failed", request_id: requestId, model, stage, error: message };
   }
 }
 

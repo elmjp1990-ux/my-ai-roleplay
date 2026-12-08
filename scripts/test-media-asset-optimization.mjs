@@ -9,6 +9,7 @@ const compressor=fs.readFileSync("image-compression.js","utf8");
 const memoryAlbum=fs.readFileSync("memory-album.js","utf8");
 const memoryPhotoGeneration=fs.readFileSync("memory-photo-generation.js","utf8");
 const memoryPhotoCapture=fs.readFileSync("memory-photo-capture.js","utf8");
+const memoryPhotoNoticeMigration=fs.readFileSync("supabase/migrations/20261208100000_memory_photo_album_notice_sync.sql","utf8");
 const shellCss=fs.readFileSync("index-shell.css","utf8");
 const encounterScene=fs.readFileSync("encounter-scene.js","utf8");
 assert.ok(html.includes('<script src="./memory-album.js"></script>'));
@@ -69,7 +70,13 @@ assert.ok(memoryPhotoCapture.includes('memory-capture-avatar-label">你的頭像
 assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("#memoryCaptureAvatar.memory-capture-avatar { display:flex!important; flex-direction:column!important; align-items:flex-start!important"), "USER avatar label and preview must align to the left");
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup"), "album must render a generation placeholder for a queued photo job");
 assert.ok(memoryAlbum.includes("watchMemoryPhotoGeneration"), "album must poll generation status without keeping the capture dialog open");
-assert.ok(memoryPhotoCapture.includes("setUnread();") && memoryPhotoCapture.includes("dialog.close();"), "capture dialog must close before compression and network work");
+assert.ok(memoryPhotoCapture.includes("setUnread();") && memoryPhotoCapture.indexOf("setUnread();") < memoryPhotoCapture.indexOf("await readCaptureReference(dialog)"), "album cue must appear immediately before slow image preparation");
+assert.ok(memoryPhotoCapture.includes("clearUnread();") && memoryAlbum.includes("persistMemoryPhotoAlbumUnread(true)"), "generation submission immediately persists the cross-device unread cue and failed validation clears it");
+assert.ok(memoryAlbum.includes("memory_photo_album_notice_state") && memoryAlbum.includes("setInterval") && memoryAlbum.includes("visibilitychange"), "album unread state must sync from the account across devices and refresh while visible");
+assert.ok(memoryAlbum.includes("memoryPhotoNoticeWrite=memoryPhotoNoticeWrite.catch") && memoryAlbum.includes("writeVersion!==memoryPhotoNoticeWriteVersion"), "account notice writes must stay ordered and stale reads must not overwrite a newer click");
+assert.ok(memoryPhotoNoticeMigration.includes("ENABLE ROW LEVEL SECURITY") && memoryPhotoNoticeMigration.includes("auth.uid() = owner_id"), "cross-device notice state must be protected by owner-scoped RLS");
+assert.ok(memoryAlbum.includes("button.appendChild(dot)") && memoryAlbum.includes("document.body.appendChild(hint)"), "purple dot must attach to the album button while hint uses viewport positioning");
+assert.ok(appHtml.includes("memory-photo-album-anchor"), "single and group album controls must provide a dedicated positioning anchor");
 assert.ok(memoryPhotoGeneration.includes("data-memory-photo-progress-bar") && memoryPhotoGeneration.includes("Math.min(95"), "album placeholder must animate progress until the job succeeds");
 assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("memory-photo-generating-orbit"), "album generation placeholder must animate while processing");
 
@@ -152,6 +159,9 @@ assert.ok(r2Adapter.includes("R2_ACCOUNT_ID"));
 assert.ok(r2Adapter.includes("PutObjectCommand"));
 assert.ok(r2Adapter.includes("GetObjectCommand"));
 assert.ok(r2Adapter.includes("DeleteObjectCommand"));
+assert.ok(r2Adapter.includes('requestChecksumCalculation: "WHEN_REQUIRED"') && r2Adapter.includes('responseChecksumValidation: "WHEN_REQUIRED"'), "R2 uploads must avoid optional AWS CRC32 middleware that can throw signed/unsigned range errors in Deno");
+assert.ok(memoryPhotoWorker.includes('stage = "provider_request"') && memoryPhotoWorker.includes('stage = "provider_response"') && memoryPhotoWorker.includes('stage = "r2_upload"'), "generation failures must identify whether OpenRouter was called and whether R2 upload failed");
+assert.ok(memoryPhotoWorker.includes('p_attempt: { model: model || "unknown", stage, error: message }'), "provider attempt history must retain the exact failure stage");
 assert.ok(retentionMigration.includes("interval '90 days'"));
 assert.ok(retentionMigration.includes("generation_cost_usd"));
 
@@ -244,7 +254,10 @@ assert.ok(photoDelete.includes("invalidateMemoryPhotoSignedUrl(photo.storage_pat
 assert.ok(photoDelete.includes("functions.invoke('memory-album-r2'"));
 assert.ok(photoDelete.includes("action:'delete'"));
 const photoDownload=albumBlock("async function downloadCompressedMemoryPhoto","document.addEventListener");
-assert.ok(photoDownload.includes("getMemoryPhotoSignedUrl(cached.photo.storage_path)"));
+assert.ok(photoDownload.includes("fetchMemoryPhotoDownloadBlob(cached)"), "both album download paths must use the authenticated R2 proxy");
+assert.ok(memoryAlbum.includes("action:'download'"), "downloads must not depend on browser R2 CORS");
+assert.ok(app.includes("get_my_memory_photo_transaction_chat_names"), "wallet ledger resolves photo transactions to their chat");
+assert.ok(app.includes("memory_photo_generation_charge: '生成拍照'"), "photo charge uses a Chinese ledger label");
 
 const profileCompressorUpdated=block("async function compressProfileImage","// IMG-01:");
 assert.ok(profileCompressorUpdated.includes("compressUploadImage(file,{maxEdge:256,targetBytes:120*1024,maxInputBytes:2*1024*1024,inputTooLargeError:'玩家頭像原始檔不可超過 2 MB。',preserveAlpha:true})"));
@@ -332,14 +345,18 @@ assert.ok(memoryAlbum.includes('data-action="memory-photo-open-all"'), "unified 
 assert.ok(memoryAlbum.includes("if(action==='memory-photo-open')"), "normalized unified album open action must enter the image viewer branch");
 assert.ok(memoryAlbum.includes('data-action="memory-photo-download-all"'), "unified album image cards must expose a download action");
 assert.ok(memoryPhotoCapture.includes("await refreshWalletBalance()"), "photo generation success and failure must refresh the visible wallet balance");
-assert.ok(memoryPhotoCapture.includes("setUnread();"), "accepted photo jobs must set an unread cue on the chat album button");
+assert.ok(memoryPhotoCapture.includes("setUnread();"), "photo generation submit must immediately show an unread cue");
 assert.ok(memoryAlbum.includes("clearMemoryPhotoAlbumUnread()"), "opening the chat album must clear the unread cue");
 assert.ok(memoryPhotoCapture.indexOf("dialog.close();") < memoryPhotoCapture.indexOf("await readCaptureReference(dialog)"), "capture dialog must close before slow image preparation");
-assert.ok(memoryAlbum.includes("button.appendChild(dot)") && memoryAlbum.includes("button.appendChild(hint)"), "album unread dot and floating hint must be real DOM elements");
+assert.ok(memoryAlbum.includes("button.appendChild(dot)"), "purple unread dot must be anchored directly to the album button");
+assert.ok(memoryAlbum.includes("document.body.appendChild(hint)"), "album hint must escape chat header stacking and overflow contexts");
+assert.ok(memoryAlbum.includes("getBoundingClientRect()") && memoryAlbum.includes("positionMemoryPhotoAlbumHint"), "album hint must follow the actual album button viewport position");
+assert.ok(memoryAlbum.includes("repositionMemoryPhotoAlbumHints") && memoryAlbum.includes("addEventListener('resize'") && memoryAlbum.includes("addEventListener('scroll'"), "album hint must reposition after viewport resize and scrolling");
+assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("position:fixed") && fs.readFileSync("memory-photo-states.css","utf8").includes("--memory-photo-pointer-offset"), "album hint pointer must align to the button even when the hint is clamped near viewport edges");
 assert.ok(memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "album unread hint copy must be attached to the album button");
 assert.ok(appHtml.includes('data-action="chat-overlay" data-kind="album" aria-label="回憶相簿"'), "single and group chat album buttons must remain the notice anchor");
 const albumNoticeCss=fs.readFileSync("memory-photo-states.css","utf8");
 assert.ok(albumNoticeCss.includes(".memory-photo-unread-dot") && albumNoticeCss.includes("background:#a879d8"), "unread album cue must show a POYOZZ purple dot");
-assert.ok(albumNoticeCss.includes(".memory-photo-unread-hint") && memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'"), "unread album cue must float a small instruction below the icon");
+assert.ok(albumNoticeCss.includes(".memory-photo-unread-hint") && albumNoticeCss.includes("position:fixed") && albumNoticeCss.includes("content:\"👆\"") && memoryAlbum.includes("hint.textContent='前往此處確認圖片生成'") && memoryAlbum.includes("rect.bottom+12"), "unread album cue must float below the actual album icon with an upward hand pointer");
 assert.ok(albumNoticeCss.includes("#memoryCaptureAvatar > *"), "USER avatar image/upload control must be forced to the left edge");
 
