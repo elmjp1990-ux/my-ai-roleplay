@@ -38,7 +38,7 @@ assert.ok(edge.includes('payment_method:queued?.payment_method||"diamonds"'),
   'The Edge Function must return the server-authoritative payment method');
 assert.ok(app.includes("'get_my_image_generation_voucher_balance'"));
 assert.ok(app.includes('imageGenerationVouchers'));
-assert.ok(capture.includes('目前持有圖片生成券'));
+assert.ok(capture.includes('圖片生成券：'));
 assert.ok(capture.includes("startData?.payment_method==='voucher'"));
 assert.ok(wallet.includes('圖片生成券'));
 assert.ok(replay.includes('voucher was not prioritized'));
