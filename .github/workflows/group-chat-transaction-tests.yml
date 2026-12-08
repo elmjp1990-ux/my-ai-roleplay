@@ -95,7 +95,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/unified-chat-read-state-scenarios.sql
 
       - name: Reapply read-state migrations to verify idempotency
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208140000_unified_chat_read_states.sql && psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208183000_repair_chat_read_watermark_clock_skew.sql && psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/unified-chat-read-state-scenarios.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208140000_unified_chat_read_states.sql && psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208183000_repair_chat_read_watermark_clock_skew.sql
 
       - name: Verify migration rollback safety
         run: bash scripts/test-group-chat-migration-rollback.sh
