@@ -10,7 +10,7 @@
   function rememberAlbumPageState(key,pager){albumPageStates.delete(key);albumPageStates.set(key,pager);while(albumPageStates.size>MAX_ALBUM_PAGE_STATES){const oldest=albumPageStates.keys().next().value;albumPageStates.get(oldest)?.dispose();albumPageStates.delete(oldest);}}
   function memoryPhotoPendingKey(type,chatId,uid=currentUser()?.uid){return 'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;}
   const memoryPhotoAlbumButtonSelector='[data-action="chat-overlay"][data-kind="album"]',memoryPhotoAlbumAnchorSelector='.memory-photo-album-anchor',memoryPhotoUnreadStorageKey=()=> 'poyozz-memory-photo-unread:'+String(currentUser()?.uid||'');
-  let memoryPhotoNoticeChangedAt=0;
+  let memoryPhotoNoticeChangedAt=0,memoryPhotoNoticeWrite=Promise.resolve(),memoryPhotoNoticeWriteVersion=0;
   function renderMemoryPhotoAlbumUnread(unread){
     document.querySelectorAll(memoryPhotoAlbumButtonSelector).forEach(button=>{
       const anchor=button.closest(memoryPhotoAlbumAnchorSelector)||button;
@@ -27,17 +27,25 @@
     try{localStorage[unread?'setItem':'removeItem'](memoryPhotoUnreadStorageKey(),'1');}catch(_){}
     renderMemoryPhotoAlbumUnread(unread);
   }
-  async function persistMemoryPhotoAlbumUnread(unread){
-    const uid=currentUser()?.uid,client=window.mySupabase;if(!uid||!client)return;
-    const {error}=await client.from('memory_photo_album_notice_state').upsert({owner_id:uid,unread:!!unread,updated_at:new Date().toISOString()},{onConflict:'owner_id'});
-    if(error)console.warn('回憶相簿提示雲端同步失敗',error.message);
+  function persistMemoryPhotoAlbumUnread(unread){
+    const uid=currentUser()?.uid,client=window.mySupabase;if(!uid||!client)return Promise.resolve();
+    memoryPhotoNoticeWriteVersion+=1;
+    memoryPhotoNoticeWrite=memoryPhotoNoticeWrite.catch(()=>{}).then(async()=>{
+      if(currentUser()?.uid!==uid)return;
+      const {error}=await client.from('memory_photo_album_notice_state').upsert({owner_id:uid,unread:!!unread,updated_at:new Date().toISOString()},{onConflict:'owner_id'});
+      if(error)throw error;
+    }).catch(error=>console.warn('回憶相簿提示雲端同步失敗',error.message));
+    return memoryPhotoNoticeWrite;
   }
   async function refreshMemoryPhotoAlbumUnread(){
     const uid=currentUser()?.uid,client=window.mySupabase;if(!uid||!client)return;
+    const writeVersion=memoryPhotoNoticeWriteVersion;
     try{
+      await memoryPhotoNoticeWrite;
+      if(currentUser()?.uid!==uid||writeVersion!==memoryPhotoNoticeWriteVersion)return;
       const {data,error}=await client.from('memory_photo_album_notice_state').select('unread').eq('owner_id',uid).maybeSingle();
       if(error)throw error;
-      if(currentUser()?.uid!==uid||Date.now()-memoryPhotoNoticeChangedAt<2500)return;
+      if(currentUser()?.uid!==uid||writeVersion!==memoryPhotoNoticeWriteVersion||Date.now()-memoryPhotoNoticeChangedAt<2500)return;
       setMemoryPhotoAlbumUnread(data?.unread===true);
     }catch(error){console.warn('讀取回憶相簿提示同步狀態失敗',error.message);}
   }
