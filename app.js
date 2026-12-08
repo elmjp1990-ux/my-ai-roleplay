@@ -2754,13 +2754,10 @@ async function saveChatSessionSafely(s) {
 }
 
 async function markCloudChatSessionRead(session) {
-  const user=currentUser(),client=window.mySupabase;
-  if(!session?.cloudOwned||!user?.uid||session.cloudOwnerUid!==user.uid||!client||!isUuid(session.id))return false;
+  const user=currentUser();
+  if(!session?.cloudOwned||!user?.uid||session.cloudOwnerUid!==user.uid||!window.mySupabase||!isUuid(session.id))return false;
   const readAt=Math.max(Number(session.lastReadAt)||0,Number(session.lastAssistantMessageAt)||0,Date.now());
-  const {data,error}=await client.rpc('mark_chat_session_read',{p_session_id:session.id,p_read_at:readAt});
-  if(error)throw new Error('已讀狀態同步失敗：'+error.message);
-  const savedAt=Number(Array.isArray(data)?data[0]:data);
-  if(!Number.isFinite(savedAt)||savedAt<=0)throw new Error('雲端未確認聊天室已讀狀態。');
+  const savedAt=await markChatConversationRead('single',session.id,readAt,user.uid);
   session.lastReadAt=Math.max(Number(session.lastReadAt)||0,savedAt);
   persist();
   return true;
@@ -5454,21 +5451,100 @@ function latestAssistantPreview(session) {
   return session?.cloudMessagesLoaded===false?'點擊載入最近訊息':'你有新訊息';
 }
 const GROUP_CHAT_READ_AT_KEY_PREFIX='poyozz:group-chat-read-at:v1:';
+const CHAT_CONVERSATION_READ_STATE_CACHE=new Map();
+function chatReadStateKey(uid,type,id){return uid+':'+type+':'+id;}
 function chatHasUnreadAssistantMessage(lastAssistantAt,lastReadAt) {
   const receivedAt=Number(lastAssistantAt)||0,readAt=Number(lastReadAt)||0;
   return receivedAt>0&&receivedAt>readAt;
 }
-function groupChatReadAt(uid,groupId) {
+function legacyGroupChatReadAt(uid,groupId) {
   if(!uid||!groupId)return 0;
   try{return Math.max(0,Number(localStorage.getItem(GROUP_CHAT_READ_AT_KEY_PREFIX+uid+':'+groupId))||0);}
   catch(_){return 0;}
 }
-function markGroupChatRead(groupId,readAt=Date.now(),uid=currentUser()?.uid) {
+function chatConversationReadAt(uid,type,id,fallback=0) {
+  if(!uid||!id)return Math.max(0,Number(fallback)||0);
+  return Math.max(
+    CHAT_CONVERSATION_READ_STATE_CACHE.get(chatReadStateKey(uid,type,id))||0,
+    Number(fallback)||0
+  );
+}
+async function markChatConversationRead(type,id,readAt,uid=currentUser()?.uid) {
+  const client=window.mySupabase;
+  if(!uid||!client||!isUuid(id)||!['single','group'].includes(type))return 0;
+  const key=chatReadStateKey(uid,type,id);
+  const previous=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
+  const requestedAt=Math.max(previous,Number(readAt)||Date.now());
+  CHAT_CONVERSATION_READ_STATE_CACHE.set(key,requestedAt);
+  try{
+    const {data,error}=await client.rpc('mark_chat_conversation_read',{
+      p_conversation_type:type,p_conversation_id:id,p_read_at:requestedAt
+    });
+    if(error)throw error;
+    const savedAt=Number(Array.isArray(data)?data[0]:data);
+    if(!Number.isFinite(savedAt)||savedAt<=0)throw new Error('雲端未確認聊天室已讀狀態。');
+    const confirmedAt=Math.max(previous,savedAt);
+    CHAT_CONVERSATION_READ_STATE_CACHE.set(key,confirmedAt);
+    return confirmedAt;
+  }catch(error){
+    if(previous)CHAT_CONVERSATION_READ_STATE_CACHE.set(key,previous);
+    else CHAT_CONVERSATION_READ_STATE_CACHE.delete(key);
+    throw error;
+  }
+}
+async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
+  const client=window.mySupabase;
+  const conversationIds=[...new Set((ids||[]).filter(isUuid))];
+  if(!uid||!client||!conversationIds.length||!['single','group'].includes(type))return;
+  const {data,error}=await client.rpc('get_my_chat_conversation_read_states',{
+    p_conversation_type:type,p_conversation_ids:conversationIds
+  });
+  if(error)throw error;
+  const savedById=new Map((data||[]).map(row=>[row.conversation_id,Number(row.last_read_at)||0]));
+  for(const id of conversationIds){
+    const key=chatReadStateKey(uid,type,id);
+    const cloudAt=savedById.get(id)||0;
+    const cachedAt=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
+    CHAT_CONVERSATION_READ_STATE_CACHE.set(key,Math.max(cloudAt,cachedAt));
+  }
+  // Upgrade read watermarks written by older clients to localStorage. Keep the
+  // legacy value until the shared cloud RPC confirms it has been migrated.
+  if(type==='group'){
+    for(const id of conversationIds){
+      const legacyAt=legacyGroupChatReadAt(uid,id);
+      if(!legacyAt)continue;
+      const key=chatReadStateKey(uid,type,id);
+      const cloudAt=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
+      if(legacyAt>cloudAt){
+        try{await markChatConversationRead(type,id,legacyAt,uid);}
+        catch(error){console.warn('舊版群組已讀狀態遷移暫時失敗：',error?.message||error);continue;}
+      }
+      try{localStorage.removeItem(GROUP_CHAT_READ_AT_KEY_PREFIX+uid+':'+id);}
+      catch(error){console.warn('舊版群組已讀快取清理失敗：',error?.message||error);}
+    }
+  }
+}
+function groupChatReadAt(uid,groupId) {
+  return Math.max(
+    chatConversationReadAt(uid,'group',groupId),
+    legacyGroupChatReadAt(uid,groupId)
+  );
+}
+async function markGroupChatRead(groupId,readAt=Date.now(),uid=currentUser()?.uid) {
   if(!uid||!groupId)return 0;
   const next=Math.max(groupChatReadAt(uid,groupId),Number(readAt)||Date.now());
-  try{localStorage.setItem(GROUP_CHAT_READ_AT_KEY_PREFIX+uid+':'+groupId,String(next));}
-  catch(error){console.warn('群組已讀時間暫存失敗：',error?.message||error);}
-  return next;
+  try{
+    const savedAt=await markChatConversationRead('group',groupId,next,uid);
+    try{localStorage.removeItem(GROUP_CHAT_READ_AT_KEY_PREFIX+uid+':'+groupId);}catch(_){}
+    return savedAt;
+  }catch(error){
+    // A temporary offline fallback preserves this tab's read state; the shared
+    // cloud watermark is retried the next time the group list is hydrated.
+    try{localStorage.setItem(GROUP_CHAT_READ_AT_KEY_PREFIX+uid+':'+groupId,String(next));}
+    catch(storageError){console.warn('群組已讀暫存失敗：',storageError?.message||storageError);}
+    console.warn('群組已讀狀態雲端同步失敗：',error?.message||error);
+    return next;
+  }
 }
 function groupPreviewLastAssistantAt(preview) {
   if(!preview||preview.speaker_type==='user'||preview.speaker_type==='system')return 0;
@@ -5932,6 +6008,8 @@ async function groupHydrateListRows(groups){
     }
     for(const preview of previewRows||[])g.groupPreviews[preview.group_id]=preview;
   }
+  try{await loadChatConversationReadStates('group',groupIds,currentUser()?.uid);}
+  catch(error){console.warn('群組已讀狀態載入失敗，暫時沿用本機快取：',error?.message||error);}
 }
 async function groupLoadList(force=false,loadMore=false) {
   const g=groupPrototype;
@@ -5999,6 +6077,8 @@ async function groupLoadList(force=false,loadMore=false) {
   }
   if(route.page==='group'&&!g.active)render();
   refreshChatEntryList();
+  // Cloud read-state hydration can change the cross-device unread badge.
+  renderShell();
 }
 async function groupOpen(groupId) {
   const g=groupPrototype;
@@ -6080,7 +6160,8 @@ async function groupOpen(groupId) {
     });
     const membersNeedingPortraits=members.filter(member=>!safeImage(member.avatar_url)&&isUuid(member.characterId));
     g.active={id:group.id,name:group.name,world:group.world_background,mode:group.scene_mode,playerName:group.player_name||'',playerPersona:group.player_persona||'',worldCharacterId:group.world_character_id||'',backgroundMode:group.background_mode||'avatar',backgroundMemoryPhotoId:group.background_memory_photo_id||null,storyWorldState:{storyTime:group.story_time||'',storyLocation:group.story_location||''},memoryPhotos:[],scenes,members,suggestedReplies:suggestionRes.data?.status==='completed'&&Array.isArray(suggestionRes.data?.suggested_replies)?suggestionRes.data.suggested_replies.slice(0,3):[]};
-    markGroupChatRead(group.id);
+    const latestReadAt=messages.reduce((latest,message)=>message.type==='character'?Math.max(latest,Date.parse(message.createdAt||'')||0):latest,Date.now());
+    await markGroupChatRead(group.id,latestReadAt,user.id);
     g.messages=messages;g.turn=messages.filter(m=>m.type==='user').length;
     if(groupListWasLoaded){
       const existingIndex=g.groups.findIndex(item=>item.id===group.id);
@@ -6663,7 +6744,17 @@ function renderChatSettingsOverlay(panel,isGroup,kind){
     void (async()=>{try{
       const client=window.mySupabase,uid=currentUser()?.uid;if(!client||!uid)throw new Error('請先登入。');
       let rows=[];
-      if(ctx.isGroup)rows=(ctx.group.memoryPhotos||[]).filter(p=>p.id&&p.image_url).map(p=>({id:p.id,caption:p.caption||'',url:p.image_url}));
+      if(ctx.isGroup){
+        const {data,error}=await client.from('chat_memory_photos').select('id,caption,storage_path,created_at')
+          .eq('owner_id',uid).eq('chat_type','group').eq('group_id',ctx.id)
+          .eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString())
+          .order('created_at',{ascending:false}).limit(window.PoyozzListPagination.pageSize('memoryPhotos'));
+        if(error)throw error;
+        const photos=data||[];let signedUrls=[];
+        try{signedUrls=await memoryPhotoSignedUrlManager.getMany(photos.map(photo=>uid+':'+photo.storage_path),{context:{uid}});}
+        catch(signedError){console.warn('群組背景相片簽名網址批次載入失敗',signedError?.message);}
+        rows=photos.map((photo,index)=>signedUrls[index]?{id:photo.id,caption:photo.caption||'',url:signedUrls[index]}:null).filter(Boolean);
+      }
       else{
         if(!ctx.session.cloudOwned||ctx.session.cloudOwnerUid!==uid)throw new Error('請先使用目前帳號擁有的雲端聊天。');
         const {data,error}=await client.from('chat_memory_photos').select('id,caption,storage_path,created_at').eq('owner_id',uid).eq('chat_type','single').eq('session_id',ctx.id).eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(window.PoyozzListPagination.pageSize('memoryPhotos'));
@@ -7181,7 +7272,11 @@ async function groupSendTurn() {
     void loadCharacterTurnCounts(members.map(member=>member.characterId||member.id), true);
     ensureGroupDiaryMemories();
     g.sending=false;g.formError='';
-    renderGroupConversation();
+    if(route.page==='group'&&route.id===activeGroupId&&g.active?.id===activeGroupId){
+      renderGroupConversation();
+    }else if(route.page==='chat'){
+      refreshChatEntryList();
+    }
     const sendButton=$('view')?.querySelector('[data-action="group-send"]');if(sendButton){sendButton.disabled=false;sendButton.innerHTML=ICON.send;sendButton.setAttribute('aria-label','送出群組訊息');sendButton.title='送出訊息';}
     const messagePane=$('groupMessages');
     if(messagePane) requestAnimationFrame(()=>{
@@ -7496,8 +7591,8 @@ function renderConversation() {
           const latestAssistantAt=Number(latest.lastAssistantMessageAt||0);
           latest.lastReadAt=Math.max(Number(latest.lastReadAt||0),latestAssistantAt,Date.now());
           persist();
-          // Read watermarks update only session_data.lastReadAt atomically and do not
-          // bump chat_sessions.updated_at, so they cannot trigger a false edit conflict.
+          // The shared read-state RPC mirrors single-chat watermarks into session_data
+          // without bumping chat_sessions.updated_at or causing a false edit conflict.
           await markCloudChatSessionRead(latest);
         })
         .catch(error=>console.warn('聊天室已讀狀態同步失敗：',error));
@@ -7558,8 +7653,14 @@ function renderConversation() {
       </section>
     </div>`;
   const panel = $('view').querySelector('.chat-main');
-  panel.style.setProperty('--chat-photo',
-    s.background === 'none' ? 'none' : `url(${JSON.stringify(safeImage(c.image))})`);
+  const selectedBackground=String(s.background||'avatar');
+  // A saved memory photo is resolved asynchronously by memory-album.js.
+  // Do not flash the character avatar while its signed URL is being loaded.
+  const awaitingAuthoritativeBackground=s.cloudOwned===true&&s.cloudSessionDataLoaded!==true;
+  const initialChatPhoto=selectedBackground==='none'||selectedBackground.startsWith('memory-photo:')||awaitingAuthoritativeBackground
+    ? 'none'
+    : `url(${JSON.stringify(safeImage(c.image))})`;
+  panel.style.setProperty('--chat-photo',initialChatPhoto);
   const messagesNode=$('messages');
   bindHistoryTopControl(messagesNode);
   if(messagesNode)messagesNode.addEventListener('click',event=>{

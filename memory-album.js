@@ -104,20 +104,32 @@
   const memoryPhotoPendingCardMarkup=requestId=>memoryPhotoGeneration.pendingCardMarkup(requestId);
   const watchMemoryPhotoGeneration=(...args)=>memoryPhotoGeneration.watch(...args);
   async function loadAlbum(type,chatId,options={}) {const mount=$('memoryAlbumItems'),client=window.mySupabase,uid=currentUser()?.uid;if(!mount)return;if(!client||!uid){mount.innerHTML='<div class="empty">請先登入，才能查看與保存回憶相片。</div>';return;}const key=type+':'+chatId;let pager=getAlbumPageState(key);if(!options.loadMore||!pager){pager=window.PoyozzListPagination.createState('memoryPhotos',{ids:new Set()});rememberAlbumPageState(key,pager);mount.innerHTML='';}if(pager.loading||!pager.hasMore)return;const requestId=pager.beginRequest();try{const {data:{user},error:authError}=await client.auth.getUser();if(!pager.isRequestCurrent(requestId))return;if(authError||!user||user.id!==uid||currentUser()?.uid!==uid)throw new Error('登入狀態驗證失敗，請重新登入。');const pageSize=window.PoyozzListPagination?.pageSize('memoryPhotos')||10;const {data,error}=await client.from('chat_memory_photos').select('id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at').eq('owner_id',user.id).eq('chat_type',type).eq(type==='single'?'session_id':'group_id',chatId).eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).range(pager.offset,pager.offset+pageSize-1);if(error)throw error;if(!pager.isRequestCurrent(requestId)||!mount.isConnected||currentUser()?.uid!==uid)return;const rows=(data||[]).filter(photo=>!pager.ids.has(photo.id));let signedUrls=[];try{signedUrls=await memoryPhotoSignedUrlManager.getMany(rows.map(photo=>uid+':'+photo.storage_path),{context:{uid}});}catch(signedError){console.warn('相簿簽名網址批次載入失敗',signedError?.message);}if(!pager.isRequestCurrent(requestId)||!mount.isConnected||currentUser()?.uid!==uid)return;const cards=rows.map((photo,index)=>{const imageUrl=signedUrls[index]||'';pager.ids.add(photo.id);const thumbnail=imageUrl?'<button type="button" class="memory-photo-thumb" data-action="memory-photo-open" data-id="'+e(photo.id)+'" aria-label="開啟相片"><img src="'+e(imageUrl)+'" alt="'+e(photo.caption||'回憶相片')+'" loading="lazy"></button>':'<div class="memory-photo-thumb" style="display:grid;place-items:center;color:var(--muted);font-size:11px;padding:6px;text-align:center">圖片檔案遺失<br>仍可刪除紀錄</div>';return {cached:{url:imageUrl,photo},html:'<article class="memory-photo-row">'+thumbnail+'<div class="memory-photo-details"><div class="memory-photo-title-edit"><strong>'+e(photo.caption||'回憶快照')+'</strong>'+(imageUrl?'<button type="button" class="ghost memory-photo-icon" data-action="memory-photo-edit" data-id="'+e(photo.id)+'" aria-label="修改標題" title="修改標題">✎</button>':'')+'</div><span class="small muted">'+e(dateLabel(photo.created_at))+'</span><span class="memory-photo-expiry">到期日：'+e(dateLabel(photo.expires_at))+'</span></div>'+'<div class="memory-photo-actions"><button type="button" class="ghost memory-photo-icon" data-action="memory-photo-delete" data-id="'+e(photo.id)+'" aria-label="刪除相片" title="刪除相片">🗑</button></div></article>'};});if(!pager.isRequestCurrent(requestId)||!mount.isConnected||currentUser()?.uid!==uid)return;const html=cards.map(card=>card.html).join('');if(html){mount.insertAdjacentHTML('beforeend',html);const renderedRows=mount.querySelectorAll('.memory-photo-row');cards.forEach((card,index)=>urlCache.set(renderedRows[renderedRows.length-cards.length+index],card.cached));}pager.offset+=(data||[]).length;pager.hasMore=(data||[]).length===pageSize;mount.querySelector('[data-memory-photos-more]')?.remove();if(pager.hasMore)mount.insertAdjacentHTML('beforeend','<button type="button" class="button secondary" data-memory-photos-more data-album-type="'+e(type)+'" data-album-id="'+e(chatId)+'">載入更多相片</button>');else if(!pager.ids.size)mount.innerHTML='<div class="empty">目前還沒有任何圖片哦</div>';const pendingKey=memoryPhotoPendingKey(type,chatId,uid);let pendingId='';try{pendingId=localStorage.getItem(pendingKey)||'';}catch(_){}if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pendingId)){mount.querySelector('.empty')?.remove();if(!mount.querySelector('[data-memory-photo-pending="'+pendingId+'"]'))mount.insertAdjacentHTML('beforeend',memoryPhotoPendingCardMarkup(pendingId));void watchMemoryPhotoGeneration(type,chatId,pendingId,mount);}}catch(err){if(!pager.isRequestCurrent(requestId))return;console.error('讀取回憶相簿失敗',err);mount.querySelector('[data-memory-photos-more]')?.remove();if(!pager.ids.size)mount.innerHTML='<div class="empty">相簿讀取失敗：'+e(err.message||'請稍後重試。')+'</div>';else mount.insertAdjacentHTML('beforeend','<div class="empty">載入更多相片失敗，請稍後再試。</div>');}finally{if(pager.isRequestCurrent(requestId))pager.loading=false;}}
+  const singleBackgroundRequests=new WeakMap();
   async function applySingleMemoryPhotoBackground(session,panel){
     const client=window.mySupabase,uid=currentUser()?.uid;
     const match=String(session?.background||'').match(/^memory-photo:([0-9a-f-]{36})$/i);
-    if(!client||!uid||!match||session.cloudOwnerUid!==uid){panel.style.setProperty('--chat-photo','none');return;}
+    if(!match)return;
+    const photoId=match[1],requestId=(singleBackgroundRequests.get(panel)||0)+1;
+    singleBackgroundRequests.set(panel,requestId);
+    const isCurrentRequest=()=>singleBackgroundRequests.get(panel)===requestId
+      &&panel.isConnected
+      &&route.page==='conversation'
+      &&currentSession()?.id===session.id
+      &&String(session.background||'')==='memory-photo:'+photoId
+      &&$('view')?.querySelector('.chat-main')===panel;
+    if(!client||!uid||session.cloudOwnerUid!==uid){if(isCurrentRequest())panel.style.setProperty('--chat-photo','none');return;}
     try{
       const {data:photo,error}=await client.from('chat_memory_photos').select('id,storage_path')
-        .eq('id',match[1]).eq('owner_id',uid).eq('chat_type','single').eq('session_id',session.id)
+        .eq('id',photoId).eq('owner_id',uid).eq('chat_type','single').eq('session_id',session.id)
         .eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString()).maybeSingle();
+      if(!isCurrentRequest())return;
       if(error)throw error;
       if(!photo){session.background='none';persist();panel.style.setProperty('--chat-photo','none');return;}
       const signedUrl=await getMemoryPhotoSignedUrl(photo.storage_path);
+      if(!isCurrentRequest())return;
       if(!signedUrl)throw new Error('無法取得背景圖片。');
-      if(currentSession()?.id===session.id)panel.style.setProperty('--chat-photo','url('+JSON.stringify(signedUrl)+')');
-    }catch(err){console.error('讀取單聊相簿背景失敗',err);panel.style.setProperty('--chat-photo','none');}
+      panel.style.setProperty('--chat-photo','url('+JSON.stringify(signedUrl)+')');
+    }catch(err){if(!isCurrentRequest())return;console.error('讀取單聊相簿背景失敗',err);panel.style.setProperty('--chat-photo','none');}
   }
   async function applyGroupMemoryPhotoBackground(group,panel){
     const client=window.mySupabase,uid=currentUser()?.uid,photoId=group?.backgroundMemoryPhotoId;

@@ -85,6 +85,15 @@ jobs:
       - name: Bootstrap isolated Supabase-compatible schema
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/group-chat-transaction-base.sql
 
+      - name: Apply unified single and group chat read-state migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208140000_unified_chat_read_states.sql
+
+      - name: Verify shared chat read-state migration and ownership
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/unified-chat-read-state-scenarios.sql
+
+      - name: Reapply shared chat read-state migration to verify idempotency
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208140000_unified_chat_read_states.sql
+
       - name: Verify migration rollback safety
         run: bash scripts/test-group-chat-migration-rollback.sh
 

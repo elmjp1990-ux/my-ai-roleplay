@@ -15,6 +15,21 @@ assert.match(nav, /chatHasUnreadAssistantMessage/);
 assert.match(nav, /groupPreviewLastAssistantAt/);
 assert.match(nav, /groupChatReadAt/);
 assert.match(nav, /count>=99\?'99\+'/);
+const readManager=between("const GROUP_CHAT_READ_AT_KEY_PREFIX=", "function groupPreviewLastAssistantAt");
+assert.match(readManager,/CHAT_CONVERSATION_READ_STATE_CACHE/);
+assert.match(readManager,/mark_chat_conversation_read/,'Single and group reads must share one cloud write RPC');
+assert.match(readManager,/get_my_chat_conversation_read_states/,'Group list hydration must restore cloud read watermarks');
+assert.match(readManager,/localStorage\.removeItem/,'Legacy group read values must be removed only after cloud migration');
+assert.match(html,/loadChatConversationReadStates\('group',groupIds/,'Group list hydration must load shared read states');
+const groupList=between('async function groupLoadList(', 'async function groupOpen(');
+assert.ok(groupList.indexOf('renderShell();')>groupList.indexOf('refreshChatEntryList();'),'Cloud read-state hydration must refresh the shared navigation badge');
+assert.match(html,/await markGroupChatRead\(group\.id,latestReadAt,user\.id\)/,'Opening a group must await shared cloud read confirmation');
+const readMigration=fs.readFileSync('supabase/migrations/20261208140000_unified_chat_read_states.sql','utf8');
+assert.match(readMigration,/CREATE TABLE IF NOT EXISTS public\.chat_conversation_read_states/);
+assert.match(readMigration,/INSERT INTO public\.chat_conversation_read_states[\s\S]*?session_data->>'lastReadAt'/,'Existing single-chat watermarks must be migrated');
+assert.match(readMigration,/mark_chat_session_read[\s\S]*?mark_chat_conversation_read\('single'/,'The old single RPC must delegate to the shared implementation');
+assert.match(readMigration,/g\.owner_id = v_user_id/,'Group read-state writes must verify group ownership');
+
 assert.match(nav, /99 則以上未讀訊息/);
 assert.ok(html.includes('nav-unread-badge'));
 assert.ok(html.includes("page === 'chat' ? '<span class=\"nav-icon-wrap\">'+ICON.chat+chatNavUnreadBadge()+'</span>' : ICON["));
@@ -25,4 +40,13 @@ const send = between('async function groupSendTurn() {', 'async function groupRe
 assert.match(send, /g\.groupPreviews\[activeGroupId\]=\{group_id:activeGroupId/);
 assert.match(send, /refreshChatEntryList\(\);\s*renderShell\(\);/);
 
-console.log('Chat unread badge and group reply refresh contracts passed.');
+
+const groupOpen = html.slice(html.indexOf('async function groupOpen('), html.indexOf('async function groupRefreshList()'));
+assert.match(groupOpen, /const latestReadAt=messages\.reduce\([\s\S]{0,220}Date\.parse\(message\.createdAt\|\|''\)/, 'Group read watermark must include the newest server timestamp to tolerate client clock skew');
+const groupSend = html.slice(html.indexOf('async function groupSendTurn()'), html.indexOf('async function groupRefreshList()'));
+assert.match(groupSend, /if\(route\.page==='group'&&route\.id===activeGroupId&&g\.active\?\.id===activeGroupId\)\{\s*renderGroupConversation\(\);/, 'A completed background group turn must not force the player back into that group');
+assert.match(styles, /background-position:center 18%/, 'Chat portrait backgrounds must bias the crop toward faces');
+assert.doesNotMatch(styles, /body\.group-chat-page \.sidebar\s*\{\s*display:none/, 'Desktop group chat must keep the five-button sidebar visible');
+assert.match(styles, /body\.group-chat-page:not\(:has\(\.group-wizard\)\) \.chat-layout \{ height:100%;/, 'Desktop group chat must use the shared three-column application shell');
+
+console.log('Chat unread badge, cloud group read state, and group reply refresh contracts passed.');

@@ -459,14 +459,20 @@ body.conversation .app > header { display:none !important; }
 body.conversation main { max-width:none; height:var(--poyozz-chat-viewport-height,100dvh); min-height:0; padding:0; }
 body.conversation .chat-layout { height:100%; min-height:0; }
 body.chat-page main { max-width:none; padding:12px; }
-body.group-chat-page .app > header,body.group-chat-page .mobile-nav { display:none !important; }
-body.group-chat-page .sidebar { display:none!important; }
-body.group-chat-page .app { margin-left:0!important; }
+/* Group conversations use the same desktop shell as single conversations. */
+@media (min-width:768px) {
+  body.group-chat-page:not(:has(.group-wizard)) main {
+    max-width:none;
+    height:calc(var(--poyozz-chat-viewport-height,100dvh) - 64px);
+    min-height:0;
+    padding:12px;
+    overflow:hidden;
+  }
+  body.group-chat-page:not(:has(.group-wizard)) .chat-layout { height:100%; min-height:0; }
+  body.group-chat-page:not(:has(.group-wizard)) .chat-main { height:100%; }
+}
 body.group-chat-page:has(.group-wizard) .sidebar { display:none !important; }
 body.group-chat-page:has(.group-wizard) .app { margin-left:0; }
-body.group-chat-page main { max-width:none; height:var(--poyozz-chat-viewport-height,100dvh); min-height:0; padding:0; overflow:hidden; }
-body.group-chat-page .chat-layout { height:100%; min-height:0; }
-body.group-chat-page .chat-main { height:100%; border:0; border-radius:0; }
 body.group-chat-page .chat-heading { padding-top:calc(8px + env(safe-area-inset-top)); }
 body.group-chat-page .messages { padding:12px 12px; }
 body.group-chat-page .composer { padding:5px 8px calc(5px + env(safe-area-inset-bottom)); }
@@ -548,7 +554,8 @@ body.group-chat-page:has(.group-wizard) #view {
   z-index:-1;
   background-image:linear-gradient(rgba(112,118,130,.30),rgba(112,118,130,.30)),var(--chat-photo,none);
   background-size:cover;
-  background-position:center;
+  /* Portrait chat wallpapers should keep faces in view instead of centering on the torso. */
+  background-position:center 18%;
 }
 .chat-heading {
   flex:0 0 auto;
@@ -574,8 +581,11 @@ body.group-chat-page:has(.group-wizard) #view {
 .message.user .roleplay-segments { width:100%; }
 /* Bubble alignment follows message authorship, not the in-world speaker label.
    Player-authored third-party dialogue stays on the right; action beats keep their original flow. */
-.message.user .roleplay-segment:not(.is-action) { justify-self:end; margin-left:auto; }
+.message.user .roleplay-segment:not(.is-action) {
+  justify-self:end; width:fit-content; max-width:100%; margin-left:auto; margin-right:0;
+}
 .message.user .roleplay-segment:not(.is-action) .roleplay-segment-heading { justify-content:flex-end; }
+.message.user .roleplay-segment:not(.is-action) .bubble { margin-left:auto; margin-right:0; }
 .roleplay-segment-heading { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:11px; margin:4px 0 5px; }
 .roleplay-segment-heading .avatar { width:30px !important; height:30px !important; flex:0 0 30px; object-fit:cover; }
 .roleplay-avatar-wrap { position:relative; display:block; flex:0 0 30px; width:30px; min-width:30px; height:30px; min-height:30px; overflow:visible; }
@@ -691,8 +701,23 @@ button[data-action="group-return-list"] .icon, .overlay-heading > button.ghost .
 }
 .chat-background-mode { width:100%; text-align:left; color:var(--text); cursor:pointer; }
 .chat-background-mode.is-selected,.photo-button.is-selected { border:2px solid var(--primary); box-shadow:0 0 0 2px var(--soft); }
-.chat-settings-overlay .chat-settings-save-row { position:sticky; bottom:0; z-index:30; display:flex; flex:0 0 auto; gap:10px; justify-content:flex-end; margin:20px -18px -18px; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--border); background:var(--bg); box-shadow:0 -8px 24px rgba(0,0,0,.08); }
-.chat-settings-overlay .chat-settings-save-row button { min-height:44px; flex:0 0 auto; }
+.chat-settings-overlay .chat-settings-save-row {
+  position:sticky; bottom:0; z-index:30; display:flex; flex:0 0 auto; gap:10px;
+  justify-content:flex-end; margin:20px -18px -18px;
+  padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+  border:0; background:transparent; box-shadow:none;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+.chat-settings-overlay .chat-settings-save-row button {
+  min-height:44px; flex:0 0 auto; border-radius:12px;
+}
+.chat-settings-overlay .chat-settings-save-row button:not(.primary) {
+  border:1px solid color-mix(in srgb,var(--border) 78%,white);
+  background:rgba(255,255,255,.24); color:var(--text);
+}
+.chat-settings-overlay .chat-settings-save-row button.primary {
+  box-shadow:0 5px 16px rgba(110,83,145,.18);
+}
 #chatBackgroundPhotoGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .overlay-heading { display:flex; align-items:center; gap:10px; margin-bottom:18px; }
 .overlay-heading h2 { margin:0; }

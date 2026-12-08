@@ -38,6 +38,14 @@ assert.match(sessionSync, /from\(['"]chat_messages['"]\)/,
 assert.match(sessionSync, /falseMarkerSessionIds/);
 assert.match(sessionSync, /\.select\('session_id'\)/);
 assert.match(sessionSync, /\.limit\(500\)/);
+const listSelectStart = sessionSync.indexOf("const listSessionSelect=[");
+const listSelectEnd = sessionSync.indexOf("].join(',');", listSelectStart);
+assert.ok(listSelectStart >= 0 && listSelectEnd > listSelectStart);
+const listSelect = sessionSync.slice(listSelectStart, listSelectEnd);
+assert.ok(listSelect.includes('session_background:session_data->>background'),
+  'chat-list hydration must fetch the saved background before its first conversation render');
+assert.ok(sessionSync.includes("background:row.session_background || existing?.background || 'avatar'"),
+  'the hydrated saved background must take precedence over the local fallback');
 assert.match(sessionSync, /session_name:session_data->>name/);
 assert.match(sessionSync, /session_last_message_preview:session_data->>lastMessagePreview/);
 assert.match(sessionSync, /session_has_user_message:session_data->>hasUserMessage/);
@@ -189,3 +197,16 @@ assert.match(storyStart,/\.is\('deleted_at',null\)/);
 assert.match(storyStart,/\.limit\(10\)/);
 assert.match(storyStart,/\.limit\(500\)/);
 assert.match(storyStart,/function isMissingRpcSchemaCacheError/);
+
+
+const backgroundPicker = frontend.slice(frontend.indexOf('function renderChatSettingsOverlay'), frontend.indexOf('function groupDiaryStorageKey'));
+assert.ok(frontend.includes("awaitingAuthoritativeBackground=s.cloudOwned===true&&s.cloudSessionDataLoaded!==true"),
+  "cloud-owned chats must not flash a stale avatar before authoritative session data loads");
+assert.ok(frontend.includes("selectedBackground==='none'||selectedBackground.startsWith('memory-photo:')||awaitingAuthoritativeBackground"),
+  "saved memory-photo backgrounds must remain hidden until their signed URL is ready");
+assert.ok(backgroundPicker.includes(".eq('chat_type','group')") && backgroundPicker.includes(".eq('group_id',ctx.id)"),
+  "group background picker must query photos for the active group");
+assert.ok(backgroundPicker.includes("memoryPhotoSignedUrlManager.getMany"),
+  "group background thumbnails must use the shared signed URL manager");
+assert.ok(!backgroundPicker.includes("ctx.group.memoryPhotos||[]"),
+  "group picker must not depend on an unhydrated in-memory photo list");

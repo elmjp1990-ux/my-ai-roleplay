@@ -124,8 +124,18 @@ CREATE TABLE public.chat_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id),
   chat_mode text NOT NULL DEFAULT 'story',
-  deleted_at timestamptz
+  deleted_at timestamptz,
+  session_data jsonb NOT NULL DEFAULT '{}'::jsonb
 );
+
+-- Seed a legacy single-chat watermark before the unified migration is replayed.
+INSERT INTO auth.users(id) VALUES
+ ('70000000-0000-4000-8000-000000000001'),
+ ('70000000-0000-4000-8000-000000000002');
+INSERT INTO public.chat_sessions(id,user_id,session_data) VALUES
+ ('71000000-0000-4000-8000-000000000001',
+  '70000000-0000-4000-8000-000000000001',
+  '{"lastReadAt":1000}'::jsonb);
 
 CREATE TABLE public.chat_turn_charges (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

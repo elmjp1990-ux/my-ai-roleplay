@@ -59,7 +59,7 @@ assert.match(appSource, /data-chat-list-pin="group"/, 'group-chat pin must have 
 assert.match(appSource, /function chatHasUnreadAssistantMessage\(lastAssistantAt,lastReadAt\)/,'Single and group chat lists must share one unread predicate');
 assert.match(appSource, /const hasUnread=chatHasUnreadAssistantMessage\(s\.lastAssistantMessageAt,s\.lastReadAt\)/,'Single chat must use the shared unread predicate');
 assert.match(appSource, /chatHasUnreadAssistantMessage\(groupPreviewLastAssistantAt\(item\.preview\),groupChatReadAt\(currentUser\(\)\?\.uid,group\.id\)\)/,'Group chat must use the same unread predicate with its read watermark');
-assert.match(appSource, /markGroupChatRead\(group\.id\)/,'Opening a group must mark its current history as read');
+assert.match(appSource, /markGroupChatRead\(group\.id(?:,[^)]+)?\)/,'Opening a group must mark its current history as read, including the server-timestamp watermark');
 assert.match(appSource, /chat-unread-pill">新訊息/,'Group unread state must use the same visual badge as single chat');
 assert.match(appSource, /\[data-chat-list-pin\][\s\S]{0,420}stopImmediatePropagation\(\)/, 'both pin clicks must be isolated before delete/menu delegation');
 const pinHelper = appSource.slice(appSource.indexOf('async function toggleChatSessionPin'), appSource.indexOf('/* Isolate chat-list pin clicks'));

@@ -169,6 +169,16 @@ test('single, group and Encounter use explicit names; Encounter labels only pref
 });
 
 
+test('single chat does not flash the character avatar while a saved memory-photo background is resolving', () => {
+  const renderStart=appHtml.indexOf('function renderConversation()');
+  const renderEnd=appHtml.indexOf('function formatMessage(',renderStart);
+  assert.ok(renderStart>=0&&renderEnd>renderStart);
+  const renderSource=appHtml.slice(renderStart,renderEnd);
+  assert.ok(renderSource.includes("const selectedBackground=String(s.background||'avatar');"));
+  assert.ok(renderSource.includes("selectedBackground==='none'||selectedBackground.startsWith('memory-photo:')"));
+  assert.ok(renderSource.includes("PoyozzChatRenderLifecycle?.run('afterSingleConversation'"));
+});
+
 test('memory album background integrations use registered lifecycle hooks, not render wrappers', () => {
   assert.match(memoryAlbum, /register\('afterSingleConversation',\s*'memory-album\.single-background'/);
   assert.match(memoryAlbum, /register\('afterGroupConversation',\s*'memory-album\.group-background'/);
