@@ -159,6 +159,9 @@ assert.ok(r2Adapter.includes("R2_ACCOUNT_ID"));
 assert.ok(r2Adapter.includes("PutObjectCommand"));
 assert.ok(r2Adapter.includes("GetObjectCommand"));
 assert.ok(r2Adapter.includes("DeleteObjectCommand"));
+assert.ok(r2Adapter.includes('requestChecksumCalculation: "WHEN_REQUIRED"') && r2Adapter.includes('responseChecksumValidation: "WHEN_REQUIRED"'), "R2 uploads must avoid optional AWS CRC32 middleware that can throw signed/unsigned range errors in Deno");
+assert.ok(memoryPhotoWorker.includes('stage = "provider_request"') && memoryPhotoWorker.includes('stage = "provider_response"') && memoryPhotoWorker.includes('stage = "r2_upload"'), "generation failures must identify whether OpenRouter was called and whether R2 upload failed");
+assert.ok(memoryPhotoWorker.includes('p_attempt: { model: model || "unknown", stage, error: message }'), "provider attempt history must retain the exact failure stage");
 assert.ok(retentionMigration.includes("interval '90 days'"));
 assert.ok(retentionMigration.includes("generation_cost_usd"));
 
