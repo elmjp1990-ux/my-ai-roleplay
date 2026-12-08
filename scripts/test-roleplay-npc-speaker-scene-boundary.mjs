@@ -96,6 +96,10 @@ assert.match(chatCss, /\.message\.user \.roleplay-segment:not\(\.is-action\)\s*\
   "every player-authored dialogue segment, including third-party speaker labels, must align to the right");
 assert.match(chatCss, /\.message\.user \.roleplay-segment:not\(\.is-action\) \.roleplay-segment-heading\s*\{\s*justify-content:flex-end;/u,
   "speaker labels for player-authored dialogue must follow the right-aligned bubble");
+assert.match(chatCss, /\.message\.user \.roleplay-segment:not\(\.is-action\) \.bubble\s*\{\s*margin-left:auto;\s*margin-right:0;/u,
+  "the actual speech bubble must anchor to the right even when its in-world speaker is a third party");
+assert.match(chatCss, /\.chat-settings-overlay \.chat-settings-save-row\s*\{[^}]*border:0;\s*background:transparent;\s*box-shadow:none;/u,
+  "chat background actions must not render a horizontal footer bar");
 assert.doesNotMatch(chatCss, /\.message:not\(\.user\) \.roleplay-segment:not\(\.is-action\)/u,
   "AI-authored character and third-party dialogue must not inherit player right alignment");
 
