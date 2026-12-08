@@ -5468,16 +5468,6 @@ function markGroupChatRead(groupId,readAt=Date.now(),uid=currentUser()?.uid) {
   const next=Math.max(groupChatReadAt(uid,groupId),Number(readAt)||Date.now());
   try{localStorage.setItem(GROUP_CHAT_READ_AT_KEY_PREFIX+uid+':'+groupId,String(next));}
   catch(error){console.warn('群組已讀時間暫存失敗：',error?.message||error);}
-  // Keep the optimistic local watermark for immediate UI feedback, while making
-  // the account/group-specific server record authoritative across logins/devices.
-  if(window.mySupabase&&isUuid(groupId)){
-    void window.mySupabase.rpc('mark_my_group_chat_read',{
-      p_group_id:groupId,
-      p_read_at:new Date(Math.min(next,Date.now())).toISOString()
-    }).then(({error})=>{
-      if(error)console.warn('群組雲端已讀同步失敗，暫時保留本機紀錄：',error.message);
-    }).catch(error=>console.warn('群組雲端已讀同步失敗：',error?.message||error));
-  }
   return next;
 }
 function groupPreviewLastAssistantAt(preview) {
@@ -5941,32 +5931,6 @@ async function groupHydrateListRows(groups){
       throw previewError;
     }
     for(const preview of previewRows||[])g.groupPreviews[preview.group_id]=preview;
-  }
-
-  // Restore cloud read watermarks before the chat list computes unread badges.
-  // Existing local watermarks are migrated once, without advancing them to the
-  // newest message (which could incorrectly mark genuinely new messages read).
-  const {data:readRows,error:readError}=await client.rpc('get_my_group_chat_read_states',{
-    p_group_ids:groupIds
-  });
-  if(readError)throw new Error('讀取群組雲端已讀狀態失敗：'+readError.message);
-  const cloudReadByGroup=new Map((readRows||[]).map(row=>[
-    row.group_id,Date.parse(row.last_read_at||'')||0
-  ]));
-  for(const groupId of groupIds){
-    const cloudReadAt=cloudReadByGroup.get(groupId)||0;
-    const localReadAt=groupChatReadAt(currentUser()?.uid,groupId);
-    if(cloudReadAt>0){
-      try{localStorage.setItem(GROUP_CHAT_READ_AT_KEY_PREFIX+currentUser().uid+':'+groupId,String(Math.max(cloudReadAt,localReadAt)));}
-      catch(error){console.warn('群組雲端已讀狀態快取失敗：',error?.message||error);}
-    }
-    if(localReadAt>cloudReadAt&&localReadAt>0){
-      const {error:migrateError}=await client.rpc('mark_my_group_chat_read',{
-        p_group_id:groupId,
-        p_read_at:new Date(Math.min(localReadAt,Date.now())).toISOString()
-      });
-      if(migrateError)console.warn('舊群組已讀紀錄遷移失敗：',groupId,migrateError.message);
-    }
   }
 }
 async function groupLoadList(force=false,loadMore=false) {
