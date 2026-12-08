@@ -25,4 +25,13 @@ const send = between('async function groupSendTurn() {', 'async function groupRe
 assert.match(send, /g\.groupPreviews\[activeGroupId\]=\{group_id:activeGroupId/);
 assert.match(send, /refreshChatEntryList\(\);\s*renderShell\(\);/);
 
+
+const groupOpen = html.slice(html.indexOf('async function groupOpen('), html.indexOf('async function groupRefreshList()'));
+assert.match(groupOpen, /const latestReadAt=messages\.reduce\([\s\S]{0,220}Date\.parse\(message\.createdAt\|\|''\)/, 'Group read watermark must include the newest server timestamp to tolerate client clock skew');
+const groupSend = html.slice(html.indexOf('async function groupSendTurn()'), html.indexOf('async function groupRefreshList()'));
+assert.match(groupSend, /if\(route\.page==='group'&&route\.id===activeGroupId&&g\.active\?\.id===activeGroupId\)\{\s*renderGroupConversation\(\);/, 'A completed background group turn must not force the player back into that group');
+assert.match(styles, /background-position:center 18%/, 'Chat portrait backgrounds must bias the crop toward faces');
+assert.doesNotMatch(styles, /body\.group-chat-page \.sidebar\s*\{\s*display:none/, 'Desktop group chat must keep the five-button sidebar visible');
+assert.match(styles, /body\.group-chat-page:not\(:has\(\.group-wizard\)\) \.chat-layout \{ height:100%;/, 'Desktop group chat must use the shared three-column application shell');
+
 console.log('Chat unread badge and group reply refresh contracts passed.');

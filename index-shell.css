@@ -459,14 +459,20 @@ body.conversation .app > header { display:none !important; }
 body.conversation main { max-width:none; height:var(--poyozz-chat-viewport-height,100dvh); min-height:0; padding:0; }
 body.conversation .chat-layout { height:100%; min-height:0; }
 body.chat-page main { max-width:none; padding:12px; }
-body.group-chat-page .app > header,body.group-chat-page .mobile-nav { display:none !important; }
-body.group-chat-page .sidebar { display:none!important; }
-body.group-chat-page .app { margin-left:0!important; }
+/* Group conversations use the same desktop shell as single conversations. */
+@media (min-width:768px) {
+  body.group-chat-page:not(:has(.group-wizard)) main {
+    max-width:none;
+    height:calc(var(--poyozz-chat-viewport-height,100dvh) - 64px);
+    min-height:0;
+    padding:12px;
+    overflow:hidden;
+  }
+  body.group-chat-page:not(:has(.group-wizard)) .chat-layout { height:100%; min-height:0; }
+  body.group-chat-page:not(:has(.group-wizard)) .chat-main { height:100%; }
+}
 body.group-chat-page:has(.group-wizard) .sidebar { display:none !important; }
 body.group-chat-page:has(.group-wizard) .app { margin-left:0; }
-body.group-chat-page main { max-width:none; height:var(--poyozz-chat-viewport-height,100dvh); min-height:0; padding:0; overflow:hidden; }
-body.group-chat-page .chat-layout { height:100%; min-height:0; }
-body.group-chat-page .chat-main { height:100%; border:0; border-radius:0; }
 body.group-chat-page .chat-heading { padding-top:calc(8px + env(safe-area-inset-top)); }
 body.group-chat-page .messages { padding:12px 12px; }
 body.group-chat-page .composer { padding:5px 8px calc(5px + env(safe-area-inset-bottom)); }
@@ -548,7 +554,8 @@ body.group-chat-page:has(.group-wizard) #view {
   z-index:-1;
   background-image:linear-gradient(rgba(112,118,130,.30),rgba(112,118,130,.30)),var(--chat-photo,none);
   background-size:cover;
-  background-position:center;
+  /* Portrait chat wallpapers should keep faces in view instead of centering on the torso. */
+  background-position:center 18%;
 }
 .chat-heading {
   flex:0 0 auto;

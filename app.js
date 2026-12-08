@@ -6080,7 +6080,8 @@ async function groupOpen(groupId) {
     });
     const membersNeedingPortraits=members.filter(member=>!safeImage(member.avatar_url)&&isUuid(member.characterId));
     g.active={id:group.id,name:group.name,world:group.world_background,mode:group.scene_mode,playerName:group.player_name||'',playerPersona:group.player_persona||'',worldCharacterId:group.world_character_id||'',backgroundMode:group.background_mode||'avatar',backgroundMemoryPhotoId:group.background_memory_photo_id||null,storyWorldState:{storyTime:group.story_time||'',storyLocation:group.story_location||''},memoryPhotos:[],scenes,members,suggestedReplies:suggestionRes.data?.status==='completed'&&Array.isArray(suggestionRes.data?.suggested_replies)?suggestionRes.data.suggested_replies.slice(0,3):[]};
-    markGroupChatRead(group.id);
+    const latestReadAt=messages.reduce((latest,message)=>message.type==='character'?Math.max(latest,Date.parse(message.createdAt||'')||0):latest,Date.now());
+    markGroupChatRead(group.id,latestReadAt);
     g.messages=messages;g.turn=messages.filter(m=>m.type==='user').length;
     if(groupListWasLoaded){
       const existingIndex=g.groups.findIndex(item=>item.id===group.id);
@@ -7181,7 +7182,11 @@ async function groupSendTurn() {
     void loadCharacterTurnCounts(members.map(member=>member.characterId||member.id), true);
     ensureGroupDiaryMemories();
     g.sending=false;g.formError='';
-    renderGroupConversation();
+    if(route.page==='group'&&route.id===activeGroupId&&g.active?.id===activeGroupId){
+      renderGroupConversation();
+    }else if(route.page==='chat'){
+      refreshChatEntryList();
+    }
     const sendButton=$('view')?.querySelector('[data-action="group-send"]');if(sendButton){sendButton.disabled=false;sendButton.innerHTML=ICON.send;sendButton.setAttribute('aria-label','送出群組訊息');sendButton.title='送出訊息';}
     const messagePane=$('groupMessages');
     if(messagePane) requestAnimationFrame(()=>{
