@@ -71,7 +71,7 @@ assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("#memoryCap
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup"), "album must render a generation placeholder for a queued photo job");
 assert.ok(memoryAlbum.includes("watchMemoryPhotoGeneration"), "album must poll generation status without keeping the capture dialog open");
 assert.ok(memoryPhotoCapture.includes("setUnread();") && memoryPhotoCapture.indexOf("setUnread();") < memoryPhotoCapture.indexOf("await readCaptureReference(dialog)"), "album cue must appear immediately before slow image preparation");
-assert.ok(memoryPhotoCapture.includes("onAccepted();") && memoryPhotoCapture.includes("clearUnread();"), "only accepted jobs persist the cross-device unread cue; failed submissions clear the local cue");
+assert.ok(memoryPhotoCapture.includes("clearUnread();") && memoryAlbum.includes("persistMemoryPhotoAlbumUnread(true)"), "generation submission immediately persists the cross-device unread cue and failed validation clears it");
 assert.ok(memoryAlbum.includes("memory_photo_album_notice_state") && memoryAlbum.includes("setInterval") && memoryAlbum.includes("visibilitychange"), "album unread state must sync from the account across devices and refresh while visible");
 assert.ok(memoryPhotoNoticeMigration.includes("ENABLE ROW LEVEL SECURITY") && memoryPhotoNoticeMigration.includes("auth.uid() = owner_id"), "cross-device notice state must be protected by owner-scoped RLS");
 assert.ok(memoryAlbum.includes("anchor.appendChild(dot)") && memoryAlbum.includes("anchor.appendChild(hint)"), "album cue elements must attach to the dedicated icon-sized anchor");
