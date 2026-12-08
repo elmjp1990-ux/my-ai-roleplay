@@ -70,12 +70,12 @@ BEGIN
     END IF;
   END IF;
 
-  -- Millisecond timestamps preserve compatibility with the chat timeline.
-  -- A client cannot advance the read watermark beyond database time.
-  v_read_at := LEAST(
-    p_read_at,
-    floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint
-  );
+  -- Keep the millisecond watermark supplied by the client. Single-chat
+  -- message timestamps are client-generated; clamping to DB time would make
+  -- a fast client clock leave its just-read assistant reply marked unread.
+  -- Group callers include the newest server-created message timestamp so a
+  -- slow client clock cannot move the watermark behind the group transcript.
+  v_read_at := p_read_at;
 
   INSERT INTO public.chat_conversation_read_states AS current_state
     (user_id, conversation_type, conversation_id, last_read_at)

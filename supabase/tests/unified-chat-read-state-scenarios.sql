@@ -48,13 +48,13 @@ BEGIN
   );
   IF v_read <> 3000 THEN RAISE EXCEPTION 'group read watermark moved backwards: %',v_read; END IF;
 
-  -- A client timestamp ahead of database time is clamped to the DB clock.
+  -- Preserve client-generated single-chat timestamps; a DB-time clamp would
+  -- reintroduce unread badges when the device clock is ahead of the server.
+  v_now := floor(extract(epoch FROM clock_timestamp() + interval '1 hour') * 1000)::bigint;
   v_read := public.mark_chat_conversation_read(
-    'group','72000000-0000-4000-8000-000000000001',
-    floor(extract(epoch FROM clock_timestamp() + interval '1 hour') * 1000)::bigint
+    'group','72000000-0000-4000-8000-000000000001',v_now
   );
-  v_now := floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint;
-  IF v_read > v_now THEN RAISE EXCEPTION 'future read watermark was not clamped'; END IF;
+  IF v_read <> v_now THEN RAISE EXCEPTION 'shared watermark unexpectedly changed client timestamp'; END IF;
 
   SELECT count(*) INTO v_count
   FROM public.get_my_chat_conversation_read_states(
