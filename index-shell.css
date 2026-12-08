@@ -581,8 +581,11 @@ body.group-chat-page:has(.group-wizard) #view {
 .message.user .roleplay-segments { width:100%; }
 /* Bubble alignment follows message authorship, not the in-world speaker label.
    Player-authored third-party dialogue stays on the right; action beats keep their original flow. */
-.message.user .roleplay-segment:not(.is-action) { justify-self:end; margin-left:auto; }
+.message.user .roleplay-segment:not(.is-action) {
+  justify-self:end; width:fit-content; max-width:100%; margin-left:auto; margin-right:0;
+}
 .message.user .roleplay-segment:not(.is-action) .roleplay-segment-heading { justify-content:flex-end; }
+.message.user .roleplay-segment:not(.is-action) .bubble { margin-left:auto; margin-right:0; }
 .roleplay-segment-heading { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:11px; margin:4px 0 5px; }
 .roleplay-segment-heading .avatar { width:30px !important; height:30px !important; flex:0 0 30px; object-fit:cover; }
 .roleplay-avatar-wrap { position:relative; display:block; flex:0 0 30px; width:30px; min-width:30px; height:30px; min-height:30px; overflow:visible; }
@@ -702,10 +705,8 @@ button[data-action="group-return-list"] .icon, .overlay-heading > button.ghost .
   position:sticky; bottom:0; z-index:30; display:flex; flex:0 0 auto; gap:10px;
   justify-content:flex-end; margin:20px -18px -18px;
   padding:12px 18px calc(12px + env(safe-area-inset-bottom));
-  border-top:1px solid color-mix(in srgb,var(--border) 72%,rgba(255,255,255,.45));
-  background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(225,218,235,.12)),color-mix(in srgb,var(--panel) 78%,transparent);
-  -webkit-backdrop-filter:blur(22px) saturate(135%); backdrop-filter:blur(22px) saturate(135%);
-  box-shadow:0 -8px 24px rgba(35,28,45,.10);
+  border:0; background:transparent; box-shadow:none;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
 }
 .chat-settings-overlay .chat-settings-save-row button {
   min-height:44px; flex:0 0 auto; border-radius:12px;
