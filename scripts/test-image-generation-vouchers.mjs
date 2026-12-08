@@ -39,9 +39,11 @@ assert.ok(edge.includes('payment_method:queued?.payment_method||"diamonds"'),
 assert.ok(app.includes("'get_my_image_generation_voucher_balance'"));
 assert.ok(app.includes('imageGenerationVouchers'));
 assert.ok(capture.includes('圖片生成券：'));
-assert.ok(capture.includes("'生成　🖼️ 🎟️ 1 / 擁有 '+Math.max(0,Number(voucherCount)||0):'生成　💎 20'"),
-  'Photo button must show one voucher and the live owned voucher count, or diamond fallback');
-assert.ok(capture.includes("startData?.payment_method==='voucher'"));
+assert.ok(capture.includes("'生成　🎟️ 1 / 擁有 '+Math.max(0,Number(voucherCount)||0):'生成　💎 20'"),
+  'Photo button must show one voucher icon, the live owned voucher count, or diamond fallback');
+assert.ok(capture.includes('有圖片生成券會優先使用圖片生成券，無券時才會消耗鑽石。'));
+assert.ok(!capture.includes('已使用 1 張圖片生成券'), 'Do not expose voucher consumption details in player-facing toast');
+assert.ok(!capture.includes('🖼️ 🎟️'), 'Show only one voucher icon on the photo button');
 assert.ok(wallet.includes('圖片生成券'));
 assert.ok(replay.includes('voucher was not prioritized'));
 assert.ok(replay.includes('voucher refund did not restore the exact resource once'));
