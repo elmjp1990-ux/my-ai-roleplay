@@ -6077,6 +6077,8 @@ async function groupLoadList(force=false,loadMore=false) {
   }
   if(route.page==='group'&&!g.active)render();
   refreshChatEntryList();
+  // Cloud read-state hydration can change the cross-device unread badge.
+  renderShell();
 }
 async function groupOpen(groupId) {
   const g=groupPrototype;

@@ -21,6 +21,8 @@ assert.match(readManager,/mark_chat_conversation_read/,'Single and group reads m
 assert.match(readManager,/get_my_chat_conversation_read_states/,'Group list hydration must restore cloud read watermarks');
 assert.match(readManager,/localStorage\.removeItem/,'Legacy group read values must be removed only after cloud migration');
 assert.match(html,/loadChatConversationReadStates\('group',groupIds/,'Group list hydration must load shared read states');
+const groupList=between('async function groupLoadList(', 'async function groupOpen(');
+assert.match(groupList,/refreshChatEntryList\(\);\\s*renderShell\(\);/,'Cloud read-state hydration must refresh the shared navigation badge');
 assert.match(html,/await markGroupChatRead\(group\.id,latestReadAt,user\.id\)/,'Opening a group must await shared cloud read confirmation');
 const readMigration=fs.readFileSync('supabase/migrations/20261208140000_unified_chat_read_states.sql','utf8');
 assert.match(readMigration,/CREATE TABLE IF NOT EXISTS public\.chat_conversation_read_states/);
