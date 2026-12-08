@@ -5539,7 +5539,15 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
     // Future watermarks from old clients must not hide a newer assistant reply.
     const safeCloudAt=cloudAt>latestAssistantAt?0:cloudAt;
     const safeCachedAt=cachedAt>latestAssistantAt?0:cachedAt;
-    CHAT_CONVERSATION_READ_STATE_CACHE.set(key,Math.max(safeCloudAt,safeCachedAt));
+    const session=type==='single'?state.sessions?.[id]:null;
+    const sessionReadAt=Number(session?.lastReadAt)||0;
+    const safeSessionAt=sessionReadAt>latestAssistantAt?0:sessionReadAt;
+    const effectiveReadAt=Math.max(safeCloudAt,safeCachedAt,safeSessionAt);
+    CHAT_CONVERSATION_READ_STATE_CACHE.set(key,effectiveReadAt);
+    // The single-chat list and navigation badge read session.lastReadAt directly.
+    // Mirror the cloud-confirmed watermark into that same session snapshot so
+    // a stale local copy cannot keep displaying an already-read notification.
+    if(session)session.lastReadAt=effectiveReadAt;
   }
   // Upgrade read watermarks written by older clients to localStorage. Keep the
   // legacy value until the shared cloud RPC confirms it has been migrated.
