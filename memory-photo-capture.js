@@ -2,10 +2,10 @@
   'use strict';
   function install({setUnread=()=>{},clearUnread=()=>{}}={}){
     const memoryPhotoPendingKey=(type,chatId,uid)=>'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;
-      function captureDialogMarkup(roles,accountAvatar,isSingle){
+      function captureDialogMarkup(roles,accountAvatar,isSingle,voucherCount=0){
         const cards=roles.map((role,index)=>'<button type="button" class="memory-capture-role" data-capture-role="'+index+'" '+(isSingle?'data-fixed="true"':'')+' aria-pressed="true">'+(role.image?'<img src="'+e(role.image)+'" alt="'+e(role.name)+'">':'<span class="memory-capture-upload">＋</span>')+'<span>'+e(role.name||'角色')+'</span></button>').join('');
         const avatar=accountAvatar?'<div class="memory-capture-avatar-preview"><img src="'+e(accountAvatar)+'" alt="" aria-hidden="true"><button type="button" class="memory-capture-avatar-remove" data-capture-avatar-remove aria-label="移除頭像" title="移除頭像">×</button></div><span class="memory-capture-avatar-label">你的頭像</span>':'<label class="memory-capture-upload memory-capture-avatar-upload" for="memoryCaptureAvatarFile">＋</label><span class="memory-capture-avatar-label">上傳頭像</span>';
-        return '<dialog class="memory-photo-capture-dialog" id="memoryPhotoCaptureDialog" data-chat-type="" data-chat-id=""><div class="row between"><div><h2 style="margin:0">拍照</h2><p class="small muted">將目前的畫面保留下來吧。</p></div><button type="button" data-capture-close aria-label="關閉">✕</button></div><section class="stack"><strong>目前人物</strong><div class="memory-capture-role-grid">'+cards+'</div></section><section class="stack"><strong>USER 頭像（可選）</strong><div class="memory-capture-avatar" id="memoryCaptureAvatar">'+avatar+'</div><input id="memoryCaptureAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="small muted">可移除或上傳不同頭像，僅用於這次拍照。</p></section><section class="stack"><strong>描述一下產生的場景</strong><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="story" checked>依照現有故事段落進行產出</label><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="custom">自訂場景構圖</label><textarea id="memoryCaptureDescription" maxlength="1200" placeholder="描述想要的場景、人物互動、表情、服裝與構圖…" disabled></textarea></section><p class="small muted">小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。</p><div class="memory-capture-actions"><button type="button" data-capture-close>再想想</button><button type="button" class="primary" data-action="memory-photo-generate-submit">生成　💎 20</button></div><p class="small muted" data-capture-status role="status" aria-live="polite"></p></dialog>';
+        return '<dialog class="memory-photo-capture-dialog" id="memoryPhotoCaptureDialog" data-chat-type="" data-chat-id=""><div class="row between"><div><h2 style="margin:0">拍照</h2><p class="small muted">將目前的畫面保留下來吧。</p></div><button type="button" data-capture-close aria-label="關閉">✕</button></div><section class="stack"><strong>目前人物</strong><div class="memory-capture-role-grid">'+cards+'</div></section><section class="stack"><strong>USER 頭像（可選）</strong><div class="memory-capture-avatar" id="memoryCaptureAvatar">'+avatar+'</div><input id="memoryCaptureAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="small muted">可移除或上傳不同頭像，僅用於這次拍照。</p></section><section class="stack"><strong>描述一下產生的場景</strong><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="story" checked>依照現有故事段落進行產出</label><label class="memory-capture-mode"><input type="radio" name="memoryCaptureMode" value="custom">自訂場景構圖</label><textarea id="memoryCaptureDescription" maxlength="1200" placeholder="描述想要的場景、人物互動、表情、服裝與構圖…" disabled></textarea></section><p class="small muted">目前持有圖片生成券：'+Math.max(0,Number(voucherCount)||0)+' 張。生成時會優先使用圖片生成券，沒有券才扣除 20 鑽石。</p><p class="small muted">小提醒：圖片會保存在回憶相簿內，最多保存 90 天，請及時下載。</p><div class="memory-capture-actions"><button type="button" data-capture-close>再想想</button><button type="button" class="primary" data-action="memory-photo-generate-submit">'+(Number(voucherCount)>0?'生成　🎟️ 1 張券':'生成　💎 20')+'</button></div><p class="small muted" data-capture-status role="status" aria-live="polite"></p></dialog>';
       }
       document.addEventListener('click',async event=>{
         const button=event.target.closest('[data-action="memory-photo-capture"]');if(!button)return;
@@ -13,7 +13,7 @@
         if(!roles.length){toast('無法讀取聊天室人物，請重新開啟聊天室。');return;}
         document.getElementById('memoryPhotoCaptureDialog')?.remove();
         let accountAvatar=button.dataset.userAvatar||'';if(!accountAvatar&&window.mySupabase&&currentUser()?.uid){const {data:profile}=await window.mySupabase.from('profiles').select('avatar_url').eq('id',currentUser().uid).maybeSingle();accountAvatar=profile?.avatar_url||'';}
-        document.body.insertAdjacentHTML('beforeend',captureDialogMarkup(roles,accountAvatar,button.dataset.chatType==='single'));
+        document.body.insertAdjacentHTML('beforeend',captureDialogMarkup(roles,accountAvatar,button.dataset.chatType==='single',Number(currentUser()?.imageGenerationVouchers||0)));
         const dialog=document.getElementById('memoryPhotoCaptureDialog');dialog.dataset.chatType=button.dataset.chatType;dialog.dataset.chatId=button.dataset.chatId;dialog.dataset.roles=JSON.stringify(roles);
         dialog.dataset.pendingKey='poyozz-memory-photo-pending:'+String(currentUser()?.uid||'')+':'+dialog.dataset.chatType+':'+dialog.dataset.chatId;
         const pendingRequestId=(()=>{try{return localStorage.getItem(dialog.dataset.pendingKey)||'';}catch(_){return '';}})();
@@ -80,7 +80,8 @@
             if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){clearPendingMemoryPhotoRequest(dialog);throw new Error(startData?.error||'無法建立圖片生成工作。');}
             const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
           }
-          void refreshWalletBalance().catch(walletRefreshError=>console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError));
+          if(!startData?.replayed)toast(startData?.payment_method==='voucher'?'已使用 1 張圖片生成券，沒有扣除鑽石。':'已扣除 20 鑽石。');
+          void refreshWalletBalance().catch(walletRefreshError=>console.warn('拍照扣款後錢包畫面稍後更新',walletRefreshError));
         }catch(error){
           // Keep the cue for an ambiguous transport failure when the request ID
           // remains pending; the server may already have accepted and charged it.
@@ -88,9 +89,9 @@
           console.error('AI 回憶相片生成工作建立失敗',error);let rawMessage=error?.context?.json?.error||error?.message||'';
           if(typeof error?.context?.json==='function'){try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}}
           try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照後錢包餘額同步稍後重試',walletRefreshError);}
-          const message=rawMessage==='unauthorized'?'登入狀態需要重新確認，請重新登入後再試。':rawMessage==='account_deletion_pending'?'帳號刪除程序進行中，目前無法拍照。':rawMessage.includes('insufficient')?'鑽石不足，請先儲值。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage||'建立生成工作失敗，請稍後再試。';
+          const message=rawMessage==='unauthorized'?'登入狀態需要重新確認，請重新登入後再試。':rawMessage==='account_deletion_pending'?'帳號刪除程序進行中，目前無法拍照。':rawMessage.includes('insufficient')?'目前沒有圖片生成券，且鑽石不足，請先儲值或取得圖片生成券。':rawMessage.includes('not_enough_story_context')?'目前故事內容還不夠，請先進行幾輪對話再拍照。':rawMessage||'建立生成工作失敗，請稍後再試。';
           toast(message);
-        }finally{if(button.isConnected){button.disabled=false;button.textContent=dialog.dataset.generationRequestId?'前往相簿查看進度':'生成　💎 20';}}
+        }finally{if(button.isConnected){button.disabled=false;button.textContent=dialog.dataset.generationRequestId?'前往相簿查看進度':(Number(currentUser()?.imageGenerationVouchers||0)>0?'生成　🎟️ 1 張券':'生成　💎 20');}}
       });
   }
   global.PoyozzMemoryPhotoCapture={install};
