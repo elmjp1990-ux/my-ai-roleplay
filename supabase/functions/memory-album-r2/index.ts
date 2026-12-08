@@ -111,7 +111,7 @@ async function startMemoryPhotoGeneration(admin: any, userId: string, body: Reco
   if(!["queued","processing"].includes(String(queued?.status||""))){
     if(referencePath&&referencePath.startsWith(userId+"/tmp/"))await deleteR2Object(referencePath).catch(()=>undefined);
   }
-  return {request_id:requestId,status:queued?.status||"queued",replayed:!!queued?.replayed,cost:20};
+  return {request_id:requestId,status:queued?.status||"queued",replayed:!!queued?.replayed,cost:20,payment_method:queued?.payment_method||"diamonds"};
 }
 
 async function getMemoryPhotoGenerationStatus(admin:any,userId:string,requestId:unknown){

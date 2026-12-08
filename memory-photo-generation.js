@@ -22,7 +22,7 @@
       if(statusData?.status==='failed'){
         try{localStorage.removeItem(key);localStorage.removeItem(startedKey);}catch(_){}
         const reason=statusData.error_code||'生成失敗';card.classList.add('is-failed');card.querySelector('.memory-photo-generating-frame').innerHTML='<strong>生成未完成</strong><span>✕</span>';
-        card.querySelector('[data-memory-photo-stage]').textContent='生成失敗：'+reason+'；鑽石將依系統流程退還。';card.querySelector('[data-memory-photo-progress]').textContent='失敗';card.querySelector('[data-memory-photo-progress-bar]').style.width='100%';try{await refreshWalletBalance();}catch(_){}return;
+        card.querySelector('[data-memory-photo-stage]').textContent='生成失敗：'+reason+'；使用的圖片生成券或鑽石將依原資源退還。';card.querySelector('[data-memory-photo-progress]').textContent='失敗';card.querySelector('[data-memory-photo-progress-bar]').style.width='100%';try{await refreshWalletBalance();}catch(_){}return;
       }
       const elapsed=Math.max(0,Date.now()-startedAt),progress=Math.min(95,Math.floor(95*(1-Math.exp(-elapsed/180000))));
       const bar=card.querySelector('[data-memory-photo-progress-bar]'),label=card.querySelector('[data-memory-photo-progress]'),stage=card.querySelector('[data-memory-photo-stage]');if(bar)bar.style.width=progress+'%';if(label)label.textContent=progress+'%';

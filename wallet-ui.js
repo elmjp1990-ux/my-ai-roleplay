@@ -105,6 +105,7 @@ document.addEventListener('click',async event=>{
     showDialog('我的資源',`
       <div class="wallet-resource-row"><span><img class="poyozz-silver-icon" src="https://cdn.jsdelivr.net/gh/elmjp1990-ux/my-ai-roleplay@main/silver.png" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> 銀幣</span><strong>持有 ${silver.toLocaleString()}</strong></div>
       <div class="wallet-resource-row"><span><img class="poyozz-diamond-icon" src="https://cdn.jsdelivr.net/gh/elmjp1990-ux/my-ai-roleplay@main/%E7%B4%AB%E7%BE%85%E8%98%AD%E5%B9%BB%E5%BD%A9%E9%91%BD%E7%9F%B3%E6%B0%B4%E6%99%B6.png" alt="" aria-hidden="true" width="18" height="18" loading="lazy" decoding="async"> 鑽石</span><strong>持有 ${diamonds.toLocaleString()}</strong></div>
+      <div class="wallet-resource-row"><span>🎟️ 圖片生成券</span><strong>持有 ${Math.max(0,Number(u.imageGenerationVouchers||0)).toLocaleString()} 張</strong></div>
       <p class="small muted">本次預計扣除：${walletCostPreviewHTML(cost)}</p>
     `);
     return;

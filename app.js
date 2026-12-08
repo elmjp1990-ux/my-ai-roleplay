@@ -144,6 +144,7 @@
         previous.silver ??
         0
       ),
+      imageGenerationVouchers: previous.uid === user.id ? Number(previous.imageGenerationVouchers || 0) : 0,
       // Membership is server-authoritative; never trust OAuth/user metadata.
       member: 'free'
     };
@@ -305,6 +306,15 @@
       if (!walletRow || walletRow.diamonds == null || walletRow.silver_coins == null) {
         throw new Error('錢包初始化函式沒有回傳有效的鑽石與銀幣餘額。');
       }
+      let imageGenerationVouchers = Number(state.account?.imageGenerationVouchers || 0);
+      const { data: imageVoucherBalance, error: imageVoucherBalanceError } = await client.rpc(
+        'get_my_image_generation_voucher_balance'
+      );
+      if (imageVoucherBalanceError) {
+        console.warn('圖片生成券餘額同步失敗：', imageVoucherBalanceError.message);
+      } else {
+        imageGenerationVouchers = Math.max(0, Number(imageVoucherBalance || 0));
+      }
 
       const { data: topupTotalRow, error: topupTotalError } = await client
         .from('user_topup_totals')
@@ -331,6 +341,7 @@
         personas: Array.isArray(privateProfile.persona_presets) ? privateProfile.persona_presets : [],
         diamonds: Number(walletRow.diamonds ?? 0),
         silver: Number(walletRow.silver_coins ?? 0),
+        imageGenerationVouchers,
         totalTopupTwd: Number(topupTotalRow?.total_twd || 0)
       };
       state.signedIn = true;
@@ -2775,6 +2786,14 @@ async function refreshWalletBalance() {
   if (!row || state.account?.uid !== user.uid) return;
   state.account.diamonds = Number(row.diamonds ?? 0);
   state.account.silver = Number(row.silver_coins ?? 0);
+  const { data: imageVoucherBalance, error: imageVoucherBalanceError } = await window.mySupabase.rpc(
+    'get_my_image_generation_voucher_balance'
+  );
+  if (imageVoucherBalanceError) {
+    console.warn('圖片生成券餘額同步失敗：', imageVoucherBalanceError.message);
+  } else if (state.account?.uid === user.uid) {
+    state.account.imageGenerationVouchers = Math.max(0, Number(imageVoucherBalance || 0));
+  }
   persist();
   renderShell();
 }
@@ -3346,6 +3365,7 @@ function wallet() {
             aria-label="個人帳號、鑽石及銀幣">
       <span class="wallet-diamond"><img class="poyozz-diamond-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2F%25E7%25B4%25AB%25E7%25BE%2585%25E8%2598%25AD%25E5%25B9%25BB%25E5%25BD%25A9%25E9%2591%25BD%25E7%259F%25B3%25E6%25B0%25B4%25E6%2599%25B6.png&w=512&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.diamonds || 0).toLocaleString()}</span>
       <span class="wallet-silver"><img class="poyozz-silver-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.silver || 0).toLocaleString()}</span>
+      <span class="wallet-vouchers" aria-label="圖片生成券 ${Number(u.imageGenerationVouchers || 0)} 張">🎟️ ${Number(u.imageGenerationVouchers || 0).toLocaleString()}</span>
       ${avatar(u)}
     </button>` : `
     <button class="primary small" data-action="login">登入／註冊</button>`;

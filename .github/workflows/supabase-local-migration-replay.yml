@@ -220,6 +220,9 @@ jobs:
           $album_notice_contract$;
           SQL
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-memory-album-billing-and-async-jobs.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208083536_image_generation_vouchers.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-image-generation-vouchers.sql
+          node scripts/test-image-generation-vouchers.mjs
 
       - name: Apply and behavior-test TEST diamond package purchase migration
         shell: bash
