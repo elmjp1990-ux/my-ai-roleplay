@@ -5584,7 +5584,7 @@ function chatEntries() {
   }).map(group=>({kind:'group',value:group,preview:groupPrototype.groupPreviews?.[group.id]||null,
     sortAt:Date.parse(groupPrototype.groupPreviews?.[group.id]?.created_at||group.updated_at||group.created_at||'')||0,pinned:groupPinned.includes(group.id)}));
   items.push(...groupItems);items.sort((a,b)=>Number(b.pinned)-Number(a.pinned)||b.sortAt-a.sortAt);
-  if(!items.length&&(groupPrototype.loadingGroups||chatSessionListPager.loading))return '<div class="empty">正在同步單人與群組聊天室…</div>';
+  if(currentUser()&&(!chatSessionListPager.initialLoaded||!groupPrototype.groupsLoaded))return '<div class="empty">正在同步單人與群組聊天室…</div>';
   items.splice(chatListVisibleLimit);
   const errorNotice=groupPrototype.loadError?'<div class="group-alert">'+e(groupPrototype.loadError)+'</div><button data-action="group-refresh-list">重新載入群組</button>':'';
   if(!items.length)return errorNotice||'<div class="empty">還沒有符合條件的對話。</div>';
