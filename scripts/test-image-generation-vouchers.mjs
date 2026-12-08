@@ -39,7 +39,7 @@ assert.ok(edge.includes('payment_method:queued?.payment_method||"diamonds"'),
 assert.ok(app.includes("'get_my_image_generation_voucher_balance'"));
 assert.ok(app.includes('imageGenerationVouchers'));
 assert.ok(capture.includes('圖片生成券：'));
-assert.ok(capture.includes("'生成　🎟️ 1 / 擁有 '+Math.max(0,Number(voucherCount)||0):'生成　💎 20'"),
+assert.ok(capture.includes("'生成　🖼️ 🎟️ 1 / 擁有 '+Math.max(0,Number(voucherCount)||0):'生成　💎 20'"),
   'Photo button must show one voucher and the live owned voucher count, or diamond fallback');
 assert.ok(capture.includes("startData?.payment_method==='voucher'"));
 assert.ok(wallet.includes('圖片生成券'));
