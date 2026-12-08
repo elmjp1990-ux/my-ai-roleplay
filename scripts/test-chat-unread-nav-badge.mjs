@@ -34,4 +34,11 @@ assert.match(styles, /background-position:center 18%/, 'Chat portrait background
 assert.doesNotMatch(styles, /body\.group-chat-page \.sidebar\s*\{\s*display:none/, 'Desktop group chat must keep the five-button sidebar visible');
 assert.match(styles, /body\.group-chat-page:not\(:has\(\.group-wizard\)\) \.chat-layout \{ height:100%;/, 'Desktop group chat must use the shared three-column application shell');
 
-console.log('Chat unread badge and group reply refresh contracts passed.');
+const readState = html.slice(html.indexOf('function markGroupChatRead('), html.indexOf('function groupPreviewLastAssistantAt('));
+assert.match(readState, /mark_my_group_chat_read/, 'Opening a group must persist its read watermark to Supabase');
+assert.match(readState, /p_read_at:new Date\(Math\.min\(next,Date\.now\(\)\)\)\.toISOString\(\)/, 'Client read timestamps must be clamped before cloud sync');
+const hydrate = html.slice(html.indexOf('async function groupHydrateListRows('), html.indexOf('async function groupLoadList('));
+assert.match(hydrate, /get_my_group_chat_read_states/, 'Group list hydration must restore cloud read watermarks');
+assert.match(hydrate, /localReadAt>cloudReadAt/, 'Existing local read watermarks must be migrated without losing older read history');
+assert.match(hydrate, /p_read_at:new Date\(Math\.min\(localReadAt,Date\.now\(\)\)\)\.toISOString\(\)/, 'Legacy migration must preserve the exact local read watermark');
+console.log('Chat unread badge, cloud group read state, and group reply refresh contracts passed.');
