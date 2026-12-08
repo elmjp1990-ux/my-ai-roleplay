@@ -124,7 +124,8 @@ CREATE TABLE public.chat_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id),
   chat_mode text NOT NULL DEFAULT 'story',
-  deleted_at timestamptz
+  deleted_at timestamptz,
+  session_data jsonb NOT NULL DEFAULT '{}'::jsonb
 );
 
 CREATE TABLE public.chat_turn_charges (
