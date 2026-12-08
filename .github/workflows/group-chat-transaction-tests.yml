@@ -148,4 +148,4 @@ jobs:
         run: bash scripts/test-group-chat-transaction-concurrency.sh
 
       - name: Run existing frontend and architecture regression checks
-        run: node scripts/test-runtime-egress-optimizations.mjs && node scripts/test-group-creation-ui.mjs && node scripts/test-chat-unread-nav-badge.mjs
+        run: node scripts/test-runtime-egress-optimizations.mjs && node scripts/test-group-creation-ui.mjs && node scripts/test-chat-unread-nav-badge.mjs && node scripts/test-phone-notice-presentation.mjs
