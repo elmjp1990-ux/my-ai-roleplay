@@ -36,7 +36,7 @@ BEGIN
   ON CONFLICT(id) DO UPDATE SET handle=EXCLUDED.handle,nickname=EXCLUDED.nickname;
 
   INSERT INTO public.wallet_accounts(user_id,diamonds,silver_coins,image_generation_vouchers)
-  VALUES (v_voucher_user,50,0,1),(v_diamond_user,50,0,0),(v_empty_user,0,0,0)
+  VALUES (v_voucher_user,50,0,0),(v_diamond_user,50,0,0),(v_empty_user,0,0,0)
   ON CONFLICT(user_id) DO UPDATE SET
     diamonds=EXCLUDED.diamonds,silver_coins=EXCLUDED.silver_coins,
     image_generation_vouchers=EXCLUDED.image_generation_vouchers;
@@ -47,6 +47,18 @@ BEGIN
     (v_diamond_chat,v_diamond_user,'Diamond Chat'),
     (v_empty_chat,v_empty_user,'Empty Wallet Chat')
   ON CONFLICT(id) DO NOTHING;
+
+  -- Only trusted server-side issuance may add vouchers, and a repeated grant key is free.
+  v_result := public.grant_image_generation_vouchers(v_voucher_user,1,'replay-seed:image-voucher-one');
+  v_result := public.grant_image_generation_vouchers(v_voucher_user,1,'replay-seed:image-voucher-one');
+  SELECT image_generation_vouchers INTO v_vouchers FROM public.wallet_accounts WHERE user_id=v_voucher_user;
+  SELECT count(*) INTO v_rows FROM public.wallet_transactions
+    WHERE user_id=v_voucher_user AND currency_type='image_generation_vouchers'
+      AND biz_type='memory_photo_generation_voucher_grant'
+      AND reference_id='replay-seed:image-voucher-one';
+  IF v_vouchers<>1 OR v_rows<>1 OR v_result->>'replayed'<>'true' THEN
+    RAISE EXCEPTION 'voucher grant was not idempotent: balance=%, grant_rows=%, result=%',v_vouchers,v_rows,v_result;
+  END IF;
 
   -- A voucher takes priority and leaves the diamond balance untouched.
   v_result := public.enqueue_memory_photo_generation(v_voucher_user,v_voucher_req,'single',v_voucher_chat,'{}'::uuid[],'',NULL);
