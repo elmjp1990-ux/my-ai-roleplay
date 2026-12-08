@@ -3172,7 +3172,6 @@ async function executePendingChatTurn(s) {
 
   persist();
   render();
-  renderShell();
   if(s.storyMode) storyPhoneRuntimeCache.delete(String(user.uid||'')+':'+s.id);
   await refreshWalletBalance();
 
