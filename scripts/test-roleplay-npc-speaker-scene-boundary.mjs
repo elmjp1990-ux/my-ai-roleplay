@@ -92,7 +92,7 @@ assert.match(playerSpeechMarkup, /roleplay-segment is-player-speech/u,
 assert.match(playerSpeechMarkup, /roleplay-segment is-action/u,
   "asterisk narration must remain an independent action segment");
 const chatCss = await readFile(new URL("../index-shell.css", import.meta.url), "utf8");
-assert.match(chatCss, /\.message\.user \.roleplay-segment:not\(\.is-action\)\s*\{\s*justify-self:end;\s*margin-left:auto;/u,
+assert.match(chatCss, /\.message\.user \.roleplay-segment:not\(\.is-action\)\s*\{[^}]*justify-self:end;[^}]*margin-left:auto;/u,
   "every player-authored dialogue segment, including third-party speaker labels, must align to the right");
 assert.match(chatCss, /\.message\.user \.roleplay-segment:not\(\.is-action\) \.roleplay-segment-heading\s*\{\s*justify-content:flex-end;/u,
   "speaker labels for player-authored dialogue must follow the right-aligned bubble");
