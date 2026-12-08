@@ -73,6 +73,7 @@ assert.ok(memoryAlbum.includes("watchMemoryPhotoGeneration"), "album must poll g
 assert.ok(memoryPhotoCapture.includes("setUnread();") && memoryPhotoCapture.indexOf("setUnread();") < memoryPhotoCapture.indexOf("await readCaptureReference(dialog)"), "album cue must appear immediately before slow image preparation");
 assert.ok(memoryPhotoCapture.includes("clearUnread();") && memoryAlbum.includes("persistMemoryPhotoAlbumUnread(true)"), "generation submission immediately persists the cross-device unread cue and failed validation clears it");
 assert.ok(memoryAlbum.includes("memory_photo_album_notice_state") && memoryAlbum.includes("setInterval") && memoryAlbum.includes("visibilitychange"), "album unread state must sync from the account across devices and refresh while visible");
+assert.ok(memoryAlbum.includes("memoryPhotoNoticeWrite=memoryPhotoNoticeWrite.catch") && memoryAlbum.includes("writeVersion!==memoryPhotoNoticeWriteVersion"), "account notice writes must stay ordered and stale reads must not overwrite a newer click");
 assert.ok(memoryPhotoNoticeMigration.includes("ENABLE ROW LEVEL SECURITY") && memoryPhotoNoticeMigration.includes("auth.uid() = owner_id"), "cross-device notice state must be protected by owner-scoped RLS");
 assert.ok(memoryAlbum.includes("anchor.appendChild(dot)") && memoryAlbum.includes("anchor.appendChild(hint)"), "album cue elements must attach to the dedicated icon-sized anchor");
 assert.ok(appHtml.includes("memory-photo-album-anchor"), "single and group album controls must provide a dedicated positioning anchor");
