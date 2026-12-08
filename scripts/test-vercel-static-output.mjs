@@ -232,6 +232,19 @@ assert.match(memoryPhotoCssSource, /#memoryCaptureAvatar/);
 assert.match(memoryPhotoCssSource, /\.memory-photo-generating-card/);
 assert.match(memoryPhotoCssSource, /\.memory-photo-unread-hint/);
 
+const shopCssSource = fs.readFileSync(path.join(root, 'store-shop.css'), 'utf8');
+const shopRenderStart = appSource.indexOf('function renderShop()');
+const shopRenderEnd = appSource.indexOf('function renderProfile()', shopRenderStart);
+const shopRenderSource = appSource.slice(shopRenderStart, shopRenderEnd);
+assert.ok(shopRenderStart >= 0 && shopRenderEnd > shopRenderStart, 'Shop renderer must remain available');
+assert.doesNotMatch(shopRenderSource, /store-package-gem-mark|store-crystal-svg/, 'Diamond package cards must not add a small decorative gem icon');
+for (const artworkClass of ['small','basic','light','delight','premium','luxury']) {
+  assert.match(shopCssSource, new RegExp('\\.store-crystal-package\\.store-package-' + artworkClass + '\\s*\\{[^}]*background-image\\s*:'), 'Each diamond package must retain its own artwork: ' + artworkClass);
+}
+assert.match(shopCssSource, /\.store-crystal-package \.store-package-topline\{color:#f4efff\}/, 'All package title text must use the 200-diamond card color');
+assert.match(shopCssSource, /\.store-crystal-package \.store-package-diamond-count\{color:#f4efff\}/, 'All package diamond amounts must use the 200-diamond card color');
+assert.match(shopCssSource, /\.store-crystal-package \.store-package-bottom>strong\{color:#f2edfb\}/, 'All package prices must use the 200-diamond card color');
+
 const policyFooterCssSource = fs.readFileSync(path.join(root, 'policy-footer.css'), 'utf8');
 assert.match(policyFooterCssSource, /\.poyozz-policy-footer/);
 assert.match(policyFooterCssSource, /#modal a\[href\*="policy-center"\]/);
