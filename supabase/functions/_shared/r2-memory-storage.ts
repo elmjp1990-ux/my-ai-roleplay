@@ -34,6 +34,11 @@ export function getR2Client(): S3Client {
       accessKeyId: requiredEnv("R2_ACCESS_KEY_ID"),
       secretAccessKey: requiredEnv("R2_SECRET_ACCESS_KEY"),
     },
+    // Deno's Node-compat Buffer rejects negative signed CRC32 values emitted by
+    // the optional AWS checksum middleware. R2 does not require these optional
+    // checksums; avoid failing a valid PutObject before the object is uploaded.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
   });
   return cachedClient;
 }
