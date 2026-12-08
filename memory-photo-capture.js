@@ -72,15 +72,16 @@
         let reference='';if(!requestId){try{reference=await readCaptureReference(dialog);}catch(error){clearUnread();toast(error.message);return;}}
         button.disabled=true;button.textContent='正在送出…';dialog.querySelector('[data-capture-status]').textContent='正在建立圖片生成工作。';
         try{
-          let activeRequestId=requestId;
+          let activeRequestId=requestId,startData=null;
           if(!activeRequestId){
             activeRequestId=crypto.randomUUID();setPendingMemoryPhotoRequest(dialog,activeRequestId);
-            const {data:startData,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:activeRequestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
+            const {data,error:startError}=await client.functions.invoke('memory-album-r2',{body:{action:'start',chat_type:type,chat_id:chatId,request_id:activeRequestId,selected_character_ids:selectedIds,custom_scene:customScene,user_reference:reference}});
+            startData=data;
             if(startError){if([400,402,403,404].includes(Number(startError.context?.status)))clearPendingMemoryPhotoRequest(dialog);throw startError;}
             if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){clearPendingMemoryPhotoRequest(dialog);throw new Error(startData?.error||'無法建立圖片生成工作。');}
             const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
           }
-          if(!startData?.replayed)toast(startData?.payment_method==='voucher'?'已使用 1 張圖片生成券，沒有扣除鑽石。':'已扣除 20 鑽石。');
+          if(startData&&!startData.replayed)toast(startData?.payment_method==='voucher'?'已使用 1 張圖片生成券，沒有扣除鑽石。':'已扣除 20 鑽石。');
           void refreshWalletBalance().catch(walletRefreshError=>console.warn('拍照扣款後錢包畫面稍後更新',walletRefreshError));
         }catch(error){
           // Keep the cue for an ambiguous transport failure when the request ID
