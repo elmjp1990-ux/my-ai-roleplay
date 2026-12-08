@@ -5659,7 +5659,11 @@ async function ensureChatListsLoaded() {
   const loads=[];
   if(!chatSessionListPager.initialLoaded&&!chatSessionListPager.loading)loads.push(loadCloudChatSessions(user));
   if(!groupPrototype.groupsLoaded&&!groupPrototype.loadingGroups)loads.push(groupLoadList());
-  if(loads.length)await Promise.allSettled(loads);
+  if(loads.length){
+    const entries=$('chatEntries');
+    if(entries&&!visibleSessions().length&&!(groupPrototype.groups||[]).length)entries.innerHTML='<div class="empty">正在同步單人與群組聊天室…</div>';
+    await Promise.allSettled(loads);
+  }
   if(route.page==='chat'){
     refreshChatEntryList();
     renderShell();
@@ -11786,6 +11790,7 @@ document.addEventListener('input',event => {
   if(target.id==='groupWorldBackground')groupPrototype.draft.world=target.value;
   if (target.id==='chatSearch') {
     chatSearch=target.value;
+    chatListVisibleLimit=10;
     refreshChatEntryList();
   }
   if(target.id==='chatMessageSearchInput'){
