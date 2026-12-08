@@ -3172,6 +3172,7 @@ async function executePendingChatTurn(s) {
 
   persist();
   render();
+  renderShell();
   if(s.storyMode) storyPhoneRuntimeCache.delete(String(user.uid||'')+':'+s.id);
   await refreshWalletBalance();
 
@@ -3365,7 +3366,6 @@ function wallet() {
             aria-label="個人帳號、鑽石及銀幣">
       <span class="wallet-diamond"><img class="poyozz-diamond-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2F%25E7%25B4%25AB%25E7%25BE%2585%25E8%2598%25AD%25E5%25B9%25BB%25E5%25BD%25A9%25E9%2591%25BD%25E7%259F%25B3%25E6%25B0%25B4%25E6%2599%25B6.png&w=512&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.diamonds || 0).toLocaleString()}</span>
       <span class="wallet-silver"><img class="poyozz-silver-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.silver || 0).toLocaleString()}</span>
-      <span class="wallet-vouchers" aria-label="圖片生成券 ${Number(u.imageGenerationVouchers || 0)} 張">🎟️ ${Number(u.imageGenerationVouchers || 0).toLocaleString()}</span>
       ${avatar(u)}
     </button>` : `
     <button class="primary small" data-action="login">登入／註冊</button>`;
@@ -5380,6 +5380,7 @@ async function startChat(characterId) {
     toast(error?.message || '無法確認既有聊天紀錄，請稍後重試。');
   }
 }
+let chatListVisibleLimit=10;
 function visibleSessions() {
   const q=chatSearch.trim().toLowerCase();
   const eligible=Object.values(state.sessions).filter(s=>{
@@ -5468,7 +5469,9 @@ function firstSpokenDialoguePreview(rawText) {
 function latestAssistantPreview(session) {
   const latest=[...(session?.messages||[])].reverse().find(message=>message?.role==='assistant'&&String(message.text||'').trim());
   if(latest)return firstSpokenDialoguePreview(latest.text);
-  return session?.cloudMessagesLoaded===false?'點擊載入最近訊息':'你有新訊息';
+  const cloudPreview=String(session?.lastMessagePreview||'').trim();
+  if(cloudPreview)return firstSpokenDialoguePreview(cloudPreview)||'你有新訊息';
+  return '你有新訊息';
 }
 const GROUP_CHAT_READ_AT_KEY_PREFIX='poyozz:group-chat-read-at:v1:';
 const CHAT_CONVERSATION_READ_STATE_CACHE=new Map();
@@ -5581,6 +5584,8 @@ function chatEntries() {
   }).map(group=>({kind:'group',value:group,preview:groupPrototype.groupPreviews?.[group.id]||null,
     sortAt:Date.parse(groupPrototype.groupPreviews?.[group.id]?.created_at||group.updated_at||group.created_at||'')||0,pinned:groupPinned.includes(group.id)}));
   items.push(...groupItems);items.sort((a,b)=>Number(b.pinned)-Number(a.pinned)||b.sortAt-a.sortAt);
+  if(!items.length&&(groupPrototype.loadingGroups||chatSessionListPager.loading))return '<div class="empty">正在同步單人與群組聊天室…</div>';
+  items.splice(chatListVisibleLimit);
   const errorNotice=groupPrototype.loadError?'<div class="group-alert">'+e(groupPrototype.loadError)+'</div><button data-action="group-refresh-list">重新載入群組</button>':'';
   if(!items.length)return errorNotice||'<div class="empty">還沒有符合條件的對話。</div>';
   const rows=items.map(item=>{
@@ -5623,7 +5628,6 @@ function chatEntries() {
   return rows+errorNotice;
 }
 function chatListHTML() {
-  if(currentUser()&&!groupPrototype.groupsLoaded&&!groupPrototype.loadingGroups) groupLoadList();
   return `<aside class="panel chat-list" aria-label="聊天清單">
     <div class="chat-list-search ${chatSearchExpanded ? '' : 'collapsed'}">
       <input id="chatSearch" type="search" value="${e(chatSearch)}" placeholder="搜尋角色或對話…" aria-label="搜尋已聊過的角色或對話" autocomplete="off">
@@ -5649,9 +5653,23 @@ function renderChatAlbumPage() {
     </section>
   </div>`;
 }
+async function ensureChatListsLoaded() {
+  const user=currentUser();
+  if(!user?.uid)return;
+  const loads=[];
+  if(!chatSessionListPager.initialLoaded&&!chatSessionListPager.loading)loads.push(loadCloudChatSessions(user));
+  if(!groupPrototype.groupsLoaded&&!groupPrototype.loadingGroups)loads.push(groupLoadList());
+  if(loads.length)await Promise.allSettled(loads);
+  if(route.page==='chat'){
+    refreshChatEntryList();
+    renderShell();
+  }
+}
 function renderChatListPage() {
+  chatListVisibleLimit=10;
   $('view').innerHTML = `<div class="chat-layout list-only">${chatListHTML()}</div>`;
   refreshChatEntryList();
+  void ensureChatListsLoaded();
 }
 /* GROUP-01: Supabase-persisted group core with deterministic mock director; no AI or wallet calls. */
 function groupAvailableCharacters() {
@@ -5884,12 +5902,12 @@ function refreshChatEntryList() {
     entries.appendChild(sentinel);
     const scrollRoot=entries.closest('.chat-list');
     chatListPaginationObserver=window.PoyozzListPagination.observeEnd(sentinel,async()=>{
-      if(chatSessionListPager.initialLoaded&&chatSessionListPager.hasMore){
-        await loadCloudChatSessions(currentUser(),{loadMore:true});
-      }
-      if(groupPrototype.groupsLoaded&&groupPrototype.groupListHasMore){
-        await groupLoadList(false,true);
-      }
+      const nextLoads=[];
+      if(chatSessionListPager.initialLoaded&&chatSessionListPager.hasMore)nextLoads.push(loadCloudChatSessions(currentUser(),{loadMore:true}));
+      if(groupPrototype.groupsLoaded&&groupPrototype.groupListHasMore)nextLoads.push(groupLoadList(false,true));
+      if(nextLoads.length)await Promise.allSettled(nextLoads);
+      chatListVisibleLimit+=10;
+      refreshChatEntryList();
     },{root:scrollRoot||null,rootMargin:'0px'});
   }else if(chatSessionListPager.initialLoaded&&groupPrototype.groupsLoaded){
     const end=document.createElement('div');
@@ -7283,7 +7301,9 @@ async function groupSendTurn() {
     if(latestAssistantMessage){
       g.groupPreviews ||= {};
       g.groupPreviews[activeGroupId]={group_id:activeGroupId,content:latestAssistantMessage.content||'',
-        created_at:latestAssistantMessage.createdAt||'',speaker_type:'character'};
+        created_at:latestAssistantMessage.createdAt||new Date().toISOString(),speaker_type:'character'};
+      const listedGroup=(g.groups||[]).find(group=>group.id===activeGroupId);
+      if(listedGroup)listedGroup.updated_at=latestAssistantMessage.createdAt||new Date().toISOString();
       refreshChatEntryList();
       renderShell();
     }
@@ -9035,8 +9055,7 @@ function renderShop() {
   const membershipCard=renderTopupMembershipCard(topupTotal,'',Boolean(u));
   const packs=[{code:'twd_60',amount:200,price:60},{code:'twd_150',amount:525,price:150},{code:'twd_290',amount:1050,price:290},{code:'twd_850',amount:3200,price:850},{code:'twd_1390',amount:5400,price:1390},{code:'twd_2690',amount:11000,price:2690}];
   const gem='<img class="store-crystal-svg" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2F%25E7%25B4%25AB%25E7%25BE%2585%25E8%2598%25AD%25E5%25B9%25BB%25E5%25BD%25A9%25E9%2591%25BD%25E7%259F%25B3%25E6%25B0%25B4%25E6%2599%25B6.png&w=512&output=webp&q=82&maxage=1y" alt="紫羅蘭幻彩鑽石水晶" width="145" height="145" decoding="async" fetchpriority="high">';
-    const packageGem=gem.replace('store-crystal-svg','poyozz-diamond-icon store-package-diamond-icon').replace('width="145" height="145"','width="35" height="35"');
-  $('view').innerHTML='<div class="stack store-page store-night-page" style="gap:22px">'+'<section class="store-night-hero store-shop-hero"><div class="store-night-hero-copy"><h1>POYOZZ SHOP</h1><p class="store-shop-tagline"><span>讓心動不再受限</span><span>延續每一個專屬的秘密對話</span></p></div></section>'+membershipCard+(!u?'<p class="store-guest-note">登入後即可查看個人累積儲值與會員進度；購買鑽石及月費方案需先登入。</p>':'')+'<section><div class="store-section-heading store-package-heading"><div><small>DIAMOND SUPPLY</small><h2>鑽石儲值</h2></div></div><div class="store-package-grid">'+packs.map((item,i)=>{const first=!u||!state.ledger.some(x=>x.currency==='diamond'&&x.reason==='首儲優惠贈鑽'&&x.referenceId===item.code);const bonus=Math.round(item.amount*.3);const packageNames=['小資鑽石包','基本鑽石包','輕量鑽石包','暢享鑽石包','尊享鑽石包','豪華鑽石包'];const packageArtworkClasses=['store-package-small','store-package-basic','store-package-light','store-package-delight','store-package-premium','store-package-luxury'];return '<article class="store-crystal-package'+(packageArtworkClasses[i]?' '+packageArtworkClasses[i]:'')+(i===5?' store-package-featured':'')+'"><div class="store-package-topline"><span>'+packageNames[i]+'</span>'+'<b class="store-package-first-badge store-first-bonus-circle'+(first?'':' store-package-first-badge-hidden')+'">First 30% bonus</b>'+'</div>'+(i===0?'':'<div class="store-package-gem-mark">'+packageGem+'</div>')+'<div class="store-package-diamond-count"><strong>'+item.amount.toLocaleString()+'</strong><span>鑽石</span></div>'+'<div class="store-package-bonus-line'+(first?'':' store-package-bonus-muted')+'">'+(first?'首次贈 <strong>+'+bonus.toLocaleString()+'</strong> · 總計 '+(item.amount+bonus).toLocaleString()+' 鑽':'　')+'</div>'+'<div class="store-package-bottom"><strong>NT$'+item.price.toLocaleString()+'</strong><button type="button" class="store-package-buy" data-action="test-diamond-package" data-id="'+item.code+'">'+(u?'購買':'登入後購買')+'</button></div></article>';}).join('')+'</div><p class="store-package-footnote">首儲優惠依每個儲值級距分別計算；月費會員同樣享有符合資格的首儲贈鑽。</p></section><section class="store-policy-area" aria-label="商店服務與交易說明" style="padding:16px 18px;border:1px solid var(--border);border-radius:16px;background:var(--panel);text-align:center"><p class="small" style="margin:0;line-height:1.8;color:var(--muted)">購買前請詳細閱讀<a href="./policy-center.html#refunds" target="_blank" rel="noopener">取消、退貨與退款</a>政策，點擊「購買」即表示您<strong>已閱讀、瞭解並同意接受本政策之所有內容。</strong></p></section></div>';
+  $('view').innerHTML='<div class="stack store-page store-night-page" style="gap:22px">'+'<section class="store-night-hero store-shop-hero"><div class="store-night-hero-copy"><h1>POYOZZ SHOP</h1><p class="store-shop-tagline"><span>讓心動不再受限</span><span>延續每一個專屬的秘密對話</span></p></div></section>'+membershipCard+(!u?'<p class="store-guest-note">登入後即可查看個人累積儲值與會員進度；購買鑽石及月費方案需先登入。</p>':'')+'<section><div class="store-section-heading store-package-heading"><div><small>DIAMOND SUPPLY</small><h2>鑽石儲值</h2></div></div><div class="store-package-grid">'+packs.map((item,i)=>{const first=!u||!state.ledger.some(x=>x.currency==='diamond'&&x.reason==='首儲優惠贈鑽'&&x.referenceId===item.code);const bonus=Math.round(item.amount*.3);const packageNames=['小資鑽石包','基本鑽石包','輕量鑽石包','暢享鑽石包','尊享鑽石包','豪華鑽石包'];const packageArtworkClasses=['store-package-small','store-package-basic','store-package-light','store-package-delight','store-package-premium','store-package-luxury'];return '<article class="store-crystal-package'+(packageArtworkClasses[i]?' '+packageArtworkClasses[i]:'')+(i===5?' store-package-featured':'')+'"><div class="store-package-topline"><span>'+packageNames[i]+'</span>'+'<b class="store-package-first-badge store-first-bonus-circle'+(first?'':' store-package-first-badge-hidden')+'">First 30% bonus</b>'+'</div>'+'<div class="store-package-diamond-count"><strong>'+item.amount.toLocaleString()+'</strong><span>鑽石</span></div>'+'<div class="store-package-bonus-line'+(first?'':' store-package-bonus-muted')+'">'+(first?'首次贈 <strong>+'+bonus.toLocaleString()+'</strong> · 總計 '+(item.amount+bonus).toLocaleString()+' 鑽':'　')+'</div>'+'<div class="store-package-bottom"><strong>NT$'+item.price.toLocaleString()+'</strong><button type="button" class="store-package-buy" data-action="test-diamond-package" data-id="'+item.code+'">'+(u?'購買':'登入後購買')+'</button></div></article>';}).join('')+'</div><p class="store-package-footnote">首儲優惠依每個儲值級距分別計算；月費會員同樣享有符合資格的首儲贈鑽。</p></section><section class="store-policy-area" aria-label="商店服務與交易說明" style="padding:16px 18px;border:1px solid var(--border);border-radius:16px;background:var(--panel);text-align:center"><p class="small" style="margin:0;line-height:1.8;color:var(--muted)">購買前請詳細閱讀<a href="./policy-center.html#refunds" target="_blank" rel="noopener">取消、退貨與退款</a>政策，點擊「購買」即表示您<strong>已閱讀、瞭解並同意接受本政策之所有內容。</strong></p></section></div>';
 }
 function renderProfile() {
   const u = currentUser();
