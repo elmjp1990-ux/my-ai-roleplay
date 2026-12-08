@@ -299,3 +299,9 @@ test('followed authors and memory albums guard every awaited page against route-
   assert.match(memoryAlbum, /pager\.isRequestCurrent\(requestId\)/);
   assert.match(memoryAlbum, /albumPageStates\.get\(oldest\)\?\.dispose\(\)/);
 });
+
+
+test('cloud-owned chat does not flash the stale avatar before authoritative background hydration', () => {
+  assert.match(app, /awaitingAuthoritativeBackground=s\.cloudOwned===true&&s\.cloudSessionDataLoaded!==true/);
+  assert.match(app, /selectedBackground==='none'\|\|selectedBackground\.startsWith\('memory-photo:'\)\|\|awaitingAuthoritativeBackground/);
+});
