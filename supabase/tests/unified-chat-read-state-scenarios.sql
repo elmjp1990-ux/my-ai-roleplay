@@ -4,6 +4,12 @@
 INSERT INTO public.chat_groups(id,owner_id,name) VALUES
  ('72000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-000000000001','owner-a'),
  ('72000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000002','owner-b');
+INSERT INTO public.chat_group_turns(id,group_id,user_id,request_key,request_content,status)
+VALUES ('73000000-0000-4000-8000-000000000001','72000000-0000-4000-8000-000000000001',
+ '70000000-0000-4000-8000-000000000001','74000000-0000-4000-8000-000000000001','clock skew test','completed');
+INSERT INTO public.chat_group_messages(id,group_id,turn_id,sequence_no,speaker_type,content,created_at)
+VALUES ('75000000-0000-4000-8000-000000000001','72000000-0000-4000-8000-000000000001',
+ '73000000-0000-4000-8000-000000000001',1,'character','latest assistant',to_timestamp(3));
 
 SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000001',false);
 SET ROLE authenticated;
@@ -18,42 +24,45 @@ BEGIN
   FROM public.get_my_chat_conversation_read_states(
     'single',ARRAY['71000000-0000-4000-8000-000000000001']::uuid[]
   );
-  IF v_read <> 1000 THEN
-    RAISE EXCEPTION 'single-chat watermark backfill mismatch: %',v_read;
+  IF v_read <> 0 THEN
+    RAISE EXCEPTION 'future single-chat watermark was not reset: %',v_read;
   END IF;
 
-  -- Both conversation types use the same mark RPC and millisecond watermark.
+  -- Legacy Date.now() values are clamped to the newest assistant message timestamp.
   v_read := public.mark_chat_conversation_read(
-    'single','71000000-0000-4000-8000-000000000001',2000
+    'single','71000000-0000-4000-8000-000000000001',9000
   );
-  IF v_read <> 2000 THEN RAISE EXCEPTION 'shared single read write failed: %',v_read; END IF;
+  IF v_read <> 2000 THEN RAISE EXCEPTION 'single read watermark was not clamped to latest assistant: %',v_read; END IF;
   IF (SELECT session_data->>'lastReadAt' FROM public.chat_sessions
       WHERE id='71000000-0000-4000-8000-000000000001') <> '2000' THEN
     RAISE EXCEPTION 'single compatibility watermark was not mirrored';
   END IF;
 
-  -- The legacy single RPC delegates to the same shared row and cannot move it back.
+  -- The compatibility RPC remains monotonic while the stored watermark is valid.
   v_read := public.mark_chat_session_read(
     '71000000-0000-4000-8000-000000000001',1500
   );
-  IF v_read <> 2000 THEN RAISE EXCEPTION 'legacy single RPC did not delegate monotonically: %',v_read; END IF;
+  IF v_read <> 2000 THEN RAISE EXCEPTION 'legacy single RPC did not preserve a valid watermark: %',v_read; END IF;
 
   v_read := public.mark_chat_conversation_read(
-    'group','72000000-0000-4000-8000-000000000001',3000
+    'group','72000000-0000-4000-8000-000000000001',9000
   );
-  IF v_read <> 3000 THEN RAISE EXCEPTION 'shared group read write failed: %',v_read; END IF;
+  IF v_read <> 3000 THEN RAISE EXCEPTION 'group read watermark was not clamped to latest assistant: %',v_read; END IF;
   v_read := public.mark_chat_conversation_read(
     'group','72000000-0000-4000-8000-000000000001',2500
   );
-  IF v_read <> 3000 THEN RAISE EXCEPTION 'group read watermark moved backwards: %',v_read; END IF;
+  IF v_read <> 3000 THEN RAISE EXCEPTION 'valid group read watermark moved backwards: %',v_read; END IF;
 
-  -- Preserve client-generated single-chat timestamps; a DB-time clamp would
-  -- reintroduce unread badges when the device clock is ahead of the server.
+  -- A stale future database watermark must be repaired on the next valid read.
+  UPDATE public.chat_conversation_read_states SET last_read_at=9000
+  WHERE user_id='70000000-0000-4000-8000-000000000001'
+    AND conversation_type='group'
+    AND conversation_id='72000000-0000-4000-8000-000000000001';
   v_now := floor(extract(epoch FROM clock_timestamp() + interval '1 hour') * 1000)::bigint;
   v_read := public.mark_chat_conversation_read(
     'group','72000000-0000-4000-8000-000000000001',v_now
   );
-  IF v_read <> v_now THEN RAISE EXCEPTION 'shared watermark unexpectedly changed client timestamp'; END IF;
+  IF v_read <> 3000 THEN RAISE EXCEPTION 'future group watermark was not repaired: %',v_read; END IF;
 
   SELECT count(*) INTO v_count
   FROM public.get_my_chat_conversation_read_states(
