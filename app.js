@@ -6310,7 +6310,7 @@ function renderGroupConversation() {
             <div class="row" style="gap:1px">
               <button class="ghost" data-action="chat-overlay" data-kind="search" aria-label="搜尋過往聊天記錄">${ICON.search}</button>
               <button class="ghost" data-action="phone-open" aria-label="角色手機" title="角色手機">${ICON.phone}</button>
-              <button class="ghost" data-action="chat-overlay" data-kind="album" aria-label="回憶相簿">${ICON.album}</button>
+              <span class="memory-photo-album-anchor"><button class="ghost" data-action="chat-overlay" data-kind="album" aria-label="回憶相簿">${ICON.album}</button></span>
               <button class="ghost" data-action="chat-settings-menu" aria-label="聊天功能選單" title="聊天功能選單">${ICON.menu}</button>
             </div>
           </div>
@@ -7530,7 +7530,7 @@ function renderConversation() {
             <div class="row" style="gap:1px">
               <button class="ghost" data-action="chat-overlay" data-kind="search" aria-label="搜尋過往聊天記錄">${ICON.search}</button>
               <button class="ghost" data-action="phone-open" aria-label="角色手機" title="角色手機">${ICON.phone}</button>
-              <button class="ghost" data-action="chat-overlay" data-kind="album" aria-label="回憶相簿">${ICON.album}</button>
+              <span class="memory-photo-album-anchor"><button class="ghost" data-action="chat-overlay" data-kind="album" aria-label="回憶相簿">${ICON.album}</button></span>
               <button class="ghost" data-action="chat-settings-menu" aria-label="聊天功能選單" title="聊天功能選單">${ICON.menu}</button>
             </div>
           </div>
