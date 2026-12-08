@@ -6744,7 +6744,17 @@ function renderChatSettingsOverlay(panel,isGroup,kind){
     void (async()=>{try{
       const client=window.mySupabase,uid=currentUser()?.uid;if(!client||!uid)throw new Error('請先登入。');
       let rows=[];
-      if(ctx.isGroup)rows=(ctx.group.memoryPhotos||[]).filter(p=>p.id&&p.image_url).map(p=>({id:p.id,caption:p.caption||'',url:p.image_url}));
+      if(ctx.isGroup){
+        const {data,error}=await client.from('chat_memory_photos').select('id,caption,storage_path,created_at')
+          .eq('owner_id',uid).eq('chat_type','group').eq('group_id',ctx.id)
+          .eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString())
+          .order('created_at',{ascending:false}).limit(window.PoyozzListPagination.pageSize('memoryPhotos'));
+        if(error)throw error;
+        const photos=data||[];let signedUrls=[];
+        try{signedUrls=await memoryPhotoSignedUrlManager.getMany(photos.map(photo=>uid+':'+photo.storage_path),{context:{uid}});}
+        catch(signedError){console.warn('群組背景相片簽名網址批次載入失敗',signedError?.message);}
+        rows=photos.map((photo,index)=>signedUrls[index]?{id:photo.id,caption:photo.caption||'',url:signedUrls[index]}:null).filter(Boolean);
+      }
       else{
         if(!ctx.session.cloudOwned||ctx.session.cloudOwnerUid!==uid)throw new Error('請先使用目前帳號擁有的雲端聊天。');
         const {data,error}=await client.from('chat_memory_photos').select('id,caption,storage_path,created_at').eq('owner_id',uid).eq('chat_type','single').eq('session_id',ctx.id).eq('status','active').is('deleted_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(window.PoyozzListPagination.pageSize('memoryPhotos'));
@@ -7646,7 +7656,8 @@ function renderConversation() {
   const selectedBackground=String(s.background||'avatar');
   // A saved memory photo is resolved asynchronously by memory-album.js.
   // Do not flash the character avatar while its signed URL is being loaded.
-  const initialChatPhoto=selectedBackground==='none'||selectedBackground.startsWith('memory-photo:')
+  const awaitingAuthoritativeBackground=s.cloudOwned===true&&s.cloudSessionDataLoaded!==true;
+  const initialChatPhoto=selectedBackground==='none'||selectedBackground.startsWith('memory-photo:')||awaitingAuthoritativeBackground
     ? 'none'
     : `url(${JSON.stringify(safeImage(c.image))})`;
   panel.style.setProperty('--chat-photo',initialChatPhoto);
