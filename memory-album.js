@@ -288,7 +288,7 @@ document.addEventListener('click',event=>{
     void loadAlbum(more.dataset.albumType,more.dataset.albumId,{loadMore:true});
   });
   document.addEventListener('click',async event=>{
-    const button=event.target.closest('[data-action="memory-photo-open"],[data-action="memory-photo-open-all"],[data-action="memory-photo-download"],[data-action="memory-photo-download-all"],[data-action="memory-photo-background"],[data-action="memory-photo-edit"],[data-action="memory-photo-delete"],[data-action="memory-photo-save-title"],[data-action="memory-photo-cancel-title"]');
+    const button=event.target.closest('[data-action="memory-photo-open"],[data-action="memory-photo-download"],[data-action="memory-photo-background"],[data-action="memory-photo-edit"],[data-action="memory-photo-delete"],[data-action="memory-photo-save-title"],[data-action="memory-photo-cancel-title"]');
     if(!button)return;
     const rawAction=button.dataset.action;
     const action=rawAction==='memory-photo-open-all'?'memory-photo-open':rawAction==='memory-photo-download-all'?'memory-photo-download':rawAction;
