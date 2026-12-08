@@ -83,7 +83,9 @@
           onAccepted();
           void refreshWalletBalance().catch(walletRefreshError=>console.warn('已保留拍照鑽石，錢包畫面稍後更新',walletRefreshError));
         }catch(error){
-          clearUnread();
+          // Keep the cue for an ambiguous transport failure when the request ID
+          // remains pending; the server may already have accepted and charged it.
+          if(dialog.dataset.generationRequestId)onAccepted();else clearUnread();
           console.error('AI 回憶相片生成工作建立失敗',error);let rawMessage=error?.context?.json?.error||error?.message||'';
           if(typeof error?.context?.json==='function'){try{const payload=await error.context.json();rawMessage=payload?.error||rawMessage;}catch(_){}}
           try{await refreshWalletBalance();}catch(walletRefreshError){console.warn('拍照後錢包餘額同步稍後重試',walletRefreshError);}
