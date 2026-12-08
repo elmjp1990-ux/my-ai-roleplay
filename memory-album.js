@@ -9,23 +9,44 @@
   function getAlbumPageState(key){const pager=albumPageStates.get(key);if(pager){albumPageStates.delete(key);albumPageStates.set(key,pager);}return pager||null;}
   function rememberAlbumPageState(key,pager){albumPageStates.delete(key);albumPageStates.set(key,pager);while(albumPageStates.size>MAX_ALBUM_PAGE_STATES){const oldest=albumPageStates.keys().next().value;albumPageStates.get(oldest)?.dispose();albumPageStates.delete(oldest);}}
   function memoryPhotoPendingKey(type,chatId,uid=currentUser()?.uid){return 'poyozz-memory-photo-pending:'+String(uid||'')+':'+type+':'+chatId;}
-  const memoryPhotoAlbumButtonSelector='[data-action="chat-overlay"][data-kind="album"]',memoryPhotoUnreadStorageKey=()=> 'poyozz-memory-photo-unread:'+String(currentUser()?.uid||'');
+  const memoryPhotoAlbumButtonSelector='[data-action="chat-overlay"][data-kind="album"]',memoryPhotoAlbumAnchorSelector='.memory-photo-album-anchor',memoryPhotoUnreadStorageKey=()=> 'poyozz-memory-photo-unread:'+String(currentUser()?.uid||'');
+  let memoryPhotoNoticeChangedAt=0;
   function setMemoryPhotoAlbumUnread(unread=true){
+    memoryPhotoNoticeChangedAt=Date.now();
     try{localStorage[unread?'setItem':'removeItem'](memoryPhotoUnreadStorageKey(),'1');}catch(_){}
     document.querySelectorAll(memoryPhotoAlbumButtonSelector).forEach(button=>{
-      button.toggleAttribute('data-memory-photo-unread',unread);
-      let dot=button.querySelector('.memory-photo-unread-dot'),hint=button.querySelector('.memory-photo-unread-hint');
+      const anchor=button.closest(memoryPhotoAlbumAnchorSelector)||button;
+      anchor.toggleAttribute('data-memory-photo-unread',unread);
+      let dot=anchor.querySelector('.memory-photo-unread-dot'),hint=anchor.querySelector('.memory-photo-unread-hint');
       if(unread){
-        if(!dot){dot=document.createElement('span');dot.className='memory-photo-unread-dot';dot.setAttribute('aria-hidden','true');button.appendChild(dot);}
-        if(!hint){hint=document.createElement('span');hint.className='memory-photo-unread-hint';hint.textContent='前往此處確認圖片生成';button.appendChild(hint);}
+        if(!dot){dot=document.createElement('span');dot.className='memory-photo-unread-dot';dot.setAttribute('aria-hidden','true');anchor.appendChild(dot);}
+        if(!hint){hint=document.createElement('span');hint.className='memory-photo-unread-hint';hint.textContent='前往此處確認圖片生成';hint.setAttribute('role','status');anchor.appendChild(hint);}
       }else{dot?.remove();hint?.remove();}
     });
   }
-  function clearMemoryPhotoAlbumUnread(){setMemoryPhotoAlbumUnread(false);}
+  async function persistMemoryPhotoAlbumUnread(unread){
+    const uid=currentUser()?.uid,client=window.mySupabase;if(!uid||!client)return;
+    const {error}=await client.from('memory_photo_album_notice_state').upsert({owner_id:uid,unread:!!unread,updated_at:new Date().toISOString()},{onConflict:'owner_id'});
+    if(error)console.warn('回憶相簿提示雲端同步失敗',error.message);
+  }
+  async function refreshMemoryPhotoAlbumUnread(){
+    const uid=currentUser()?.uid,client=window.mySupabase;if(!uid||!client)return;
+    try{
+      const {data,error}=await client.from('memory_photo_album_notice_state').select('unread').eq('owner_id',uid).maybeSingle();
+      if(error)throw error;
+      if(currentUser()?.uid!==uid||Date.now()-memoryPhotoNoticeChangedAt<2500)return;
+      setMemoryPhotoAlbumUnread(data?.unread===true);
+    }catch(error){console.warn('讀取回憶相簿提示同步狀態失敗',error.message);}
+  }
+  function clearMemoryPhotoAlbumUnread(){setMemoryPhotoAlbumUnread(false);void persistMemoryPhotoAlbumUnread(false);}
   function syncMemoryPhotoAlbumUnread(){try{setMemoryPhotoAlbumUnread(localStorage.getItem(memoryPhotoUnreadStorageKey())==='1');}catch(_){setMemoryPhotoAlbumUnread(false);}}
   document.addEventListener('click',event=>{if(event.target.closest(memoryPhotoAlbumButtonSelector))clearMemoryPhotoAlbumUnread();},true);
   if(document.body&&typeof MutationObserver!=='undefined')new MutationObserver(syncMemoryPhotoAlbumUnread).observe(document.body,{childList:true,subtree:true});
   syncMemoryPhotoAlbumUnread();
+  void refreshMemoryPhotoAlbumUnread();
+  window.addEventListener('focus',()=>void refreshMemoryPhotoAlbumUnread());
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshMemoryPhotoAlbumUnread();});
+  window.setInterval(()=>{if(document.visibilityState!=='hidden')void refreshMemoryPhotoAlbumUnread();},15000);
   const memoryPhotoGeneration=window.PoyozzMemoryPhotoGeneration.create({
     currentUser,
     getClient:()=>window.mySupabase,
@@ -287,6 +308,6 @@ document.addEventListener('click',event=>{
     }
   });
 
-  window.PoyozzMemoryPhotoCapture?.install({setUnread:setMemoryPhotoAlbumUnread});
+  window.PoyozzMemoryPhotoCapture?.install({setUnread:()=>setMemoryPhotoAlbumUnread(true),clearUnread:()=>setMemoryPhotoAlbumUnread(false),onAccepted:()=>void persistMemoryPhotoAlbumUnread(true)});
 
 })();
