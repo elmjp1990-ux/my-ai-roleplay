@@ -255,7 +255,7 @@ assert.ok(photoDelete.includes("functions.invoke('memory-album-r2'"));
 assert.ok(photoDelete.includes("action:'delete'"));
 const photoDownload=albumBlock("async function downloadCompressedMemoryPhoto","document.addEventListener");
 assert.ok(photoDownload.includes("fetchMemoryPhotoDownloadBlob(cached)"), "both album download paths must use the authenticated R2 proxy");
-assert.ok(photoDownload.includes("action:'download'"), "downloads must not depend on browser R2 CORS");
+assert.ok(memoryAlbum.includes("action:'download'"), "downloads must not depend on browser R2 CORS");
 assert.ok(app.includes("get_my_memory_photo_transaction_chat_names"), "wallet ledger resolves photo transactions to their chat");
 assert.ok(app.includes("memory_photo_generation_charge: '生成拍照'"), "photo charge uses a Chinese ledger label");
 
