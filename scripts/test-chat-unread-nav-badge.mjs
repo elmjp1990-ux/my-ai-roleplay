@@ -45,6 +45,9 @@ assert.match(send, /refreshChatEntryList\(\);\s*renderShell\(\);/);
 
 
 const groupOpen = html.slice(html.indexOf('async function groupOpen('), html.indexOf('async function groupRefreshList()'));
+const singleRead=between('async function markCloudChatSessionRead(', 'async function refreshWalletBalance()');
+assert.match(singleRead,/const readAt=Number\(session\.lastAssistantMessageAt\)\|\|0/,'Single-chat read watermark must use the latest assistant message timestamp');
+assert.doesNotMatch(singleRead,/Date\.now\(\)/,'Single-chat read watermark must not use device wall-clock time');
 assert.match(groupOpen, /const latestReadAt=messages\.reduce\([\s\S]{0,220}Date\.parse\(message\.createdAt\|\|''\)[\s\S]{0,40},0\)/, 'Group read watermark must use the newest server-created assistant timestamp, not the device clock');
 assert.doesNotMatch(groupOpen,/Date\.now\(\)/,'Group opening must never advance its read watermark beyond the newest assistant message');
 const groupSend = html.slice(html.indexOf('async function groupSendTurn()'), html.indexOf('async function groupRefreshList()'));
