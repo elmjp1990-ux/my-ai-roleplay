@@ -311,6 +311,6 @@ document.addEventListener('click',event=>{
     }
   });
 
-  window.PoyozzMemoryPhotoCapture?.install({setUnread:()=>setMemoryPhotoAlbumUnread(true),clearUnread:()=>setMemoryPhotoAlbumUnread(false),onAccepted:()=>void persistMemoryPhotoAlbumUnread(true)});
+  window.PoyozzMemoryPhotoCapture?.install({setUnread:()=>{setMemoryPhotoAlbumUnread(true);void persistMemoryPhotoAlbumUnread(true);},clearUnread:clearMemoryPhotoAlbumUnread});
 
 })();
