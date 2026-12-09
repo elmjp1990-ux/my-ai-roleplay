@@ -254,3 +254,15 @@
 .store-crystal-package .store-package-bonus-line strong{
   color:#fff;
 }
+
+
+/* Keep every visible label on diamond package cards pure white, including the word "鑽石". */
+.store-crystal-package .store-package-topline,
+.store-crystal-package .store-package-topline > span,
+.store-crystal-package .store-package-diamond-count,
+.store-crystal-package .store-package-diamond-count strong,
+.store-crystal-package .store-package-diamond-count span,
+.store-crystal-package .store-package-first-badge,
+.store-crystal-package .store-package-bottom > strong{
+  color:#fff;
+}
