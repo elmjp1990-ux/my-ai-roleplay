@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const html = fs.readFileSync('index.html', 'utf8') + '\n' + fs.readFileSync('app.js', 'utf8');
 const styles = fs.readFileSync('index-shell.css', 'utf8');
+const shopStyles = fs.readFileSync('store-shop.css', 'utf8');
 const between = (start, end) => {
   const a = html.indexOf(start);
   const b = html.indexOf(end, a);
@@ -63,6 +64,14 @@ assert.ok(groupReadExpression&&!groupReadExpression.includes('Date.now'),'Group 
 const groupSend = html.slice(html.indexOf('async function groupSendTurn()'), html.indexOf('async function groupRefreshList()'));
 assert.match(groupSend, /if\(route\.page==='group'&&route\.id===activeGroupId&&g\.active\?\.id===activeGroupId\)\{\s*renderGroupConversation\(\);/, 'A completed background group turn must not force the player back into that group');
 assert.match(styles, /background-position:center 18%/, 'Chat portrait backgrounds must bias the crop toward faces');
+assert.match(shopStyles, /\.store-crystal-package \.store-package-buy\s*\{[\s\S]*?border:1px solid/, 'All six diamond packages must share the same purchase-button border rule');
+assert.doesNotMatch(shopStyles, /\.store-crystal-package\.store-package-small\s*\{[^}]*border-color:/, 'The small package must not have a one-off card border');
+assert.doesNotMatch(shopStyles, /\.store-crystal-package\.store-package-small::before|\.store-package-small::before/, 'The small package must not suppress a card overlay independently');
+assert.doesNotMatch(shopStyles, /\.store-package-featured\s*\{/, 'No diamond package should receive a one-off featured card treatment');
+assert.doesNotMatch(html, /i===5\?' store-package-featured'/, 'The final package must use the same shared card structure as the other five');
+for (const artwork of ['small','basic','light','delight','premium','luxury']) {
+  assert.match(shopStyles, new RegExp('\\.store-crystal-package\\.store-package-'+artwork+'\\s*\\{[^}]*background-image:'), 'Each package must retain its own artwork: '+artwork);
+}
 assert.doesNotMatch(styles, /body\.group-chat-page \.sidebar\s*\{\s*display:none/, 'Desktop group chat must keep the five-button sidebar visible');
 assert.match(styles, /body\.group-chat-page:not\(:has\(\.group-wizard\)\) \.chat-layout \{ height:100%;/, 'Desktop group chat must use the shared three-column application shell');
 
