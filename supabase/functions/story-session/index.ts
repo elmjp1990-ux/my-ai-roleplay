@@ -66,19 +66,124 @@ Deno.serve(async (request: Request) => {
   if (activeError || active !== true) return json({ error: "account_not_active" }, 403);
 
   // A retry may only retrieve the exact Story session created for this owner/character.
-  const { data: existing, error: existingError } = await admin
+  const { data: existingRow, error: existingError } = await admin
     .from("chat_sessions")
     .select("id,user_id,character_id,character_name,character_snapshot,session_data,chat_mode,deleted_at,updated_at")
     .eq("id", sessionId)
     .maybeSingle();
   if (existingError) return json({ error: "session_lookup_failed" }, 503);
-  if (existing) {
+  if (existingRow) {
     if (
-      existing.user_id !== user.id ||
-      existing.character_id !== characterId ||
-      existing.chat_mode !== "story" ||
-      existing.deleted_at !== null
+      existingRow.user_id !== user.id ||
+      existingRow.character_id !== characterId ||
+      existingRow.chat_mode !== "story" ||
+      existingRow.deleted_at !== null
     ) return json({ error: "session_id_conflict" }, 409);
+
+    let existing = existingRow;
+    // 只更新「完全尚未開始」的聊天室快照。已經有任何訊息的故事必須保留原始設定。
+    const { count: messageCount, error: messageCountError } = await admin
+      .from("chat_messages")
+      .select("id", { count: "exact", head: true })
+      .eq("session_id", sessionId)
+      .is("deleted_at", null);
+    if (messageCountError) return json({ error: "session_message_count_failed" }, 503);
+    const sessionData = existing.session_data && typeof existing.session_data === "object" && !Array.isArray(existing.session_data)
+      ? existing.session_data as Record<string, unknown>
+      : {};
+    if (messageCount === 0 && sessionData.hasUserMessage !== true) {
+      const { data: canStart, error: accessError } = await userClient.rpc(
+        "character_can_start_chat",
+        { p_character_id: characterId },
+      );
+      if (accessError) return json({ error: "character_access_check_failed" }, 503);
+      if (canStart !== true) return json({ error: "character_unavailable_for_story" }, 403);
+
+      const { data: character, error: characterError } = await admin
+        .from("characters")
+        .select("id,author_id,name,title,gender,age,avatar_url,intro,race,style,tags,phone_settings,visibility,first_published_at,deleted_at,is_nsfw")
+        .eq("id", characterId)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (characterError) return json({ error: "character_lookup_failed" }, 503);
+      if (!character) return json({ error: "character_unavailable_for_story" }, 403);
+
+      const { data: primaryIllustration, error: illustrationError } = await admin
+        .from("character_illustrations")
+        .select("storage_path")
+        .eq("character_id", character.id)
+        .eq("asset_type", "primary")
+        .maybeSingle();
+      if (illustrationError) return json({ error: "character_illustration_lookup_failed" }, 503);
+
+      const storyQuery = admin.from("character_stories")
+        .select("opening_message")
+        .eq("character_id", characterId);
+      const scopedStoryQuery = character.author_id === user.id
+        ? storyQuery
+        : storyQuery.eq("visibility", "public");
+      const { data: characterStory, error: storyError } = await scopedStoryQuery
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (storyError) return json({ error: "character_story_lookup_failed" }, 503);
+
+      const openingMessage = typeof characterStory?.opening_message === "string"
+        ? characterStory.opening_message
+        : "";
+      const refreshedSnapshot = {
+        id: character.id,
+        name: character.name,
+        title: character.title || "",
+        gender: character.gender || "ambiguous",
+        age: character.age ?? "",
+        image: primaryIllustration?.storage_path ? "" : (character.avatar_url || ""),
+        imagePath: primaryIllustration?.storage_path || "",
+        intro: character.intro || "",
+        opening: openingMessage,
+        race: character.race || "",
+        style: character.style || "",
+        phoneSettings: character.phone_settings || {},
+        tags: Array.isArray(character.tags) ? character.tags : [],
+        authorId: character.author_id,
+        visibility: character.visibility,
+        firstPublishedAt: character.first_published_at,
+        deletedAt: character.deleted_at,
+      };
+      const { data: refreshedRow, error: refreshError } = await admin
+        .from("chat_sessions")
+        .update({
+          character_snapshot: refreshedSnapshot,
+          session_data: {
+            ...sessionData,
+            openingMessage: openingMessage
+              ? { text: openingMessage, at: Date.now() }
+              : null,
+          },
+        })
+        .eq("id", sessionId)
+        .eq("user_id", user.id)
+        .eq("updated_at", existing.updated_at)
+        .is("deleted_at", null)
+        .select("id,user_id,character_id,character_name,character_snapshot,session_data,chat_mode,deleted_at,updated_at")
+        .maybeSingle();
+      if (refreshError) return json({ error: "session_snapshot_refresh_failed" }, 503);
+      // 若同時有另一個分頁開始聊天，樂觀鎖會阻止覆蓋；改讀取最新資料繼續。
+      if (refreshedRow) {
+        existing = refreshedRow;
+      } else {
+        const { data: latestRow, error: latestError } = await admin
+          .from("chat_sessions")
+          .select("id,user_id,character_id,character_name,character_snapshot,session_data,chat_mode,deleted_at,updated_at")
+          .eq("id", sessionId)
+          .eq("user_id", user.id)
+          .is("deleted_at", null)
+          .maybeSingle();
+        if (latestError || !latestRow) return json({ error: "session_snapshot_refresh_conflict" }, 409);
+        existing = latestRow;
+      }
+    }
+
     const { data: relationship, error: relationshipError } = await admin
       .from("story_relationship_states")
       .select("session_id")

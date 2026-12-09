@@ -66,6 +66,18 @@ assert.match(sessionSync, /character_snapshot_opening:character_snapshot->>openi
 assert.doesNotMatch(sessionSync, /'character_snapshot'/, "chat-list hydration must not fetch the full image-heavy snapshot");
 assert.match(sessionSync, /cloudSnapshotNeedsRepair:!row\.character_snapshot_id/);
 assert.match(sessionSync, /compactCloudSessionForLocalStorage\(state\.sessions\[row\.id\]\)/);
+assert.doesNotMatch(sessionSync, /state\.characters\.push\(\{\.\.\.snapshot/ ,
+  "chat-only snapshots must never be inserted into the public character catalogue");
+assert.doesNotMatch(sessionSync, /visibility:snapshot\.visibility/,
+  "a session snapshot must never overwrite the live character visibility");
+assert.match(sessionSync, /cloudSnapshotOnly === true/,
+  "stale synthetic snapshot characters must be removed instead of shadowing published roles");
+
+const startChatRefresh = between("async function startChat(characterId)", "function visibleSessions");
+assert.match(startChatRefresh, /client\.functions\.invoke\('story-session'/,
+  "reopening an unstarted Story session must ask the server to refresh its current public snapshot");
+assert.match(startChatRefresh, /loadCloudSessionMessages\(existingSessionId,\{verifiedUser,refresh:true\}\)/,
+  "reopening a Story session must reload the refreshed opening before rendering");
 
 const hasUserHelper = between("function hasUserMessage(session)", "function sessionTitle");
 assert.match(hasUserHelper, /if\(session\?\.cloudHasUserMessage===true\)return true/);
@@ -103,6 +115,10 @@ assert.match(messageLoader, /session\.pendingTurn=data\.pendingTurn/);
 assert.doesNotMatch(messageLoader, /session\.pendingTurn\|\|null/);
 assert.match(messageLoader, /initialOpeningMessage/);
 assert.match(messageLoader, /openingAlreadyStored/);
+const openingCacheMerge = messageLoader.slice(messageLoader.indexOf('const cachedMessages='), messageLoader.indexOf('const merged=new Map', messageLoader.indexOf('const cachedMessages=')));
+assert.doesNotMatch(openingCacheMerge, /message\.id\s*===\s*['"]opening-/,
+  'synthetic opening rows must be rebuilt from cloud session_data, never retained from stale local cache');
+assert.match(messageLoader, /synthetic opening row is derived from the authoritative cloud openingMessage/);
 assert.match(messageLoader, /cloudSessionDataLoaded=true/);
 assert.match(messageLoader, /readDeletedChatTombstones/);
 assert.match(messageLoader, /session\.cloudMessagesLoading=false/);
@@ -110,7 +126,7 @@ assert.match(messageLoader, /session\.cloudMessagesLoading=false/);
 const startChat = between("async function startChat(characterId)", "function visibleSessions");
 assert.match(startChat, /rpc\('find_existing_story_chat_session'/);
 assert.match(startChat, /onlySessionId:existingSessionId/);
-assert.match(startChat, /loadCloudSessionMessages\(existingSessionId,\{verifiedUser\}\)/);
+assert.match(startChat, /loadCloudSessionMessages\(existingSessionId,\{verifiedUser,refresh:true\}\)/);
 assert.doesNotMatch(startChat, /\.from\('chat_sessions'\)|\.from\('chat_messages'\)/);
 assert.doesNotMatch(startChat, /await loadCloudChatSessions\(\{ id:userId \}\);/);
 

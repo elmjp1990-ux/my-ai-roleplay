@@ -5407,9 +5407,21 @@ async function startChat(characterId) {
     const existingSessionId=Array.isArray(existingRows)?existingRows[0]?.session_id:null;
     if(existingSessionId){
       await loadCloudChatSessions({id:userId},{onlySessionId:existingSessionId,verifiedUser});
-      const existing=state.sessions[existingSessionId];
+      let existing=state.sessions[existingSessionId];
       if(!existing)throw new Error('找到既有聊天室，但載入聊天基本資料失敗。請重新整理後再試。');
-      const loaded=await loadCloudSessionMessages(existingSessionId,{verifiedUser});
+      // 未開聊的 Story 必須在每次進入前重新向伺服器取得公開角色最新快照；
+      // 已有訊息的對話則保留原快照，避免作者後續編輯改寫進行中的故事。
+      if(existing.chatMode==='story'){
+        const {data:refreshData,error:refreshError}=await client.functions.invoke('story-session',{
+          body:{characterId,sessionId:existingSessionId,originMode:'fresh_story',sourceEncounterSessionId:null}
+        });
+        if(refreshError)throw new Error('更新尚未開始的角色快照失敗：'+refreshError.message);
+        if(refreshData?.error)throw new Error('更新尚未開始的角色快照失敗：'+refreshData.error);
+        await loadCloudChatSessions({id:userId},{onlySessionId:existingSessionId,verifiedUser});
+        existing=state.sessions[existingSessionId];
+        if(!existing)throw new Error('更新角色快照後找不到聊天室，請重新整理後再試。');
+      }
+      const loaded=await loadCloudSessionMessages(existingSessionId,{verifiedUser,refresh:true});
       if(!loaded)throw new Error('找到既有聊天室，但載入聊天內容失敗。請重新整理後再試。');
       existing.hidden=false;existing.archived=false;existing.archivedAt=null;
       persist();await saveChatSessionSafely(existing);
