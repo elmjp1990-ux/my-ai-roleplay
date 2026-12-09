@@ -332,3 +332,42 @@
   .store-crystal-package .store-first-bonus-circle{font-size:10.5px}
   .store-crystal-package .store-package-buy{font-size:11.5px}
 }
+
+
+/* All diamond-package purchase buttons share one identical visual treatment. */
+.store-crystal-package .store-package-buy,
+.store-crystal-package.store-package-small .store-package-buy{
+  box-sizing:border-box;
+  min-height:36px;
+  min-width:82px;
+  padding:7px 12px;
+  border:1px solid rgba(239,222,255,.58);
+  border-radius:9px;
+  background:linear-gradient(135deg,rgba(150,112,210,.58),rgba(95,75,140,.48));
+  color:#fff;
+  font-size:12px;
+  font-weight:800;
+  line-height:1.25;
+  letter-spacing:.04em;
+  text-shadow:0 1px 3px rgba(12,8,24,.9);
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 2px 7px rgba(12,8,24,.22);
+  outline:0;
+}
+.store-crystal-package .store-package-buy:hover,
+.store-crystal-package.store-package-small .store-package-buy:hover,
+.store-crystal-package .store-package-buy:focus-visible,
+.store-crystal-package.store-package-small .store-package-buy:focus-visible{
+  border:1px solid rgba(239,222,255,.58);
+  background:linear-gradient(135deg,rgba(150,112,210,.68),rgba(95,75,140,.58));
+  outline:2px solid rgba(239,222,255,.35);
+  outline-offset:2px;
+}
+@media(max-width:560px){
+  .store-crystal-package .store-package-buy,
+  .store-crystal-package.store-package-small .store-package-buy{
+    min-width:76px;
+    min-height:35px;
+    padding:7px 10px;
+    font-size:11.5px;
+  }
+}
