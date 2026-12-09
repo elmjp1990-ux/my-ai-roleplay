@@ -119,7 +119,7 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
     const currentPageIds=new Set(cloudMessages.map(message=>message.id));
     const cachedMessages=older?(session.messages||[]):(session.messages||[]).filter(message=>
       currentPageIds.has(message.id)||pendingMessageIds.has(message.id)||message.localOnly===true||
-      message.cloudSynced===false||message.syncPending===true||message.id==='opening-'+sessionId
+      message.cloudSynced===false||message.syncPending===true
     );
     const merged=new Map(cachedMessages.map(message=>[message.id,message]));
     for(const message of cloudMessages)merged.set(message.id,{...(merged.get(message.id)||{}),...message});
@@ -136,6 +136,9 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
       const fallbackSuggestions=Array.isArray(data.suggestedReplies)?data.suggestedReplies:[];
       session.suggestedReplies=fallbackSuggestions.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3);
     }
+    // The synthetic opening row is derived from the authoritative cloud openingMessage.
+    // Never retain its local cached copy: its stable ID would otherwise block replacement
+    // when an author edits the opening before the player sends the first message.
     const opening=session.initialOpeningMessage;
     if(opening){
       const openingId='opening-'+sessionId;
