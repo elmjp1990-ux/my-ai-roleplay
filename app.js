@@ -3582,7 +3582,7 @@ function chatNavUnreadCount(){
   if(uid){
     for(const group of groupPrototype.groups||[]){
       const preview=groupPrototype.groupPreviews?.[group.id];
-      if(groupPreviewLastAssistantAt(preview)>groupChatReadAt(uid,group.id))count++;
+      if(chatHasUnreadAssistantMessage(groupPreviewLastAssistantAt(preview),groupChatReadAt(uid,group.id)))count++;
     }
   }
   return count;
@@ -5491,7 +5491,9 @@ const CHAT_CONVERSATION_READ_STATE_CACHE=new Map();
 function chatReadStateKey(uid,type,id){return uid+':'+type+':'+id;}
 function chatHasUnreadAssistantMessage(lastAssistantAt,lastReadAt) {
   const receivedAt=Number(lastAssistantAt)||0,readAt=Number(lastReadAt)||0;
-  return receivedAt>0&&receivedAt>readAt;
+  // Database timestamps and client read watermarks can differ by 1 ms after
+  // timestamp precision conversion. Treat that boundary as already read.
+  return receivedAt>0&&receivedAt-readAt>1;
 }
 function legacyGroupChatReadAt(uid,groupId) {
   if(!uid||!groupId)return 0;
