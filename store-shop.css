@@ -225,6 +225,11 @@
 }
 
 
+/* Shared package text colors: all six cards follow the 200-diamond reference. */
+.store-crystal-package .store-package-topline{color:#f4efff}
+.store-crystal-package .store-package-diamond-count{color:#f4efff}
+.store-crystal-package .store-package-bottom>strong{color:#f2edfb}
+
 /* Improve readability over bright diamond-package artwork without altering images. */
 .store-crystal-package .store-package-topline,
 .store-crystal-package .store-package-topline > span,
