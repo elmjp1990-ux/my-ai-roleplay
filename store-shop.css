@@ -266,3 +266,69 @@
 .store-crystal-package .store-package-bottom > strong{
   color:#fff;
 }
+
+
+/* Improve readability over bright diamond-package artwork without altering images. */
+.store-crystal-package .store-package-topline,
+.store-crystal-package .store-package-topline > span,
+.store-crystal-package .store-package-diamond-count,
+.store-crystal-package .store-package-diamond-count strong,
+.store-crystal-package .store-package-diamond-count span,
+.store-crystal-package .store-package-bonus-line,
+.store-crystal-package .store-package-bonus-line strong,
+.store-crystal-package .store-package-first-badge,
+.store-crystal-package .store-first-bonus-circle,
+.store-crystal-package .store-package-bottom > strong,
+.store-crystal-package .store-package-buy{
+  color:#fff;
+  text-shadow:0 1px 2px rgba(12,8,24,.95),0 2px 7px rgba(12,8,24,.78),0 0 12px rgba(12,8,24,.38);
+}
+.store-crystal-package .store-package-topline > span{
+  font-size:12px;
+  line-height:1.45;
+  font-weight:750;
+  letter-spacing:.025em;
+}
+.store-crystal-package .store-package-diamond-count strong{
+  font-size:clamp(23px,3.2vw,28px);
+  line-height:1.2;
+}
+.store-crystal-package .store-package-diamond-count span{
+  font-size:12px;
+  font-weight:650;
+}
+.store-crystal-package .store-package-bonus-line{
+  font-size:12px;
+  line-height:1.55;
+  font-weight:650;
+}
+.store-crystal-package .store-package-bonus-line strong{
+  font-size:14px;
+  font-weight:800;
+}
+.store-crystal-package .store-package-first-badge,
+.store-crystal-package .store-first-bonus-circle{
+  font-size:11px;
+  line-height:1.2;
+  font-weight:800;
+}
+.store-crystal-package .store-package-bottom > strong{
+  font-size:17px;
+  font-weight:800;
+}
+.store-crystal-package .store-package-buy{
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+  text-shadow:0 1px 3px rgba(12,8,24,.9);
+}
+@media(max-width:560px){
+  .store-crystal-package .store-package-topline > span{font-size:11.5px}
+  .store-crystal-package .store-package-diamond-count strong{font-size:22px}
+  .store-crystal-package .store-package-diamond-count span{font-size:11.5px}
+  .store-crystal-package .store-package-bonus-line{font-size:11.5px}
+  .store-crystal-package .store-package-bonus-line strong{font-size:13px}
+  .store-crystal-package .store-package-first-badge,
+  .store-crystal-package .store-first-bonus-circle{font-size:10.5px}
+  .store-crystal-package .store-package-buy{font-size:11.5px}
+}
