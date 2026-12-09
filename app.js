@@ -5559,11 +5559,34 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
   });
   if(error)throw error;
   const savedById=new Map((data||[]).map(row=>[row.conversation_id,Number(row.last_read_at)||0]));
+  // session_data.lastAssistantMessageAt is only a cached summary and can be
+  // absent or stale after older clients / partial writes. Validate read
+  // watermarks against the actual persisted assistant messages instead.
+  const latestAssistantById=new Map();
+  if(type==='single'){
+    const {data:assistantRows,error:assistantError}=await client.from('chat_messages')
+      .select('session_id,created_at')
+      .in('session_id',conversationIds)
+      .eq('role','assistant')
+      .is('deleted_at',null)
+      .order('created_at',{ascending:false})
+      .order('id',{ascending:false});
+    if(assistantError)throw assistantError;
+    for(const message of assistantRows||[]){
+      if(latestAssistantById.has(message.session_id))continue;
+      const timestamp=Date.parse(message.created_at||'');
+      if(Number.isFinite(timestamp)&&timestamp>0)latestAssistantById.set(message.session_id,timestamp);
+    }
+  }
   for(const id of conversationIds){
     const key=chatReadStateKey(uid,type,id);
+    const session=type==='single'?state.sessions?.[id]:null;
+    const metadataAssistantAt=Number(session?.lastAssistantMessageAt)||0;
+    const persistedAssistantAt=latestAssistantById.get(id)||0;
     const latestAssistantAt=type==='group'
       ?groupPreviewLastAssistantAt(groupPrototype.groupPreviews?.[id])
-      :Number(state.sessions?.[id]?.lastAssistantMessageAt)||0;
+      :Math.max(metadataAssistantAt,persistedAssistantAt);
+    if(session&&persistedAssistantAt>metadataAssistantAt)session.lastAssistantMessageAt=persistedAssistantAt;
     const cloudAt=savedById.get(id)||0;
     const cachedAt=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
     // Future watermarks from old clients must not hide a newer assistant reply.
