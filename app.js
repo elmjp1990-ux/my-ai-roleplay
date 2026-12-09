@@ -1850,6 +1850,9 @@ if (characterError) {
       }
       authBootstrapped = true;
       syncSupabaseUser(data?.session?.user || null);
+      // 首次啟動的預設路由是 citymap；syncSupabaseUser 為避免後續事件重繪地圖，
+      // 會只更新地圖帳戶列。首次 hydration 仍必須完成一次完整 render，否則主畫面會空白。
+      if (route?.page === 'citymap') render();
     } catch (error) {
       console.error('Supabase Auth 初始化失敗：', error);
       // 初始化任何非預期錯誤都必須解除空白首屏；後續可由使用者重新登入。
