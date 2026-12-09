@@ -5564,18 +5564,26 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
   // watermarks against the actual persisted assistant messages instead.
   const latestAssistantById=new Map();
   if(type==='single'){
-    const {data:assistantRows,error:assistantError}=await client.from('chat_messages')
-      .select('session_id,created_at')
-      .in('session_id',conversationIds)
-      .eq('role','assistant')
-      .is('deleted_at',null)
-      .order('created_at',{ascending:false})
-      .order('id',{ascending:false});
-    if(assistantError)throw assistantError;
-    for(const message of assistantRows||[]){
-      if(latestAssistantById.has(message.session_id))continue;
-      const timestamp=Date.parse(message.created_at||'');
-      if(Number.isFinite(timestamp)&&timestamp>0)latestAssistantById.set(message.session_id,timestamp);
+    // Query one latest row per session. A single multi-session query can hit
+    // PostgREST's row cap and silently omit older sessions with long histories.
+    const latestRows=await Promise.all(conversationIds.map(async sessionId=>{
+      const {data:message,error:messageError}=await client.from('chat_messages')
+        .select('session_id,created_at')
+        .eq('session_id',sessionId)
+        .eq('role','assistant')
+        .is('deleted_at',null)
+        .order('created_at',{ascending:false})
+        .order('id',{ascending:false})
+        .limit(1)
+        .maybeSingle();
+      if(messageError)throw messageError;
+      return message;
+    }));
+    for(const message of latestRows){
+      const timestamp=Date.parse(message?.created_at||'');
+      if(message?.session_id&&Number.isFinite(timestamp)&&timestamp>0){
+        latestAssistantById.set(message.session_id,timestamp);
+      }
     }
   }
   let sessionReadStateChanged=false;
