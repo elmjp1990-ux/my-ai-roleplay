@@ -23,6 +23,10 @@ assert.match(readManager,/get_my_chat_conversation_read_states/,'Group list hydr
 assert.match(readManager,/if\(session\)session\.lastReadAt=effectiveReadAt/,'Cloud-confirmed single-chat read watermarks must update the session snapshot used by unread badges');
 assert.match(html,/await loadChatConversationReadStates\('single',sessionIds,uid\)/,'Cloud session hydration must load single-chat read watermarks before unread badges are refreshed');
 assert.match(readManager,/const effectiveReadAt=Math\.max\(safeCloudAt,safeCachedAt,safeSessionAt\)/,'Single-chat read hydration must reconcile cloud, cache, and session watermarks safely');
+assert.match(readManager,/from\('chat_messages'\)/,'Single-chat read hydration must validate watermarks against persisted assistant messages');
+assert.match(readManager,/\.select\('session_id,created_at'\)/,'Single-chat read hydration must fetch authoritative message timestamps in one batch');
+assert.match(readManager,/latestAssistantById\.get\(id\)/,'Persisted latest assistant timestamps must take precedence over stale session metadata');
+assert.match(readManager,/if\(session&&persistedAssistantAt>0\)session\.lastAssistantMessageAt=persistedAssistantAt/,'Hydration must repair stale assistant timestamp metadata before unread badges are rendered');
 assert.match(readManager,/localStorage\.removeItem/,'Legacy group read values must be removed only after cloud migration');
 assert.match(readManager,/legacyAt<=latestAssistantAt/,'Legacy group watermarks must be bounded by a real assistant message');
 assert.match(readManager,/const next=Math\.max\(chatConversationReadAt\(uid,'group',groupId\),Number\(readAt\)\|\|0\)/,'Group reads must not use the device wall clock');
