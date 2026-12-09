@@ -2173,6 +2173,7 @@ let limit = window.PoyozzListPagination?.pageSize('explore')||20;
 let batch = 0;
 let chatSearch = '';
 let chatSearchExpanded = false;
+let chatSearchCloudTimer=null;
 let groupCharacterSearch = '';
 let groupCharacterPickerPager=window.PoyozzListPagination.createState('groupCharacterPicker',{uid:null,request:0,items:[],initialized:false,error:''});
 let groupCharacterPickerSearchTimer=null;
@@ -2778,13 +2779,27 @@ async function saveChatSessionSafely(s) {
 }
 
 async function markCloudChatSessionRead(session) {
-  const user=currentUser();
-  if(!session?.cloudOwned||!user?.uid||session.cloudOwnerUid!==user.uid||!window.mySupabase||!isUuid(session.id))return false;
-  const readAt=Number(session.lastAssistantMessageAt)||0;
-  if(readAt<=0)return false;
+  const user=currentUser(),client=window.mySupabase;
+  if(!session?.cloudOwned||!user?.uid||session.cloudOwnerUid!==user.uid||!client||!isUuid(session.id))return false;
+  // session_data is a cache; resolve the authoritative watermark from messages.
+  const {data:latestAssistant,error}=await client.from('chat_messages')
+    .select('created_at')
+    .eq('session_id',session.id).eq('role','assistant').is('deleted_at',null)
+    .order('created_at',{ascending:false}).order('id',{ascending:false})
+    .limit(1).maybeSingle();
+  if(error)throw error;
+  if(!latestAssistant?.created_at||currentUser()?.uid!==user.uid)return false;
+  const readAt=Date.parse(latestAssistant.created_at);
+  if(!Number.isFinite(readAt)||readAt<=0)return false;
+  session.lastAssistantMessageAt=readAt;
   await markChatConversationRead('single',session.id,readAt,user.uid);
+  if(currentUser()?.uid!==user.uid)return false;
   session.lastReadAt=readAt;
   persist();
+  if(route.page==='conversation'||route.page==='chat'){
+    refreshChatEntryList();
+    renderShell();
+  }
   return true;
 }
 
@@ -11851,6 +11866,16 @@ document.addEventListener('input',event => {
     chatSearch=target.value;
     chatListVisibleLimit=10;
     refreshChatEntryList();
+    if(chatSearchCloudTimer)clearTimeout(chatSearchCloudTimer);
+    const query=chatSearch.trim();
+    if(query&&currentUser()?.uid){
+      chatSearchCloudTimer=setTimeout(()=>{
+        const user=currentUser();
+        if(user?.uid&&route.page==='chat'&&chatSearch.trim()===query){
+          void loadCloudChatSessions(user,{searchQuery:query});
+        }
+      },240);
+    }
   }
   if(target.id==='chatMessageSearchInput'){
     if(chatMessageSearchState.timer)clearTimeout(chatMessageSearchState.timer);
