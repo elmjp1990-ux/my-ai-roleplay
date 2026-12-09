@@ -115,6 +115,10 @@ assert.match(messageLoader, /session\.pendingTurn=data\.pendingTurn/);
 assert.doesNotMatch(messageLoader, /session\.pendingTurn\|\|null/);
 assert.match(messageLoader, /initialOpeningMessage/);
 assert.match(messageLoader, /openingAlreadyStored/);
+const openingCacheMerge = messageLoader.slice(messageLoader.indexOf('const cachedMessages='), messageLoader.indexOf('const merged=new Map', messageLoader.indexOf('const cachedMessages=')));
+assert.doesNotMatch(openingCacheMerge, /opening-\\'\\+sessionId|opening-\\"\\+sessionId/,
+  'synthetic opening rows must be rebuilt from cloud session_data, never retained from stale local cache');
+assert.match(messageLoader, /synthetic opening row is derived from the authoritative cloud openingMessage/);
 assert.match(messageLoader, /cloudSessionDataLoaded=true/);
 assert.match(messageLoader, /readDeletedChatTombstones/);
 assert.match(messageLoader, /session\.cloudMessagesLoading=false/);
