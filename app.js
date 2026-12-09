@@ -7664,18 +7664,20 @@ function renderConversation() {
   if(s.cloudOwned)void hydrateCloudSessionCharacterImage(s);
   if(isConversationEntry){
     const sessionId=s.id,owner=currentUser();
-    if(s.cloudOwned&&owner?.uid===s.cloudOwnerUid){
-      // Hydrate the authoritative updated_at/session_data before writing the read watermark.
+    if(owner?.uid&&isUuid(sessionId)&&window.mySupabase){
+      // A locally restored session may not yet carry cloudOwned metadata.
+      // Hydrate first, then decide whether the read watermark needs a cloud write.
       void loadCloudChatSessions(owner,{onlySessionId:sessionId,listPage:false})
         .then(async()=>{
           const latest=state.sessions?.[sessionId];
           if(!latest||currentUser()?.uid!==owner.uid||route.page!=='conversation'||route.id!==sessionId)return;
-          const latestAssistantAt=Number(latest.lastAssistantMessageAt||0);
-          latest.lastReadAt=latestAssistantAt;
-          persist();
-          // The shared read-state RPC mirrors single-chat watermarks into session_data
-          // without bumping chat_sessions.updated_at or causing a false edit conflict.
-          await markCloudChatSessionRead(latest);
+          if(latest.cloudOwned&&latest.cloudOwnerUid===owner.uid){
+            // Persist only after the owner-scoped RPC confirms the read watermark.
+            await markCloudChatSessionRead(latest);
+          }else{
+            latest.lastReadAt=Number(latest.lastAssistantMessageAt)||0;
+            persist();
+          }
         })
         .catch(error=>console.warn('聊天室已讀狀態同步失敗：',error));
     }else{
@@ -9228,6 +9230,26 @@ async function loadWalletLedger(currency) {
     return false;
   }
 
+  // First-purchase eligibility is lifetime-per-package, so its evidence must
+  // not disappear when ordinary wallet activity pushes it beyond the 100-row
+  // ledger window. Fetch those durable bonus rows independently.
+  let walletRows = data || [];
+  if (currency !== 'silver') {
+    const { data: firstPurchaseRows, error: firstPurchaseError } = await client
+      .from('wallet_transactions')
+      .select('id, currency_type, amount, biz_type, reference_id, created_at')
+      .eq('user_id', uid)
+      .eq('currency_type', 'diamonds')
+      .eq('biz_type', 'diamond_first_purchase_bonus');
+    if (firstPurchaseError) {
+      console.error('讀取各級距首儲紀錄失敗：', firstPurchaseError);
+      walletLedgerLoadError = currency;
+      return false;
+    }
+    const knownIds = new Set(walletRows.map(row => row.id));
+    walletRows = [...walletRows, ...(firstPurchaseRows || []).filter(row => !knownIds.has(row.id))];
+  }
+
   // Resolve a chat charge/refund to the character through the secure, user-scoped RPC.
   const { data: roleNameRows, error: roleNameError } = await client.rpc('get_my_wallet_transaction_character_names');
   if (roleNameError) console.warn('讀取交易對應角色名稱失敗：', roleNameError.message);
@@ -9239,7 +9261,7 @@ async function loadWalletLedger(currency) {
   const selectedType = currency === 'silver' ? 'silver_coins' : 'diamonds';
   let runningBalance = Number(currency === 'silver'
     ? state.account.silver : state.account.diamonds) || 0;
-  const rows = (data || []).filter(row => row.currency_type === selectedType);
+  const rows = walletRows.filter(row => row.currency_type === selectedType);
   const mappedNewestFirst = rows.map(row => {
     const amount = Number(row.amount) || 0;
     const entry = {
