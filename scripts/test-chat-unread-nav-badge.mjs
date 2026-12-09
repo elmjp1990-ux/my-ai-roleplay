@@ -66,6 +66,7 @@ assert.match(groupSend, /if\(route\.page==='group'&&route\.id===activeGroupId&&g
 assert.match(styles, /background-position:center 18%/, 'Chat portrait backgrounds must bias the crop toward faces');
 assert.match(shopStyles, /\.store-crystal-package \.store-package-buy\s*\{[\s\S]*?border:1px solid/, 'All six diamond packages must share the same purchase-button border rule');
 assert.doesNotMatch(shopStyles, /\.store-crystal-package\.store-package-small\s*\{[^}]*border-color:/, 'The small package must not have a one-off card border');
+assert.equal([...shopStyles.matchAll(/\\.store-crystal-package\\.store-package-small\\s*\\{([^}]*)\\}/g)].length, 1, 'The small package should have only one artwork rule, not duplicate one-off style rules');
 assert.doesNotMatch(shopStyles, /\.store-crystal-package\.store-package-small::before|\.store-package-small::before/, 'The small package must not suppress a card overlay independently');
 assert.doesNotMatch(shopStyles, /\.store-package-featured\s*\{/, 'No diamond package should receive a one-off featured card treatment');
 assert.doesNotMatch(html, /i===5\?' store-package-featured'/, 'The final package must use the same shared card structure as the other five');
