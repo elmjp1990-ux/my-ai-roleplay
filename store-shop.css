@@ -45,7 +45,7 @@
 .store-crystal-package.store-package-small::before{content:none}
 .store-crystal-package.store-package-small .store-package-topline,.store-crystal-package.store-package-small .store-package-diamond-count,.store-crystal-package.store-package-small .store-package-bonus-line,.store-crystal-package.store-package-small .store-package-bottom>strong{color:inherit;text-shadow:0 1px 3px rgba(25,15,40,.2)}
 
-.store-crystal-package.store-package-small .store-package-buy{border-color:rgba(239,222,255,.75);background:rgba(133,100,185,.72);color:#fff}
+
 
 
 /* Brighter artwork with contrast concentrated only behind the lower text area. */
@@ -334,9 +334,8 @@
 }
 
 
-/* All diamond-package purchase buttons share one identical visual treatment. */
-.store-crystal-package .store-package-buy,
-.store-crystal-package.store-package-small .store-package-buy{
+/* One purchase-button rule is shared by every diamond package. */
+.store-crystal-package .store-package-buy{
   box-sizing:border-box;
   min-height:36px;
   min-width:82px;
@@ -354,17 +353,14 @@
   outline:0;
 }
 .store-crystal-package .store-package-buy:hover,
-.store-crystal-package.store-package-small .store-package-buy:hover,
-.store-crystal-package .store-package-buy:focus-visible,
-.store-crystal-package.store-package-small .store-package-buy:focus-visible{
+.store-crystal-package .store-package-buy:focus-visible{
   border:1px solid rgba(239,222,255,.58);
   background:linear-gradient(135deg,rgba(150,112,210,.68),rgba(95,75,140,.58));
   outline:2px solid rgba(239,222,255,.35);
   outline-offset:2px;
 }
 @media(max-width:560px){
-  .store-crystal-package .store-package-buy,
-  .store-crystal-package.store-package-small .store-package-buy{
+  .store-crystal-package .store-package-buy{
     min-width:76px;
     min-height:35px;
     padding:7px 10px;
