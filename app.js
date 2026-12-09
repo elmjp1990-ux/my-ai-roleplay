@@ -1794,7 +1794,11 @@ if (characterError) {
 
   async function loginWithGoogle() {
     try {
-      const next = route?.overlay?.next || route || {page:'home'};
+      // OAuth 返回路徑只保存實際目的地，不可把登入遮罩本身一起保存，
+      // 否則登入成功後會再次開啟同一個登入視窗。
+      const { overlay: _loginOverlay, ...currentRoute } = route || {page:'citymap'};
+      const requestedNext = route?.overlay?.next;
+      const next = requestedNext?.page ? requestedNext : (currentRoute.page ? currentRoute : {page:'citymap'});
       localStorage.setItem('personaX_login_next', JSON.stringify(next));
 
       const { error } = await window.mySupabase.auth.signInWithOAuth({
@@ -10224,7 +10228,8 @@ document.addEventListener('click',async event => {
           !character.cloudSnapshotOnly && character.visibility !== 'private'
         );
         persist();
-        go({page:'home'}, true);
+        // 登出後回到新版大地圖，避免落回舊版探索首頁。
+        go({page:'citymap'}, true);
         if (action === 'pending-switch-account') openModal('login');
         break;
       }
