@@ -1800,9 +1800,9 @@ if (characterError) {
       const { error } = await window.mySupabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin,
-          // 明確顯示 Google 帳號選擇器，方便切換到另一個帳號。
-          queryParams: { prompt: 'select_account' }
+          // 使用目前站台作為 OAuth callback；預設沿用 Google 已登入帳號，
+          // 需要切換帳號時由使用者主動選擇，不強制每次登入都跳帳號選擇器。
+          redirectTo: window.location.origin
         }
       });
 
@@ -1823,7 +1823,10 @@ if (characterError) {
   // TOKEN_REFRESHED / USER_UPDATED 不重載整批資料，避免不必要的 PostgREST 請求。
   window.addEventListener('load', async () => {
     try {
-      if (!window.mySupabase?.auth) return;
+      if (!window.mySupabase?.auth) {
+        render();
+        return;
+      }
       let authBootstrapped = false;
       window.mySupabase.auth.onAuthStateChange((event, session) => {
         if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
@@ -1841,6 +1844,8 @@ if (characterError) {
       const { data, error } = await window.mySupabase.auth.getSession();
       if (error) {
         console.error('Supabase Session 讀取失敗：', error);
+        // Session 無法讀取時仍需完成首屏渲染，避免整個頁面停留空白。
+        render();
         return;
       }
       // 無論本機是否保存 signedIn，都必須由當前 Supabase Session 啟動一次雲端 hydration。
@@ -12359,8 +12364,9 @@ function renderCityMapMVP() {
 route=parseRoute();
 history.replaceState({personax:true,depth:0,route},'',routeURL(route));
 persist();
-render();
 
+// 首屏渲染延後到 Supabase getSession() 完成後，避免尚未恢復 OAuth session
+// 就先把受保護頁面改成登入遮罩，造成「已登入卻又看到登入視窗」的閃現。
 // Supabase Auth 的 load 事件會在此之後恢復真正的登入身分。
 // 這裡不再另外建立第二套登入 UI，避免兩套狀態互相覆蓋。
 if (window.__pendingSupabaseUser) {
