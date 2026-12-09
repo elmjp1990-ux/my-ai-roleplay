@@ -122,7 +122,7 @@ assert.match(messageLoader, /session\.cloudMessagesLoading=false/);
 const startChat = between("async function startChat(characterId)", "function visibleSessions");
 assert.match(startChat, /rpc\('find_existing_story_chat_session'/);
 assert.match(startChat, /onlySessionId:existingSessionId/);
-assert.match(startChat, /loadCloudSessionMessages\(existingSessionId,\{verifiedUser\}\)/);
+assert.match(startChat, /loadCloudSessionMessages\(existingSessionId,\{verifiedUser,refresh:true\}\)/);
 assert.doesNotMatch(startChat, /\.from\('chat_sessions'\)|\.from\('chat_messages'\)/);
 assert.doesNotMatch(startChat, /await loadCloudChatSessions\(\{ id:userId \}\);/);
 
