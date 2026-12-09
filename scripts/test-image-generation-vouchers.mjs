@@ -38,9 +38,10 @@ assert.ok(edge.includes('payment_method:queued?.payment_method||"diamonds"'),
   'The Edge Function must return the server-authoritative payment method');
 assert.ok(app.includes("'get_my_image_generation_voucher_balance'"));
 assert.ok(app.includes('imageGenerationVouchers'));
-assert.ok(wallet.includes('🎟️ 圖片生成券'));
-assert.ok(wallet.includes('持有 ${Math.max(0,Number(u.imageGenerationVouchers||0)).toLocaleString()} 張'),
-  'Wallet resource details must show the owned voucher count');
+assert.ok(!wallet.includes('🎟️ 圖片生成券'),
+  'Voucher balance must not appear in wallet details; the photo button is its only display location');
+assert.ok(!app.includes('wallet-vouchers'),
+  'Voucher balance must not appear beside the top-bar diamonds and silver');
 assert.ok(capture.includes("'生成　🎟️ 1 / 擁有 '+Math.max(0,Number(voucherCount)||0):'生成　💎 20'"),
   'Photo button must show one voucher icon, the live owned voucher count, or diamond fallback');
 assert.ok(capture.includes('有圖片生成券會優先使用圖片生成券，無券時才會消耗鑽石。'));

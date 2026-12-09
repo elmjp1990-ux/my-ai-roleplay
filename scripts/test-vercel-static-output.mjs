@@ -133,6 +133,7 @@ assert.match(memoryPhotoGenerationSource, /statusData\?\.status\s*===\s*'failed'
   'Extracted polling module must preserve failed generation handling.');
 const sourceHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const chatSessionSyncSource = fs.readFileSync(path.join(root, 'chat-session-sync.js'), 'utf8');
 const combinedAppSource = sourceHtml + appSource;
 assert.ok(html.includes('<script src="./app.js"></script>'), 'Main application must load from the extracted app.js file.');
 assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]{10000,}<\/script>/i, 'Index HTML must not retain a large inline application script.');
@@ -231,10 +232,41 @@ assert.match(memoryPhotoCssSource, /#memoryCaptureAvatar/);
 assert.match(memoryPhotoCssSource, /\.memory-photo-generating-card/);
 assert.match(memoryPhotoCssSource, /\.memory-photo-unread-hint/);
 
+const shopCssSource = fs.readFileSync(path.join(root, 'store-shop.css'), 'utf8');
+const shopRenderStart = appSource.indexOf('function renderShop()');
+const shopRenderEnd = appSource.indexOf('function renderProfile()', shopRenderStart);
+const shopRenderSource = appSource.slice(shopRenderStart, shopRenderEnd);
+assert.ok(shopRenderStart >= 0 && shopRenderEnd > shopRenderStart, 'Shop renderer must remain available');
+assert.doesNotMatch(shopRenderSource, /store-package-gem-mark|store-crystal-svg/, 'Diamond package cards must not add a small decorative gem icon');
+for (const artworkClass of ['small','basic','light','delight','premium','luxury']) {
+  assert.match(shopCssSource, new RegExp('\\.store-crystal-package\\.store-package-' + artworkClass + '\\s*\\{[^}]*background-image\\s*:'), 'Each diamond package must retain its own artwork: ' + artworkClass);
+}
+assert.match(shopCssSource, /\.store-crystal-package \.store-package-topline\{color:#f4efff\}/, 'All package title text must use the 200-diamond card color');
+assert.match(shopCssSource, /\.store-crystal-package \.store-package-diamond-count\{color:#f4efff\}/, 'All package diamond amounts must use the 200-diamond card color');
+assert.match(shopCssSource, /\.store-crystal-package \.store-package-bottom>strong\{color:#f2edfb\}/, 'All package prices must use the 200-diamond card color');
+
 const policyFooterCssSource = fs.readFileSync(path.join(root, 'policy-footer.css'), 'utf8');
 assert.match(policyFooterCssSource, /\.poyozz-policy-footer/);
 assert.match(policyFooterCssSource, /#modal a\[href\*="policy-center"\]/);
+assert.match(policyFooterCssSource,/body\.conversation \.poyozz-policy-footer/,'Policy footer must be hidden inside single-chat conversations');
+assert.match(policyFooterCssSource,/body\.group-chat-page:not\(:has\(\.group-wizard\)\) \.poyozz-policy-footer/,'Policy footer must be hidden inside group conversations');
+assert.match(shellCssSource,/body\.group-chat-page:not\(:has\(\.group-wizard\)\) \.app>header/,'Mobile group chat must hide the global top header');
+assert.match(shellCssSource,/body\.group-chat-page:not\(:has\(\.group-wizard\)\) \.mobile-nav/,'Mobile group chat must hide the global bottom navigation');
+assert.match(shellCssSource,/\.chat-overlay \{[^}]*background:var\(--bg\)/,'Chat overlays must remain opaque even when chat background is disabled');
+const walletUiSource=fs.readFileSync(path.join(root,'wallet-ui.js'),'utf8');
+assert.doesNotMatch(walletUiSource,/圖片生成券/,'Voucher balance must be shown only on the photo capture button');
+assert.doesNotMatch(storeCssSource,/\.store-package-gem-mark/,'Obsolete per-package gem ornaments must stay removed');
 assert.doesNotMatch(html, /<style\b/i, 'Main HTML must not retain inline style blocks after policy footer extraction.');
+assert.match(appSource,/items\.splice\(chatListVisibleLimit\)/,'Single and group chats must share a combined ten-room initial list');
+assert.match(appSource,/chatListVisibleLimit=10/,'Opening the chat list must reset the first page to ten rooms');
+assert.match(appSource,/chatListVisibleLimit\+=10/,'Scrolling the merged list must reveal the next ten rooms');
+assert.match(appSource,/Promise\.allSettled\(loads\)/,'Single and group chat list pages must hydrate together');
+assert.match(appSource,/!chatSessionListPager\.initialLoaded\|\|!groupPrototype\.groupsLoaded/,'The merged list must wait for both initial pages before showing either chat type');
+assert.match(appSource,/const cloudPreview=String\(session\?\.lastMessagePreview\|\|''\)\.trim\(\)/,'Single chat must display compact cloud preview without opening the room');
+assert.doesNotMatch(appSource,/點擊載入最近訊息/,'The obsolete click-to-load preview label must stay removed');
+assert.doesNotMatch(appSource,/wallet-vouchers|store-package-gem-mark/,'Voucher balance and package gem ornaments must not appear in shared header/shop card markup');
+assert.match(chatSessionSyncSource,/lastReadAt:safeLastReadAt/,'Cloud single-chat read state must be bounded by its latest assistant message');
+
 assert.doesNotMatch(shellCssSource, /\.group-chat-entry|\.city-character-bookmark|#memoryCaptureAvatar|\.memory-photo-generating-card|\.memory-photo-unread-hint/,
   'Extracted feature selectors must have one stylesheet owner.');
 

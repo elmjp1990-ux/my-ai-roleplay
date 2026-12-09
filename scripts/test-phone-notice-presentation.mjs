@@ -123,7 +123,7 @@ assert.ok(html.includes('function firstSpokenDialoguePreview('), 'Chat preview m
 assert.match(html, /storyPhoneRuntimeCache\.delete\(String\(user\.uid\)\+'\:'\+session\.id\);[\s\S]*?await loadStoryMemorySummary\(session\);[\s\S]*?await renderPhoneModal\(\)/,
   'deleting/editing a Story diary entry must invalidate cached phone memory and refresh an open phone panel');
 assert.ok(html.includes('角色暫時沒有對白'), 'Narration-only replies must use the no-dialogue fallback');
-assert.ok(html.includes('function latestAssistantPreview('), 'Chat preview must select the latest assistant message');
+assert.ok(html.includes('function latestChatMessagePreview('), 'Chat preview must select the latest message from either speaker');
 assert.match(html, /latestAssistantSuggestionMessage/,
   'Cloud roleplay metadata must identify the latest assistant message with suggestions');
 assert.match(html, /message === latestAssistantSuggestionMessage/,
@@ -133,15 +133,16 @@ assert.match(html, /latestAssistantMessage/,
 assert.match(html, /suggestedReplies:message\.suggestedReplies\.map/);
 assert.match(html, /filter\(Boolean\)\.slice\(0,3\)/,
   'Assistant-turn suggestion metadata must keep only non-empty options');
-assert.ok(html.includes('const preview=latestAssistantPreview(s)'), 'Single-chat list must not use the latest player message or narration');
+assert.ok(html.includes('const preview=latestChatMessagePreview(s)'), 'Single-chat list must use the latest message from either speaker');
 assert.ok(html.includes('firstSpokenDialoguePreview(item.preview.content)'), 'Group previews must also strip narration');
 assert.ok((html.includes('if(s.activeTurnInFlight)') || html.includes('if (s.activeTurnInFlight)') || html.includes('if(s.pendingTurn)') ) && html.includes('正在回覆'), 'Transient active turn must display a character reply indicator');
 assert.ok(html.includes('typing-dots') && shellStyles.includes('.typing-dots i{') && shellStyles.includes('@keyframes po-typing'), 'Reply indicator must animate its ellipsis');
 assert.ok(!html.includes('🟢'), 'Reply indicator must not add a redundant green status dot');
 
 assert.ok(html.includes("return value||'你有新訊息'"), 'Narration-only assistant replies must show the new-message fallback');
-assert.ok(html.includes("return session?.cloudMessagesLoaded===false?'點擊載入最近訊息':'你有新訊息'"),
-  'Missing spoken dialogue must never fall back to narration');
+assert.ok(html.includes("const cloudPreview=String(session?.lastMessagePreview||'').trim()"),
+  'Single-chat list must use the cloud latest-message preview before opening a room');
+assert.ok(!html.includes('點擊載入最近訊息'), 'Chat list must not ask users to click to load the latest message');
 assert.ok(html.includes('lastAssistantMessageAt') && html.includes('lastReadAt'), 'Unread state must track assistant messages and read watermark');
 assert.ok(html.includes('chat-unread-pill') && html.includes('新訊息'), 'Unread sessions must show the compact new-message pill');
 assert.match(html,/await markCloudChatSessionRead\(latest\)/,'Opening a conversation must use the narrow read-watermark RPC rather than a full optimistic session save');

@@ -2173,6 +2173,7 @@ let limit = window.PoyozzListPagination?.pageSize('explore')||20;
 let batch = 0;
 let chatSearch = '';
 let chatSearchExpanded = false;
+let chatSearchCloudTimer=null;
 let groupCharacterSearch = '';
 let groupCharacterPickerPager=window.PoyozzListPagination.createState('groupCharacterPicker',{uid:null,request:0,items:[],initialized:false,error:''});
 let groupCharacterPickerSearchTimer=null;
@@ -2678,7 +2679,7 @@ async function loadChatSessionAuthorProfiles(uid, authorIds) {
 }
 
 async function loadCloudChatSessions(user, options = {}) {
-  return window.PoyozzChatSessionSync.load(user, options, {
+  const result=await window.PoyozzChatSessionSync.load(user, options, {
     currentUser,
     getVerifiedAuthUser,
     isUuid,
@@ -2695,6 +2696,19 @@ async function loadCloudChatSessions(user, options = {}) {
     go,
     toast
   });
+  const uid=user?.id||user?.uid||currentUser()?.uid;
+  const sessionIds=Object.values(state.sessions||{})
+    .filter(session=>session.cloudOwned&&session.cloudOwnerUid===uid&&isUuid(session.id))
+    .map(session=>session.id);
+  if(uid&&sessionIds.length){
+    try{await loadChatConversationReadStates('single',sessionIds,uid);}
+    catch(error){console.warn('單人聊天室已讀狀態載入失敗，暫時沿用本機資料：',error?.message||error);}
+    if(route.page==='chat'){
+      refreshChatEntryList();
+      renderShell();
+    }
+  }
+  return result;
 }
 function captureChatScrollAnchor(pane) {
   if(!pane)return null;
@@ -2765,12 +2779,27 @@ async function saveChatSessionSafely(s) {
 }
 
 async function markCloudChatSessionRead(session) {
-  const user=currentUser();
-  if(!session?.cloudOwned||!user?.uid||session.cloudOwnerUid!==user.uid||!window.mySupabase||!isUuid(session.id))return false;
-  const readAt=Math.max(Number(session.lastReadAt)||0,Number(session.lastAssistantMessageAt)||0,Date.now());
-  const savedAt=await markChatConversationRead('single',session.id,readAt,user.uid);
-  session.lastReadAt=Math.max(Number(session.lastReadAt)||0,savedAt);
+  const user=currentUser(),client=window.mySupabase;
+  if(!session?.cloudOwned||!user?.uid||session.cloudOwnerUid!==user.uid||!client||!isUuid(session.id))return false;
+  // session_data is a cache; resolve the authoritative watermark from messages.
+  const {data:latestAssistant,error}=await client.from('chat_messages')
+    .select('created_at')
+    .eq('session_id',session.id).eq('role','assistant').is('deleted_at',null)
+    .order('created_at',{ascending:false}).order('id',{ascending:false})
+    .limit(1).maybeSingle();
+  if(error)throw error;
+  if(!latestAssistant?.created_at||currentUser()?.uid!==user.uid)return false;
+  const readAt=Date.parse(latestAssistant.created_at);
+  if(!Number.isFinite(readAt)||readAt<=0)return false;
+  session.lastAssistantMessageAt=readAt;
+  await markChatConversationRead('single',session.id,readAt,user.uid);
+  if(currentUser()?.uid!==user.uid)return false;
+  session.lastReadAt=readAt;
   persist();
+  if(route.page==='conversation'||route.page==='chat'){
+    refreshChatEntryList();
+    renderShell();
+  }
   return true;
 }
 
@@ -3365,7 +3394,6 @@ function wallet() {
             aria-label="個人帳號、鑽石及銀幣">
       <span class="wallet-diamond"><img class="poyozz-diamond-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2F%25E7%25B4%25AB%25E7%25BE%2585%25E8%2598%25AD%25E5%25B9%25BB%25E5%25BD%25A9%25E9%2591%25BD%25E7%259F%25B3%25E6%25B0%25B4%25E6%2599%25B6.png&w=512&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.diamonds || 0).toLocaleString()}</span>
       <span class="wallet-silver"><img class="poyozz-silver-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.silver || 0).toLocaleString()}</span>
-      <span class="wallet-vouchers" aria-label="圖片生成券 ${Number(u.imageGenerationVouchers || 0)} 張">🎟️ ${Number(u.imageGenerationVouchers || 0).toLocaleString()}</span>
       ${avatar(u)}
     </button>` : `
     <button class="primary small" data-action="login">登入／註冊</button>`;
@@ -3569,7 +3597,7 @@ function chatNavUnreadCount(){
   if(uid){
     for(const group of groupPrototype.groups||[]){
       const preview=groupPrototype.groupPreviews?.[group.id];
-      if(groupPreviewLastAssistantAt(preview)>groupChatReadAt(uid,group.id))count++;
+      if(chatHasUnreadAssistantMessage(groupPreviewLastAssistantAt(preview),groupChatReadAt(uid,group.id)))count++;
     }
   }
   return count;
@@ -5380,6 +5408,7 @@ async function startChat(characterId) {
     toast(error?.message || '無法確認既有聊天紀錄，請稍後重試。');
   }
 }
+let chatListVisibleLimit=10;
 function visibleSessions() {
   const q=chatSearch.trim().toLowerCase();
   const eligible=Object.values(state.sessions).filter(s=>{
@@ -5465,17 +5494,21 @@ function firstSpokenDialoguePreview(rawText) {
   if(sentence)value=sentence[1];else value=value.split(/[\r\n]/,1)[0].trim();
   value=value.replace(/[「『“”"＂]+$/,'').trim();return value||'你有新訊息';
 }
-function latestAssistantPreview(session) {
-  const latest=[...(session?.messages||[])].reverse().find(message=>message?.role==='assistant'&&String(message.text||'').trim());
+function latestChatMessagePreview(session) {
+  const latest=[...(session?.messages||[])].reverse().find(message=>String(message.text||'').trim());
   if(latest)return firstSpokenDialoguePreview(latest.text);
-  return session?.cloudMessagesLoaded===false?'點擊載入最近訊息':'你有新訊息';
+  const cloudPreview=String(session?.lastMessagePreview||'').trim();
+  if(cloudPreview)return firstSpokenDialoguePreview(cloudPreview)||'你有新訊息';
+  return '你有新訊息';
 }
 const GROUP_CHAT_READ_AT_KEY_PREFIX='poyozz:group-chat-read-at:v1:';
 const CHAT_CONVERSATION_READ_STATE_CACHE=new Map();
 function chatReadStateKey(uid,type,id){return uid+':'+type+':'+id;}
 function chatHasUnreadAssistantMessage(lastAssistantAt,lastReadAt) {
   const receivedAt=Number(lastAssistantAt)||0,readAt=Number(lastReadAt)||0;
-  return receivedAt>0&&receivedAt>readAt;
+  // Database timestamps and client read watermarks can differ by 1 ms after
+  // timestamp precision conversion. Treat that boundary as already read.
+  return receivedAt>0&&receivedAt-readAt>1;
 }
 function legacyGroupChatReadAt(uid,groupId) {
   if(!uid||!groupId)return 0;
@@ -5494,7 +5527,12 @@ async function markChatConversationRead(type,id,readAt,uid=currentUser()?.uid) {
   if(!uid||!client||!isUuid(id)||!['single','group'].includes(type))return 0;
   const key=chatReadStateKey(uid,type,id);
   const previous=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
-  const requestedAt=Math.max(previous,Number(readAt)||Date.now());
+  const requestedFromMessage=Number(readAt)||0;
+  if(requestedFromMessage<=0)return previous;
+  // A valid read watermark can never be newer than the latest assistant message.
+  // Discard a stale future value left by older Date.now()-based clients.
+  const safePrevious=previous>requestedFromMessage?0:previous;
+  const requestedAt=Math.max(safePrevious,requestedFromMessage);
   CHAT_CONVERSATION_READ_STATE_CACHE.set(key,requestedAt);
   try{
     const {data,error}=await client.rpc('mark_chat_conversation_read',{
@@ -5503,11 +5541,11 @@ async function markChatConversationRead(type,id,readAt,uid=currentUser()?.uid) {
     if(error)throw error;
     const savedAt=Number(Array.isArray(data)?data[0]:data);
     if(!Number.isFinite(savedAt)||savedAt<=0)throw new Error('雲端未確認聊天室已讀狀態。');
-    const confirmedAt=Math.max(previous,savedAt);
+    const confirmedAt=Math.min(savedAt,requestedAt);
     CHAT_CONVERSATION_READ_STATE_CACHE.set(key,confirmedAt);
     return confirmedAt;
   }catch(error){
-    if(previous)CHAT_CONVERSATION_READ_STATE_CACHE.set(key,previous);
+    if(safePrevious)CHAT_CONVERSATION_READ_STATE_CACHE.set(key,safePrevious);
     else CHAT_CONVERSATION_READ_STATE_CACHE.delete(key);
     throw error;
   }
@@ -5521,11 +5559,66 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
   });
   if(error)throw error;
   const savedById=new Map((data||[]).map(row=>[row.conversation_id,Number(row.last_read_at)||0]));
+  // session_data.lastAssistantMessageAt is only a cached summary and can be
+  // absent or stale after older clients / partial writes. Validate read
+  // watermarks against the actual persisted assistant messages instead.
+  const latestAssistantById=new Map();
+  if(type==='single'){
+    // Query one latest row per session. A single multi-session query can hit
+    // PostgREST's row cap and silently omit older sessions with long histories.
+    const latestRows=await Promise.all(conversationIds.map(async sessionId=>{
+      const {data:message,error:messageError}=await client.from('chat_messages')
+        .select('session_id,created_at')
+        .eq('session_id',sessionId)
+        .eq('role','assistant')
+        .is('deleted_at',null)
+        .order('created_at',{ascending:false})
+        .order('id',{ascending:false})
+        .limit(1)
+        .maybeSingle();
+      if(messageError)throw messageError;
+      return message;
+    }));
+    for(const message of latestRows){
+      const timestamp=Date.parse(message?.created_at||'');
+      if(message?.session_id&&Number.isFinite(timestamp)&&timestamp>0){
+        latestAssistantById.set(message.session_id,timestamp);
+      }
+    }
+  }
+  let sessionReadStateChanged=false;
   for(const id of conversationIds){
     const key=chatReadStateKey(uid,type,id);
+    const session=type==='single'?state.sessions?.[id]:null;
+    const metadataAssistantAt=Number(session?.lastAssistantMessageAt)||0;
+    const persistedAssistantAt=latestAssistantById.get(id)||0;
+    const latestAssistantAt=type==='group'
+      ?groupPreviewLastAssistantAt(groupPrototype.groupPreviews?.[id])
+      :(persistedAssistantAt||metadataAssistantAt);
+    if(session&&persistedAssistantAt>0&&metadataAssistantAt!==persistedAssistantAt){
+      session.lastAssistantMessageAt=persistedAssistantAt;
+      sessionReadStateChanged=true;
+    }
     const cloudAt=savedById.get(id)||0;
     const cachedAt=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
-    CHAT_CONVERSATION_READ_STATE_CACHE.set(key,Math.max(cloudAt,cachedAt));
+    // Future watermarks from old clients must not hide a newer assistant reply.
+    const safeCloudAt=cloudAt>latestAssistantAt?0:cloudAt;
+    const safeCachedAt=cachedAt>latestAssistantAt?0:cachedAt;
+    const sessionReadAt=Number(session?.lastReadAt)||0;
+    const safeSessionAt=sessionReadAt>latestAssistantAt?0:sessionReadAt;
+    const effectiveReadAt=Math.max(safeCloudAt,safeCachedAt,safeSessionAt);
+    CHAT_CONVERSATION_READ_STATE_CACHE.set(key,effectiveReadAt);
+    if(session&&(Number(session.lastReadAt)||0)!==effectiveReadAt){
+      session.lastReadAt=effectiveReadAt;
+      sessionReadStateChanged=true;
+    }
+    // The single-chat list and navigation badge read session.lastReadAt directly.
+    // Mirror the cloud-confirmed watermark into that same session snapshot so
+    // a stale local copy cannot keep displaying an already-read notification.
+  }
+  if(sessionReadStateChanged){
+    persist();
+    cacheSessionsForUser(uid);
   }
   // Upgrade read watermarks written by older clients to localStorage. Keep the
   // legacy value until the shared cloud RPC confirms it has been migrated.
@@ -5533,9 +5626,12 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
     for(const id of conversationIds){
       const legacyAt=legacyGroupChatReadAt(uid,id);
       if(!legacyAt)continue;
+      const latestAssistantAt=groupPreviewLastAssistantAt(groupPrototype.groupPreviews?.[id]);
       const key=chatReadStateKey(uid,type,id);
       const cloudAt=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
-      if(legacyAt>cloudAt){
+      // Older clients stored Date.now(), which could be ahead of server-created group messages.
+      // Only migrate a legacy value that is bounded by the newest known assistant message.
+      if(latestAssistantAt>0&&legacyAt<=latestAssistantAt&&legacyAt>cloudAt){
         try{await markChatConversationRead(type,id,legacyAt,uid);}
         catch(error){console.warn('舊版群組已讀狀態遷移暫時失敗：',error?.message||error);continue;}
       }
@@ -5545,14 +5641,15 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
   }
 }
 function groupChatReadAt(uid,groupId) {
-  return Math.max(
-    chatConversationReadAt(uid,'group',groupId),
-    legacyGroupChatReadAt(uid,groupId)
-  );
+  const latestAssistantAt=groupPreviewLastAssistantAt(groupPrototype.groupPreviews?.[groupId]);
+  const legacyAt=legacyGroupChatReadAt(uid,groupId);
+  const safeLegacyAt=latestAssistantAt>0&&legacyAt<=latestAssistantAt?legacyAt:0;
+  return Math.max(chatConversationReadAt(uid,'group',groupId),safeLegacyAt);
 }
-async function markGroupChatRead(groupId,readAt=Date.now(),uid=currentUser()?.uid) {
+async function markGroupChatRead(groupId,readAt=0,uid=currentUser()?.uid) {
   if(!uid||!groupId)return 0;
-  const next=Math.max(groupChatReadAt(uid,groupId),Number(readAt)||Date.now());
+  const next=Math.max(chatConversationReadAt(uid,'group',groupId),Number(readAt)||0);
+  if(next<=0)return 0;
   try{
     const savedAt=await markChatConversationRead('group',groupId,next,uid);
     try{localStorage.removeItem(GROUP_CHAT_READ_AT_KEY_PREFIX+uid+':'+groupId);}catch(_){}
@@ -5581,6 +5678,8 @@ function chatEntries() {
   }).map(group=>({kind:'group',value:group,preview:groupPrototype.groupPreviews?.[group.id]||null,
     sortAt:Date.parse(groupPrototype.groupPreviews?.[group.id]?.created_at||group.updated_at||group.created_at||'')||0,pinned:groupPinned.includes(group.id)}));
   items.push(...groupItems);items.sort((a,b)=>Number(b.pinned)-Number(a.pinned)||b.sortAt-a.sortAt);
+  if(currentUser()&&(!chatSessionListPager.initialLoaded||!groupPrototype.groupsLoaded))return '<div class="empty">正在同步單人與群組聊天室…</div>';
+  items.splice(chatListVisibleLimit);
   const errorNotice=groupPrototype.loadError?'<div class="group-alert">'+e(groupPrototype.loadError)+'</div><button data-action="group-refresh-list">重新載入群組</button>':'';
   if(!items.length)return errorNotice||'<div class="empty">還沒有符合條件的對話。</div>';
   const rows=items.map(item=>{
@@ -5606,7 +5705,7 @@ function chatEntries() {
     }
     const s=item.value,c=sessionCharacter(s);if(!c)return '';
     if(s.cloudOwned)void hydrateCloudSessionCharacterImage(s);
-    const preview=latestAssistantPreview(s);
+    const preview=latestChatMessagePreview(s);
     const lastAt=s.lastMessageAt||s.updatedAt||s.messages?.at(-1)?.at||s.startedAt;
     const hasUnread=chatHasUnreadAssistantMessage(s.lastAssistantMessageAt,s.lastReadAt);
     return `<div class="chat-entry ${route.page==='conversation'&&route.id===s.id?'active':''}">
@@ -5623,7 +5722,6 @@ function chatEntries() {
   return rows+errorNotice;
 }
 function chatListHTML() {
-  if(currentUser()&&!groupPrototype.groupsLoaded&&!groupPrototype.loadingGroups) groupLoadList();
   return `<aside class="panel chat-list" aria-label="聊天清單">
     <div class="chat-list-search ${chatSearchExpanded ? '' : 'collapsed'}">
       <input id="chatSearch" type="search" value="${e(chatSearch)}" placeholder="搜尋角色或對話…" aria-label="搜尋已聊過的角色或對話" autocomplete="off">
@@ -5649,9 +5747,27 @@ function renderChatAlbumPage() {
     </section>
   </div>`;
 }
+async function ensureChatListsLoaded() {
+  const user=currentUser();
+  if(!user?.uid)return;
+  const loads=[];
+  if(!chatSessionListPager.initialLoaded&&!chatSessionListPager.loading)loads.push(loadCloudChatSessions(user));
+  if(!groupPrototype.groupsLoaded&&!groupPrototype.loadingGroups)loads.push(groupLoadList());
+  if(loads.length){
+    const entries=$('chatEntries');
+    if(entries&&!visibleSessions().length&&!(groupPrototype.groups||[]).length)entries.innerHTML='<div class="empty">正在同步單人與群組聊天室…</div>';
+    await Promise.allSettled(loads);
+  }
+  if(route.page==='chat'){
+    refreshChatEntryList();
+    renderShell();
+  }
+}
 function renderChatListPage() {
+  chatListVisibleLimit=10;
   $('view').innerHTML = `<div class="chat-layout list-only">${chatListHTML()}</div>`;
   refreshChatEntryList();
+  void ensureChatListsLoaded();
 }
 /* GROUP-01: Supabase-persisted group core with deterministic mock director; no AI or wallet calls. */
 function groupAvailableCharacters() {
@@ -5884,12 +6000,12 @@ function refreshChatEntryList() {
     entries.appendChild(sentinel);
     const scrollRoot=entries.closest('.chat-list');
     chatListPaginationObserver=window.PoyozzListPagination.observeEnd(sentinel,async()=>{
-      if(chatSessionListPager.initialLoaded&&chatSessionListPager.hasMore){
-        await loadCloudChatSessions(currentUser(),{loadMore:true});
-      }
-      if(groupPrototype.groupsLoaded&&groupPrototype.groupListHasMore){
-        await groupLoadList(false,true);
-      }
+      const nextLoads=[];
+      if(chatSessionListPager.initialLoaded&&chatSessionListPager.hasMore)nextLoads.push(loadCloudChatSessions(currentUser(),{loadMore:true}));
+      if(groupPrototype.groupsLoaded&&groupPrototype.groupListHasMore)nextLoads.push(groupLoadList(false,true));
+      if(nextLoads.length)await Promise.allSettled(nextLoads);
+      chatListVisibleLimit+=10;
+      refreshChatEntryList();
     },{root:scrollRoot||null,rootMargin:'0px'});
   }else if(chatSessionListPager.initialLoaded&&groupPrototype.groupsLoaded){
     const end=document.createElement('div');
@@ -6180,7 +6296,7 @@ async function groupOpen(groupId) {
     });
     const membersNeedingPortraits=members.filter(member=>!safeImage(member.avatar_url)&&isUuid(member.characterId));
     g.active={id:group.id,name:group.name,world:group.world_background,mode:group.scene_mode,playerName:group.player_name||'',playerPersona:group.player_persona||'',worldCharacterId:group.world_character_id||'',backgroundMode:group.background_mode||'avatar',backgroundMemoryPhotoId:group.background_memory_photo_id||null,storyWorldState:{storyTime:group.story_time||'',storyLocation:group.story_location||''},memoryPhotos:[],scenes,members,suggestedReplies:suggestionRes.data?.status==='completed'&&Array.isArray(suggestionRes.data?.suggested_replies)?suggestionRes.data.suggested_replies.slice(0,3):[]};
-    const latestReadAt=messages.reduce((latest,message)=>message.type==='character'?Math.max(latest,Date.parse(message.createdAt||'')||0):latest,Date.now());
+    const latestReadAt=messages.reduce((latest,message)=>message.type==='character'?Math.max(latest,Date.parse(message.createdAt||'')||0):latest,0);
     await markGroupChatRead(group.id,latestReadAt,user.id);
     g.messages=messages;g.turn=messages.filter(m=>m.type==='user').length;
     if(groupListWasLoaded){
@@ -7283,7 +7399,9 @@ async function groupSendTurn() {
     if(latestAssistantMessage){
       g.groupPreviews ||= {};
       g.groupPreviews[activeGroupId]={group_id:activeGroupId,content:latestAssistantMessage.content||'',
-        created_at:latestAssistantMessage.createdAt||'',speaker_type:'character'};
+        created_at:latestAssistantMessage.createdAt||new Date().toISOString(),speaker_type:'character'};
+      const listedGroup=(g.groups||[]).find(group=>group.id===activeGroupId);
+      if(listedGroup)listedGroup.updated_at=latestAssistantMessage.createdAt||new Date().toISOString();
       refreshChatEntryList();
       renderShell();
     }
@@ -7602,22 +7720,24 @@ function renderConversation() {
   if(s.cloudOwned)void hydrateCloudSessionCharacterImage(s);
   if(isConversationEntry){
     const sessionId=s.id,owner=currentUser();
-    if(s.cloudOwned&&owner?.uid===s.cloudOwnerUid){
-      // Hydrate the authoritative updated_at/session_data before writing the read watermark.
+    if(owner?.uid&&isUuid(sessionId)&&window.mySupabase){
+      // A locally restored session may not yet carry cloudOwned metadata.
+      // Hydrate first, then decide whether the read watermark needs a cloud write.
       void loadCloudChatSessions(owner,{onlySessionId:sessionId,listPage:false})
         .then(async()=>{
           const latest=state.sessions?.[sessionId];
           if(!latest||currentUser()?.uid!==owner.uid||route.page!=='conversation'||route.id!==sessionId)return;
-          const latestAssistantAt=Number(latest.lastAssistantMessageAt||0);
-          latest.lastReadAt=Math.max(Number(latest.lastReadAt||0),latestAssistantAt,Date.now());
-          persist();
-          // The shared read-state RPC mirrors single-chat watermarks into session_data
-          // without bumping chat_sessions.updated_at or causing a false edit conflict.
-          await markCloudChatSessionRead(latest);
+          if(latest.cloudOwned&&latest.cloudOwnerUid===owner.uid){
+            // Persist only after the owner-scoped RPC confirms the read watermark.
+            await markCloudChatSessionRead(latest);
+          }else{
+            latest.lastReadAt=Number(latest.lastAssistantMessageAt)||0;
+            persist();
+          }
         })
         .catch(error=>console.warn('聊天室已讀狀態同步失敗：',error));
     }else{
-      s.lastReadAt=Math.max(Number(s.lastReadAt||0),Number(s.lastAssistantMessageAt||0),Date.now());
+      s.lastReadAt=Number(s.lastAssistantMessageAt)||0;
       persist();
     }
   }
@@ -9034,9 +9154,7 @@ function renderShop() {
   const topupTotal=Math.max(0,Number(u?.totalTopupTwd||0));
   const membershipCard=renderTopupMembershipCard(topupTotal,'',Boolean(u));
   const packs=[{code:'twd_60',amount:200,price:60},{code:'twd_150',amount:525,price:150},{code:'twd_290',amount:1050,price:290},{code:'twd_850',amount:3200,price:850},{code:'twd_1390',amount:5400,price:1390},{code:'twd_2690',amount:11000,price:2690}];
-  const gem='<img class="store-crystal-svg" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2F%25E7%25B4%25AB%25E7%25BE%2585%25E8%2598%25AD%25E5%25B9%25BB%25E5%25BD%25A9%25E9%2591%25BD%25E7%259F%25B3%25E6%25B0%25B4%25E6%2599%25B6.png&w=512&output=webp&q=82&maxage=1y" alt="紫羅蘭幻彩鑽石水晶" width="145" height="145" decoding="async" fetchpriority="high">';
-    const packageGem=gem.replace('store-crystal-svg','poyozz-diamond-icon store-package-diamond-icon').replace('width="145" height="145"','width="35" height="35"');
-  $('view').innerHTML='<div class="stack store-page store-night-page" style="gap:22px">'+'<section class="store-night-hero store-shop-hero"><div class="store-night-hero-copy"><h1>POYOZZ SHOP</h1><p class="store-shop-tagline"><span>讓心動不再受限</span><span>延續每一個專屬的秘密對話</span></p></div></section>'+membershipCard+(!u?'<p class="store-guest-note">登入後即可查看個人累積儲值與會員進度；購買鑽石及月費方案需先登入。</p>':'')+'<section><div class="store-section-heading store-package-heading"><div><small>DIAMOND SUPPLY</small><h2>鑽石儲值</h2></div></div><div class="store-package-grid">'+packs.map((item,i)=>{const first=!u||!state.ledger.some(x=>x.currency==='diamond'&&x.reason==='首儲優惠贈鑽'&&x.referenceId===item.code);const bonus=Math.round(item.amount*.3);const packageNames=['小資鑽石包','基本鑽石包','輕量鑽石包','暢享鑽石包','尊享鑽石包','豪華鑽石包'];const packageArtworkClasses=['store-package-small','store-package-basic','store-package-light','store-package-delight','store-package-premium','store-package-luxury'];return '<article class="store-crystal-package'+(packageArtworkClasses[i]?' '+packageArtworkClasses[i]:'')+(i===5?' store-package-featured':'')+'"><div class="store-package-topline"><span>'+packageNames[i]+'</span>'+'<b class="store-package-first-badge store-first-bonus-circle'+(first?'':' store-package-first-badge-hidden')+'">First 30% bonus</b>'+'</div>'+(i===0?'':'<div class="store-package-gem-mark">'+packageGem+'</div>')+'<div class="store-package-diamond-count"><strong>'+item.amount.toLocaleString()+'</strong><span>鑽石</span></div>'+'<div class="store-package-bonus-line'+(first?'':' store-package-bonus-muted')+'">'+(first?'首次贈 <strong>+'+bonus.toLocaleString()+'</strong> · 總計 '+(item.amount+bonus).toLocaleString()+' 鑽':'　')+'</div>'+'<div class="store-package-bottom"><strong>NT$'+item.price.toLocaleString()+'</strong><button type="button" class="store-package-buy" data-action="test-diamond-package" data-id="'+item.code+'">'+(u?'購買':'登入後購買')+'</button></div></article>';}).join('')+'</div><p class="store-package-footnote">首儲優惠依每個儲值級距分別計算；月費會員同樣享有符合資格的首儲贈鑽。</p></section><section class="store-policy-area" aria-label="商店服務與交易說明" style="padding:16px 18px;border:1px solid var(--border);border-radius:16px;background:var(--panel);text-align:center"><p class="small" style="margin:0;line-height:1.8;color:var(--muted)">購買前請詳細閱讀<a href="./policy-center.html#refunds" target="_blank" rel="noopener">取消、退貨與退款</a>政策，點擊「購買」即表示您<strong>已閱讀、瞭解並同意接受本政策之所有內容。</strong></p></section></div>';
+  $('view').innerHTML='<div class="stack store-page store-night-page" style="gap:22px">'+'<section class="store-night-hero store-shop-hero"><div class="store-night-hero-copy"><h1>POYOZZ SHOP</h1><p class="store-shop-tagline"><span>讓心動不再受限</span><span>延續每一個專屬的秘密對話</span></p></div></section>'+membershipCard+(!u?'<p class="store-guest-note">登入後即可查看個人累積儲值與會員進度；購買鑽石及月費方案需先登入。</p>':'')+'<section><div class="store-section-heading store-package-heading"><div><small>DIAMOND SUPPLY</small><h2>鑽石儲值</h2></div></div><div class="store-package-grid">'+packs.map((item,i)=>{const first=!u||!state.ledger.some(x=>x.currency==='diamond'&&x.reason==='首儲優惠贈鑽'&&x.referenceId===item.code);const bonus=Math.round(item.amount*.3);const packageNames=['小資鑽石包','基本鑽石包','輕量鑽石包','暢享鑽石包','尊享鑽石包','豪華鑽石包'];const packageArtworkClasses=['store-package-small','store-package-basic','store-package-light','store-package-delight','store-package-premium','store-package-luxury'];return '<article class="store-crystal-package'+(packageArtworkClasses[i]?' '+packageArtworkClasses[i]:'')+'"><div class="store-package-topline"><span>'+packageNames[i]+'</span>'+'<b class="store-package-first-badge store-first-bonus-circle'+(first?'':' store-package-first-badge-hidden')+'">First 30% bonus</b>'+'</div>'+'<div class="store-package-diamond-count"><strong>'+item.amount.toLocaleString()+'</strong><span>鑽石</span></div>'+'<div class="store-package-bonus-line'+(first?'':' store-package-bonus-muted')+'">'+(first?'首次贈 <strong>+'+bonus.toLocaleString()+'</strong> · 總計 '+(item.amount+bonus).toLocaleString()+' 鑽':'　')+'</div>'+'<div class="store-package-bottom"><strong>NT$'+item.price.toLocaleString()+'</strong><button type="button" class="store-package-buy" data-action="test-diamond-package" data-id="'+item.code+'">'+(u?'購買':'登入後購買')+'</button></div></article>';}).join('')+'</div><p class="store-package-footnote">首儲優惠依每個儲值級距分別計算；月費會員同樣享有符合資格的首儲贈鑽。</p></section><section class="store-policy-area" aria-label="商店服務與交易說明" style="padding:16px 18px;border:1px solid var(--border);border-radius:16px;background:var(--panel);text-align:center"><p class="small" style="margin:0;line-height:1.8;color:var(--muted)">購買前請詳細閱讀<a href="./policy-center.html#refunds" target="_blank" rel="noopener">取消、退貨與退款</a>政策，點擊「購買」即表示您<strong>已閱讀、瞭解並同意接受本政策之所有內容。</strong></p></section></div>';
 }
 function renderProfile() {
   const u = currentUser();
@@ -9168,6 +9286,26 @@ async function loadWalletLedger(currency) {
     return false;
   }
 
+  // First-purchase eligibility is lifetime-per-package, so its evidence must
+  // not disappear when ordinary wallet activity pushes it beyond the 100-row
+  // ledger window. Fetch those durable bonus rows independently.
+  let walletRows = data || [];
+  if (currency !== 'silver') {
+    const { data: firstPurchaseRows, error: firstPurchaseError } = await client
+      .from('wallet_transactions')
+      .select('id, currency_type, amount, biz_type, reference_id, created_at')
+      .eq('user_id', uid)
+      .eq('currency_type', 'diamonds')
+      .eq('biz_type', 'diamond_first_purchase_bonus');
+    if (firstPurchaseError) {
+      console.error('讀取各級距首儲紀錄失敗：', firstPurchaseError);
+      walletLedgerLoadError = currency;
+      return false;
+    }
+    const knownIds = new Set(walletRows.map(row => row.id));
+    walletRows = [...walletRows, ...(firstPurchaseRows || []).filter(row => !knownIds.has(row.id))];
+  }
+
   // Resolve a chat charge/refund to the character through the secure, user-scoped RPC.
   const { data: roleNameRows, error: roleNameError } = await client.rpc('get_my_wallet_transaction_character_names');
   if (roleNameError) console.warn('讀取交易對應角色名稱失敗：', roleNameError.message);
@@ -9179,7 +9317,7 @@ async function loadWalletLedger(currency) {
   const selectedType = currency === 'silver' ? 'silver_coins' : 'diamonds';
   let runningBalance = Number(currency === 'silver'
     ? state.account.silver : state.account.diamonds) || 0;
-  const rows = (data || []).filter(row => row.currency_type === selectedType);
+  const rows = walletRows.filter(row => row.currency_type === selectedType);
   const mappedNewestFirst = rows.map(row => {
     const amount = Number(row.amount) || 0;
     const entry = {
@@ -11767,7 +11905,18 @@ document.addEventListener('input',event => {
   if(target.id==='groupWorldBackground')groupPrototype.draft.world=target.value;
   if (target.id==='chatSearch') {
     chatSearch=target.value;
+    chatListVisibleLimit=10;
     refreshChatEntryList();
+    if(chatSearchCloudTimer)clearTimeout(chatSearchCloudTimer);
+    const query=chatSearch.trim();
+    if(query&&currentUser()?.uid){
+      chatSearchCloudTimer=setTimeout(()=>{
+        const user=currentUser();
+        if(user?.uid&&route.page==='chat'&&chatSearch.trim()===query){
+          void loadCloudChatSessions(user,{searchQuery:query});
+        }
+      },240);
+    }
   }
   if(target.id==='chatMessageSearchInput'){
     if(chatMessageSearchState.timer)clearTimeout(chatMessageSearchState.timer);

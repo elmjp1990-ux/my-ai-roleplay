@@ -8,6 +8,7 @@
   const client = window.mySupabase;
   if (!client || !user?.id) return;
   const onlySessionId = options.onlySessionId || null;
+  const searchQuery=String(options.searchQuery||'').trim().slice(0,80);
   const syncStartedAt = Date.now();
   try {
     const verifiedUser = options.verifiedUser?.id===user.id && currentUser()?.uid===user.id
@@ -23,8 +24,8 @@
           ownerUid:user.id,pinnedLoaded:false,pinnedOffset:0,pinnedHasMore:null,initialLoaded:false
         });
       }
-      if(pager.loading||(options.loadMore&&!pager.hasMore)||(!options.loadMore&&pager.initialLoaded))return;
-      pager.loading=true;
+      if(!searchQuery&&(pager.loading||(options.loadMore&&!pager.hasMore)||(!options.loadMore&&pager.initialLoaded)))return;
+      if(!searchQuery)pager.loading=true;
     }
     const fullSessionSelect=[
       'id,user_id,character_id,character_name,status,chat_mode,created_at,updated_at',
@@ -63,6 +64,23 @@
     let rows=[];
     if(pagedList){
       const pageSize=window.PoyozzListPagination.pageSize('chatSessions');
+      if(searchQuery){
+        // Search the owner-scoped cloud collection, not only the hydrated page.
+        // Results merge into state without changing the regular pagination cursor.
+        const safeQuery=searchQuery.replace(/[,%_*()]/g,' ').replace(/\s+/g,' ').trim();
+        if(safeQuery){
+          const pattern='%'+safeQuery+'%';
+          const {data:searchRows,error:searchError}=await client.from('chat_sessions')
+            .select(sessionSelect)
+            .eq('user_id',user.id).is('deleted_at',null)
+            .eq('chat_mode','story').eq('status','active')
+            .or('character_name.ilike.'+pattern+',session_data->>name.ilike.'+pattern)
+            .order('updated_at',{ascending:false}).order('id',{ascending:false})
+            .limit(50);
+          if(searchError)throw new Error(searchError.message);
+          rows=searchRows||[];
+        }
+      }else{
       const fetchStoryPage=async(pinned,offset)=>{
         const rpcResult=await client.rpc('get_story_chat_sessions_page',{
           p_pinned:pinned,p_offset:offset,p_limit:pageSize+1
@@ -100,6 +118,7 @@
       pager.pinnedLoaded=true;
       pager.initialLoaded=true;
       pager.loading=false;
+      }
     }else{
       let sessionQuery=client.from('chat_sessions').select(sessionSelect)
         .eq('user_id',user.id).is('deleted_at',null);
@@ -173,6 +192,9 @@
           ? (existing?.cloudHasUserMessage===true||existingHasPlayerMessage ? true : null)
           : (parseBool(marker)||existingHasPlayerMessage)
       );
+      const latestAssistantAt=Number(row.session_last_assistant_message_at)||Number(existing?.lastAssistantMessageAt||0)||0;
+      const rawLastReadAt=Number(row.session_last_read_at)||Number(existing?.lastReadAt||0)||0;
+      const safeLastReadAt=latestAssistantAt>0?Math.min(rawLastReadAt,latestAssistantAt):0;
       state.sessions[row.id] = {
         ...(existing || {}), id:row.id, characterId:row.character_id,
         characterName:row.character_name || snapshot.name || '角色', name:row.session_name || existing?.name || '',
@@ -198,8 +220,8 @@
         updatedAt:row.updated_at ? new Date(row.updated_at).getTime() : Number(existing?.updatedAt || 0),
         lastMessagePreview:row.session_last_message_preview || existing?.lastMessagePreview || '',
         lastMessageAt:Number(row.session_last_message_at) || Number(existing?.lastMessageAt || 0) || (row.updated_at ? new Date(row.updated_at).getTime() : 0),
-        lastAssistantMessageAt:Number(row.session_last_assistant_message_at)||Number(existing?.lastAssistantMessageAt||0),
-        lastReadAt:Number(row.session_last_read_at)||Number(existing?.lastReadAt||0),
+        lastAssistantMessageAt:latestAssistantAt,
+        lastReadAt:safeLastReadAt,
         archivedAt:Number(row.session_archived_at) || existing?.archivedAt || null, persona:row.session_persona || existing?.persona || '',
         personaCustom:row.session_persona_custom===null||row.session_persona_custom===undefined
           ? existing?.personaCustom===true : parseBool(row.session_persona_custom),
@@ -249,7 +271,7 @@
     if (pagedList && route.page === 'chat') render();
     else if (changed && (!onlySessionId || route.page === 'chat' || route.page === 'conversation')) render();
   } catch (error) {
-    if(!onlySessionId&&options.listPage!==false)chatSessionListPager.loading=false;
+    if(!onlySessionId&&options.listPage!==false&&!options.searchQuery)chatSessionListPager.loading=false;
     console.error('雲端聊天載入失敗：', error);
     if (state.account?.uid === user.id) toast('雲端聊天載入失敗：' + error.message);
   }
