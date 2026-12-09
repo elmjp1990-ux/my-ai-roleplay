@@ -66,6 +66,18 @@ assert.match(sessionSync, /character_snapshot_opening:character_snapshot->>openi
 assert.doesNotMatch(sessionSync, /'character_snapshot'/, "chat-list hydration must not fetch the full image-heavy snapshot");
 assert.match(sessionSync, /cloudSnapshotNeedsRepair:!row\.character_snapshot_id/);
 assert.match(sessionSync, /compactCloudSessionForLocalStorage\(state\.sessions\[row\.id\]\)/);
+assert.doesNotMatch(sessionSync, /state\.characters\.push\(\{\.\.\.snapshot/ ,
+  "chat-only snapshots must never be inserted into the public character catalogue");
+assert.doesNotMatch(sessionSync, /visibility:snapshot\.visibility/,
+  "a session snapshot must never overwrite the live character visibility");
+assert.match(sessionSync, /cloudSnapshotOnly === true/,
+  "stale synthetic snapshot characters must be removed instead of shadowing published roles");
+
+const startChatRefresh = between("async function startChat(characterId)", "function visibleSessions");
+assert.match(startChatRefresh, /client\.functions\.invoke\('story-session'/,
+  "reopening an unstarted Story session must ask the server to refresh its current public snapshot");
+assert.match(startChatRefresh, /loadCloudSessionMessages\(existingSessionId,\{verifiedUser,refresh:true\}\)/,
+  "reopening a Story session must reload the refreshed opening before rendering");
 
 const hasUserHelper = between("function hasUserMessage(session)", "function sessionTitle");
 assert.match(hasUserHelper, /if\(session\?\.cloudHasUserMessage===true\)return true/);

@@ -244,24 +244,11 @@
       };
       state.sessions[row.id]=compactCloudSessionForLocalStorage(state.sessions[row.id]);
       if (snapshot.id === row.character_id) {
+        // 聊天快照只代表這段對話建立時的角色狀態，不是探索目錄的即時角色資料。
+        // 不可用快照中的預設 private/draft 覆寫正式公開角色，也不可把快照偽裝成目錄角色。
         const existingCharacterIndex = state.characters.findIndex(character => character.id === row.character_id);
-        if (existingCharacterIndex >= 0) {
-          const existingCharacter = state.characters[existingCharacterIndex];
-          if (Object.prototype.hasOwnProperty.call(snapshot,'authorId') && (snapshot.authorId === null || isUuid(snapshot.authorId))) {
-            state.characters[existingCharacterIndex] = {
-              ...existingCharacter, authorId:snapshot.authorId,
-              creatorDisplayName:snapshot.creatorDisplayName ?? existingCharacter.creatorDisplayName ?? '',
-              creatorHandleSnapshot:snapshot.creatorHandleSnapshot ?? existingCharacter.creatorHandleSnapshot ?? '',
-              accountArchivedAt:snapshot.accountArchivedAt ?? existingCharacter.accountArchivedAt ?? null,
-              visibility:snapshot.visibility ?? existingCharacter.visibility
-            };
-          }
-        } else {
-          state.characters.push({...snapshot, id:row.character_id, name:snapshot.name || row.character_name || '角色',
-            visibility:'private', reviewStatus:'draft',
-            authorId:Object.prototype.hasOwnProperty.call(snapshot,'authorId') && snapshot.authorId !== '' ? snapshot.authorId : null,
-            creatorDisplayName:snapshot.creatorDisplayName || '', creatorHandleSnapshot:snapshot.creatorHandleSnapshot || '',
-            accountArchivedAt:snapshot.accountArchivedAt || null, owner:false, cloudSnapshotOnly:true});
+        if (existingCharacterIndex >= 0 && state.characters[existingCharacterIndex]?.cloudSnapshotOnly === true) {
+          state.characters.splice(existingCharacterIndex, 1);
         }
       }
       changed = true;
