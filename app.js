@@ -1821,7 +1821,8 @@ if (characterError) {
   // 先以 getSession() 完成每次頁面載入的雲端資料初始化，再處理後續登入／登出事件。
   // 不可用 localStorage 的 signedIn 狀態跳過初始化：該狀態只是快取，不能代表本頁已載入雲端資料。
   // TOKEN_REFRESHED / USER_UPDATED 不重載整批資料，避免不必要的 PostgREST 請求。
-  window.addEventListener('load', async () => {
+  // readyState 防止腳本在 load 事件之後才執行時，初始化回呼永遠不會觸發。
+  const bootstrapSupabaseAuth = async () => {
     try {
       if (!window.mySupabase?.auth) {
         render();
@@ -1844,17 +1845,22 @@ if (characterError) {
       const { data, error } = await window.mySupabase.auth.getSession();
       if (error) {
         console.error('Supabase Session 讀取失敗：', error);
-        // Session 無法讀取時仍需完成首屏渲染，避免整個頁面停留空白。
         render();
         return;
       }
-      // 無論本機是否保存 signedIn，都必須由當前 Supabase Session 啟動一次雲端 hydration。
       authBootstrapped = true;
       syncSupabaseUser(data?.session?.user || null);
     } catch (error) {
       console.error('Supabase Auth 初始化失敗：', error);
+      // 初始化任何非預期錯誤都必須解除空白首屏；後續可由使用者重新登入。
+      render();
     }
-  });
+  };
+  if (document.readyState === 'complete') {
+    void bootstrapSupabaseAuth();
+  } else {
+    window.addEventListener('load', bootstrapSupabaseAuth, { once: true });
+  }
 
 
 /* Local prototype. Never use local balances or IDs as server authorization. */
