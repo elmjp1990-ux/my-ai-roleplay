@@ -1,9 +1,4 @@
 
-.store-package-buy{min-width:76px;padding:7px 15px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);font-weight:650;white-space:nowrap}
-@media(max-width:420px){
-  .store-package-buy{min-width:62px;padding:7px 10px}
-}
-
 /* Night-city crystal shop refresh */
 .store-night-page{max-width:900px;margin:0 auto;padding-bottom:28px}
 .store-night-hero{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;min-height:190px;overflow:hidden;padding:25px 30px;border:1px solid rgba(193,166,255,.22);border-radius:22px;background:radial-gradient(ellipse at 76% 48%,rgba(127,91,190,.26),transparent 42%),linear-gradient(118deg,#12162a,#23203c 58%,#181b30);box-shadow:inset 0 1px rgba(255,255,255,.09),0 16px 38px rgba(3,5,18,.22)}
@@ -16,8 +11,8 @@
 .store-package-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#cdbbea7d;font-size:9px;font-weight:750;letter-spacing:.14em}.store-package-first-badge{padding:4px 7px;border:1px solid #c4a6ff47;border-radius:99px;background:#956fd021;color:#d8c5ff;font-size:10px;letter-spacing:0;white-space:nowrap}
 .store-package-diamond-count{display:flex;align-items:baseline;gap:7px;color:#f4efff}.store-package-diamond-count strong{font-size:clamp(22px,3vw,27px);font-variant-numeric:tabular-nums}.store-package-diamond-count span{color:#e4dcf3a6;font-size:11px}
 .store-package-bonus-line{min-height:27px;margin-top:5px;color:#cbb6f2;font-size:11px}.store-package-bonus-line strong{color:#e6d8ff;font-size:13px}.store-package-bonus-muted{color:#dbd7e775}.store-package-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid #c8b8e226}.store-package-bottom>strong{color:#f2edfb;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.store-package-buy{min-height:34px;padding:7px 11px;border:1px solid #ccb6f557;border-radius:9px;background:linear-gradient(135deg,#9670d256,#5f4b8c42);color:#f2eaff;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}.store-package-buy:hover{border-color:#decbffa6;background:linear-gradient(135deg,#a67ee778,#6e56a061)}.store-package-footnote{margin:12px 2px 0;color:#d6cfe485;font-size:10px;line-height:1.7}
-@media(max-width:560px){.store-night-hero{min-height:160px;padding:20px 17px;border-radius:18px}.store-night-hero-copy{max-width:70%}.store-night-hero h1{font-size:24px}.store-night-hero p{font-size:11px}.store-package-grid{gap:9px}.store-crystal-package{padding:11px}.store-package-diamond-count strong{font-size:21px}.store-package-bottom>strong{font-size:15px}.store-package-buy{padding:6px 8px;font-size:10px}}
+.store-package-footnote{margin:12px 2px 0;color:#d6cfe485;font-size:10px;line-height:1.7}
+@media(max-width:560px){.store-night-hero{min-height:160px;padding:20px 17px;border-radius:18px}.store-night-hero-copy{max-width:70%}.store-night-hero h1{font-size:24px}.store-night-hero p{font-size:11px}.store-package-grid{gap:9px}.store-crystal-package{padding:11px}.store-package-diamond-count strong{font-size:21px}.store-package-bottom>strong{font-size:15px}}
 @media(max-width:380px){.store-night-hero-copy{max-width:74%}.store-package-grid{grid-template-columns:1fr}.store-crystal-package{padding:13px}}
 .store-package-diamond-icon{width:35px;height:35px;}
 
@@ -28,7 +23,7 @@
 .store-member-progress-track{height:9px;margin:20px 0 8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}.store-member-progress-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,#a78bce,#e8d8ff);box-shadow:0 0 13px rgba(202,164,255,.36);transition:width .35s ease}
 .store-member-progress-caption{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;opacity:.86}.store-member-progress-caption strong{font-variant-numeric:tabular-nums}.store-member-total{display:flex;align-items:center;justify-content:space-between;margin-top:17px;padding-top:13px;border-top:1px solid rgba(255,255,255,.1)}.store-member-total span{font-size:12px;opacity:.72}.store-member-total strong{font-size:18px;letter-spacing:.04em}.store-member-history{display:block;margin:10px 0 0 auto;padding:4px 0;background:transparent;border:0;color:inherit;font-size:12px;opacity:.7}
 .store-package-heading{margin-bottom:14px}.store-package-heading h2{letter-spacing:.05em}.store-package-topline{align-items:flex-start;min-height:34px}.store-package-topline>span{font-weight:650;letter-spacing:.04em}.store-first-bonus-circle{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;padding:4px;border-radius:50%;white-space:normal;text-align:center;line-height:1.1;font-size:10px;letter-spacing:-.02em;transform:rotate(7deg);box-shadow:0 0 0 2px rgba(255,255,255,.12),0 4px 16px rgba(156,113,207,.24);background:linear-gradient(145deg,rgba(202,167,255,.32),rgba(111,77,157,.25));border:1px solid rgba(232,211,255,.65);color:#f1e4ff}
-.store-package-bonus-line{min-height:34px}.store-crystal-package .store-package-bottom{margin-top:auto;min-height:51px;flex-shrink:0}.store-package-buy{min-width:82px;letter-spacing:.08em;font-weight:650}
+.store-package-bonus-line{min-height:34px}.store-crystal-package .store-package-bottom{margin-top:auto;min-height:51px;flex-shrink:0}
 @media(max-width:600px){.store-member-level-card{padding:17px 16px}.store-member-top h2{font-size:20px}.store-member-level-number{font-size:24px}.store-member-progress-caption{font-size:11px}.store-first-bonus-circle{width:48px;height:48px;flex-basis:48px;font-size:9px}}
 
 /* Keep the existing Violet Crystal as a sibling flex item on the hero's right side. */
@@ -217,18 +212,6 @@
   .store-shop-hero .store-shop-tagline{font-size:10px;letter-spacing:.045em}
 }
 
-/* Match every package's typography to the 200-diamond artwork while preserving
-   each package's own background image and original artwork. */
-.store-crystal-package .store-package-topline{color:#f4efff}
-.store-crystal-package .store-package-diamond-count{color:#f4efff}
-.store-crystal-package .store-package-diamond-count span{color:#e4dcf3a6}
-.store-crystal-package .store-package-bonus-line{color:#cbb6f2}
-.store-crystal-package .store-package-bonus-line strong{color:#e6d8ff}
-/* The small-pack artwork has a higher-specificity inherited text rule; keep its first-purchase bonus aligned with the 200-diamond card. */
-.store-crystal-package.store-package-small .store-package-bonus-line{color:#cbb6f2}
-.store-crystal-package .store-package-bottom>strong{color:#f2edfb}
-.store-crystal-package .store-package-first-badge{color:#d8c5ff}
-
 /* Public shop browsing for signed-out visitors. */
 .store-guest-note{
   margin:-8px 0 2px;
@@ -239,32 +222,6 @@
   color:var(--muted,rgba(255,255,255,.78));
   font-size:12px;
   line-height:1.7;
-}
-
-
-/* Make the entire first-purchase bonus line pure white on every diamond package. */
-.store-crystal-package.store-package-small .store-package-bonus-line,
-.store-crystal-package.store-package-basic .store-package-bonus-line,
-.store-crystal-package.store-package-light .store-package-bonus-line,
-.store-crystal-package.store-package-delight .store-package-bonus-line,
-.store-crystal-package.store-package-premium .store-package-bonus-line,
-.store-crystal-package.store-package-luxury .store-package-bonus-line{
-  color:#fff;
-}
-.store-crystal-package .store-package-bonus-line strong{
-  color:#fff;
-}
-
-
-/* Keep every visible label on diamond package cards pure white, including the word "鑽石". */
-.store-crystal-package .store-package-topline,
-.store-crystal-package .store-package-topline > span,
-.store-crystal-package .store-package-diamond-count,
-.store-crystal-package .store-package-diamond-count strong,
-.store-crystal-package .store-package-diamond-count span,
-.store-crystal-package .store-package-first-badge,
-.store-crystal-package .store-package-bottom > strong{
-  color:#fff;
 }
 
 
