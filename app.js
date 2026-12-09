@@ -5585,8 +5585,8 @@ async function loadChatConversationReadStates(type,ids,uid=currentUser()?.uid) {
     const persistedAssistantAt=latestAssistantById.get(id)||0;
     const latestAssistantAt=type==='group'
       ?groupPreviewLastAssistantAt(groupPrototype.groupPreviews?.[id])
-      :Math.max(metadataAssistantAt,persistedAssistantAt);
-    if(session&&persistedAssistantAt>metadataAssistantAt)session.lastAssistantMessageAt=persistedAssistantAt;
+      :(persistedAssistantAt||metadataAssistantAt);
+    if(session&&persistedAssistantAt>0)session.lastAssistantMessageAt=persistedAssistantAt;
     const cloudAt=savedById.get(id)||0;
     const cachedAt=CHAT_CONVERSATION_READ_STATE_CACHE.get(key)||0;
     // Future watermarks from old clients must not hide a newer assistant reply.
