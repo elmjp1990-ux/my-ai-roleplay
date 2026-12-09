@@ -51,6 +51,12 @@ const groupOpen = html.slice(html.indexOf('async function groupOpen('), html.ind
 const singleRead=between('async function markCloudChatSessionRead(', 'async function refreshWalletBalance()');
 assert.match(singleRead,/const readAt=Number\(session\.lastAssistantMessageAt\)\|\|0/,'Single-chat read watermark must use the latest assistant message timestamp');
 assert.doesNotMatch(singleRead,/Date\.now\(\)/,'Single-chat read watermark must not use device wall-clock time');
+const conversationEntry=between('if(isConversationEntry){', "$('view').innerHTML = ");
+assert.match(conversationEntry,/owner\?\.uid&&isUuid\(sessionId\)&&window\.mySupabase/,'Single-chat entry must hydrate cloud ownership even when local session metadata is stale');
+assert.match(conversationEntry,/if\(latest\.cloudOwned&&latest\.cloudOwnerUid===owner\.uid\)[\s\S]*?await markCloudChatSessionRead\(latest\)/,'Hydrated cloud-owned sessions must confirm read state through the owner-scoped RPC');
+const walletLedger=between('async function loadWalletLedger(currency)', '/* Modal content */');
+assert.match(walletLedger,/\.eq\('biz_type', 'diamond_first_purchase_bonus'\)/,'First-purchase eligibility must query lifetime bonus rows independently of the 100-row wallet ledger');
+assert.match(walletLedger,/walletRows = \[\.\.\.walletRows, \.\.\.\(firstPurchaseRows \|\| \[\]\)\.filter/,'First-purchase rows must be merged into the ledger eligibility source');
 assert.match(groupOpen, /const latestReadAt=messages\.reduce\([\s\S]{0,220}Date\.parse\(message\.createdAt\|\|''\)[\s\S]{0,40},0\)/, 'Group read watermark must use the newest server-created assistant timestamp, not the device clock');
 const groupReadExpression=groupOpen.match(/const latestReadAt=messages\.reduce\([^;]+;/)?.[0]||'';
 assert.ok(groupReadExpression&&!groupReadExpression.includes('Date.now'),'Group opening must never advance its read watermark beyond the newest assistant message');
