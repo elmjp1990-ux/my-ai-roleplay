@@ -43,13 +43,27 @@ assert.match(cityMap, /live\.cloudPublic!==false&&live\.localOnly!==true/);
 assert.match(cityMap, /accessible\(live\)/);
 
 assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(priorSnapshot,'authorId') && priorSnapshot.authorId !== ''"));
-assert.ok(chatSessionSync.includes("snapshot.authorId === null || isUuid(snapshot.authorId)"));
+assert.match(chatSessionSync, /sessions\.map\(row => row\.character_snapshot_author_id\)\.filter\(isUuid\)/,
+  "only UUID author IDs may be passed to public profile hydration");
+assert.match(chatSessionSync, /authorId:isUuid\(row\.character_snapshot_author_id\)\?row\.character_snapshot_author_id:''/,
+  "malformed snapshot author IDs must not enter chat session state");
+assert.match(frontend, /authorId:isUuid\(snapshotAuthorId\)\s*\?\s*snapshotAuthorId\s*:\s*''/,
+  "only validated author UUIDs may be persisted in new snapshots");
+assert.match(frontend, /snapshot\.authorId\s*=\s*isUuid\(canonical\.authorId\)\s*\?\s*canonical\.authorId\s*:\s*''/,
+  "existing canonical snapshots must not reintroduce malformed author IDs");
+const chatAuthorProfiles = between("async function loadChatSessionAuthorProfiles(uid, authorIds)", "async function loadCloudChatSessions");
+assert.match(chatAuthorProfiles, /authorIds\.filter\(isUuid\)/,
+  "profile hydration must filter invalid author IDs before querying");
+assert.match(chatAuthorProfiles, /\.in\('id',validAuthorIds\)/,
+  "profile hydration query must use the validated, deduplicated IDs");
+assert.match(chatAuthorProfiles, /if\(!isUuid\(profile\.id\)\)continue/,
+  "profile results must be UUID-validated before entering client state");
 assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(canonical,'authorId') && canonical.authorId !== ''"));
 assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(snap,'authorId') ? snap.authorId : ''"));
 assert.ok(frontend.includes("creatorDisplayName:priorSnapshot.creatorDisplayName || character?.creatorDisplayName || ''"));
 assert.ok(frontend.includes("creatorHandleSnapshot:priorSnapshot.creatorHandleSnapshot || character?.creatorHandleSnapshot || ''"));
-assert.ok(chatSessionSync.includes("authorId:snapshot.authorId"));
-assert.ok(chatSessionSync.includes("creatorDisplayName:snapshot.creatorDisplayName ?? existingCharacter.creatorDisplayName ?? ''"));
+assert.match(frontend, /authorId:isUuid\(snapshotAuthorId\)\s*\?\s*snapshotAuthorId\s*:\s*''/);
+assert.match(frontend, /snapshot\.authorId\s*=\s*isUuid\(canonical\.authorId\)\s*\?\s*canonical\.authorId\s*:\s*''/);
 assert.ok(frontend.includes("BY ${e(creatorAttribution)}"));
 assert.ok(frontend.includes("c.authorId ? `<button class=\"author-link\""));
 
