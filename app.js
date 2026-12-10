@@ -2538,6 +2538,9 @@ async function saveChatSessionToCloud(s, options = {}) {
     personality_profile: _legacyPersonalityProfileSnakeCase,
     ...safePriorSnapshot
   } = priorSnapshot;
+  const snapshotAuthorId = Object.prototype.hasOwnProperty.call(priorSnapshot,'authorId') && priorSnapshot.authorId !== ''
+    ? priorSnapshot.authorId
+    : (character?.authorId ?? '');
   const snapshot = {
     ...safePriorSnapshot,
     id:s.characterId,
@@ -2551,9 +2554,7 @@ async function saveChatSessionToCloud(s, options = {}) {
     style:character?.style ?? priorSnapshot.style ?? '',
     phoneSettings:character?.phoneSettings ?? priorSnapshot.phoneSettings ?? {},
     tags:Array.isArray(character?.tags) ? character.tags : (Array.isArray(priorSnapshot.tags) ? priorSnapshot.tags : []),
-    authorId:Object.prototype.hasOwnProperty.call(priorSnapshot,'authorId') && priorSnapshot.authorId !== ''
-      ? priorSnapshot.authorId
-      : (character?.authorId ?? ''),
+    authorId:isUuid(snapshotAuthorId) ? snapshotAuthorId : '',
     creatorDisplayName:priorSnapshot.creatorDisplayName || character?.creatorDisplayName || '',
     creatorHandleSnapshot:priorSnapshot.creatorHandleSnapshot || character?.creatorHandleSnapshot || '',
     accountArchivedAt:priorSnapshot.accountArchivedAt ?? character?.accountArchivedAt ?? null,
@@ -2609,7 +2610,9 @@ async function saveChatSessionToCloud(s, options = {}) {
       } = existingSnapshot || {};
       s.cloudCharacterSnapshot = existingSnapshot ? safeExistingSnapshot : snapshot;
       const canonical = s.cloudCharacterSnapshot;
-      if (Object.prototype.hasOwnProperty.call(canonical,'authorId') && canonical.authorId !== '') snapshot.authorId = canonical.authorId;
+      if (Object.prototype.hasOwnProperty.call(canonical,'authorId')) {
+        snapshot.authorId = isUuid(canonical.authorId) ? canonical.authorId : '';
+      }
       snapshot.creatorDisplayName = canonical.creatorDisplayName || snapshot.creatorDisplayName;
       snapshot.creatorHandleSnapshot = canonical.creatorHandleSnapshot || snapshot.creatorHandleSnapshot;
       snapshot.accountArchivedAt = canonical.accountArchivedAt ?? snapshot.accountArchivedAt;
@@ -2679,13 +2682,16 @@ async function saveChatSessionToCloud(s, options = {}) {
 }
 async function loadChatSessionAuthorProfiles(uid, authorIds) {
   const client=window.mySupabase;
-  if(!client||!uid||currentUser()?.uid!==uid||!Array.isArray(authorIds)||!authorIds.length)return;
+  if(!client||!isUuid(uid)||currentUser()?.uid!==uid||!Array.isArray(authorIds))return;
+  const validAuthorIds=[...new Set(authorIds.filter(isUuid))];
+  if(!validAuthorIds.length)return;
   try{
     const result=await client.from('public_profiles')
-      .select('id, handle, nickname, avatar_url, bio, follower_count').in('id',authorIds);
+      .select('id, handle, nickname, avatar_url, bio, follower_count').in('id',validAuthorIds);
     if(currentUser()?.uid!==uid)return;
     if(result.error){console.warn('既有聊天作者資料載入失敗：',result.error.message);return;}
     for(const profile of result.data||[]){
+      if(!isUuid(profile.id))continue;
       state.authors[profile.id]={
         uid:profile.id,handle:profile.handle||'',
         nickname:profile.nickname||profile.handle||'PersonaX 使用者',

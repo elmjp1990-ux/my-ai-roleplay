@@ -157,7 +157,7 @@
       if (pagedList && route.page === 'chat') render();
       return;
     }
-    const snapshotAuthorIds = [...new Set(sessions.map(row => row.character_snapshot_author_id).filter(Boolean))];
+    const snapshotAuthorIds = [...new Set(sessions.map(row => row.character_snapshot_author_id).filter(isUuid))];
     if (snapshotAuthorIds.length) void loadChatSessionAuthorProfiles(user.id, snapshotAuthorIds);
     const latestDeletedSessions = readDeletedChatTombstones(user.id).sessions;
     const beforeFilterCount = sessions.length;
@@ -174,7 +174,7 @@
       if (row.character_snapshot_id && row.character_snapshot_id !== row.character_id) {
         console.error('雲端聊天角色快照 ID 不一致，已略過此聊天：', row.id); continue;
       }
-      const snapshot = {id:row.character_id,name:row.character_name||'角色',authorId:row.character_snapshot_author_id||'',visibility:'private',reviewStatus:'draft'};
+      const snapshot = {id:row.character_id,name:row.character_name||'角色',authorId:isUuid(row.character_snapshot_author_id)?row.character_snapshot_author_id:'',visibility:'private',reviewStatus:'draft'};
       const existing = state.sessions[row.id];
       const opening = row.session_opening_message && typeof row.session_opening_message === 'object'
         ? row.session_opening_message
