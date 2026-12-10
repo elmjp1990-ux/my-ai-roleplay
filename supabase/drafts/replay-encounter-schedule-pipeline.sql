@@ -136,6 +136,9 @@ SET LOCAL session_replication_role = origin;
 
 -- Hourly AI schedules intentionally omit greeting text. The resolver must
 -- snapshot NULL source greetings as an empty string in its NOT NULL weather table.
+-- This is a synthetic fixture row with a deliberately nonexistent author; bypass
+-- user/queue triggers just for this insert, as for the fixture rows above.
+SET LOCAL session_replication_role = replica;
 INSERT INTO public.character_schedules (
   id, character_id, day_type, start_time, end_time, location_key, activity,
   priority, is_active, source_type, variant_key, variant_weight,
@@ -146,6 +149,7 @@ INSERT INTO public.character_schedules (
   'weekday', '08:00', '09:00', 'apartment', '在家整理房間',
   70, true, 'manual', 'primary', 100, NULL, false
 );
+SET LOCAL session_replication_role = origin;
 
 DO $schedule_source_version_smoke$
 DECLARE
