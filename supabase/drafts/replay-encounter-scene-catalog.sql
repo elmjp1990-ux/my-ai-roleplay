@@ -28,27 +28,6 @@ INSERT INTO public.characters (
   ('00000000-0000-4000-8000-000000000031'::uuid, '00000000-0000-4000-8000-000000000032'::uuid,
    'Public NSFW Smoke', '現代都市成人角色', 'public', 'approved', true, true);
 
-INSERT INTO public.character_schedules (
-  id, character_id, day_type, start_time, end_time, location_key, activity,
-  priority, is_active, source_type, variant_key, variant_weight,
-  encounter_greeting, is_outdoor
-) VALUES
-  ('00000000-0000-4000-8000-000000000026'::uuid,
-   '00000000-0000-4000-8000-000000000020'::uuid,
-   'any', '00:00', '23:59', 'airport', '舊版全天預設行程',
-   0, true, 'legacy', 'primary', 100, '', false),
-  ('00000000-0000-4000-8000-000000000027'::uuid,
-   '00000000-0000-4000-8000-000000000022'::uuid,
-   'any', '09:00', '17:00', 'shopping-street', '在餐廳工作與接待客人',
-   100, true, 'manual', 'primary', 100, '', false),
-  ('00000000-0000-4000-8000-000000000028'::uuid,
-   '00000000-0000-4000-8000-000000000024'::uuid,
-   'any', '09:00', '17:00', 'shopping-street', '在餐廳準備餐點與服務',
-   100, true, 'manual', 'primary', 100, '', false),
-  ('00000000-0000-4000-8000-000000000033'::uuid,
-   '00000000-0000-4000-8000-000000000031'::uuid,
-   'any', '09:00', '17:00', 'shopping-street', '在餐廳工作與接待客人',
-   100, true, 'manual', 'primary', 100, '', false);
 -- Keep replica mode for the synthetic author IDs and their job rows; the whole test rolls back.
 
 SET LOCAL ROLE service_role;
@@ -82,6 +61,34 @@ BEGIN
   END IF;
 END;
 $manual_enqueue$;
+
+
+-- Add scene schedules only after the eligibility batch assertion. The batch must
+-- test all approved public roles before active schedules are present; once inserted,
+-- these fixtures support the later legacy-resolution and scene-count assertions.
+RESET ROLE;
+INSERT INTO public.character_schedules (
+  id, character_id, day_type, start_time, end_time, location_key, activity,
+  priority, is_active, source_type, variant_key, variant_weight,
+  encounter_greeting, is_outdoor
+) VALUES
+  ('00000000-0000-4000-8000-000000000026'::uuid,
+   '00000000-0000-4000-8000-000000000020'::uuid,
+   'any', '00:00', '23:59', 'airport', '舊版全天預設行程',
+   0, true, 'legacy', 'primary', 100, '', false),
+  ('00000000-0000-4000-8000-000000000027'::uuid,
+   '00000000-0000-4000-8000-000000000022'::uuid,
+   'any', '09:00', '17:00', 'shopping-street', '在餐廳工作與接待客人',
+   100, true, 'manual', 'primary', 100, '', false),
+  ('00000000-0000-4000-8000-000000000028'::uuid,
+   '00000000-0000-4000-8000-000000000024'::uuid,
+   'any', '09:00', '17:00', 'shopping-street', '在餐廳準備餐點與服務',
+   100, true, 'manual', 'primary', 100, '', false),
+  ('00000000-0000-4000-8000-000000000033'::uuid,
+   '00000000-0000-4000-8000-000000000031'::uuid,
+   'any', '09:00', '17:00', 'shopping-street', '在餐廳工作與接待客人',
+   100, true, 'manual', 'primary', 100, '', false);
+SET LOCAL ROLE service_role;
 
 DO $legacy_placeholder_filter$
 DECLARE
