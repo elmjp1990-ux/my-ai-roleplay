@@ -638,6 +638,13 @@ jobs:
           # Trigger ACL hardening runs after its function and all three triggers exist.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210045000_restrict_encounter_schedule_trigger_rpc.sql
 
+      - name: Make public Encounter schedule previews read-only
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Apply only to the disposable local database, after the resolver and wrappers exist.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210080000_make_public_encounter_schedule_reads_readonly.sql
+
       - name: Replay hourly weighted Encounter schedules and weather fallback
         shell: bash
         run: |

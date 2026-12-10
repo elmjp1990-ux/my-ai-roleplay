@@ -157,6 +157,77 @@ INSERT INTO public.character_schedules (
 );
 SET LOCAL session_replication_role = origin;
 
+SET LOCAL session_replication_role = replica;
+DO $public_preview_side_effect_fixture$
+DECLARE
+  v_local_time time := (pg_catalog.now() AT TIME ZONE 'Asia/Taipei')::time;
+  v_start time := (v_local_time - interval '30 minutes')::time;
+  v_end time := (v_local_time + interval '30 minutes')::time;
+BEGIN
+  INSERT INTO public.character_schedules (
+    id, character_id, weekday, day_type, start_time, end_time, location_key,
+    location_description, activity, scene_description, priority, is_active,
+    source_type, variant_key, variant_weight, encounter_greeting, is_outdoor
+  ) VALUES (
+    '00000000-0000-4000-8000-000000000040'::uuid,
+    '00000000-0000-4000-8000-000000000010'::uuid,
+    NULL, 'any', v_start, v_end, 'park',
+    '公園', '在公園散步', '他正在公園步道散步。', 99, true,
+    'manual', 'primary', 100,
+    pg_catalog.repeat('他沿著公園步道慢慢散步，偶爾停下來看看周圍的樹影與行人。', 6),
+    false
+  );
+
+  -- A stale occurrence must not be deleted by an anonymous map preview.
+  INSERT INTO public.encounter_schedule_weather_decisions (
+    schedule_id, scheduled_start_at, scheduled_end_at, location_key, activity,
+    encounter_greeting, is_outdoor, decided_weather_text, decided_is_raining
+  ) VALUES (
+    '00000000-0000-4000-8000-000000000040'::uuid,
+    pg_catalog.now() - interval '4 days',
+    pg_catalog.now() - interval '3 days',
+    'park', '舊的公園行程', '', false, '多雲', false
+  );
+END;
+$public_preview_side_effect_fixture$;
+SET LOCAL session_replication_role = origin;
+
+SET LOCAL ROLE anon;
+SET LOCAL request.jwt.claim.role = 'anon';
+DO $anonymous_public_schedule_preview$
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT pg_catalog.count(*) INTO v_count
+  FROM public.get_encounter_character_schedules_with_scene(
+    ARRAY['00000000-0000-4000-8000-000000000010'::uuid]
+  );
+  IF v_count < 1 THEN
+    RAISE EXCEPTION 'anonymous public schedule preview did not return the eligible active schedule';
+  END IF;
+END;
+$anonymous_public_schedule_preview$;
+RESET ROLE;
+
+DO $anonymous_public_schedule_preview_readonly$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.encounter_schedule_weather_decisions
+    WHERE schedule_id = '00000000-0000-4000-8000-000000000040'::uuid
+      AND scheduled_end_at < (pg_catalog.now() - interval '2 days')
+  ) THEN
+    RAISE EXCEPTION 'anonymous public preview deleted the stale weather decision';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.encounter_schedule_weather_decisions
+    WHERE schedule_id = '00000000-0000-4000-8000-000000000040'::uuid
+      AND scheduled_end_at >= (pg_catalog.now() - interval '2 days')
+  ) THEN
+    RAISE EXCEPTION 'anonymous public preview inserted a weather decision';
+  END IF;
+END;
+$anonymous_public_schedule_preview_readonly$;
+
 DO $schedule_source_version_smoke$
 DECLARE
   v_payload jsonb;
@@ -172,6 +243,38 @@ $schedule_source_version_smoke$;
 
 SET LOCAL ROLE service_role;
 SET LOCAL request.jwt.claim.role = 'service_role';
+
+DO $trusted_encounter_resolver_persists_decision$
+DECLARE
+  v_result record;
+BEGIN
+  SELECT * INTO v_result
+  FROM public.resolve_encounter_character_schedule(
+    '00000000-0000-4000-8000-000000000010'::uuid,
+    NULL,
+    NULL,
+    pg_catalog.now()
+  );
+  IF NOT FOUND
+     OR v_result.schedule_id <> '00000000-0000-4000-8000-000000000040'::uuid THEN
+    RAISE EXCEPTION 'trusted resolver did not select the active synthetic schedule';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.encounter_schedule_weather_decisions
+    WHERE schedule_id = '00000000-0000-4000-8000-000000000040'::uuid
+      AND scheduled_end_at < (pg_catalog.now() - interval '2 days')
+  ) THEN
+    RAISE EXCEPTION 'trusted resolver did not clean the stale weather decision';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.encounter_schedule_weather_decisions
+    WHERE schedule_id = '00000000-0000-4000-8000-000000000040'::uuid
+      AND scheduled_end_at >= (pg_catalog.now() - interval '2 days')
+  ) THEN
+    RAISE EXCEPTION 'trusted resolver did not persist the current weather decision';
+  END IF;
+END;
+$trusted_encounter_resolver_persists_decision$;
 
 DO $hourly_schedule_option_smoke$
 DECLARE
