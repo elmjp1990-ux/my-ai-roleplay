@@ -24,7 +24,7 @@ Deno.test("shared player-agency boundary is explicit and final-priority", () => 
   assertEquals(POYOZZ_PLAYER_AGENCY_BOUNDARY.includes("最終優先規則"), true);
   assertEquals(POYOZZ_PLAYER_AGENCY_BOUNDARY.includes("suggested_replies 欄位"), true);
   assertEquals(POYOZZ_PLAYER_AGENCY_BOUNDARY.includes("玩家本輪明確寫出的內容只代表已經發生的事實"), true);
-  assertEquals(POYOZZ_PLAYER_AGENCY_BOUNDARY.includes("角色主動觸碰玩家時"), true);
+  assertEquals(POYOZZ_PLAYER_AGENCY_BOUNDARY.includes("若角色主動觸碰玩家"), true);
 });
 
 Deno.test("reply length diagnostics count only Han characters in the main reply", () => {
