@@ -231,6 +231,14 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126200000_test_diamond_package_purchases.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-test-diamond-package-purchases.sql
 
+      - name: Apply and verify legacy public character turn-count RPC ACL
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The synthetic schema includes the current function/ACL snapshot.
+          # This applies only to the disposable local database created by this workflow.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210070000_restrict_legacy_public_character_turn_count_rpc.sql
+
       - name: Replay and verify descriptive character age migration
         shell: bash
         run: |
