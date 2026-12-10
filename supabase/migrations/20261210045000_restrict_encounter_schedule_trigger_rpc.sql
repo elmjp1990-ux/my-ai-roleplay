@@ -23,7 +23,17 @@ BEGIN
 
   IF pg_catalog.has_function_privilege('anon', v_function_oid, 'EXECUTE')
      OR pg_catalog.has_function_privilege('authenticated', v_function_oid, 'EXECUTE')
-     OR pg_catalog.has_function_privilege('public', v_function_oid, 'EXECUTE') THEN
+     OR EXISTS (
+       SELECT 1
+       FROM pg_catalog.aclexplode(
+         COALESCE(
+           (SELECT p.proacl FROM pg_catalog.pg_proc p WHERE p.oid = v_function_oid),
+           pg_catalog.acldefault('f', (SELECT p.proowner FROM pg_catalog.pg_proc p WHERE p.oid = v_function_oid))
+         )
+       ) AS privilege
+       WHERE privilege.grantee = 0
+         AND privilege.privilege_type = 'EXECUTE'
+     ) THEN
     RAISE EXCEPTION 'Trigger-only function still has an exposed EXECUTE grant';
   END IF;
 END;
