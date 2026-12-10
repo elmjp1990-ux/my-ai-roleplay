@@ -441,17 +441,6 @@ jobs:
           fi
           cat "$LOG_FILE"
 
-      - name: Restrict client RPC access to trigger-only Encounter schedule function
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Replay the existing source-change helper and trigger definition before revoking client RPC access.
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126130000_preserve_existing_encounter_schedules.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126133000_enqueue_author_schedule_source_edits.sql
-          # The hardening migration asserts that all three triggers remain installed
-          # and that anon, authenticated, service_role, and PUBLIC cannot execute the trigger function.
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210045000_restrict_encounter_schedule_trigger_rpc.sql
-
       - name: Apply manual Profile-before-schedule claim migration
         shell: bash
         run: |
@@ -554,6 +543,17 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261119001000_fix_encounter_schedule_publisher_jsonb_key_count.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261119001200_fix_encounter_schedule_null_weather_greeting.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261120170000_encounter_schedule_descriptive_location_labels.sql
+
+      - name: Replay later Encounter schedule source-change migrations and trigger ACL hardening
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Preserve chronological migration dependencies: worldview review (20261119000500)
+          # is applied in the preceding step before the later source-change migrations.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126130000_preserve_existing_encounter_schedules.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126133000_enqueue_author_schedule_source_edits.sql
+          # Trigger ACL hardening runs after its function and all three triggers exist.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210045000_restrict_encounter_schedule_trigger_rpc.sql
 
       - name: Apply author-scoped manual Encounter schedule claim fix
         shell: bash
