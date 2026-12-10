@@ -544,17 +544,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261119001200_fix_encounter_schedule_null_weather_greeting.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261120170000_encounter_schedule_descriptive_location_labels.sql
 
-      - name: Replay later Encounter schedule source-change migrations and trigger ACL hardening
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Preserve chronological migration dependencies: worldview review (20261119000500)
-          # is applied in the preceding step before the later source-change migrations.
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126130000_preserve_existing_encounter_schedules.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126133000_enqueue_author_schedule_source_edits.sql
-          # Trigger ACL hardening runs after its function and all three triggers exist.
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210045000_restrict_encounter_schedule_trigger_rpc.sql
-
       - name: Apply author-scoped manual Encounter schedule claim fix
         shell: bash
         run: |
@@ -630,6 +619,16 @@ jobs:
           set -euo pipefail
           # This migration runs only in the disposable local Supabase database.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql
+
+      - name: Replay later Encounter schedule source-change migrations and trigger ACL hardening
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Replay the later migrations after their historical prerequisites and before ACL hardening.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126130000_preserve_existing_encounter_schedules.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126133000_enqueue_author_schedule_source_edits.sql
+          # Trigger ACL hardening runs after its function and all three triggers exist.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210045000_restrict_encounter_schedule_trigger_rpc.sql
 
       - name: Replay hourly weighted Encounter schedules and weather fallback
         shell: bash
