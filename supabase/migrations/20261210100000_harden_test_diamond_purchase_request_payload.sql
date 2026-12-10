@@ -20,6 +20,12 @@ begin
     raise exception 'authentication required' using errcode = '42501';
   end if;
 
+  -- This simulated purchase endpoint must never mint currency outside the configured TEST project.
+  if (auth.jwt() ->> 'iss') is distinct from 'https://ouyewoagbmtqehbofrje.supabase.co/auth/v1' then
+    raise exception 'TEST purchase RPC is restricted to the configured TEST Supabase project'
+      using errcode = '42501';
+  end if;
+
   if p_request_id is null then
     raise exception 'purchase request ID is required' using errcode = '22023';
   end if;
