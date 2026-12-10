@@ -100,7 +100,7 @@ assert.ok(!sharedGuidelines.includes("對方反應／新動作"), "shared immers
 assert.ok(sharedGuidelines.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "a shared final player-agency contract must exist");
 assert.ok(source.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "single Story must append the final player-agency contract");
 assert.ok(groupSource.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "group Story must append the final player-agency contract");
-assert.ok(source.indexOf("POYOZZ_PLAYER_AGENCY_BOUNDARY") > source.indexOf('buildRoleplayResponseGuidelines("single")'), "single Story's final agency contract must follow shared roleplay guidance");
-assert.ok(groupSource.indexOf("POYOZZ_PLAYER_AGENCY_BOUNDARY") > groupSource.indexOf('"【輸出格式】'), "group Story's final agency contract must follow all output and suggestion instructions");
+assert.ok(source.lastIndexOf("POYOZZ_PLAYER_AGENCY_BOUNDARY") > source.indexOf('buildRoleplayResponseGuidelines("single")'), "single Story's final agency contract must follow shared roleplay guidance");
+assert.ok(groupSource.lastIndexOf("POYOZZ_PLAYER_AGENCY_BOUNDARY") > groupSource.indexOf('"【輸出格式】'), "group Story's final agency contract must follow all output and suggestion instructions");
 
 console.log("Story roleplay prompt contracts passed: varied prose, concrete detail, character agency, POV boundaries and single-asterisk narration.");
