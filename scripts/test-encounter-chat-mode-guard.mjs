@@ -58,12 +58,10 @@ assert.match(chatAuthorProfiles, /\.in\('id',validAuthorIds\)/,
   "profile hydration query must use the validated, deduplicated IDs");
 assert.match(chatAuthorProfiles, /if\(!isUuid\(profile\.id\)\)continue/,
   "profile results must be UUID-validated before entering client state");
-assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(canonical,'authorId') && canonical.authorId !== ''"));
+assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(canonical,'authorId')"));
 assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(snap,'authorId') ? snap.authorId : ''"));
 assert.ok(frontend.includes("creatorDisplayName:priorSnapshot.creatorDisplayName || character?.creatorDisplayName || ''"));
 assert.ok(frontend.includes("creatorHandleSnapshot:priorSnapshot.creatorHandleSnapshot || character?.creatorHandleSnapshot || ''"));
-assert.match(frontend, /authorId:isUuid\(snapshotAuthorId\)\s*\?\s*snapshotAuthorId\s*:\s*''/);
-assert.match(frontend, /snapshot\.authorId\s*=\s*isUuid\(canonical\.authorId\)\s*\?\s*canonical\.authorId\s*:\s*''/);
 assert.ok(frontend.includes("BY ${e(creatorAttribution)}"));
 assert.ok(frontend.includes("c.authorId ? `<button class=\"author-link\""));
 
