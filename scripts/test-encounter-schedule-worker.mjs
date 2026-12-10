@@ -326,6 +326,7 @@ console.log("Encounter schedule worker, conditional holidays, existing-scene-onl
 
 const encounterSession = fs.readFileSync("supabase/functions/encounter-session/index.ts", "utf8");
 const sleepingAvailabilityMigration = fs.readFileSync("supabase/migrations/20261118141805_encounter_schedule_home_aliases_and_sleep_guard.sql", "utf8");
+const readonlyScheduleMigration = fs.readFileSync("supabase/migrations/20261210080000_make_public_encounter_schedule_reads_readonly.sql", "utf8");
 assert.match(generator, /resolveEncounterScheduleAvailability/);
 assert.match(generator, /SLEEPING_SCHEDULE_PATTERN/);
 assert.match(encounterSession, /resolveEncounterScheduleAvailability\(scheduleRow\.activity, scheduleRow\.scene_description\)/);
@@ -369,3 +370,14 @@ assert.match(cityMap, /\$\{ICON\.profile\}/);
 assert.doesNotMatch(cityMap, /data-action="city-traditional">✧/);
 
 assert.match(sleepingAvailabilityMigration, /AS \$schedule\$[\s\S]*?\$schedule\$;/);
+
+assert.match(readonlyScheduleMigration, /CREATE OR REPLACE FUNCTION public\\.resolve_encounter_character_schedule_internal/);
+assert.match(readonlyScheduleMigration, /p_persist_decision IS TRUE/);
+assert.match(readonlyScheduleMigration, /v_decision\\.location_key := v_effective_location/);
+assert.match(readonlyScheduleMigration, /resolve_encounter_character_schedule_internal\\([\\s\\S]*?false\\)/);
+assert.match(readonlyScheduleMigration, /resolve_encounter_character_schedule_internal\\([\\s\\S]*?true\\)/);
+assert.match(replaySchedule, /SET LOCAL ROLE anon/);
+assert.match(replaySchedule, /anonymous_public_schedule_preview_readonly/);
+assert.match(replaySchedule, /trusted_encounter_resolver_persists_decision/);
+assert.match(replayWorkflow, /20261210080000_make_public_encounter_schedule_reads_readonly\\.sql/);
+
