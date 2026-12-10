@@ -467,6 +467,15 @@ jobs:
           set -euo pipefail
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261117095408_encounter_session_manual_end.sql
 
+      - name: Apply Encounter worldview review prerequisite migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The evaluation replay invokes the current enqueue function, which references
+          # worldview review columns. Apply the already-existing prerequisite migration
+          # to this disposable DB before the replay; no hosted project is linked.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261119000500_encounter_schedule_worldview_review_decisions.sql
+
       - name: Replay Encounter evaluation queue and settlement smoke test
         shell: bash
         run: |
@@ -610,6 +619,16 @@ jobs:
           set -euo pipefail
           # This migration runs only in the disposable local Supabase database.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql
+
+      - name: Replay later Encounter schedule source-change migrations and trigger ACL hardening
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Replay the later migrations after their historical prerequisites and before ACL hardening.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126130000_preserve_existing_encounter_schedules.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126133000_enqueue_author_schedule_source_edits.sql
+          # Trigger ACL hardening runs after its function and all three triggers exist.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210045000_restrict_encounter_schedule_trigger_rpc.sql
 
       - name: Replay hourly weighted Encounter schedules and weather fallback
         shell: bash
