@@ -1,6 +1,8 @@
 -- Trigger-only SECURITY DEFINER function; it must not be callable as a PostgREST RPC.
 -- Trigger execution continues to run with the function owner's privileges after this revoke.
 
+BEGIN;
+
 REVOKE ALL ON FUNCTION public.on_encounter_manual_schedule_changed()
   FROM PUBLIC, anon, authenticated;
 
@@ -38,3 +40,5 @@ BEGIN
   END IF;
 END;
 $verification$;
+
+COMMIT;
