@@ -449,7 +449,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126130000_preserve_existing_encounter_schedules.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261126133000_enqueue_author_schedule_source_edits.sql
           # The hardening migration asserts that all three triggers remain installed
-          # and that anon, authenticated, and PUBLIC cannot execute the trigger function.
+          # and that anon, authenticated, service_role, and PUBLIC cannot execute the trigger function.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210045000_restrict_encounter_schedule_trigger_rpc.sql
 
       - name: Apply manual Profile-before-schedule claim migration
