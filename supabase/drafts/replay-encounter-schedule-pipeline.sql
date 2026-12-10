@@ -157,6 +157,7 @@ INSERT INTO public.character_schedules (
 );
 SET LOCAL session_replication_role = origin;
 
+SET LOCAL session_replication_role = replica;
 DO $public_preview_side_effect_fixture$
 DECLARE
   v_local_time time := (pg_catalog.now() AT TIME ZONE 'Asia/Taipei')::time;
@@ -189,6 +190,7 @@ BEGIN
   );
 END;
 $public_preview_side_effect_fixture$;
+SET LOCAL session_replication_role = origin;
 
 SET LOCAL ROLE anon;
 SET LOCAL request.jwt.claim.role = 'anon';
