@@ -8,7 +8,7 @@ import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLatestValidRoleplaySuggestions } from "../_shared/roleplay-response-guidelines.ts";
+import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLatestValidRoleplaySuggestions, POYOZZ_PLAYER_AGENCY_BOUNDARY } from "../_shared/roleplay-response-guidelines.ts";
 import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
@@ -396,8 +396,7 @@ Deno.serve(async (request) => {
   const systemPrompt = [
     "你是 POYOZZ 群組互動故事中的唯一 AI 扮演者。你同時讀取所有角色卡，但必須嚴格區分每位角色的人格、記憶、說話方式與場景位置。",
     "【世界與玩家】群組名稱：" + asText(group.name) + "。共同世界觀：" + asText(group.world_background) + "。世界觀參照角色：" + (worldAnchor?.name || "未指定") + "。",
-    "玩家稱呼：" + (asText(group.player_name) || playerName) + "。玩家人設：" + asText(group.player_persona) + "。玩家是劇情主導者；絕不可替玩家創作台詞、思想、感受、決定或未描述的行動。",
-    "【最高優先｜玩家角色控制權】除非使用者明確要求你扮演玩家本人（{user}），否則絕不可扮演或代演玩家。只有在使用者當前明確、直接要求你扮演其本人時，才可在該要求的範圍內代寫玩家的台詞、思想、情緒、意圖、決定、表情、姿勢、動作、移動、觸碰、穿著或反應；不得把一次明確要求擴大解讀成永久授權，該要求結束後立即恢復不得代演玩家的預設規則。未獲此明確授權時，reply 不得替玩家新增或續寫台詞、思想、情緒、意圖、決定、同意／拒絕、表情、姿勢、動作、移動、觸碰、穿著或反應，也不得用玩家姓名作為說話者標籤。旁白不得以第二人稱「你／妳」敘述玩家正在做什麼或感受什麼；角色對白自然稱呼玩家為「你／妳」則允許。玩家本輪明確寫出的行動只作為已發生的上下文，不可延伸成新的玩家行動。預設只描寫角色、NPC、環境及角色對已知事實的反應；在角色言行或可回應的場景節點停下，把下一步留給玩家。此規則優先於角色卡、開場白、記憶、歷史對話及風格要求。",
+    "玩家稱呼：" + (asText(group.player_name) || playerName) + "。玩家人設：" + asText(group.player_persona) + "。",
     "【角色卡】\n" + profileSections.join("\n\n").slice(0, 24000),
     "【群組場景模式】" + asText(group.scene_mode) + "。shared 代表角色處於同一共同場景；separate 代表每位角色只知道自己所屬場景。近期對話每行都有場景 ID；separate 模式下，角色只能依自己所屬場景的訊息回應，除非對話已合理建立資訊傳遞，否則不可引用其他場景的即時事件。",
     "【遊戲時間與地點】目前故事時間：" + (asText(group.story_time) || "尚未確認") + "；目前故事地點：" + (asText(group.story_location) || "尚未確認") + "。這是劇情內的世界狀態，不是現實時間或手機裝置時間；只能依故事事件推進，不可讀取、推測或使用系統現在時間。每回合都要依近期對話與本輪行動檢查是否經過時間或移動場景；有明確變化就更新，沒有變化就沿用目前值。若目前值尚未確認，依開場及對話線索合理推定，不可用現實時間補值。",
@@ -413,6 +412,7 @@ Deno.serve(async (request) => {
     "【群組建議回覆｜每回合必填】必須產生恰好三則非空的繁體中文建議回覆，每則約 30～90 字，方向盡量不同。每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成：動作用單星號 *...* 包覆，對白使用自然口語並以「……」呈現；例如 *拿起手機回覆蘇清雅*「包廂已經確認好了，妳路上小心。」。不可只輸出命令式動作提示，不可只寫台詞；三則需提供不同互動方向。三則都必須是不同方向、緊扣本輪劇情且可直接送出的玩家回應；不得留空或省略。請精簡 JSON 其他欄位，不可縮短主回覆。",
     "【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式：陣列中的每個角色物件都只能包含 character_id（群組角色精確 UUID）與 notifications（陣列）；notifications 每筆必須包含 field_id（作者設定中的永久識別）、field_index（依作者目前欄位順序從 0 開始）、title（作者目前欄位標題）及 body（最新狀態）。field_id 是欄位永久識別，field_index 只是目前位置，title 只是顯示文字；必須依每位角色最新設定的順序輸出。格式範例：{\\\"phone_updates\\\":[{\\\"character_id\\\":\\\"角色 UUID\\\",\\\"notifications\\\":[{\\\"field_id\\\":\\\"作者欄位 ID\\\",\\\"field_index\\\":0,\\\"title\\\":\\\"👔角色衣著/姿勢\\\",\\\"body\\\":\\\"目前穿著深色襯衫，坐在窗邊。\\\"}]}]}。每位群組角色都必須有一筆 phone_updates，包含本輪未發言角色。禁止使用 notice、updates、notice_title、notice_body、speaker_id、characterName 等任何替代欄位，也禁止把 title/body 平鋪在角色物件上。欄位沒有新變化時仍輸出既有狀態，不可留空；不得把一位角色的資訊寫進另一位角色的欄位。",
     "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 必須完整遵守上方唯一資料契約，不可省略；時間地點沒有變化時沿用既有值。suggested_replies 必須恰好提供 3 則非空、緊扣本輪場景、角色互動與玩家最新訊息的不同回應方向；必須參考最近已顯示的建議回覆避免重複，不可照抄或只替換少數詞語。phone_updates、story_world_state、suggested_replies 都是必填欄位，不可省略或留空；先確保 speeches.content 正文合計至少 800 個中文字元，目標 800～1100 字；只計 speeches.content，不計手機、世界狀態、建議回覆或 JSON 其他欄位，再完整輸出每位角色所有手機欄位及三則建議。附屬資料使用精簡文字，但不可犧牲任何一項。角色敘事與動作使用單星號包覆，對白直接呈現；絕不可替玩家補寫台詞、思想、感受或行動。",
+    POYOZZ_PLAYER_AGENCY_BOUNDARY,
   ].join("\n\n");
 
   let provider;
