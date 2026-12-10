@@ -1,6 +1,9 @@
 -- Disposable local regression test for the TEST diamond package purchase RPC.
 -- Runs inside a transaction and rolls back all synthetic rows and setting changes.
 
+-- Apply the additive hardening migration before exercising its request-payload guard.
+\i supabase/migrations/20261210100000_harden_test_diamond_purchase_request_payload.sql
+
 begin;
 
 do $diamond_package_test$
