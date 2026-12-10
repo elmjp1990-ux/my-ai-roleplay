@@ -318,10 +318,14 @@ BEGIN
   -- for the separate weather-fallback smoke test. Manual schedules intentionally
   -- outrank AI schedules, so temporarily deactivate that overlapping fixture row
   -- to isolate the hourly weighted-option behavior under test.
+  -- This synthetic replay fixture has a deliberately nonexistent author.
+  -- Suppress only its enqueue trigger while toggling the fixture row; restore immediately.
+  PERFORM pg_catalog.set_config('session_replication_role', 'replica', true);
   UPDATE public.character_schedules
   SET is_active = false
   WHERE id = '00000000-0000-4000-8000-000000000013'::uuid
     AND is_active IS TRUE;
+  PERFORM pg_catalog.set_config('session_replication_role', 'origin', true);
   IF NOT FOUND THEN
     RAISE EXCEPTION 'hourly unavailable-scene smoke could not isolate its legacy manual fixture';
   END IF;
@@ -339,9 +343,11 @@ BEGIN
       v_result.location_key, v_result.variant_key;
   END IF;
 
+  PERFORM pg_catalog.set_config('session_replication_role', 'replica', true);
   UPDATE public.character_schedules
   SET is_active = true
   WHERE id = '00000000-0000-4000-8000-000000000013'::uuid;
+  PERFORM pg_catalog.set_config('session_replication_role', 'origin', true);
 END;
 $unavailable_hourly_scene_option_smoke$;
 
