@@ -4,7 +4,7 @@
 BEGIN;
 
 REVOKE ALL ON FUNCTION public.on_encounter_manual_schedule_changed()
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 DO $verification$
 DECLARE
@@ -25,6 +25,7 @@ BEGIN
 
   IF pg_catalog.has_function_privilege('anon', v_function_oid, 'EXECUTE')
      OR pg_catalog.has_function_privilege('authenticated', v_function_oid, 'EXECUTE')
+     OR pg_catalog.has_function_privilege('service_role', v_function_oid, 'EXECUTE')
      OR EXISTS (
        SELECT 1
        FROM pg_catalog.aclexplode(
