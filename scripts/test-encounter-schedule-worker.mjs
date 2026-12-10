@@ -375,7 +375,7 @@ assert.match(readonlyScheduleMigration, /CREATE OR REPLACE FUNCTION public\.reso
 assert.match(readonlyScheduleMigration, /p_persist_decision IS TRUE/);
 assert.match(readonlyScheduleMigration, /v_decision\.location_key := v_effective_location/);
 assert.match(readonlyScheduleMigration, /resolve_encounter_character_schedule_internal\([\s\S]*?false\)/);
-assert.match(readonlyScheduleMigration, /resolve_encounter_character_schedule_internal\([\s\S]*?true\)/);
+assert.match(readonlyScheduleMigration, /resolve_encounter_character_schedule_internal\([\s\S]*?true\s*\)/);
 assert.match(replaySchedule, /SET LOCAL ROLE anon/);
 assert.match(replaySchedule, /anonymous_public_schedule_preview_readonly/);
 assert.match(replaySchedule, /trusted_encounter_resolver_persists_decision/);
