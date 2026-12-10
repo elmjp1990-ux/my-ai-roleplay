@@ -51,13 +51,8 @@ assert.match(frontend, /authorId:isUuid\(snapshotAuthorId\)\s*\?\s*snapshotAutho
   "only validated author UUIDs may be persisted in new snapshots");
 assert.match(frontend, /snapshot\.authorId\s*=\s*isUuid\(canonical\.authorId\)\s*\?\s*canonical\.authorId\s*:\s*''/,
   "existing canonical snapshots must not reintroduce malformed author IDs");
-const chatAuthorProfiles = between("async function loadChatSessionAuthorProfiles(uid, authorIds)", "async function loadCloudChatSessions");
-assert.match(chatAuthorProfiles, /authorIds\.filter\(isUuid\)/,
-  "profile hydration must filter invalid author IDs before querying");
-assert.match(chatAuthorProfiles, /\.in\('id',validAuthorIds\)/,
-  "profile hydration query must use the validated, deduplicated IDs");
-assert.match(chatAuthorProfiles, /if\(!isUuid\(profile\.id\)\)continue/,
-  "profile results must be UUID-validated before entering client state");
+assert.match(frontend, /async function loadChatSessionAuthorProfiles\(uid, authorIds\) \{[\s\S]*?authorIds\.filter\(isUuid\)[\s\S]*?\.in\('id',validAuthorIds\)[\s\S]*?if\(!isUuid\(profile\.id\)\)continue[\s\S]*?\n\}/,
+  "profile hydration must validate, deduplicate, and verify author IDs before updating state");
 assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(canonical,'authorId')"));
 assert.ok(frontend.includes("Object.prototype.hasOwnProperty.call(snap,'authorId') ? snap.authorId : ''"));
 assert.ok(frontend.includes("creatorDisplayName:priorSnapshot.creatorDisplayName || character?.creatorDisplayName || ''"));
