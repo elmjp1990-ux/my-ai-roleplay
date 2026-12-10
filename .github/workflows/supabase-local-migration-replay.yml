@@ -478,6 +478,15 @@ jobs:
           set -euo pipefail
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261117095408_encounter_session_manual_end.sql
 
+      - name: Apply Encounter worldview review prerequisite migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The evaluation replay invokes the current enqueue function, which references
+          # worldview review columns. Apply the already-existing prerequisite migration
+          # to this disposable DB before the replay; no hosted project is linked.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261119000500_encounter_schedule_worldview_review_decisions.sql
+
       - name: Replay Encounter evaluation queue and settlement smoke test
         shell: bash
         run: |
