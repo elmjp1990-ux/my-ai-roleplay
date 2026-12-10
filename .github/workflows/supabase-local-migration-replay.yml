@@ -441,6 +441,14 @@ jobs:
           fi
           cat "$LOG_FILE"
 
+      - name: Restrict client RPC access to trigger-only Encounter schedule function
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The migration asserts that all three table triggers remain installed
+          # and that anon, authenticated, and PUBLIC cannot execute the trigger function.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210045000_restrict_encounter_schedule_trigger_rpc.sql
+
       - name: Apply manual Profile-before-schedule claim migration
         shell: bash
         run: |
