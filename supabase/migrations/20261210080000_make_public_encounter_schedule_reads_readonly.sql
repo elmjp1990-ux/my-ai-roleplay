@@ -338,7 +338,14 @@ AS $function$
     resolved.variant_weight
   FROM (
     SELECT DISTINCT requested.character_id
-    FROM pg_catalog.unnest(p_character_ids) AS requested(character_id)
+    FROM pg_catalog.unnest(
+      CASE
+        WHEN p_character_ids IS NOT NULL
+          AND pg_catalog.cardinality(p_character_ids) BETWEEN 1 AND 10
+        THEN p_character_ids
+        ELSE ARRAY[]::uuid[]
+      END
+    ) AS requested(character_id)
     WHERE requested.character_id IS NOT NULL
   ) AS requested
   JOIN public.characters c ON c.id = requested.character_id
@@ -385,7 +392,14 @@ AS $function$
     resolved.variant_weight
   FROM (
     SELECT DISTINCT requested.character_id
-    FROM pg_catalog.unnest(p_character_ids) AS requested(character_id)
+    FROM pg_catalog.unnest(
+      CASE
+        WHEN p_character_ids IS NOT NULL
+          AND pg_catalog.cardinality(p_character_ids) BETWEEN 1 AND 10
+        THEN p_character_ids
+        ELSE ARRAY[]::uuid[]
+      END
+    ) AS requested(character_id)
     WHERE requested.character_id IS NOT NULL
   ) AS requested
   JOIN public.characters c ON c.id = requested.character_id
