@@ -1,6 +1,9 @@
 -- Disposable local regression test for the TEST diamond package purchase RPC.
 -- Runs inside a transaction and rolls back all synthetic rows and setting changes.
 
+-- Apply the additive hardening migration before exercising its request-payload guard.
+\i supabase/migrations/20261210100000_harden_test_diamond_purchase_request_payload.sql
+
 begin;
 
 do $diamond_package_test$
@@ -27,6 +30,43 @@ begin
   set local session_replication_role = origin;
 
   perform set_config('request.jwt.claim.sub', v_free_uid::text, true);
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'iss', 'https://ouyewoagbmtqehbofrje.supabase.co/auth/v1',
+      'sub', v_free_uid::text,
+      'role', 'authenticated'
+    )::text,
+    true
+  );
+
+  -- A JWT issued by another Supabase project must never reach the TEST grant path.
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'iss', 'https://wrong-project.supabase.co/auth/v1',
+      'sub', v_free_uid::text,
+      'role', 'authenticated'
+    )::text,
+    true
+  );
+  begin
+    perform public.test_purchase_diamond_package('twd_60', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    raise exception 'TEST package purchase must reject a JWT from another Supabase project';
+  exception when sqlstate '42501' then
+    null;
+  end;
+
+  -- Restore the configured TEST issuer before the feature-flag and purchase assertions.
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'iss', 'https://ouyewoagbmtqehbofrje.supabase.co/auth/v1',
+      'sub', v_free_uid::text,
+      'role', 'authenticated'
+    )::text,
+    true
+  );
 
   -- The RPC must refuse grants until an operator enables the TEST-only switch.
   begin
@@ -55,6 +95,22 @@ begin
      or (v_result->>'diamonds')::integer <> 260
      or (v_result->>'replayed')::boolean is not true then
     raise exception 'Repeated request ID must return the original result without a second grant: %', v_result;
+  end if;
+
+  -- Reusing the same request ID with a different valid package must be rejected.
+  -- The original successful grant and wallet balance must remain unchanged.
+  begin
+    perform public.test_purchase_diamond_package('twd_150', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    raise exception 'Reusing a purchase request ID for a different package should be rejected';
+  exception when sqlstate '22023' then
+    null;
+  end;
+
+  select diamonds into v_free_balance
+  from public.wallet_accounts
+  where user_id = v_free_uid;
+  if v_free_balance <> 260 then
+    raise exception 'Mismatched replay must not change wallet balance: %', v_free_balance;
   end if;
 
   -- A new purchase request for the same tier grants the base package only.
@@ -128,6 +184,15 @@ begin
 
   -- Active monthly membership does not affect diamond package promotions.
   perform set_config('request.jwt.claim.sub', v_member_uid::text, true);
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'iss', 'https://ouyewoagbmtqehbofrje.supabase.co/auth/v1',
+      'sub', v_member_uid::text,
+      'role', 'authenticated'
+    )::text,
+    true
+  );
   v_result := public.test_purchase_diamond_package('twd_60', '33333333-4444-4555-8666-777777777777');
   if (v_result->>'base_diamonds')::integer <> 200
      or (v_result->>'bonus_diamonds')::integer <> 60
