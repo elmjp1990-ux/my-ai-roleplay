@@ -57,6 +57,22 @@ begin
     raise exception 'Repeated request ID must return the original result without a second grant: %', v_result;
   end if;
 
+  -- Reusing the same request ID with a different valid package must be rejected.
+  -- The original successful grant and wallet balance must remain unchanged.
+  begin
+    perform public.test_purchase_diamond_package('twd_150', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    raise exception 'Reusing a purchase request ID for a different package should be rejected';
+  exception when sqlstate '22023' then
+    null;
+  end;
+
+  select diamonds into v_free_balance
+  from public.wallet_accounts
+  where user_id = v_free_uid;
+  if v_free_balance <> 260 then
+    raise exception 'Mismatched replay must not change wallet balance: %', v_free_balance;
+  end if;
+
   -- A new purchase request for the same tier grants the base package only.
   v_result := public.test_purchase_diamond_package('twd_60', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
   if (v_result->>'base_diamonds')::integer <> 200
