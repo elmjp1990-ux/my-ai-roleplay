@@ -49,7 +49,7 @@ assert.ok(
 const immersiveRules = [
   ["narration and dialogue alternate in paired paragraphs", "必須以「一段動作／敘事 → 一段角色對白」交替呈現"],
   ["sensory detail when appropriate", "視覺、聽覺、觸覺、嗅覺等感官細節"],
-  ["physical interaction and emotional movement", "身體互動與攻防"],
+  ["physical interaction is limited to character and NPC agency", "玩家一側只可引用玩家已明確寫出的動作"],
   ["clear pronoun subjects", "【代詞主體與段落推進】"],
   ["no circular or stagnant paragraphs", "段落循環或劇情原地踏步"],
   ["no player-action prompt at the ending", "最後一句／最後一段絕對不得以詢問、引導、提示或要求"],
@@ -93,5 +93,14 @@ assert.ok(
   !prompt.includes("每次至少包含兩段動作／背景描寫與兩處角色對話"),
   "Do not force repetitive narration/dialogue quotas",
 );
+
+
+assert.ok(sharedGuidelines.includes("互動場景只描寫角色與 NPC 自己的動作"), "shared immersive guidance must restrict physical action to characters and NPCs");
+assert.ok(!sharedGuidelines.includes("對方反應／新動作"), "shared immersive guidance must not ambiguously encourage writing the player's reaction");
+assert.ok(sharedGuidelines.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "a shared final player-agency contract must exist");
+assert.ok(source.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "single Story must append the final player-agency contract");
+assert.ok(groupSource.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "group Story must append the final player-agency contract");
+assert.ok(source.indexOf("POYOZZ_PLAYER_AGENCY_BOUNDARY") > source.indexOf('buildRoleplayResponseGuidelines("single")'), "single Story's final agency contract must follow shared roleplay guidance");
+assert.ok(groupSource.indexOf("POYOZZ_PLAYER_AGENCY_BOUNDARY") > groupSource.indexOf('"【輸出格式】'), "group Story's final agency contract must follow all output and suggestion instructions");
 
 console.log("Story roleplay prompt contracts passed: varied prose, concrete detail, character agency, POV boundaries and single-asterisk narration.");
