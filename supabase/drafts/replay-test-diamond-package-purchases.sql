@@ -30,6 +30,43 @@ begin
   set local session_replication_role = origin;
 
   perform set_config('request.jwt.claim.sub', v_free_uid::text, true);
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'iss', 'https://ouyewoagbmtqehbofrje.supabase.co/auth/v1',
+      'sub', v_free_uid::text,
+      'role', 'authenticated'
+    )::text,
+    true
+  );
+
+  -- A JWT issued by another Supabase project must never reach the TEST grant path.
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'iss', 'https://wrong-project.supabase.co/auth/v1',
+      'sub', v_free_uid::text,
+      'role', 'authenticated'
+    )::text,
+    true
+  );
+  begin
+    perform public.test_purchase_diamond_package('twd_60', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    raise exception 'TEST package purchase must reject a JWT from another Supabase project';
+  exception when sqlstate '42501' then
+    null;
+  end;
+
+  -- Restore the configured TEST issuer before the feature-flag and purchase assertions.
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'iss', 'https://ouyewoagbmtqehbofrje.supabase.co/auth/v1',
+      'sub', v_free_uid::text,
+      'role', 'authenticated'
+    )::text,
+    true
+  );
 
   -- The RPC must refuse grants until an operator enables the TEST-only switch.
   begin
@@ -147,6 +184,15 @@ begin
 
   -- Active monthly membership does not affect diamond package promotions.
   perform set_config('request.jwt.claim.sub', v_member_uid::text, true);
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'iss', 'https://ouyewoagbmtqehbofrje.supabase.co/auth/v1',
+      'sub', v_member_uid::text,
+      'role', 'authenticated'
+    )::text,
+    true
+  );
   v_result := public.test_purchase_diamond_package('twd_60', '33333333-4444-4555-8666-777777777777');
   if (v_result->>'base_diamonds')::integer <> 200
      or (v_result->>'bonus_diamonds')::integer <> 60
