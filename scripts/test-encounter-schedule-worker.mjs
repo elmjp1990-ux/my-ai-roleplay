@@ -371,13 +371,13 @@ assert.doesNotMatch(cityMap, /data-action="city-traditional">✧/);
 
 assert.match(sleepingAvailabilityMigration, /AS \$schedule\$[\s\S]*?\$schedule\$;/);
 
-assert.match(readonlyScheduleMigration, /CREATE OR REPLACE FUNCTION public\\.resolve_encounter_character_schedule_internal/);
+assert.match(readonlyScheduleMigration, /CREATE OR REPLACE FUNCTION public\.resolve_encounter_character_schedule_internal/);
 assert.match(readonlyScheduleMigration, /p_persist_decision IS TRUE/);
-assert.match(readonlyScheduleMigration, /v_decision\\.location_key := v_effective_location/);
-assert.match(readonlyScheduleMigration, /resolve_encounter_character_schedule_internal\\([\\s\\S]*?false\\)/);
-assert.match(readonlyScheduleMigration, /resolve_encounter_character_schedule_internal\\([\\s\\S]*?true\\)/);
+assert.match(readonlyScheduleMigration, /v_decision\.location_key := v_effective_location/);
+assert.match(readonlyScheduleMigration, /resolve_encounter_character_schedule_internal\([\s\S]*?false\)/);
+assert.match(readonlyScheduleMigration, /resolve_encounter_character_schedule_internal\([\s\S]*?true\)/);
 assert.match(replaySchedule, /SET LOCAL ROLE anon/);
 assert.match(replaySchedule, /anonymous_public_schedule_preview_readonly/);
 assert.match(replaySchedule, /trusted_encounter_resolver_persists_decision/);
-assert.match(replayWorkflow, /20261210080000_make_public_encounter_schedule_reads_readonly\\.sql/);
+assert.match(replayWorkflow, /20261210080000_make_public_encounter_schedule_reads_readonly\.sql/);
 
