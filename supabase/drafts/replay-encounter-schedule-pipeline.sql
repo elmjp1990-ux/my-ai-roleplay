@@ -140,6 +140,17 @@ INSERT INTO public.character_schedules (
 );
 SET LOCAL session_replication_role = origin;
 
+-- Keep the hourly weekday fixtures deterministic even when the synthetic schema
+-- already contains a calendar row for this date. The later special-event smoke
+-- deliberately changes this same date to a holiday and validates that behavior.
+INSERT INTO public.taiwan_calendar_days (calendar_date, day_type, holiday_name, source)
+VALUES ('2026-11-17'::date, 'workday', NULL, 'disposable_smoke_test')
+ON CONFLICT (calendar_date) DO UPDATE
+SET day_type = EXCLUDED.day_type,
+    holiday_name = EXCLUDED.holiday_name,
+    source = EXCLUDED.source,
+    updated_at = pg_catalog.now();
+
 -- Hourly AI schedules intentionally omit greeting text. The resolver must
 -- snapshot NULL source greetings as an empty string in its NOT NULL weather table.
 -- This is a synthetic fixture row with a deliberately nonexistent author; bypass
