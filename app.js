@@ -8076,7 +8076,7 @@ function renderMessages(scroll = true) {
       :s.cloudHasMoreMessages?'<div class="chat-history-control"><button type="button" data-chat-history-action="older">載入更早的訊息</button></div>':''))
     :'';
   $('messages').innerHTML = historyControl + s.messages.filter(m =>
-    !(s.cloudOwned && s.cloudHasMoreMessages && m.id === 'opening-' + s.id) &&
+    !(s.cloudOwned && (!s.cloudMessagesLoaded || s.cloudMessagesLoading || s.cloudHasMoreMessages) && m.id === 'opening-' + s.id) &&
     !(m.role === 'user' && [GROUP_CONTINUE_SENTINEL, ENCOUNTER_DISCOVERY_SENTINEL].includes(String(m.text||'').trim()))
   ).map(m => {
     const user = m.role === 'user';
