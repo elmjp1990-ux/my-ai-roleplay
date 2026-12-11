@@ -77,6 +77,14 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+-- Seed another user's long Story summary before switching to the authenticated role.
+INSERT INTO public.ai_model_usage(session_id,user_id,generation_type,batch_number,status,summary,memory_state)
+VALUES (
+ '71000000-0000-4000-8000-000000000001',
+ '70000000-0000-4000-8000-000000000001',
+ 'memory_summary',1,'completed',repeat('故事摘要',2250),'included'
+);
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000009',false);
 DO $$
@@ -114,13 +122,6 @@ BEGIN
 END $;
 
 -- Story owner A has a long summary. User B must get false before the RPC reads its length.
-INSERT INTO public.ai_model_usage(session_id,user_id,generation_type,batch_number,status,summary,memory_state)
-VALUES (
- '71000000-0000-4000-8000-000000000001',
- '70000000-0000-4000-8000-000000000001',
- 'memory_summary',1,'completed',repeat('故事摘要',1125),'included'
-);
-
 SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000002',false);
 DO $story_non_owner$
 BEGIN
