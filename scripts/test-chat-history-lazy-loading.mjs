@@ -211,8 +211,14 @@ const renderGroup = between("function renderGroupConversation()", "let groupBack
 assert.match(renderGroup, /const messageRows=groupHistoryControl\+initialOpeningRow\+g\.messages/);
 assert.match(renderGroup, /initialOpening && !g\.historyHasMore/,
   "the group opening must remain hidden until all older group pages have loaded");
-assert.doesNotMatch(renderGroup, /chat-history-topbar|groupChatHistoryTopbar|position:sticky|data-history-top-control|bindHistoryTopControl|syncHistoryTopControl/,
-  "group pagination must be the first in-flow row of the scrollable transcript");
+assert.match(renderGroup, /data-chat-history-action="older"/,
+  "group history must use the same explicit click-to-load control as single chat");
+assert.match(renderGroup, /groupMessages\.addEventListener\('click'/,
+  "group history loading must be triggered by the same delegated button-click contract as single chat");
+assert.match(renderGroup, /if\(button\.dataset\.chatHistoryAction==='older'\)void groupLoadOlderMessages\(\)/,
+  "scrolling alone must not invoke group history loading");
+assert.doesNotMatch(renderGroup, /data-action="group-history-load-older"/,
+  "the separate group-only history action must be removed");
 assert.doesNotMatch(renderConversation, /chat-history-topbar|chatHistoryTopbar/);
 assert.match(renderConversation, /historyMessages\.addEventListener\('click'/);
 assert.match(renderMessages, /s\.cloudMessagesErrorOlder\?'older':'retry'/,

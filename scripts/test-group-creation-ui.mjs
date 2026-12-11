@@ -81,7 +81,7 @@ assert.match(appSource,/function conversationTypingIndicatorHTML\(\)/,'group and
 assert.match(appSource,/loadCharacterPrimaryIllustrationAssets\(missingImageItems\.map\(character=>character\.id\)\)/,'group picker must pass only missing character IDs to the shared primary-illustration batch loader');
 assert.match(appSource,/characterIllustrationSignedUrlManager\.get\(row\.storage_path\)/,'a failed batch of portrait URLs must fall back to each individual character image');
 assert.match(appSource,/maxlength="2000" data-max-count="1000"/,'group initial opening textarea must enforce a 1000-codepoint maximum while allowing surrogate pairs');
-assert.ok(appSource.includes('const messageRows=initialOpeningRow+g.messages.map'), 'opening display must be prepended without inserting a duplicate chat message');
+assert.ok(appSource.includes('const messageRows=groupHistoryControl+initialOpeningRow+g.messages.map'), 'the group history control and opening display must be prepended in order without inserting duplicate chat messages');
 assert.ok(appSource.includes("if(!typedContent && !(g.messages||[]).length)"), 'empty first send must not start a paid AI turn');
 assert.match(appSource, /const turnId=turnResult\.turnId;[\s\S]{0,300}g\.pendingRequest=null;/,'A server-confirmed completed turn must clear the composer before secondary reads');
 assert.match(appSource, /latestGroupTurn\?\.status==='completed'[\s\S]{0,220}g\.pendingRequest=null/,'Reopening a group must reconcile a pending request already completed by the server');
