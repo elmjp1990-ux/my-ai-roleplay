@@ -6525,7 +6525,7 @@ function renderGroupConversation() {
   const initialOpening=String(initialScene?.description||'').trim();
   // The scene opening is independent of paginated chat_group_messages.
   // Keep it visible exactly once at the top while older pages are loaded.
-  const initialOpeningRow=initialOpening
+  const initialOpeningRow=initialOpening && !g.historyHasMore
     ? '<div class="message group-opening-message"><div class="message-content">'+renderGroupOpeningContent(initialOpening,roleplayRoles)+'</div></div>'
     : '';
   const groupHistoryControl=(g.searchJump||g.historyHasMore||g.historyError)
