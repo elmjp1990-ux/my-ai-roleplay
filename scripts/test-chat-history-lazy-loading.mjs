@@ -201,18 +201,20 @@ assert.match(renderConversation, /loadCloudSessionMessages\(s\.id,\{refresh:true
 assert.match(renderConversation, /refresh:button\.dataset\.chatHistoryAction==='retry'/,
   "the retry control must be able to retry a previously loaded session");
 const renderMessages = between("function renderMessages(scroll = true)", "function memorySize");
-assert.match(renderMessages, /chatHistoryTopbar/);
-assert.match(renderMessages, /historyTopbar\.innerHTML=historyControl/);
-assert.doesNotMatch(renderMessages, /position:sticky|data-history-top-control/,
-  "single-chat pagination must not be positioned or hidden inside the message scroller");
+assert.ok(renderMessages.includes("$('messages').innerHTML = historyControl + s.messages"),
+  "the history control must be rendered as the first in-flow row of the scrollable transcript");
+assert.match(renderMessages, /s\.cloudOwned && \(!s\.cloudMessagesLoaded \|\| s\.cloudMessagesLoading \|\| s\.cloudHasMoreMessages\) && m\.id === 'opening-' \+ s\.id/,
+  "the synthetic opening must stay hidden until every older single-chat page has loaded");
+assert.doesNotMatch(renderMessages, /chatHistoryTopbar|position:sticky|data-history-top-control/,
+  "single-chat pagination must be the first in-flow row of the scrollable transcript, not a fixed header");
 const renderGroup = between("function renderGroupConversation()", "let groupBackgroundTimer");
-assert.match(renderGroup, /chat-history-topbar" id="groupChatHistoryTopbar"/);
-assert.match(renderGroup, /const messageRows=initialOpeningRow\+g\.messages/);
-assert.match(renderGroup, /groupChatHistoryTopbar/);
-assert.doesNotMatch(renderGroup, /position:sticky|data-history-top-control|bindHistoryTopControl|syncHistoryTopControl/,
-  "group pagination must remain outside the message scroller and use no scroll-position visibility hooks");
-assert.match(renderConversation, /chat-history-topbar" id="chatHistoryTopbar"/);
-assert.match(renderConversation, /historyTopbar\.addEventListener\('click'/);
+assert.match(renderGroup, /const messageRows=groupHistoryControl\+initialOpeningRow\+g\.messages/);
+assert.match(renderGroup, /initialOpening && !g\.historyHasMore/,
+  "the group opening must remain hidden until all older group pages have loaded");
+assert.doesNotMatch(renderGroup, /chat-history-topbar|groupChatHistoryTopbar|position:sticky|data-history-top-control|bindHistoryTopControl|syncHistoryTopControl/,
+  "group pagination must be the first in-flow row of the scrollable transcript");
+assert.doesNotMatch(renderConversation, /chat-history-topbar|chatHistoryTopbar/);
+assert.match(renderConversation, /historyMessages\.addEventListener\('click'/);
 assert.match(renderMessages, /s\.cloudMessagesErrorOlder\?'older':'retry'/,
   "a failed older page must retry the same cursor instead of refreshing the newest page");
 assert.match(renderMessages, /重新載入/);

@@ -6524,7 +6524,7 @@ function renderGroupConversation() {
   const initialScene=(group.scenes||[]).find(x=>Number(x.position||1)===1)||(group.scenes||[])[0];
   const initialOpening=String(initialScene?.description||'').trim();
   // The scene opening is independent of paginated chat_group_messages.
-  // Keep it visible exactly once at the top while older pages are loaded.
+  // Show it only after every older message page has been exhausted.
   const initialOpeningRow=initialOpening && !g.historyHasMore
     ? '<div class="message group-opening-message"><div class="message-content">'+renderGroupOpeningContent(initialOpening,roleplayRoles)+'</div></div>'
     : '';
@@ -6535,7 +6535,7 @@ function renderGroupConversation() {
       (g.historyError?'<span class="small muted" role="status">'+e(g.historyError)+'</span>':'')+
       '</div>'
     : '';
-  const messageRows=initialOpeningRow+g.messages.map(m=>{
+  const messageRows=groupHistoryControl+initialOpeningRow+g.messages.map(m=>{
     const member=group.members.find(x=>m.characterId&&x.characterId===m.characterId) ||
       group.members.find(x=>m.speaker===x.name || String(m.speaker||'').startsWith((x.name||'')+' · '));
     const avatar=avatarURL(member?.avatar_url || member?.image);
@@ -6590,7 +6590,6 @@ function renderGroupConversation() {
             </div>
           </div>
         </div>
-        <div class="chat-history-topbar" id="groupChatHistoryTopbar" aria-live="polite">${groupHistoryControl}</div>
         <div class="messages" id="groupMessages">${messageRows}${typingHTML}</div>
         <form class="composer" data-form="group-message">
           ${conversationSuggestionsHTML({
@@ -7823,7 +7822,6 @@ function renderConversation() {
             </div>
           </div>
         </div>
-        <div class="chat-history-topbar" id="chatHistoryTopbar" aria-live="polite"></div>
         <div class="messages" id="messages"></div>
         <form class="composer" data-form="message">
           <div id="conversationSuggestions">${conversationSuggestionsHTML(s)}</div>
@@ -7855,8 +7853,8 @@ function renderConversation() {
     ? 'none'
     : `url(${JSON.stringify(safeImage(c.image))})`;
   panel.style.setProperty('--chat-photo',initialChatPhoto);
-  const historyTopbar=$('chatHistoryTopbar');
-  if(historyTopbar)historyTopbar.addEventListener('click',event=>{
+  const historyMessages=$('messages');
+  if(historyMessages)historyMessages.addEventListener('click',event=>{
     const button=event.target.closest('[data-chat-history-action]');
     if(!button)return;
     event.preventDefault();
@@ -8077,9 +8075,10 @@ function renderMessages(scroll = true) {
       :s.cloudMessagesError?'<div class="chat-history-control"><span>'+e(s.cloudMessagesError)+'</span> <button type="button" data-chat-history-action="'+(s.cloudMessagesErrorOlder?'older':'retry')+'">'+(s.cloudMessagesErrorOlder?'重試載入較早訊息':'重新載入')+'</button></div>'
       :s.cloudHasMoreMessages?'<div class="chat-history-control"><button type="button" data-chat-history-action="older">載入更早的訊息</button></div>':''))
     :'';
-  const historyTopbar=$('chatHistoryTopbar');
-  if(historyTopbar){historyTopbar.innerHTML=historyControl;historyTopbar.hidden=!historyControl;}
-  $('messages').innerHTML = s.messages.filter(m => !(m.role === 'user' && [GROUP_CONTINUE_SENTINEL, ENCOUNTER_DISCOVERY_SENTINEL].includes(String(m.text||'').trim()))).map(m => {
+  $('messages').innerHTML = historyControl + s.messages.filter(m =>
+    !(s.cloudOwned && (!s.cloudMessagesLoaded || s.cloudMessagesLoading || s.cloudHasMoreMessages) && m.id === 'opening-' + s.id) &&
+    !(m.role === 'user' && [GROUP_CONTINUE_SENTINEL, ENCOUNTER_DISCOVERY_SENTINEL].includes(String(m.text||'').trim()))
+  ).map(m => {
     const user = m.role === 'user';
     const roles = [{id:c.id,name:c.name,image:c.image || c.avatar_url}];
     // Role prefixes can appear in AI replies as well as player-authored text.
