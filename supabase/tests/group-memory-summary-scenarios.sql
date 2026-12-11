@@ -77,9 +77,17 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+-- Seed another user's long Story summary before switching to the authenticated role.
+INSERT INTO public.ai_model_usage(session_id,user_id,generation_type,batch_number,status,summary,memory_state)
+VALUES (
+ '71000000-0000-4000-8000-000000000001',
+ '70000000-0000-4000-8000-000000000001',
+ 'memory_summary',1,'completed',repeat('故事摘要',2250),'included'
+);
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000009',false);
-DO $$
+DO $group_owner_edit$
 DECLARE v_count integer; v_important boolean; v_edited boolean;
 BEGIN
   SELECT count(*) INTO v_count
@@ -108,10 +116,24 @@ BEGIN
   INTO v_important,v_edited
   FROM public.get_group_memory_summaries('20000000-0000-4000-8000-000000000009');
   IF NOT v_important OR NOT v_edited THEN RAISE EXCEPTION 'group summary edits were not persisted'; END IF;
-END $$;
+  IF public.update_group_memory_summary(
+    '20000000-0000-4000-8000-000000000009',3,repeat('保',9000)
+  ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'owner could not persist a summary near the capacity limit'; END IF;
+END $group_owner_edit$;
+
+-- Story owner A has a long summary. User B must get false before the RPC reads its length.
+SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000002',false);
+DO $story_non_owner$
+BEGIN
+  IF public.update_story_memory_summary(
+    '71000000-0000-4000-8000-000000000001',2,repeat('外部探測',500)
+  ) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'non-owner Story summary edit must return false before aggregate read';
+  END IF;
+END $story_non_owner$;
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000010',false);
-DO $$
+DO $group_non_owner$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count
@@ -120,5 +142,10 @@ BEGIN
   IF public.set_group_memory_summary_important(
     '20000000-0000-4000-8000-000000000009',1,true
   ) IS DISTINCT FROM false THEN RAISE EXCEPTION 'non-owner changed group summary important state'; END IF;
-END $$;
+  IF public.update_group_memory_summary(
+    '20000000-0000-4000-8000-000000000009',4,repeat('外部探測',500)
+  ) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'non-owner Group summary edit must return false before aggregate read';
+  END IF;
+END $group_non_owner$;
 RESET ROLE;
