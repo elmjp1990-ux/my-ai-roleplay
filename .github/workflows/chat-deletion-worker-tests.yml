@@ -24,6 +24,9 @@ on:
       - "scripts/test-chat-deletion-turn-stats-draft.mjs"
       - ".github/workflows/chat-deletion-worker-tests.yml"
 
+permissions:
+  contents: read
+
 jobs:
   chat-deletion-worker:
     runs-on: ubuntu-latest
