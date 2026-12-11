@@ -6341,7 +6341,7 @@ async function groupOpen(groupId) {
       const scene=scenes.find(x=>x.id===m.scene_id);
       const type=m.speaker_type==='user'?'user':m.speaker_type==='system'?'system':'character';
       const speaker=type==='user'?'你':type==='system'?'系統':(speakerSnapshot.name||member?.name||'角色')+(scene?' · '+scene.name:'');
-      return {id:m.id,type,speaker,characterId:m.character_id||null,speakerSnapshot,sceneId:m.scene_id||null,sceneName:scene?.name||'',content:type==='user' && m.content===GROUP_CONTINUE_SENTINEL ? '' : m.content,createdAt:m.created_at};
+      return {id:m.id,type,speaker,characterId:m.character_id||null,speakerSnapshot,sceneId:m.scene_id||null,sceneName:scene?.name||'',sequenceNo:m.sequence_no,content:type==='user' && m.content===GROUP_CONTINUE_SENTINEL ? '' : m.content,createdAt:m.created_at};
     });
     const membersNeedingPortraits=members.filter(member=>!safeImage(member.avatar_url)&&isUuid(member.characterId));
     g.active={id:group.id,name:group.name,world:group.world_background,mode:group.scene_mode,playerName:group.player_name||'',playerPersona:group.player_persona||'',worldCharacterId:group.world_character_id||'',backgroundMode:group.background_mode||'avatar',backgroundMemoryPhotoId:group.background_memory_photo_id||null,storyWorldState:{storyTime:group.story_time||'',storyLocation:group.story_location||''},memoryPhotos:[],scenes,members,suggestedReplies:suggestionRes.data?.status==='completed'&&Array.isArray(suggestionRes.data?.suggested_replies)?suggestionRes.data.suggested_replies.slice(0,3):[]};
@@ -6415,10 +6415,24 @@ async function groupOpen(groupId) {
   }
 }
 async function groupLoadOlderMessages() {
-  const g=groupPrototype,groupId=g.active?.id,uid=currentUser()?.uid,cursor=g.historyCursor;
-  if(!groupId||!uid||!window.mySupabase||!g.historyHasMore||g.historyLoading||!cursor)return;
+  const g=groupPrototype,groupId=g.active?.id,uid=currentUser()?.uid;
+  if(!groupId||!uid||!window.mySupabase||!g.historyHasMore||g.historyLoading)return;
+  const oldestLoaded=(g.messages||[]).find(message=>message?.createdAt);
+  const cursor=g.historyCursor||(
+    oldestLoaded?{createdAt:oldestLoaded.createdAt,sequenceNo:oldestLoaded.sequenceNo,id:oldestLoaded.id}:null
+  );
+  if(!cursor){
+    g.historyHasMore=false;
+    g.historyError='目前無法定位較早的群組訊息，請重新開啟群組後再試。';
+    renderGroupConversation();
+    return;
+  }
   const pane=$('groupMessages');
-  if(!pane)return;
+  if(!pane){
+    g.historyError='聊天畫面尚未準備好，請稍後再試。';
+    renderGroupConversation();
+    return;
+  }
   const requestId=g.openRequestId;
   const before=captureChatScrollAnchor(pane);
   g.historyLoading=true;g.historyError='';g.historyScrollAnchor=before;
@@ -6450,7 +6464,7 @@ async function groupLoadOlderMessages() {
         const scene=scenes.find(x=>x.id===m.scene_id);
         const type=m.speaker_type==='user'?'user':m.speaker_type==='system'?'system':'character';
         const speaker=type==='user'?'你':type==='system'?'系統':(speakerSnapshot.name||member?.name||'角色')+(scene?' · '+scene.name:'');
-        return {id:m.id,type,speaker,characterId:m.character_id||null,speakerSnapshot,sceneId:m.scene_id||null,sceneName:scene?.name||'',content:type==='user'&&m.content===GROUP_CONTINUE_SENTINEL?'':m.content,createdAt:m.created_at};
+        return {id:m.id,type,speaker,characterId:m.character_id||null,speakerSnapshot,sceneId:m.scene_id||null,sceneName:scene?.name||'',sequenceNo:m.sequence_no,content:type==='user'&&m.content===GROUP_CONTINUE_SENTINEL?'':m.content,createdAt:m.created_at};
       });
       const existing=new Set((g.messages||[]).map(message=>message.id));
       g.messages=[...mapped.filter(message=>!existing.has(message.id)),...(g.messages||[])];
@@ -6532,8 +6546,8 @@ function renderGroupConversation() {
     ? '<div class="chat-history-control">'+
       (g.searchJump?'<button type="button" class="ghost small" data-chat-search-return-latest="group">返回最新訊息</button>':'')+
       (g.historyLoading?'<span class="small muted" role="status">正在載入聊天紀錄…</span>':'')+
-      (g.historyError?'<span class="small muted" role="status">'+e(g.historyError)+'</span> <button type="button" class="ghost small" data-chat-history-action="older">重試載入較早訊息</button>':'')+
-      (!g.historyLoading&&!g.historyError&&g.historyHasMore?'<button type="button" class="ghost small" data-chat-history-action="older">載入更早的訊息</button>':'')+
+      (g.historyError?'<span class="small muted" role="status">'+e(g.historyError)+'</span> <button type="button" class="primary small history-load-button" data-chat-history-action="older">重試載入較早訊息</button>':'')+
+      (!g.historyLoading&&!g.historyError&&g.historyHasMore?'<button type="button" class="primary small history-load-button" data-chat-history-action="older">載入更早的訊息</button>':'')+
       '</div>'
     : '';
   const messageRows=groupHistoryControl+initialOpeningRow+g.messages.map(m=>{
@@ -6625,13 +6639,6 @@ function renderGroupConversation() {
   // Keep the newest group messages in view when opening or re-rendering the chat.
   const groupMessages=$('groupMessages');
   if(groupMessages) {
-    // Group and single chat share the same explicit click-to-load history contract.
-    groupMessages.addEventListener('click',event=>{
-      const button=event.target.closest('[data-chat-history-action]');
-      if(!button)return;
-      event.preventDefault();
-      if(button.dataset.chatHistoryAction==='older')void groupLoadOlderMessages();
-    });
     const anchor=g.historyScrollAnchor;
     g.historyScrollAnchor=null;
     if(anchor){
@@ -7861,13 +7868,7 @@ function renderConversation() {
     ? 'none'
     : `url(${JSON.stringify(safeImage(c.image))})`;
   panel.style.setProperty('--chat-photo',initialChatPhoto);
-  const historyMessages=$('messages');
-  if(historyMessages)historyMessages.addEventListener('click',event=>{
-    const button=event.target.closest('[data-chat-history-action]');
-    if(!button)return;
-    event.preventDefault();
-    void loadCloudSessionMessages(s.id,{older:button.dataset.chatHistoryAction==='older',refresh:button.dataset.chatHistoryAction==='retry'});
-  });
+  // History pagination clicks are handled once by the shared document-level delegate.
   if(s.cloudOwned&&!s.cloudMessagesLoading&&(isConversationEntry||!s.cloudMessagesLoaded))void loadCloudSessionMessages(s.id,{refresh:true});
   renderMessages();
   if (s.storyMode) void loadStoryRelationshipState(s);
@@ -8081,7 +8082,7 @@ function renderMessages(scroll = true) {
   const historyControl=s.cloudOwned
     ?((s.cloudSearchJump?'<div class="small muted" style="text-align:center;padding:6px">已定位到搜尋結果附近　<button type="button" class="ghost small" data-chat-search-return-latest="single">返回最新訊息</button></div>':'')+(s.cloudMessagesLoading?'<div class="small muted" style="text-align:center;padding:10px">正在載入聊天紀錄…</div>'
       :s.cloudMessagesError?'<div class="chat-history-control"><span>'+e(s.cloudMessagesError)+'</span> <button type="button" data-chat-history-action="'+(s.cloudMessagesErrorOlder?'older':'retry')+'">'+(s.cloudMessagesErrorOlder?'重試載入較早訊息':'重新載入')+'</button></div>'
-      :s.cloudHasMoreMessages?'<div class="chat-history-control"><button type="button" data-chat-history-action="older">載入更早的訊息</button></div>':''))
+      :s.cloudHasMoreMessages?'<div class="chat-history-control"><button type="button" class="primary small history-load-button" data-chat-history-action="older">載入更早的訊息</button></div>':''))
     :'';
   $('messages').innerHTML = historyControl + s.messages.filter(m =>
     !(s.cloudOwned && (!s.cloudMessagesLoaded || s.cloudMessagesLoading || s.cloudHasMoreMessages) && m.id === 'opening-' + s.id) &&
@@ -9811,6 +9812,25 @@ async function refreshCustomTagPicker() {
 }
 
 /* Delegated click actions */
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-chat-history-action]');
+  if(!button)return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(route.page==='group'){
+    if(button.dataset.chatHistoryAction==='older')void groupLoadOlderMessages();
+    return;
+  }
+  if(route.page==='conversation'){
+    const session=currentSession();
+    if(!session)return;
+    void loadCloudSessionMessages(session.id,{
+      older:button.dataset.chatHistoryAction==='older',
+      refresh:button.dataset.chatHistoryAction==='retry'
+    });
+  }
+},true);
+
 document.addEventListener('click',async event => {
   const button = event.target.closest('[data-action]');
   if (!button || button.disabled) {
