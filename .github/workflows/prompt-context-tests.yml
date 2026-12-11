@@ -31,6 +31,9 @@ on:
       - "supabase/functions/_shared/group-memory-context.test.ts"
       - ".github/workflows/prompt-context-tests.yml"
 
+permissions:
+  contents: read
+
 jobs:
   prompt-context:
     runs-on: ubuntu-latest
