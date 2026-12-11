@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
 const groupSource = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
-assert.ok(source.includes('buildRoleplayResponseGuidelines("single")'), "Single Story endpoint must inject the shared 800-character prompt");
-assert.ok(groupSource.includes('buildRoleplayResponseGuidelines("group")'), "Group Story endpoint must inject the shared 800-character prompt");
+assert.ok(source.includes('buildRoleplayResponseGuidelines("single")'), "Single Story endpoint must inject the shared 600-character prompt");
+assert.ok(groupSource.includes('buildRoleplayResponseGuidelines("group")'), "Group Story endpoint must inject the shared 600-character prompt");
 const start = source.indexOf("const systemTemplate = [");
 const end = source.indexOf("].join(\"\\n\");", start);
 assert.ok(start >= 0 && end > start, "Story system prompt must exist");
@@ -12,7 +12,7 @@ const sharedGuidelines = readFileSync("supabase/functions/_shared/roleplay-respo
 const prompt = source.slice(start, end) + "\\n" + sharedGuidelines;
 
 const requiredRules = [
-  ["main reply targets at least 800 Chinese characters", "至少 800 個中文字元"],
+  ["main reply targets at least 600 Chinese characters", "至少 600 個中文字元"],
   ["single counts reply and group sums speeches", "群組只計所有 speeches.content 欄位正文合計"],
   ["main reply length excludes phone, world state, affinity and suggestions", "不計 JSON 結構、欄位名稱、手機通知、世界狀態、好感資料、建議回覆"],
   ["long-form narration and dialogue alternate", "動作與對白必須自然交錯"],
