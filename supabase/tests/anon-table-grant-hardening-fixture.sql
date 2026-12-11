@@ -23,21 +23,33 @@ GRANT ALL PRIVILEGES ON TABLE
   public.chat_group_memory_photos,
   public.chat_sessions,
   public.conversations,
+  public.messages
+TO anon;
+
+GRANT INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE
+  public.characters,
+  public.character_stories
+TO anon;
+
+GRANT SELECT (id, name) ON public.characters TO anon;
+GRANT SELECT (id, story_name, opening_message) ON public.character_stories TO anon;
+GRANT INSERT (id, name, personality_profile), UPDATE (id, name, personality_profile),
+  REFERENCES (id, name, personality_profile) ON public.characters TO anon;
+GRANT INSERT (id, story_name, opening_message), UPDATE (id, story_name, opening_message),
+  REFERENCES (id, story_name, opening_message) ON public.character_stories TO anon;
+
+GRANT ALL PRIVILEGES ON TABLE
+  public.author_follows,
+  public.chat_group_memory_photos,
+  public.chat_sessions,
+  public.conversations,
   public.messages,
   public.characters,
   public.character_stories
-TO anon, authenticated;
-
--- Model the current overly broad column-level grants on legacy and public tables.
-GRANT SELECT, INSERT, UPDATE, REFERENCES ON
-  public.author_follows (id, payload),
-  public.chat_group_memory_photos (id, payload),
-  public.chat_sessions (id, payload),
-  public.conversations (id, payload),
-  public.messages (id, payload),
-  public.characters (id, name, personality_profile),
-  public.character_stories (id, story_name, opening_message)
-TO anon;
+TO authenticated;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT ALL ON TABLES TO anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT ALL ON TABLES TO authenticated;
+GRANT CREATE ON SCHEMA public TO supabase_admin;
