@@ -31,6 +31,7 @@ GRANT INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE
   public.character_stories
 TO anon;
 
+REVOKE SELECT ON TABLE public.characters, public.character_stories FROM anon;
 GRANT SELECT (id, name) ON public.characters TO anon;
 GRANT SELECT (id, story_name, opening_message) ON public.character_stories TO anon;
 GRANT INSERT (id, name, personality_profile), UPDATE (id, name, personality_profile),
