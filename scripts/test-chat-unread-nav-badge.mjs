@@ -50,6 +50,14 @@ assert.doesNotMatch(html, /\\\\n\\.nav-btn/);
 
 const send = between('async function groupSendTurn() {', 'async function groupRefreshList()');
 assert.match(send, /g\.groupPreviews\[activeGroupId\]=\{group_id:activeGroupId/);
+assert.match(send, /refreshChatEntryList\(\);\s*renderShell\(\);/,
+  'A completed group AI reply must immediately refresh chat-list and navigation unread indicators');
+const singleTurn=between('async function executePendingChatTurn(s)', 'function toast(text)');
+assert.match(singleTurn, /s\.lastAssistantMessageAt=assistantAt/);
+assert.match(singleTurn, /s\.lastMessageAt=assistantAt[\s\S]*?s\.lastMessagePreview=String\(reply\.content\)\.slice\(0,180\)/,
+  'A completed single-chat AI reply must update its list sort timestamp and preview immediately');
+assert.match(singleTurn, /refreshChatEntryList\(\);\s*renderShell\(\);\s*render\(\);/,
+  'A completed single-chat AI reply must refresh unread indicators even after navigating away during generation');
 assert.match(send, /refreshChatEntryList\(\);\s*renderShell\(\);/);
 
 
