@@ -1,0 +1,60 @@
+name: Anonymous table grant hardening
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/20261211050000_revoke_anon_default_table_grants.sql"
+      - "supabase/tests/anon-table-grant-hardening-fixture.sql"
+      - "supabase/tests/anon-table-grant-hardening-scenarios.sql"
+      - ".github/workflows/anon-table-grant-hardening.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/20261211050000_revoke_anon_default_table_grants.sql"
+      - "supabase/tests/anon-table-grant-hardening-fixture.sql"
+      - "supabase/tests/anon-table-grant-hardening-scenarios.sql"
+      - ".github/workflows/anon-table-grant-hardening.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  anon-table-grant-hardening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: supabase/postgres:17.11.0.019
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://supabase_admin:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Wait for disposable PostgreSQL
+        run: |
+          for attempt in {1..30}; do
+            if pg_isready -h localhost -U supabase_admin -d postgres; then break; fi
+            sleep 2
+          done
+          pg_isready -h localhost -U supabase_admin -d postgres
+      - name: Prepare grants fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/anon-table-grant-hardening-fixture.sql
+      - name: Apply anonymous grant migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211050000_revoke_anon_default_table_grants.sql
+      - name: Verify least-privilege table and column grants
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/anon-table-grant-hardening-scenarios.sql
