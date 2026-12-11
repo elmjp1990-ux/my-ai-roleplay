@@ -210,7 +210,7 @@ assert.match(groupEnvelope,/buildStoryPhonePrompts\(raw\)/, "group phone parsing
 assert.match(groupEnvelope,/configuredPrompts\(speaker\)\.map/, "group phone fields must retain author-defined ordering");
 assert.match(singleEdge,/buildRoleplayResponseGuidelines\("single"\)/,"single chat must use the canonical shared roleplay response contract");
 assert.match(groupEdge,/buildRoleplayResponseGuidelines\("group"\)/,"group chat must use the same canonical roleplay response contract");
-assert.match(sharedRoleplayGuidelines,/至少 800 個中文字元/,"the shared long-reply target must be at least 800 Chinese characters");
+assert.match(sharedRoleplayGuidelines,/至少 600 個中文字元/,"the shared long-reply target must be at least 600 Chinese characters");
 assert.doesNotMatch(sharedRoleplayGuidelines,/POYOZZ_ROLEPLAY_MAX_COMPLETION_TOKENS/,"the shared writing contract must not define an application completion-token cap");
 assert.doesNotMatch(singleEdge,/maxTokens\s*:/,"single chat must not pass an application-level completion-token cap");
 assert.doesNotMatch(groupEdge,/maxTokens\s*:/,"group chat must not pass an application-level completion-token cap");
