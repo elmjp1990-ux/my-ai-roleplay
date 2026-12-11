@@ -125,7 +125,7 @@ for (const isUser of [true, false]) {
 }
 const consecutiveActions = parseRoleplaySegments("*第一段\n跨行結尾*\n*第二段\n也跨行結尾*", roles, { isUser: false });
 assert.equal(consecutiveActions.length, 2);
-assert.deepEqual(consecutiveActions.map(segment => segment.kind), ["narration", "narration"]);
+assert.equal(JSON.stringify(consecutiveActions.map(segment => segment.kind)), JSON.stringify(["narration", "narration"]));
 assert.equal(consecutiveActions[0].text, "*第一段\n跨行結尾*");
 assert.equal(consecutiveActions[1].text, "*第二段\n也跨行結尾*");
 
