@@ -123,7 +123,14 @@ const openingCacheMerge = messageLoader.slice(messageLoader.indexOf('const cache
 assert.doesNotMatch(openingCacheMerge, /message\.id\s*===\s*['"]opening-/,
   'synthetic opening rows must be rebuilt from cloud session_data, never retained from stale local cache');
 assert.match(messageLoader, /synthetic opening row is derived from the authoritative cloud openingMessage/);
+assert.match(messageLoader, /const syntheticOpening=session\.messages\.find\(message=>message\.id===openingId\)/,
+  "the synthetic opening must remain pinned before all timestamp-sorted chat messages after every older-page merge");
+assert.match(messageLoader, /session\.messages=\[syntheticOpening,\.\.\.session\.messages\.filter\(message=>message\.id!==openingId\)\]/);
 assert.match(messageLoader, /cloudSessionDataLoaded=true/);
+assert.match(frontend, /startsWith\('opening-'\).*getBoundingClientRect/s,
+  "scroll anchoring must use a real chat message rather than the synthetic opening row");
+assert.match(frontend, /const initialOpeningRow=initialOpening\s*\?/,
+  "group opening must remain visible while older group message pages are available");
 assert.match(messageLoader, /readDeletedChatTombstones/);
 assert.match(messageLoader, /session\.cloudMessagesLoading=false/);
 
