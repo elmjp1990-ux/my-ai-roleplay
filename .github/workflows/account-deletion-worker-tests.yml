@@ -122,6 +122,9 @@ on:
       - "supabase/drafts/account-deletion-worker-atomic-lease.sql"
       - "supabase/drafts/test-account-deletion-worker-lease-security.sql"
 
+permissions:
+  contents: read
+
 jobs:
   account-deletion-worker:
     runs-on: ubuntu-latest
