@@ -3192,7 +3192,8 @@ async function executePendingChatTurn(s) {
   // Never substitute unrelated generic replies when contextual suggestions are absent.
   s.suggestedReplies=validResponseSuggestions;
   if (replyWasAdded) {
-    const assistantAt=Date.now();
+    const parsedAssistantAt=Date.parse(reply.created_at||reply.createdAt||'');
+    const assistantAt=Number.isFinite(parsedAssistantAt)&&parsedAssistantAt>0?parsedAssistantAt:Date.now();
     s.messages.push({
       id:reply.id,
       role:'assistant',
@@ -3201,12 +3202,16 @@ async function executePendingChatTurn(s) {
       at:assistantAt
     });
     s.lastAssistantMessageAt=assistantAt;
+    s.lastMessageAt=assistantAt;
+    s.lastMessagePreview=String(reply.content).slice(0,180);
     if(route.page==='conversation'&&route.id===s.id)s.lastReadAt=assistantAt;
   } else {
     const savedAssistant = s.messages.find(message=>message.id===reply.id);
     if (savedAssistant) {
       savedAssistant.suggestedReplies = s.suggestedReplies;
       s.lastAssistantMessageAt=Number(savedAssistant.at)||Number(s.lastAssistantMessageAt)||0;
+      s.lastMessageAt=Math.max(Number(s.lastMessageAt)||0,Number(savedAssistant.at)||0);
+      s.lastMessagePreview=String(savedAssistant.text||'').slice(0,180);
       if(route.page==='conversation'&&route.id===s.id)s.lastReadAt=s.lastAssistantMessageAt;
     }
   }
@@ -3224,6 +3229,11 @@ async function executePendingChatTurn(s) {
   }
 
   persist();
+  // Refresh both the chat-list pill and the primary navigation immediately.
+  // This is required when the player has navigated to another page while AI
+  // generation was in flight; render() alone may leave a mounted chat list stale.
+  refreshChatEntryList();
+  renderShell();
   render();
   if(s.storyMode) storyPhoneRuntimeCache.delete(String(user.uid||'')+':'+s.id);
   await refreshWalletBalance();
