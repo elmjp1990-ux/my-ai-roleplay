@@ -197,8 +197,8 @@ assert.match(renderConversation, /lastRenderedConversationId !== s\.id/);
 assert.match(renderConversation, /isConversationEntry\|\|!s\.cloudMessagesLoaded/);
 assert.match(renderConversation, /loadCloudSessionMessages\(s\.id,\{refresh:true\}\)/,
   "entering a cached conversation must refresh cloud messages once, without refreshing on every rerender");
-assert.match(renderConversation, /refresh:button\.dataset\.chatHistoryAction==='retry'/,
-  "the retry control must be able to retry a previously loaded session");
+assert.match(html, /refresh:button\.dataset\.chatHistoryAction==='retry'/,
+  "the shared delegate must preserve single-chat retry behavior");
 const renderMessages = between("function renderMessages(scroll = true)", "function memorySize");
 assert.ok(renderMessages.includes("$('messages').innerHTML = historyControl + s.messages"),
   "the history control must be rendered as the first in-flow row of the scrollable transcript");
