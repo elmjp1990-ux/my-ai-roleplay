@@ -616,6 +616,20 @@ BEGIN
 END;
 $encounter_schedule_smoke$;
 
+-- The current-time preview fixture may overlap the fixed 10:00 rainy schedule
+-- when CI runs during that clock window. Isolate it for the deterministic rain test.
+DO $isolate_rainy_schedule_preview_fixture$
+BEGIN
+  UPDATE public.character_schedules
+  SET is_active = false
+  WHERE id = '00000000-0000-4000-8000-000000000040'::uuid
+    AND is_active IS TRUE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'rainy schedule smoke could not isolate the current-time preview fixture';
+  END IF;
+END;
+$isolate_rainy_schedule_preview_fixture$;
+
 DO $rainy_schedule_resolution_smoke$
 DECLARE
   v_result record;
@@ -701,6 +715,17 @@ BEGIN
   END IF;
 END;
 $rainy_schedule_resolution_smoke$;
+
+DO $restore_rainy_schedule_preview_fixture$
+BEGIN
+  UPDATE public.character_schedules
+  SET is_active = true
+  WHERE id = '00000000-0000-4000-8000-000000000040'::uuid;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'rainy schedule smoke could not restore the current-time preview fixture';
+  END IF;
+END;
+$restore_rainy_schedule_preview_fixture$;
 
 DO $special_event_schedule_smoke$
 DECLARE
