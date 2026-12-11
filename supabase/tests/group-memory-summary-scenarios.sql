@@ -87,7 +87,7 @@ VALUES (
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000009',false);
-DO $$
+DO $group_owner_edit$
 DECLARE v_count integer; v_important boolean; v_edited boolean;
 BEGIN
   SELECT count(*) INTO v_count
@@ -119,7 +119,7 @@ BEGIN
   IF public.update_group_memory_summary(
     '20000000-0000-4000-8000-000000000009',3,repeat('保',9000)
   ) IS DISTINCT FROM true THEN RAISE EXCEPTION 'owner could not persist a summary near the capacity limit'; END IF;
-END $;
+END $group_owner_edit$;
 
 -- Story owner A has a long summary. User B must get false before the RPC reads its length.
 SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000002',false);
