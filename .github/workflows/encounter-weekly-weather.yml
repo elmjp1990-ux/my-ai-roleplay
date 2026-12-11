@@ -17,6 +17,9 @@ on:
       - "supabase/migrations/20261123170000_encounter_weekly_weather_hourly.sql"
       - "scripts/test-encounter-weekly-weather.mjs"
       - ".github/workflows/encounter-weekly-weather.yml"
+permissions:
+  contents: read
+
 jobs:
   weather-contract:
     runs-on: ubuntu-latest
