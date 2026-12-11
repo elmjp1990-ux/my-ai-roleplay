@@ -7882,7 +7882,29 @@ function parseRoleplaySegments(raw, roles = [], options = {}) {
   const segments = [];
   let foundPrefix = false;
   const lines = text.split(/\r?\n/u);
-  for (const line of lines) {
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+    const line = lines[lineIndex];
+    // A single-star narration may intentionally span several paragraphs. Keep
+    // the whole balanced block together instead of parsing each newline as speech.
+    if (/^\s*\*(?!\*)/u.test(line) &&
+        !/(^|[^*])\*(?!\*)/u.test(line.slice(line.search(/\*(?!\*)/u) + 1))) {
+      const narrationLines = [line];
+      let closingLine = -1;
+      for (let scanIndex = lineIndex + 1; scanIndex < lines.length; scanIndex += 1) {
+        if (/(^|[^*])\*(?!\*)\s*$/u.test(lines[scanIndex])) {
+          closingLine = scanIndex;
+          break;
+        }
+      }
+      if (closingLine >= 0) {
+        for (let scanIndex = lineIndex + 1; scanIndex <= closingLine; scanIndex += 1) {
+          narrationLines.push(lines[scanIndex]);
+        }
+        segments.push({kind:'narration',speakerName:'',characterId:null,avatar:'',text:narrationLines.join('\n')});
+        lineIndex = closingLine;
+        continue;
+      }
+    }
     if (!line.trim()) continue;
     // Actions/narration are independent beats: they never inherit a speaker or avatar.
     if (/^\s*(?:\*(?!\*)[\s\S]+?\*(?!\*)|\*\*[\s\S]+?\*\*)\s*$/u.test(line)) {

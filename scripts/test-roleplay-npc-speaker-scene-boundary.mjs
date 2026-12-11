@@ -114,6 +114,27 @@ assert.equal(registered[0].avatar, "jiang-avatar.webp");
 const narration = parseRoleplaySegments("*我低頭看著手機。*", roles, { isUser: true });
 assert.equal(narration[0].kind, "narration");
 
+// One single-star action may wrap multiple paragraphs and blank lines. The parser
+// must keep the entire block as one narration beat for both player and AI messages.
+const multilineActionText = "*第一段動作描述，完整保留第一段。\n\n第二段動作描述，不能被切成台詞。\n\n第三段動作描述，直到最後的星號才結束。*";
+for (const isUser of [true, false]) {
+  const multilineAction = parseRoleplaySegments(multilineActionText, roles, { isUser });
+  assert.equal(multilineAction.length, 1);
+  assert.equal(multilineAction[0].kind, "narration");
+  assert.equal(multilineAction[0].text, multilineActionText);
+}
+const consecutiveActions = parseRoleplaySegments("*第一段\n跨行結尾*\n*第二段\n也跨行結尾*", roles, { isUser: false });
+assert.equal(consecutiveActions.length, 2);
+assert.equal(JSON.stringify(consecutiveActions.map(segment => segment.kind)), JSON.stringify(["narration", "narration"]));
+assert.equal(consecutiveActions[0].text, "*第一段\n跨行結尾*");
+assert.equal(consecutiveActions[1].text, "*第二段\n也跨行結尾*");
+
+const chatLayoutCss = await readFile(new URL("../chat-layout-shell.css", import.meta.url), "utf8");
+assert.match(chatLayoutCss, /@media\s*\(max-width:\s*767px\)[\s\S]*?body\.conversation \.chat-main[\s\S]*?width:\s*calc\(100%\s*-\s*2px\)[\s\S]*?margin-inline:\s*1px/u,
+  "mobile single-chat shell must keep a 1px gutter on both viewport edges");
+assert.match(chatLayoutCss, /body\.group-chat-page:not\(:has\(\.group-wizard\)\) \.chat-main/u,
+  "the same 1px mobile gutter must apply to active group chats");
+
 // AI-authored unknown speakers remain supplementary, and active aliases remain supported.
 const aiNpc = parseRoleplaySegments("同事：你今天看起來很開心。", roles, {
   isUser: false, allowUnknownSpeakers: true,
