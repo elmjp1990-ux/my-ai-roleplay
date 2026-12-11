@@ -804,6 +804,42 @@ jobs:
           SQL
           node scripts/test-encounter-schedule-worker.mjs
 
+      - name: Verify least-privilege character editor column access
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Reproduce the exact order that caused the editor regression, then apply
+          # the narrow author-editor grant. This runs only in the disposable local DB.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211090000_restore_character_column_least_privilege.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211100000_grant_character_worldview_tags_to_authenticated.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $character_editor_acl$
+          BEGIN
+            IF has_table_privilege('anon', 'public.characters', 'SELECT')
+               OR has_table_privilege('authenticated', 'public.characters', 'SELECT') THEN
+              RAISE EXCEPTION 'client roles must not regain table-wide characters SELECT';
+            END IF;
+            IF has_column_privilege('anon', 'public.characters', 'worldview_tags', 'SELECT') THEN
+              RAISE EXCEPTION 'anon must not read characters.worldview_tags';
+            END IF;
+            IF NOT has_column_privilege('authenticated', 'public.characters', 'worldview_tags', 'SELECT') THEN
+              RAISE EXCEPTION 'authenticated author editor must read characters.worldview_tags';
+            END IF;
+            IF has_column_privilege('authenticated', 'public.characters', 'personality_profile', 'SELECT')
+               OR has_column_privilege('anon', 'public.characters', 'personality_profile', 'SELECT') THEN
+              RAISE EXCEPTION 'legacy personality_profile must remain private';
+            END IF;
+            IF NOT has_column_privilege('authenticated', 'public.characters', 'phone_settings', 'SELECT')
+               OR NOT has_column_privilege('authenticated', 'public.characters', 'name', 'SELECT') THEN
+              RAISE EXCEPTION 'existing character editor/public column access regressed';
+            END IF;
+            IF NOT has_table_privilege('service_role', 'public.characters', 'SELECT') THEN
+              RAISE EXCEPTION 'service_role must retain backend table access';
+            END IF;
+          END
+          $character_editor_acl$;
+          SQL
+
       - name: Apply and verify Explore daily leaderboards, JSONB tags, and RLS in disposable schema
         shell: bash
         run: |
