@@ -129,6 +129,9 @@ on:
       - ".github/workflows/story-ai-content-refusal-tests.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   chat-turn-wallet-refund:
     runs-on: ubuntu-latest
