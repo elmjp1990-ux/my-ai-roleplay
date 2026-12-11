@@ -21,10 +21,19 @@ BEGIN
     END LOOP;
   END LOOP;
 
+  IF NOT has_column_privilege('anon', 'public.characters', 'name', 'SELECT')
+     OR NOT has_column_privilege('anon', 'public.character_stories', 'story_name', 'SELECT') THEN
+    RAISE EXCEPTION 'public anonymous SELECT columns were unexpectedly removed';
+  END IF;
+
+  IF has_column_privilege('anon', 'public.characters', 'personality_profile', 'SELECT')
+     OR has_column_privilege('anon', 'public.characters', 'personality_profile', 'INSERT')
+     OR has_column_privilege('anon', 'public.characters', 'personality_profile', 'UPDATE')
+     OR has_column_privilege('anon', 'public.characters', 'personality_profile', 'REFERENCES') THEN
+    RAISE EXCEPTION 'anon retained access to the sensitive character column';
+  END IF;
+
   FOREACH v_table IN ARRAY ARRAY['characters', 'character_stories'] LOOP
-    IF NOT has_table_privilege('anon', format('public.%I', v_table), 'SELECT') THEN
-      RAISE EXCEPTION 'anon public read grant unexpectedly removed from %', v_table;
-    END IF;
     FOREACH v_privilege IN ARRAY ARRAY[
       'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'
     ] LOOP
@@ -33,12 +42,6 @@ BEGIN
       END IF;
     END LOOP;
   END LOOP;
-
-  IF has_column_privilege('anon', 'public.characters', 'personality_profile', 'INSERT')
-     OR has_column_privilege('anon', 'public.characters', 'personality_profile', 'UPDATE')
-     OR has_column_privilege('anon', 'public.characters', 'personality_profile', 'REFERENCES') THEN
-    RAISE EXCEPTION 'anon retained sensitive character column write/reference grants';
-  END IF;
 
   FOREACH v_table IN ARRAY ARRAY[
     'author_follows',
