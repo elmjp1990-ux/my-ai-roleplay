@@ -2737,7 +2737,9 @@ async function loadCloudChatSessions(user, options = {}) {
 function captureChatScrollAnchor(pane) {
   if(!pane)return null;
   const paneRect=pane.getBoundingClientRect();
-  const firstVisible=[...pane.querySelectorAll('[data-message]')].find(node=>node.getBoundingClientRect().bottom>paneRect.top+1);
+  const firstVisible=[...pane.querySelectorAll('[data-message]')].find(node=>
+    !String(node.dataset.message||'').startsWith('opening-')&&node.getBoundingClientRect().bottom>paneRect.top+1
+  );
   return firstVisible?{id:firstVisible.dataset.message,offset:firstVisible.getBoundingClientRect().top-paneRect.top,scrollTop:pane.scrollTop,scrollHeight:pane.scrollHeight}:{id:'',offset:0,scrollTop:pane.scrollTop,scrollHeight:pane.scrollHeight};
 }
 function restoreChatScrollAnchor(pane,anchor) {
@@ -6521,7 +6523,9 @@ function renderGroupConversation() {
   }));
   const initialScene=(group.scenes||[]).find(x=>Number(x.position||1)===1)||(group.scenes||[])[0];
   const initialOpening=String(initialScene?.description||'').trim();
-  const initialOpeningRow=initialOpening && !g.historyHasMore
+  // The scene opening is independent of paginated chat_group_messages.
+  // Keep it visible exactly once at the top while older pages are loaded.
+  const initialOpeningRow=initialOpening
     ? '<div class="message group-opening-message"><div class="message-content">'+renderGroupOpeningContent(initialOpening,roleplayRoles)+'</div></div>'
     : '';
   const messageRows=initialOpeningRow+g.messages.map(m=>{
