@@ -17,3 +17,6 @@ body.chat-page .messages,body.conversation .messages,body.group-chat-page .messa
 
 
 .chat-history-control{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;width:100%;text-align:center;padding:8px 0;}
+
+/* Explicit, touch-friendly shared control for single and group history pagination. */
+.chat-history-control .history-load-button{min-height:36px;padding:8px 16px;border-radius:999px;font-weight:650;letter-spacing:.02em;touch-action:manipulation;}
