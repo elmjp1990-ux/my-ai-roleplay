@@ -29,6 +29,9 @@ on:
       - perf/lazy-public-character-illustrations
       - perf/visible-video-start-threshold
 
+permissions:
+  contents: read
+
 jobs:
   chat-history-lazy-loading:
     runs-on: ubuntu-latest
