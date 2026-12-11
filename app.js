@@ -5357,7 +5357,7 @@ async function createStorySession(characterId, originMode, sourceEncounterSessio
 
 async function findExistingStoryChatSessionFallback(client,userId,characterId) {
   const {data:sessionRows,error:sessionError}=await client.from('chat_sessions')
-    .select('id,updated_at,chat_mode,session_data')
+    .select('id,updated_at,chat_mode,status,session_data')
     .eq('user_id',userId).eq('character_id',characterId).is('deleted_at',null)
     .order('updated_at',{ascending:false}).order('id',{ascending:false}).limit(10);
   if(sessionError)throw sessionError;
