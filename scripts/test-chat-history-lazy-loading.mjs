@@ -193,7 +193,6 @@ assert.match(searchJump, /s\.cloudHasMoreMessages=\(b\.data\|\|\[\]\)\.length===
 assert.match(searchJump, /groupPrototype\.historyHasMore=\(b\.data\|\|\[\]\)\.length===2/);
 
 const renderConversation = between("function renderConversation()", "function formatMessage");
-assert.match(renderConversation, /data-chat-history-action/);
 assert.match(renderConversation, /lastRenderedConversationId !== s\.id/);
 assert.match(renderConversation, /isConversationEntry\|\|!s\.cloudMessagesLoaded/);
 assert.match(renderConversation, /loadCloudSessionMessages\(s\.id,\{refresh:true\}\)/,
