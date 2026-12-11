@@ -55,6 +55,7 @@ CREATE TABLE public.chat_sessions (
   character_id uuid NOT NULL,
   deleted_at timestamptz,
   chat_mode text NOT NULL DEFAULT 'story',
+  status text NOT NULL DEFAULT 'active',
   session_data jsonb NOT NULL DEFAULT '{}'::jsonb,
   updated_at timestamptz NOT NULL
 );
