@@ -70,7 +70,7 @@ assert.match(groupHistory,/historyScrollAnchor=before/,
   "loading older messages must preserve the reader's scroll position");
 assert.match(html,/data-chat-history-action="older"/,
   "the group conversation must expose the shared explicit older-history button");
-assert.match(groupHistory,/groupMessages\.addEventListener\('click'/,
+assert.match(groupRenderer,/groupMessages\.addEventListener\('click'/,
   "group history must load only after the player clicks the same history control used by single chat");
 assert.doesNotMatch(html,/group-history-load-older/,
   "the group-only auto/action path must not remain separate from single chat");
