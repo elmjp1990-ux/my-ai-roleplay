@@ -1,12 +1,9 @@
 -- Remove anonymous table privileges that have no matching anonymous write/read policy.
 -- Keep the public SELECT paths on characters and character_stories intact.
--- Also stop supabase_admin's schema default ACL from granting every new public
--- table to anon; future public access must be granted intentionally per object.
+-- The migration connection is postgres, not a member of supabase_admin. Its
+-- default ACL is therefore tracked separately and is not mutated here.
 
 BEGIN;
-
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL ON TABLES FROM anon;
 
 REVOKE ALL PRIVILEGES ON TABLE
   public.author_follows,

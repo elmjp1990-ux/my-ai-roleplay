@@ -61,20 +61,3 @@ BEGIN
 END;
 $assertions$;
 
-SET ROLE supabase_admin;
-CREATE TABLE public.anon_default_acl_probe (id integer PRIMARY KEY);
-RESET ROLE;
-
-DO $default_acl_assertion$
-BEGIN
-  IF has_table_privilege('anon', 'public.anon_default_acl_probe', 'SELECT')
-     OR has_table_privilege('anon', 'public.anon_default_acl_probe', 'INSERT')
-     OR has_table_privilege('anon', 'public.anon_default_acl_probe', 'UPDATE')
-     OR has_table_privilege('anon', 'public.anon_default_acl_probe', 'DELETE') THEN
-    RAISE EXCEPTION 'new public tables still inherit anonymous privileges';
-  END IF;
-  IF NOT has_table_privilege('authenticated', 'public.anon_default_acl_probe', 'SELECT') THEN
-    RAISE EXCEPTION 'authenticated default privileges unexpectedly changed';
-  END IF;
-END;
-$default_acl_assertion$;

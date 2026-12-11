@@ -49,8 +49,3 @@ GRANT ALL PRIVILEGES ON TABLE
   public.character_stories
 TO authenticated;
 
-ALTER DEFAULT PRIVILEGES IN SCHEMA public
-  GRANT ALL ON TABLES TO anon;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public
-  GRANT ALL ON TABLES TO authenticated;
-GRANT CREATE ON SCHEMA public TO supabase_admin;
