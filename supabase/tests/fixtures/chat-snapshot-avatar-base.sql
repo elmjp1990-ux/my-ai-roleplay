@@ -27,6 +27,11 @@ CREATE TABLE public.account_deletion_requests (
   user_id uuid PRIMARY KEY
 );
 
+CREATE TABLE public.profiles (
+  id uuid PRIMARY KEY,
+  birthdate date
+);
+
 CREATE OR REPLACE FUNCTION public.account_is_active()
 RETURNS boolean
 LANGUAGE sql
@@ -47,7 +52,13 @@ STABLE
 SECURITY DEFINER
 SET search_path TO ''
 AS $$
-  SELECT true;
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    WHERE p.id = (SELECT auth.uid())
+      AND p.birthdate IS NOT NULL
+      AND p.birthdate <= (CURRENT_DATE - INTERVAL '18 years')::date
+  );
 $$;
 
 CREATE TABLE public.characters (
