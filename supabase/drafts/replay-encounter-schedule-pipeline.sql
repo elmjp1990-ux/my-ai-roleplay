@@ -287,6 +287,22 @@ BEGIN
 END;
 $trusted_encounter_resolver_persists_decision$;
 
+-- The current-time preview fixture uses a moving time window and can overlap
+-- any of the fixed 06:30, 07:30, and 08:30 replay cases depending on CI start time.
+-- Keep it active for the current-time resolver check above, then isolate it for all
+-- fixed-time hourly assertions and restore it after the NULL-greeting case.
+DO $isolate_current_time_preview_fixture$
+BEGIN
+  UPDATE public.character_schedules
+  SET is_active = false
+  WHERE id = '00000000-0000-4000-8000-000000000040'::uuid
+    AND is_active IS TRUE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'hourly schedule smoke could not isolate the current-time preview fixture';
+  END IF;
+END;
+$isolate_current_time_preview_fixture$;
+
 DO $hourly_schedule_option_smoke$
 DECLARE
   v_first record;
@@ -342,21 +358,6 @@ BEGIN
   END IF;
 END;
 $hourly_schedule_option_smoke$;
-
--- The current-time preview fixture overlaps 08:30 on the fixed replay date
--- when CI runs during that clock window. Isolate it while asserting the separate
--- 08:00 NULL-greeting occurrence; the preview fixture is restored immediately after.
-DO $isolate_null_greeting_fixture$
-BEGIN
-  UPDATE public.character_schedules
-  SET is_active = false
-  WHERE id = '00000000-0000-4000-8000-000000000040'::uuid
-    AND is_active IS TRUE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'null greeting smoke could not isolate the current-time preview fixture';
-  END IF;
-END;
-$isolate_null_greeting_fixture$;
 
 DO $null_hourly_greeting_smoke$
 DECLARE
