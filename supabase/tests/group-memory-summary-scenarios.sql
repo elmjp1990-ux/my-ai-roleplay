@@ -126,7 +126,7 @@ SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000002'
 DO $story_non_owner$
 BEGIN
   IF public.update_story_memory_summary(
-    '71000000-0000-4000-8000-000000000001',2,repeat('外部探測',250)
+    '71000000-0000-4000-8000-000000000001',2,repeat('外部探測',500)
   ) IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'non-owner Story summary edit must return false before aggregate read';
   END IF;
