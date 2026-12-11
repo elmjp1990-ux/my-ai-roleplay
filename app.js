@@ -5364,6 +5364,7 @@ async function findExistingStoryChatSessionFallback(client,userId,characterId) {
   const candidates=(sessionRows||[]).filter(row=>{
     const data=row.session_data&&typeof row.session_data==='object'&&!Array.isArray(row.session_data)?row.session_data:{};
     return row.chat_mode!=='encounter'&&
+      row.status!=='archived'&&data.archived!==true&&
       !(data.encounter&&typeof data.encounter==='object'&&!Array.isArray(data.encounter))&&
       data.encounterMode!==true&&data.encounterMode!=='true'&&
       !String(data.encounterPlace||'').trim();
