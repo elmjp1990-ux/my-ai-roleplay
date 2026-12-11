@@ -345,6 +345,8 @@ DO $null_hourly_greeting_smoke$
 DECLARE
   v_result record;
   v_snapshot_greeting text;
+  v_result_found boolean;
+  v_snapshot_found boolean;
 BEGIN
   SELECT * INTO v_result
   FROM public.resolve_encounter_character_schedule(
@@ -353,17 +355,22 @@ BEGIN
     NULL,
     '2026-11-17T08:30:00+08:00'::timestamptz
   );
+  v_result_found := FOUND;
 
   SELECT encounter_greeting INTO v_snapshot_greeting
   FROM public.encounter_schedule_weather_decisions
   WHERE schedule_id = '00000000-0000-4000-8000-000000000023'::uuid
     AND scheduled_start_at = '2026-11-17T08:00:00+08:00'::timestamptz;
+  v_snapshot_found := FOUND;
 
-  IF NOT FOUND
+  IF NOT v_snapshot_found
+     OR NOT v_result_found
      OR v_result.schedule_id <> '00000000-0000-4000-8000-000000000023'::uuid
      OR v_result.encounter_greeting <> ''
      OR v_snapshot_greeting <> '' THEN
-    RAISE EXCEPTION 'a schedule without an encounter greeting must resolve with an empty snapshot, not fail';
+    RAISE EXCEPTION 'empty greeting snapshot mismatch: result_found=%, result_schedule_id=%, result_greeting=%, snapshot_found=%, snapshot_greeting=%',
+      v_result_found, v_result.schedule_id, v_result.encounter_greeting,
+      v_snapshot_found, v_snapshot_greeting;
   END IF;
 END;
 $null_hourly_greeting_smoke$;
