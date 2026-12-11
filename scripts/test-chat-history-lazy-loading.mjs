@@ -207,20 +207,26 @@ assert.match(renderMessages, /s\.cloudOwned && \(!s\.cloudMessagesLoaded \|\| s\
   "the synthetic opening must stay hidden until every older single-chat page has loaded");
 assert.doesNotMatch(renderMessages, /chatHistoryTopbar|position:sticky|data-history-top-control/,
   "single-chat pagination must be the first in-flow row of the scrollable transcript, not a fixed header");
+const groupHistory = between("async function groupLoadOlderMessages()", "async function openGroupBackgroundSettings");
 const renderGroup = between("function renderGroupConversation()", "let groupBackgroundTimer");
 assert.match(renderGroup, /const messageRows=groupHistoryControl\+initialOpeningRow\+g\.messages/);
 assert.match(renderGroup, /initialOpening && !g\.historyHasMore/,
   "the group opening must remain hidden until all older group pages have loaded");
 assert.match(renderGroup, /data-chat-history-action="older"/,
   "group history must use the same explicit click-to-load control as single chat");
-assert.match(renderGroup, /groupMessages\.addEventListener\('click'/,
-  "group history loading must be triggered by the same delegated button-click contract as single chat");
-assert.match(renderGroup, /if\(button\.dataset\.chatHistoryAction==='older'\)void groupLoadOlderMessages\(\)/,
-  "scrolling alone must not invoke group history loading");
+assert.doesNotMatch(renderGroup, /groupMessages\.addEventListener\('click'/,
+  "group history must not keep a separate per-render click handler");
+assert.match(html, /document\.addEventListener\('click',[\s\S]{0,450}data-chat-history-action[\s\S]{0,450}groupLoadOlderMessages/,
+  "single and group history controls must use one stable document-level click delegate");
+assert.match(groupHistory, /oldestLoaded=\(g\.messages\|\|\[\]\)\.find/,
+  "group history must recover its cursor from the oldest loaded row instead of silently returning");
+assert.doesNotMatch(groupHistory, /historyLoading\|\|!cursor\)return/,
+  "a missing group cursor must be surfaced instead of leaving a dead button");
 assert.doesNotMatch(renderGroup, /data-action="group-history-load-older"/,
   "the separate group-only history action must be removed");
 assert.doesNotMatch(renderConversation, /chat-history-topbar|chatHistoryTopbar/);
-assert.match(renderConversation, /historyMessages\.addEventListener\('click'/);
+assert.doesNotMatch(renderConversation, /historyMessages\.addEventListener\('click'/);
+assert.match(renderConversation, /History pagination clicks are handled once by the shared document-level delegate/);
 assert.match(renderMessages, /s\.cloudMessagesErrorOlder\?'older':'retry'/,
   "a failed older page must retry the same cursor instead of refreshing the newest page");
 assert.match(renderMessages, /重新載入/);
