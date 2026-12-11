@@ -475,10 +475,13 @@ BEGIN
   -- enqueue trigger to run during this fixture toggle.
   UPDATE public.character_schedules
   SET is_active = false
-  WHERE id = '00000000-0000-4000-8000-000000000013'::uuid
+  WHERE id IN (
+    '00000000-0000-4000-8000-000000000013'::uuid,
+    '00000000-0000-4000-8000-000000000040'::uuid
+  )
     AND is_active IS TRUE;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'hourly unavailable-scene smoke could not isolate its legacy manual fixture';
+    RAISE EXCEPTION 'hourly unavailable-scene smoke could not isolate its overlapping manual fixtures';
   END IF;
 
   SELECT * INTO v_result
@@ -496,7 +499,10 @@ BEGIN
 
   UPDATE public.character_schedules
   SET is_active = true
-  WHERE id = '00000000-0000-4000-8000-000000000013'::uuid;
+  WHERE id IN (
+    '00000000-0000-4000-8000-000000000013'::uuid,
+    '00000000-0000-4000-8000-000000000040'::uuid
+  );
 END;
 $unavailable_hourly_scene_option_smoke$;
 
