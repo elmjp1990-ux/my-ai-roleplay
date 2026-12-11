@@ -129,8 +129,8 @@ assert.match(messageLoader, /session\.messages=\[syntheticOpening,\.\.\.session\
 assert.match(messageLoader, /cloudSessionDataLoaded=true/);
 assert.match(frontend, /startsWith\('opening-'\).*getBoundingClientRect/s,
   "scroll anchoring must use a real chat message rather than the synthetic opening row");
-assert.match(frontend, /const initialOpeningRow=initialOpening\s*\?/,
-  "group opening must remain visible while older group message pages are available");
+assert.match(frontend, /const initialOpeningRow=initialOpening && !g\.historyHasMore/,
+  "group opening must appear only after all older message pages are loaded, below the external history bar");
 assert.match(messageLoader, /readDeletedChatTombstones/);
 assert.match(messageLoader, /session\.cloudMessagesLoading=false/);
 
