@@ -336,7 +336,9 @@ BEGIN
     '2026-11-17T07:30:00+08:00'::timestamptz
   );
   IF NOT FOUND OR v_first.variant_key <> 'option_1' OR v_first.variant_weight <> 100 THEN
-    RAISE EXCEPTION 'a single-option hourly block must resolve as 100 percent';
+    RAISE EXCEPTION 'a single-option hourly block must resolve as 100 percent (found=%, schedule_id=%, variant_key=%, variant_weight=%, source_type=%, day_type=%, start_time=%, end_time=%)',
+      FOUND, v_first.schedule_id, v_first.variant_key, v_first.variant_weight,
+      v_first.source_type, v_first.day_type, v_first.start_time, v_first.end_time;
   END IF;
 END;
 $hourly_schedule_option_smoke$;
