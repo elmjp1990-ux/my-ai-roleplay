@@ -73,6 +73,8 @@ jobs:
         run: node scripts/build-vercel-static.mjs
       - name: Verify deployed files and local asset references
         run: node scripts/test-vercel-static-output.mjs
+      - name: Verify Vercel security response headers
+        run: node scripts/test-vercel-security-headers.mjs
       - name: Parse shared core utilities module
         run: node --check core-utils.js
       - name: Verify shared core utilities contract
