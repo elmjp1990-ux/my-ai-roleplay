@@ -3,17 +3,39 @@ name: Optimize brand and encounter image assets
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    paths:
-      - "index.html"
-      - "LOGO_WEBLOGO.png"
-      - "LOGO_WEBICON.png"
-      - "Prosperous_daytime_cityscape_pai…_2K_20261027142908 (1).webp"
-      - "scripts/optimize-brand-assets.mjs"
-      - ".github/workflows/optimize-brand-assets.yml"
 
 jobs:
-  optimize:
+  detect-assets:
     if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      assets_changed: ${{ steps.filter.outputs.assets_changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Detect whether image source inputs changed
+        id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed_files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          if printf '%s\\n' "$changed_files" | grep -Fqx -e 'index.html' -e 'LOGO_WEBLOGO.png' -e 'LOGO_WEBICON.png' -e 'Prosperous_daytime_cityscape_pai…_2K_20261027142908 (1).webp' -e 'scripts/optimize-brand-assets.mjs' -e '.github/workflows/optimize-brand-assets.yml'; then
+            echo "assets_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "assets_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  optimize:
+    needs: detect-assets
+    if: needs.detect-assets.outputs.assets_changed == 'true' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -42,7 +64,8 @@ jobs:
           retention-days: 1
 
   commit-optimized-assets:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    needs: [detect-assets, optimize]
+    if: needs.detect-assets.outputs.assets_changed == 'true' && github.event.pull_request.head.repo.full_name == github.repository
     needs: optimize
     runs-on: ubuntu-latest
     permissions:
