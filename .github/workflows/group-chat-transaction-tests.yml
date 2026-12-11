@@ -16,6 +16,7 @@ on:
       - "index.html"
       - "index-shell.css"
       - "scripts/test-group-memory-summary.mjs"
+      - "scripts/test-memory-summary-owner-isolation.mjs"
       - "supabase/tests/group-memory-summary-scenarios.sql"
 
       - ".github/workflows/group-chat-transaction-tests.yml"
@@ -112,8 +113,11 @@ jobs:
       - name: Apply active memory capacity migration
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261203120000_story_memory_capacity_queue.sql
 
+      - name: Apply memory-summary owner isolation migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211030000_memory_summary_owner_guard.sql
+
       - name: Verify group AI memory summary ownership and editing
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/group-memory-summary-scenarios.sql && node scripts/test-group-memory-summary.mjs
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/group-memory-summary-scenarios.sql && node scripts/test-group-memory-summary.mjs && node scripts/test-memory-summary-owner-isolation.mjs
       - name: Apply group-turn suggestion persistence
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261116150000_group_turn_suggested_replies.sql
 
