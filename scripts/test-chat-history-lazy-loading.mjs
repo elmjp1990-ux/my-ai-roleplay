@@ -202,6 +202,15 @@ assert.match(renderConversation, /refresh:button\.dataset\.chatHistoryAction==='
   "the retry control must be able to retry a previously loaded session");
 const renderMessages = between("function renderMessages(scroll = true)", "function memorySize");
 assert.match(renderMessages, /載入更早的訊息/);
+assert.match(renderMessages, /position:sticky;top:0;z-index:5/,
+  "single-chat older-history control must stay visibly above the opening row at the top of the scroll pane");
+const renderGroup = between("function renderGroupConversation()", "let groupBackgroundTimer");
+assert.match(renderGroup, /const messageRows=groupHistoryControl\+initialOpeningRow\+g\.messages/,
+  "group history control must be the first row inside the scroll pane, before the scene opening");
+assert.match(renderGroup, /position:sticky;top:0;z-index:5/,
+  "group older-history control must stay visibly above the scene opening");
+assert.match(renderGroup, /groupMessages\.querySelector\('\[data-history-top-control\]'\)/,
+  "group scroll visibility must track the control rendered inside the message pane");
 assert.match(renderMessages, /s\.cloudMessagesErrorOlder\?'older':'retry'/,
   "a failed older page must retry the same cursor instead of refreshing the newest page");
 assert.match(renderMessages, /重新載入/);

@@ -6528,7 +6528,14 @@ function renderGroupConversation() {
   const initialOpeningRow=initialOpening
     ? '<div class="message group-opening-message"><div class="message-content">'+renderGroupOpeningContent(initialOpening,roleplayRoles)+'</div></div>'
     : '';
-  const messageRows=initialOpeningRow+g.messages.map(m=>{
+  const groupHistoryControl=(g.searchJump||g.historyHasMore||g.historyError)
+    ? '<div class="chat-history-control" style="position:sticky;top:0;z-index:5;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:8px 0 10px;background:var(--panel)">'+
+      (g.searchJump?'<button type="button" class="ghost small" data-chat-search-return-latest="group">返回最新訊息</button>':'')+
+      (g.historyHasMore?'<button type="button" class="ghost small" data-history-top-control hidden data-action="group-history-load-older" '+(g.historyLoading?'disabled':'')+'>'+(g.historyLoading?'正在載入較早訊息…':'載入更早的訊息')+'</button>':'')+
+      (g.historyError?'<span class="small muted" role="status">'+e(g.historyError)+'</span>':'')+
+      '</div>'
+    : '';
+  const messageRows=groupHistoryControl+initialOpeningRow+g.messages.map(m=>{
     const member=group.members.find(x=>m.characterId&&x.characterId===m.characterId) ||
       group.members.find(x=>m.speaker===x.name || String(m.speaker||'').startsWith((x.name||'')+' · '));
     const avatar=avatarURL(member?.avatar_url || member?.image);
@@ -6583,11 +6590,6 @@ function renderGroupConversation() {
             </div>
           </div>
         </div>
-        <div class="group-history-pagination" style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:8px 0 2px">
-          ${g.searchJump?'<button type="button" class="ghost small" data-chat-search-return-latest="group">返回最新訊息</button>':''}
-          ${g.historyHasMore?'<button type="button" class="ghost small" data-history-top-control hidden data-action="group-history-load-older" '+(g.historyLoading?'disabled':'')+'>'+(g.historyLoading?'正在載入較早訊息…':'載入更早的訊息')+'</button>':''}
-          ${g.historyError?'<span class="small muted" role="status">'+e(g.historyError)+'</span>':''}
-        </div>
         <div class="messages" id="groupMessages">${messageRows}${typingHTML}</div>
         <form class="composer" data-form="group-message">
           ${conversationSuggestionsHTML({
@@ -6622,11 +6624,11 @@ function renderGroupConversation() {
   // Keep the newest group messages in view when opening or re-rendering the chat.
   const groupMessages=$('groupMessages');
   if(groupMessages) {
-    bindHistoryTopControl(groupMessages,()=>document.querySelector('.group-history-pagination [data-history-top-control]'),false);
+    bindHistoryTopControl(groupMessages,()=>groupMessages.querySelector('[data-history-top-control]'),false);
     const anchor=g.historyScrollAnchor;
     g.historyScrollAnchor=null;
     if(anchor){
-      const restore=()=>{if(groupMessages.isConnected&&route.page==='group'&&route.id===group.id&&groupPrototype.active?.id===group.id){restoreChatScrollAnchor(groupMessages,anchor);syncHistoryTopControl(groupMessages,document.querySelector('.group-history-pagination [data-history-top-control]'));}};
+      const restore=()=>{if(groupMessages.isConnected&&route.page==='group'&&route.id===group.id&&groupPrototype.active?.id===group.id){restoreChatScrollAnchor(groupMessages,anchor);syncHistoryTopControl(groupMessages,groupMessages.querySelector('[data-history-top-control]'));}};
       requestAnimationFrame(restore);
     }else if(!g.searchJump){
       const scrollToLatest=()=>{
@@ -6634,8 +6636,8 @@ function renderGroupConversation() {
           groupMessages.scrollTop=groupMessages.scrollHeight;
         }
       };
-      requestAnimationFrame(()=>{scrollToLatest();syncHistoryTopControl(groupMessages,document.querySelector('.group-history-pagination [data-history-top-control]'));requestAnimationFrame(scrollToLatest);});
-      setTimeout(()=>{scrollToLatest();syncHistoryTopControl(groupMessages,document.querySelector('.group-history-pagination [data-history-top-control]'));},80);
+      requestAnimationFrame(()=>{scrollToLatest();syncHistoryTopControl(groupMessages,groupMessages.querySelector('[data-history-top-control]'));requestAnimationFrame(scrollToLatest);});
+      setTimeout(()=>{scrollToLatest();syncHistoryTopControl(groupMessages,groupMessages.querySelector('[data-history-top-control]'));},80);
     }
   }
 }
@@ -8083,8 +8085,8 @@ function renderMessages(scroll = true) {
   const oldScroll = $('messages').scrollTop;
   const historyControl=s.cloudOwned
     ?((s.cloudSearchJump?'<div class="small muted" style="text-align:center;padding:6px">已定位到搜尋結果附近　<button type="button" class="ghost small" data-chat-search-return-latest="single">返回最新訊息</button></div>':'')+(s.cloudMessagesLoading?'<div class="small muted" style="text-align:center;padding:10px">正在載入聊天紀錄…</div>'
-      :s.cloudMessagesError?'<div class="small muted" style="text-align:center;padding:10px"><span>'+e(s.cloudMessagesError)+'</span> <button type="button" data-chat-history-action="'+(s.cloudMessagesErrorOlder?'older':'retry')+'">'+(s.cloudMessagesErrorOlder?'重試載入較早訊息':'重新載入')+'</button></div>'
-      :s.cloudHasMoreMessages?'<div data-history-top-control hidden style="text-align:center;padding:10px"><button type="button" data-chat-history-action="older">載入更早的訊息</button></div>':''))
+      :s.cloudMessagesError?'<div data-history-top-control style="position:sticky;top:0;z-index:5;text-align:center;padding:10px;background:var(--panel);border-radius:10px"><span>'+e(s.cloudMessagesError)+'</span> <button type="button" data-chat-history-action="'+(s.cloudMessagesErrorOlder?'older':'retry')+'">'+(s.cloudMessagesErrorOlder?'重試載入較早訊息':'重新載入')+'</button></div>'
+      :s.cloudHasMoreMessages?'<div data-history-top-control hidden style="position:sticky;top:0;z-index:5;text-align:center;padding:10px;background:var(--panel);border-radius:10px"><button type="button" data-chat-history-action="older">載入更早的訊息</button></div>':''))
     :'';
   $('messages').innerHTML = historyControl + s.messages.filter(m => !(m.role === 'user' && [GROUP_CONTINUE_SENTINEL, ENCOUNTER_DISCOVERY_SENTINEL].includes(String(m.text||'').trim()))).map(m => {
     const user = m.role === 'user';
