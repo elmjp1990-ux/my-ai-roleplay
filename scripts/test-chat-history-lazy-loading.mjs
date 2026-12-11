@@ -201,7 +201,8 @@ assert.match(renderConversation, /loadCloudSessionMessages\(s\.id,\{refresh:true
 assert.match(renderConversation, /refresh:button\.dataset\.chatHistoryAction==='retry'/,
   "the retry control must be able to retry a previously loaded session");
 const renderMessages = between("function renderMessages(scroll = true)", "function memorySize");
-assert.match(renderMessages, /\$('messages'\)\.innerHTML = historyControl \+ s\.messages/);
+assert.ok(renderMessages.includes("$('messages').innerHTML = historyControl + s.messages"),
+  "the history control must be rendered as the first in-flow row of the scrollable transcript");
 assert.match(renderMessages, /s\.cloudOwned && s\.cloudHasMoreMessages && m\.id === 'opening-' \+ s\.id/,
   "the synthetic opening must stay hidden until every older single-chat page has loaded");
 assert.doesNotMatch(renderMessages, /chatHistoryTopbar|position:sticky|data-history-top-control/,
