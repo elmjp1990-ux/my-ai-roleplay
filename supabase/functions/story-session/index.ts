@@ -124,6 +124,7 @@ Deno.serve(async (request: Request) => {
         : storyQuery.eq("visibility", "public");
       const { data: characterStory, error: storyError } = await scopedStoryQuery
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (storyError) return json({ error: "character_story_lookup_failed" }, 503);
@@ -241,6 +242,7 @@ Deno.serve(async (request: Request) => {
     : storyQuery.eq("visibility", "public");
   const { data: characterStory, error: storyError } = await scopedStoryQuery
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (storyError) return json({ error: "character_story_lookup_failed" }, 503);

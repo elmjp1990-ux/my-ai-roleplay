@@ -5357,13 +5357,14 @@ async function createStorySession(characterId, originMode, sourceEncounterSessio
 
 async function findExistingStoryChatSessionFallback(client,userId,characterId) {
   const {data:sessionRows,error:sessionError}=await client.from('chat_sessions')
-    .select('id,updated_at,chat_mode,session_data')
+    .select('id,updated_at,chat_mode,status,session_data')
     .eq('user_id',userId).eq('character_id',characterId).is('deleted_at',null)
     .order('updated_at',{ascending:false}).order('id',{ascending:false}).limit(10);
   if(sessionError)throw sessionError;
   const candidates=(sessionRows||[]).filter(row=>{
     const data=row.session_data&&typeof row.session_data==='object'&&!Array.isArray(row.session_data)?row.session_data:{};
     return row.chat_mode!=='encounter'&&
+      row.status!=='archived'&&data.archived!==true&&
       !(data.encounter&&typeof data.encounter==='object'&&!Array.isArray(data.encounter))&&
       data.encounterMode!==true&&data.encounterMode!=='true'&&
       !String(data.encounterPlace||'').trim();
