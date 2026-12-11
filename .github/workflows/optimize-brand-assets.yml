@@ -31,7 +31,7 @@ jobs:
           set -euo pipefail
           git fetch origin "$BASE_SHA" --depth=1
           changed_files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
-          if printf '%s\\n' "$changed_files" | grep -Fqx -e 'index.html' -e 'LOGO_WEBLOGO.png' -e 'LOGO_WEBICON.png' -e 'Prosperous_daytime_cityscape_pai…_2K_20261027142908 (1).webp' -e 'scripts/optimize-brand-assets.mjs' -e '.github/workflows/optimize-brand-assets.yml'; then
+          if printf '%s\n' "$changed_files" | grep -Fqx -e 'index.html' -e 'LOGO_WEBLOGO.png' -e 'LOGO_WEBICON.png' -e 'Prosperous_daytime_cityscape_pai…_2K_20261027142908 (1).webp' -e 'scripts/optimize-brand-assets.mjs' -e '.github/workflows/optimize-brand-assets.yml'; then
             echo "assets_changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "assets_changed=false" >> "$GITHUB_OUTPUT"
@@ -91,11 +91,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_files=$'LOGO_WEBICON.webp\\nLOGO_WEBLOGO.webp\\nencounter-default-scene.webp'
-          actual_files="$(find "$ASSET_DIR" -mindepth 1 -maxdepth 1 -printf '%f\\n' | sort)"
+          expected_files=$'LOGO_WEBICON.webp\nLOGO_WEBLOGO.webp\nencounter-default-scene.webp'
+          actual_files="$(find "$ASSET_DIR" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)"
           if [[ "$actual_files" != "$expected_files" ]]; then
             echo "Unexpected artifact contents"
-            printf 'Expected:\\n%s\\nActual:\\n%s\\n' "$expected_files" "$actual_files"
+            printf 'Expected:\n%s\nActual:\n%s\n' "$expected_files" "$actual_files"
             exit 1
           fi
 
