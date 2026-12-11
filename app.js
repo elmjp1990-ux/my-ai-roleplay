@@ -6525,17 +6525,17 @@ function renderGroupConversation() {
   const initialOpening=String(initialScene?.description||'').trim();
   // The scene opening is independent of paginated chat_group_messages.
   // Keep it visible exactly once at the top while older pages are loaded.
-  const initialOpeningRow=initialOpening
+  const initialOpeningRow=initialOpening && !g.historyHasMore
     ? '<div class="message group-opening-message"><div class="message-content">'+renderGroupOpeningContent(initialOpening,roleplayRoles)+'</div></div>'
     : '';
   const groupHistoryControl=(g.searchJump||g.historyHasMore||g.historyError)
-    ? '<div class="chat-history-control" style="position:sticky;top:0;z-index:5;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:8px 0 10px;background:var(--panel)">'+
+    ? '<div class="chat-history-control">'+
       (g.searchJump?'<button type="button" class="ghost small" data-chat-search-return-latest="group">返回最新訊息</button>':'')+
-      (g.historyHasMore?'<button type="button" class="ghost small" data-history-top-control hidden data-action="group-history-load-older" '+(g.historyLoading?'disabled':'')+'>'+(g.historyLoading?'正在載入較早訊息…':'載入更早的訊息')+'</button>':'')+
+      (g.historyHasMore?'<button type="button" class="ghost small" data-action="group-history-load-older" '+(g.historyLoading?'disabled':'')+'>'+(g.historyLoading?'正在載入較早訊息…':'載入更早的訊息')+'</button>':'')+
       (g.historyError?'<span class="small muted" role="status">'+e(g.historyError)+'</span>':'')+
       '</div>'
     : '';
-  const messageRows=groupHistoryControl+initialOpeningRow+g.messages.map(m=>{
+  const messageRows=initialOpeningRow+g.messages.map(m=>{
     const member=group.members.find(x=>m.characterId&&x.characterId===m.characterId) ||
       group.members.find(x=>m.speaker===x.name || String(m.speaker||'').startsWith((x.name||'')+' · '));
     const avatar=avatarURL(member?.avatar_url || member?.image);
@@ -6590,6 +6590,7 @@ function renderGroupConversation() {
             </div>
           </div>
         </div>
+        <div class="chat-history-topbar" id="groupChatHistoryTopbar" aria-live="polite">${groupHistoryControl}</div>
         <div class="messages" id="groupMessages">${messageRows}${typingHTML}</div>
         <form class="composer" data-form="group-message">
           ${conversationSuggestionsHTML({
@@ -6624,11 +6625,10 @@ function renderGroupConversation() {
   // Keep the newest group messages in view when opening or re-rendering the chat.
   const groupMessages=$('groupMessages');
   if(groupMessages) {
-    bindHistoryTopControl(groupMessages,()=>groupMessages.querySelector('[data-history-top-control]'),false);
     const anchor=g.historyScrollAnchor;
     g.historyScrollAnchor=null;
     if(anchor){
-      const restore=()=>{if(groupMessages.isConnected&&route.page==='group'&&route.id===group.id&&groupPrototype.active?.id===group.id){restoreChatScrollAnchor(groupMessages,anchor);syncHistoryTopControl(groupMessages,groupMessages.querySelector('[data-history-top-control]'));}};
+      const restore=()=>{if(groupMessages.isConnected&&route.page==='group'&&route.id===group.id&&groupPrototype.active?.id===group.id){restoreChatScrollAnchor(groupMessages,anchor);}};
       requestAnimationFrame(restore);
     }else if(!g.searchJump){
       const scrollToLatest=()=>{
@@ -6636,8 +6636,8 @@ function renderGroupConversation() {
           groupMessages.scrollTop=groupMessages.scrollHeight;
         }
       };
-      requestAnimationFrame(()=>{scrollToLatest();syncHistoryTopControl(groupMessages,groupMessages.querySelector('[data-history-top-control]'));requestAnimationFrame(scrollToLatest);});
-      setTimeout(()=>{scrollToLatest();syncHistoryTopControl(groupMessages,groupMessages.querySelector('[data-history-top-control]'));},80);
+      requestAnimationFrame(()=>{scrollToLatest();requestAnimationFrame(scrollToLatest);});
+      setTimeout(scrollToLatest,80);
     }
   }
 }
@@ -7823,6 +7823,7 @@ function renderConversation() {
             </div>
           </div>
         </div>
+        <div class="chat-history-topbar" id="chatHistoryTopbar" aria-live="polite"></div>
         <div class="messages" id="messages"></div>
         <form class="composer" data-form="message">
           <div id="conversationSuggestions">${conversationSuggestionsHTML(s)}</div>
@@ -7854,9 +7855,8 @@ function renderConversation() {
     ? 'none'
     : `url(${JSON.stringify(safeImage(c.image))})`;
   panel.style.setProperty('--chat-photo',initialChatPhoto);
-  const messagesNode=$('messages');
-  bindHistoryTopControl(messagesNode);
-  if(messagesNode)messagesNode.addEventListener('click',event=>{
+  const historyTopbar=$('chatHistoryTopbar');
+  if(historyTopbar)historyTopbar.addEventListener('click',event=>{
     const button=event.target.closest('[data-chat-history-action]');
     if(!button)return;
     event.preventDefault();
@@ -8066,17 +8066,6 @@ function parsePlatformCommand(raw) {
   const match = String(raw || '').trim().match(/^\/([a-zA-Z][\w-]*)(?:\s+([\s\S]*))?$/u);
   return match ? {type:'platform',name:match[1].toLowerCase(),args:match[2] || ''} : {type:'none'};
 }
-function syncHistoryTopControl(messagesNode,controlNode=messagesNode?.querySelector('[data-history-top-control]')) {
-  if(!messagesNode||!controlNode)return;
-  const hasOverflow=messagesNode.scrollHeight>messagesNode.clientHeight+8;
-  controlNode.hidden=hasOverflow&&messagesNode.scrollTop>24;
-}
-function bindHistoryTopControl(messagesNode,controlGetter=()=>messagesNode?.querySelector('[data-history-top-control]'),syncImmediately=true) {
-  if(!messagesNode||messagesNode.dataset.historyTopControlBound==='true')return;
-  messagesNode.dataset.historyTopControlBound='true';
-  messagesNode.addEventListener('scroll',()=>syncHistoryTopControl(messagesNode,controlGetter()),{passive:true});
-  if(syncImmediately)syncHistoryTopControl(messagesNode,controlGetter());
-}
 function renderMessages(scroll = true) {
   if (!$('messages')) return;
   const s = currentSession();
@@ -8085,10 +8074,12 @@ function renderMessages(scroll = true) {
   const oldScroll = $('messages').scrollTop;
   const historyControl=s.cloudOwned
     ?((s.cloudSearchJump?'<div class="small muted" style="text-align:center;padding:6px">已定位到搜尋結果附近　<button type="button" class="ghost small" data-chat-search-return-latest="single">返回最新訊息</button></div>':'')+(s.cloudMessagesLoading?'<div class="small muted" style="text-align:center;padding:10px">正在載入聊天紀錄…</div>'
-      :s.cloudMessagesError?'<div data-history-top-control style="position:sticky;top:0;z-index:5;text-align:center;padding:10px;background:var(--panel);border-radius:10px"><span>'+e(s.cloudMessagesError)+'</span> <button type="button" data-chat-history-action="'+(s.cloudMessagesErrorOlder?'older':'retry')+'">'+(s.cloudMessagesErrorOlder?'重試載入較早訊息':'重新載入')+'</button></div>'
-      :s.cloudHasMoreMessages?'<div data-history-top-control hidden style="position:sticky;top:0;z-index:5;text-align:center;padding:10px;background:var(--panel);border-radius:10px"><button type="button" data-chat-history-action="older">載入更早的訊息</button></div>':''))
+      :s.cloudMessagesError?'<div class="chat-history-control"><span>'+e(s.cloudMessagesError)+'</span> <button type="button" data-chat-history-action="'+(s.cloudMessagesErrorOlder?'older':'retry')+'">'+(s.cloudMessagesErrorOlder?'重試載入較早訊息':'重新載入')+'</button></div>'
+      :s.cloudHasMoreMessages?'<div class="chat-history-control"><button type="button" data-chat-history-action="older">載入更早的訊息</button></div>':''))
     :'';
-  $('messages').innerHTML = historyControl + s.messages.filter(m => !(m.role === 'user' && [GROUP_CONTINUE_SENTINEL, ENCOUNTER_DISCOVERY_SENTINEL].includes(String(m.text||'').trim()))).map(m => {
+  const historyTopbar=$('chatHistoryTopbar');
+  if(historyTopbar){historyTopbar.innerHTML=historyControl;historyTopbar.hidden=!historyControl;}
+  $('messages').innerHTML = s.messages.filter(m => !(m.role === 'user' && [GROUP_CONTINUE_SENTINEL, ENCOUNTER_DISCOVERY_SENTINEL].includes(String(m.text||'').trim()))).map(m => {
     const user = m.role === 'user';
     const roles = [{id:c.id,name:c.name,image:c.image || c.avatar_url}];
     // Role prefixes can appear in AI replies as well as player-authored text.
@@ -8119,7 +8110,6 @@ function renderMessages(scroll = true) {
   }).join('');
   if(s.activeTurnInFlight)$('messages').insertAdjacentHTML('beforeend',conversationTypingIndicatorHTML());
   $('messages').scrollTop = scroll ? $('messages').scrollHeight : oldScroll;
-  syncHistoryTopControl($('messages'));
   const loadingHistory=!!(s.cloudOwned&&!s.cloudMessagesLoaded);
   const sendButton=$('view')?.querySelector('.chat-main .composer-send');
   if(sendButton){

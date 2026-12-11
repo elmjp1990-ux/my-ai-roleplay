@@ -287,6 +287,22 @@ BEGIN
 END;
 $trusted_encounter_resolver_persists_decision$;
 
+-- The current-time preview fixture uses a moving time window and can overlap
+-- any of the fixed 06:30, 07:30, and 08:30 replay cases depending on CI start time.
+-- Keep it active for the current-time resolver check above, then isolate it for all
+-- fixed-time hourly assertions and restore it after the NULL-greeting case.
+DO $isolate_current_time_preview_fixture$
+BEGIN
+  UPDATE public.character_schedules
+  SET is_active = false
+  WHERE id = '00000000-0000-4000-8000-000000000040'::uuid
+    AND is_active IS TRUE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'hourly schedule smoke could not isolate the current-time preview fixture';
+  END IF;
+END;
+$isolate_current_time_preview_fixture$;
+
 DO $hourly_schedule_option_smoke$
 DECLARE
   v_first record;
@@ -336,25 +352,12 @@ BEGIN
     '2026-11-17T07:30:00+08:00'::timestamptz
   );
   IF NOT FOUND OR v_first.variant_key <> 'option_1' OR v_first.variant_weight <> 100 THEN
-    RAISE EXCEPTION 'a single-option hourly block must resolve as 100 percent';
+    RAISE EXCEPTION 'a single-option hourly block must resolve as 100 percent (found=%, schedule_id=%, variant_key=%, variant_weight=%, source_type=%, day_type=%, start_time=%, end_time=%)',
+      FOUND, v_first.schedule_id, v_first.variant_key, v_first.variant_weight,
+      v_first.source_type, v_first.day_type, v_first.start_time, v_first.end_time;
   END IF;
 END;
 $hourly_schedule_option_smoke$;
-
--- The current-time preview fixture overlaps 08:30 on the fixed replay date
--- when CI runs during that clock window. Isolate it while asserting the separate
--- 08:00 NULL-greeting occurrence; the preview fixture is restored immediately after.
-DO $isolate_null_greeting_fixture$
-BEGIN
-  UPDATE public.character_schedules
-  SET is_active = false
-  WHERE id = '00000000-0000-4000-8000-000000000040'::uuid
-    AND is_active IS TRUE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'null greeting smoke could not isolate the current-time preview fixture';
-  END IF;
-END;
-$isolate_null_greeting_fixture$;
 
 DO $null_hourly_greeting_smoke$
 DECLARE

@@ -8,11 +8,11 @@ import {
   POYOZZ_PLAYER_AGENCY_BOUNDARY,
 } from "./roleplay-response-guidelines.ts";
 
-Deno.test("single and group prompts require one-shot 800+ character roleplay replies", () => {
-  assertEquals(POYOZZ_ROLEPLAY_MIN_REPLY_CHARS, 800);
+Deno.test("single and group prompts require one-shot 600+ character roleplay replies", () => {
+  assertEquals(POYOZZ_ROLEPLAY_MIN_REPLY_CHARS, 600);
   for (const mode of ["single", "group"] as const) {
     const prompt = buildRoleplayResponseGuidelines(mode);
-    assertEquals(prompt.includes("至少 800 個中文字元"), true);
+    assertEquals(prompt.includes("至少 600 個中文字元"), true);
     assertEquals(prompt.includes("只產生兩則有效建議，系統只補一則"), true);
     assertEquals(prompt.includes("續寫"), false);
     assertEquals(prompt.includes("再次呼叫"), false);

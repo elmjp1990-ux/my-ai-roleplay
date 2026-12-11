@@ -129,8 +129,8 @@ assert.match(messageLoader, /session\.messages=\[syntheticOpening,\.\.\.session\
 assert.match(messageLoader, /cloudSessionDataLoaded=true/);
 assert.match(frontend, /startsWith\('opening-'\).*getBoundingClientRect/s,
   "scroll anchoring must use a real chat message rather than the synthetic opening row");
-assert.match(frontend, /const initialOpeningRow=initialOpening\s*\?/,
-  "group opening must remain visible while older group message pages are available");
+assert.match(frontend, /const initialOpeningRow=initialOpening && !g\.historyHasMore/,
+  "group opening must appear only after all older message pages are loaded, below the external history bar");
 assert.match(messageLoader, /readDeletedChatTombstones/);
 assert.match(messageLoader, /session\.cloudMessagesLoading=false/);
 
@@ -201,16 +201,18 @@ assert.match(renderConversation, /loadCloudSessionMessages\(s\.id,\{refresh:true
 assert.match(renderConversation, /refresh:button\.dataset\.chatHistoryAction==='retry'/,
   "the retry control must be able to retry a previously loaded session");
 const renderMessages = between("function renderMessages(scroll = true)", "function memorySize");
-assert.match(renderMessages, /載入更早的訊息/);
-assert.match(renderMessages, /position:sticky;top:0;z-index:5/,
-  "single-chat older-history control must stay visibly above the opening row at the top of the scroll pane");
+assert.match(renderMessages, /chatHistoryTopbar/);
+assert.match(renderMessages, /historyTopbar\.innerHTML=historyControl/);
+assert.doesNotMatch(renderMessages, /position:sticky|data-history-top-control/,
+  "single-chat pagination must not be positioned or hidden inside the message scroller");
 const renderGroup = between("function renderGroupConversation()", "let groupBackgroundTimer");
-assert.match(renderGroup, /const messageRows=groupHistoryControl\+initialOpeningRow\+g\.messages/,
-  "group history control must be the first row inside the scroll pane, before the scene opening");
-assert.match(renderGroup, /position:sticky;top:0;z-index:5/,
-  "group older-history control must stay visibly above the scene opening");
-assert.match(renderGroup, /groupMessages\.querySelector\('\[data-history-top-control\]'\)/,
-  "group scroll visibility must track the control rendered inside the message pane");
+assert.match(renderGroup, /chat-history-topbar" id="groupChatHistoryTopbar"/);
+assert.match(renderGroup, /const messageRows=initialOpeningRow\+g\.messages/);
+assert.match(renderGroup, /groupChatHistoryTopbar/);
+assert.doesNotMatch(renderGroup, /position:sticky|data-history-top-control|bindHistoryTopControl|syncHistoryTopControl/,
+  "group pagination must remain outside the message scroller and use no scroll-position visibility hooks");
+assert.match(renderConversation, /chat-history-topbar" id="chatHistoryTopbar"/);
+assert.match(renderConversation, /historyTopbar\.addEventListener\('click'/);
 assert.match(renderMessages, /s\.cloudMessagesErrorOlder\?'older':'retry'/,
   "a failed older page must retry the same cursor instead of refreshing the newest page");
 assert.match(renderMessages, /重新載入/);

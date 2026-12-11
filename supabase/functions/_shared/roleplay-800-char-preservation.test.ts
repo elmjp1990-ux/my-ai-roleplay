@@ -88,17 +88,17 @@ Deno.test("10 Group parser preserves long valid content below its 20,000-charact
   assertEquals(parsed.envelope?.speeches[0].content, "江辰遠：" + content);
 });
 
-Deno.test("Shared prompt and JSON schemas consistently describe the 800-character main-reply requirement", () => {
-  assertEquals(POYOZZ_ROLEPLAY_MIN_REPLY_CHARS, 800);
+Deno.test("Shared prompt and JSON schemas consistently describe the 600-character main-reply requirement", () => {
+  assertEquals(POYOZZ_ROLEPLAY_MIN_REPLY_CHARS, 600);
   for (const mode of ["single", "group"] as const) {
-    assertEquals(buildRoleplayResponseGuidelines(mode).includes("至少 800 個中文字元"), true);
+    assertEquals(buildRoleplayResponseGuidelines(mode).includes("至少 600 個中文字元"), true);
   }
   assertEquals(
-    String(STORY_TURN_RESPONSE_FORMAT.json_schema.schema.properties.reply.description).includes("至少 800 個中文字元"),
+    String(STORY_TURN_RESPONSE_FORMAT.json_schema.schema.properties.reply.description).includes("至少 600 個中文字元"),
     true,
   );
   assertEquals(
-    String(GROUP_TURN_RESPONSE_FORMAT.json_schema.schema.properties.speeches.description).includes("至少 800 個中文字元"),
+    String(GROUP_TURN_RESPONSE_FORMAT.json_schema.schema.properties.speeches.description).includes("至少 600 個中文字元"),
     true,
   );
 });

@@ -6,7 +6,7 @@ export const STORY_TURN_RESPONSE_FORMAT = {
     schema: {
       type: "object",
       properties: {
-        reply: { type: "string", description: "長篇主回覆至少 800 個中文字元，目標 800 至 1100 個中文字元；只計 reply 字串正文，絕不可把手機、好感、世界狀態、建議回覆或 JSON 其他欄位算入字數。動作與對白交錯呈現。" },
+        reply: { type: "string", description: "長篇主回覆至少 600 個中文字元，目標 600 至 800 個中文字元；只計 reply 字串正文，絕不可把手機、好感、世界狀態、建議回覆或 JSON 其他欄位算入字數。動作與對白交錯呈現。" },
         relationship_event: {
           anyOf: [
             {
@@ -99,7 +99,7 @@ export const GROUP_TURN_RESPONSE_FORMAT = {
       properties: {
         speeches: {
           type: "array",
-          description: "所有角色 speeches.content 正文合計至少 800 個中文字元，目標 800 至 1100 個中文字元；只計 speeches.content，不計其他欄位。",
+          description: "所有角色 speeches.content 正文合計至少 600 個中文字元，目標 600 至 800 個中文字元；只計 speeches.content，不計其他欄位。",
           items: {
             type: "object",
             properties: {
