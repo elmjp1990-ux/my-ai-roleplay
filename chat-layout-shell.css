@@ -3,3 +3,14 @@ body.chat-page .chat-main,body.conversation .chat-main,body.group-chat-page .cha
 body.chat-page .chat-heading,body.conversation .chat-heading,body.group-chat-page .chat-heading{box-sizing:border-box;width:100%;margin:0;border-left:0!important;border-right:0!important;border-top:0!important;border-radius:0!important;}
 body.chat-page .composer,body.conversation .composer,body.group-chat-page .composer{box-sizing:border-box;width:100%;margin:0;border-left:0!important;border-right:0!important;border-bottom:0!important;border-radius:0!important;}
 body.chat-page .messages,body.conversation .messages,body.group-chat-page .messages{width:100%;max-width:none;}
+
+/* Mobile chat viewport: preserve a precise 1px gutter without shrinking message bubbles. */
+@media(max-width:767px){
+  body.conversation .chat-main,
+  body.group-chat-page:not(:has(.group-wizard)) .chat-main {
+    box-sizing:border-box;
+    width:calc(100% - 2px);
+    max-width:none;
+    margin-inline:1px;
+  }
+}
