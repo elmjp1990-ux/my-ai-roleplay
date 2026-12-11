@@ -151,6 +151,13 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
       }else if(!session.messages.some(message=>message.id===openingId)){
         session.messages.unshift({id:openingId,role:'assistant',text:opening.text,at:Number(opening.at)||Date.now()});
       }
+      // The opening is a pinned, synthetic first row, not a timestamped chat message.
+      // Older-page merges sort real messages by created_at and must never move it
+      // into the middle of the transcript.
+      const syntheticOpening=session.messages.find(message=>message.id===openingId);
+      if(syntheticOpening){
+        session.messages=[syntheticOpening,...session.messages.filter(message=>message.id!==openingId)];
+      }
     }
     const newest=cloudMessages.at(-1);
     if(!older){
