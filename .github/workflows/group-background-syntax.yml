@@ -30,6 +30,9 @@ on:
       - main
       - feat/group-background-unified-album
 
+permissions:
+  contents: read
+
 jobs:
   inline-javascript-syntax:
     runs-on: ubuntu-latest
