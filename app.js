@@ -6528,11 +6528,12 @@ function renderGroupConversation() {
   const initialOpeningRow=initialOpening && !g.historyHasMore
     ? '<div class="message group-opening-message"><div class="message-content">'+renderGroupOpeningContent(initialOpening,roleplayRoles)+'</div></div>'
     : '';
-  const groupHistoryControl=(g.searchJump||g.historyHasMore||g.historyError)
+  const groupHistoryControl=(g.searchJump||g.historyHasMore||g.historyLoading||g.historyError)
     ? '<div class="chat-history-control">'+
       (g.searchJump?'<button type="button" class="ghost small" data-chat-search-return-latest="group">返回最新訊息</button>':'')+
-      (g.historyHasMore?'<button type="button" class="ghost small" data-action="group-history-load-older" '+(g.historyLoading?'disabled':'')+'>'+(g.historyLoading?'正在載入較早訊息…':'載入更早的訊息')+'</button>':'')+
-      (g.historyError?'<span class="small muted" role="status">'+e(g.historyError)+'</span>':'')+
+      (g.historyLoading?'<span class="small muted" role="status">正在載入聊天紀錄…</span>':'')+
+      (g.historyError?'<span class="small muted" role="status">'+e(g.historyError)+'</span> <button type="button" class="ghost small" data-chat-history-action="older">重試載入較早訊息</button>':'')+
+      (!g.historyLoading&&!g.historyError&&g.historyHasMore?'<button type="button" class="ghost small" data-chat-history-action="older">載入更早的訊息</button>':'')+
       '</div>'
     : '';
   const messageRows=groupHistoryControl+initialOpeningRow+g.messages.map(m=>{
@@ -6624,6 +6625,13 @@ function renderGroupConversation() {
   // Keep the newest group messages in view when opening or re-rendering the chat.
   const groupMessages=$('groupMessages');
   if(groupMessages) {
+    // Group and single chat share the same explicit click-to-load history contract.
+    groupMessages.addEventListener('click',event=>{
+      const button=event.target.closest('[data-chat-history-action]');
+      if(!button)return;
+      event.preventDefault();
+      if(button.dataset.chatHistoryAction==='older')void groupLoadOlderMessages();
+    });
     const anchor=g.historyScrollAnchor;
     g.historyScrollAnchor=null;
     if(anchor){
@@ -10191,7 +10199,6 @@ document.addEventListener('click',async event => {
       }
       case 'group-create':groupCreate();break;
       case 'group-send':groupSendTurn();break;
-      case 'group-history-load-older':groupLoadOlderMessages();break;
       case 'edit-group-message': {
         const message=groupPrototype.messages.find(item=>item.id===key);
         if(!isLatestEditableChatMessage(groupPrototype.messages,message,'type',['user','character'],groupPrototype.searchJump)) break;
