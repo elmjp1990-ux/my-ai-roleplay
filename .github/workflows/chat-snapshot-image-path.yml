@@ -11,10 +11,12 @@ on:
       - 'supabase/migrations/20261116170000_preserve_group_character_avatar_snapshots.sql'
       - 'supabase/migrations/20261116171000_allow_existing_chat_portrait_access.sql'
       - 'supabase/migrations/20261211053000_enforce_nsfw_age_gate_for_group_creation.sql'
+      - 'supabase/migrations/20261211060000_enforce_nsfw_age_gate_for_story_start.sql'
       - 'scripts/test-chat-snapshot-image-path.mjs'
       - 'supabase/tests/fixtures/chat-snapshot-avatar-base.sql'
       - 'supabase/tests/chat-snapshot-avatar-scenarios.sql'
       - 'supabase/tests/group-chat-nsfw-age-gate-scenarios.sql'
+      - 'supabase/tests/story-chat-nsfw-age-gate-scenarios.sql'
       - '.github/workflows/chat-snapshot-image-path.yml'
   push:
     branches:
@@ -60,8 +62,10 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261116170000_preserve_group_character_avatar_snapshots.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261116171000_allow_existing_chat_portrait_access.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211053000_enforce_nsfw_age_gate_for_group_creation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261211060000_enforce_nsfw_age_gate_for_story_start.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/chat-snapshot-avatar-scenarios.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/group-chat-nsfw-age-gate-scenarios.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/story-chat-nsfw-age-gate-scenarios.sql
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
