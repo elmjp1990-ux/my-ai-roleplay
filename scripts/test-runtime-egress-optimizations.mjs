@@ -68,10 +68,12 @@ assert.match(groupHistory,/existing=new Set/,
   "overlapping page results must not duplicate already loaded messages");
 assert.match(groupHistory,/historyScrollAnchor=before/,
   "loading older messages must preserve the reader's scroll position");
-assert.match(html,/data-action="group-history-load-older"/,
-  "the group conversation must expose a control for loading older history");
-assert.match(html,/case 'group-history-load-older':groupLoadOlderMessages\(\);break;/,
-  "the delegated action handler must load older group messages");
+assert.match(html,/data-chat-history-action="older"/,
+  "the group conversation must expose the shared explicit older-history button");
+assert.match(groupHistory,/groupMessages\.addEventListener\('click'/,
+  "group history must load only after the player clicks the same history control used by single chat");
+assert.doesNotMatch(html,/group-history-load-older/,
+  "the group-only auto/action path must not remain separate from single chat");
 
 const groupSend=between("async function groupSendTurn()","async function groupRefreshList()");
 assert.match(groupSend,/functions\.invoke\('group-chat-turn'/,"group sends must use the server-authoritative AI Edge Function");
