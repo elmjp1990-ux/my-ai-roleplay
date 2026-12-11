@@ -125,6 +125,10 @@ assert.match(messageLoader, /session\.cloudMessagesLoading=false/);
 
 const startChat = between("async function startChat(characterId)", "function visibleSessions");
 assert.match(startChat, /rpc\('find_existing_story_chat_session'/);
+assert.match(startChatRefresh, /data\.archived!==true/ ,
+  "the bounded fallback must never reuse an archived Story session");
+assert.match(startChatRefresh, /row\.status!=='archived'/ ,
+  "the bounded fallback must exclude rows archived by status as well as session metadata");
 assert.match(startChat, /onlySessionId:existingSessionId/);
 assert.match(startChat, /loadCloudSessionMessages\(existingSessionId,\{verifiedUser,refresh:true\}\)/);
 assert.doesNotMatch(startChat, /\.from\('chat_sessions'\)|\.from\('chat_messages'\)/);
