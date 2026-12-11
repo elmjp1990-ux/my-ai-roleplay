@@ -85,6 +85,10 @@ assert.match(hasUserHelper, /if\(session\?\.cloudHasUserMessage===false\)return 
 assert.ok(hasUserHelper.indexOf("cloudHasUserMessage===true") < hasUserHelper.indexOf("messages||[]"),
   "persisted marker should avoid scanning the entire transcript for chat-list rendering");
 
+const storySessionEdge = fs.readFileSync("supabase/functions/story-session/index.ts", "utf8");
+assert.equal((storySessionEdge.match(/\.order\("created_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: false \}\)/g)||[]).length,2,
+  "both Story opening reads must deterministically break created_at ties by descending story ID");
+
 const messageLoader = fs.readFileSync("chat-session-messages.js", "utf8");
 assert.match(messageLoader, /options\.refresh !== true/,
   "an explicit refresh must bypass the already-loaded short circuit");
@@ -125,10 +129,13 @@ assert.match(messageLoader, /session\.cloudMessagesLoading=false/);
 
 const startChat = between("async function startChat(characterId)", "function visibleSessions");
 assert.match(startChat, /rpc\('find_existing_story_chat_session'/);
-assert.match(startChatRefresh, /data\.archived!==true/ ,
+const storyStartFallback = between("async function findExistingStoryChatSessionFallback", "function isMissingRpcSchemaCacheError");
+assert.match(storyStartFallback, /data\.archived!==true/ ,
   "the bounded fallback must never reuse an archived Story session");
-assert.match(startChatRefresh, /row\.status!=='archived'/ ,
+assert.match(storyStartFallback, /row\.status!=='archived'/ ,
   "the bounded fallback must exclude rows archived by status as well as session metadata");
+assert.match(storyStartFallback, /chat_mode,status,session_data/ ,
+  "the bounded fallback must fetch the authoritative archive status");
 assert.match(startChat, /onlySessionId:existingSessionId/);
 assert.match(startChat, /loadCloudSessionMessages\(existingSessionId,\{verifiedUser,refresh:true\}\)/);
 assert.doesNotMatch(startChat, /\.from\('chat_sessions'\)|\.from\('chat_messages'\)/);
