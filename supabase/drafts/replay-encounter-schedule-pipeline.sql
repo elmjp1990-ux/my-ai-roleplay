@@ -140,6 +140,17 @@ INSERT INTO public.character_schedules (
 );
 SET LOCAL session_replication_role = origin;
 
+-- Keep the hourly weekday fixtures deterministic even when the synthetic schema
+-- already contains a calendar row for this date. The later special-event smoke
+-- deliberately changes this same date to a holiday and validates that behavior.
+INSERT INTO public.taiwan_calendar_days (calendar_date, day_type, holiday_name, source)
+VALUES ('2026-11-17'::date, 'workday', NULL, 'disposable_smoke_test')
+ON CONFLICT (calendar_date) DO UPDATE
+SET day_type = EXCLUDED.day_type,
+    holiday_name = EXCLUDED.holiday_name,
+    source = EXCLUDED.source,
+    updated_at = pg_catalog.now();
+
 -- Hourly AI schedules intentionally omit greeting text. The resolver must
 -- snapshot NULL source greetings as an empty string in its NOT NULL weather table.
 -- This is a synthetic fixture row with a deliberately nonexistent author; bypass
@@ -330,10 +341,27 @@ BEGIN
 END;
 $hourly_schedule_option_smoke$;
 
+-- The current-time preview fixture overlaps 08:30 on the fixed replay date
+-- when CI runs during that clock window. Isolate it while asserting the separate
+-- 08:00 NULL-greeting occurrence; the preview fixture is restored immediately after.
+DO $isolate_null_greeting_fixture$
+BEGIN
+  UPDATE public.character_schedules
+  SET is_active = false
+  WHERE id = '00000000-0000-4000-8000-000000000040'::uuid
+    AND is_active IS TRUE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'null greeting smoke could not isolate the current-time preview fixture';
+  END IF;
+END;
+$isolate_null_greeting_fixture$;
+
 DO $null_hourly_greeting_smoke$
 DECLARE
   v_result record;
   v_snapshot_greeting text;
+  v_result_found boolean;
+  v_snapshot_found boolean;
 BEGIN
   SELECT * INTO v_result
   FROM public.resolve_encounter_character_schedule(
@@ -342,20 +370,36 @@ BEGIN
     NULL,
     '2026-11-17T08:30:00+08:00'::timestamptz
   );
+  v_result_found := FOUND;
 
   SELECT encounter_greeting INTO v_snapshot_greeting
   FROM public.encounter_schedule_weather_decisions
   WHERE schedule_id = '00000000-0000-4000-8000-000000000023'::uuid
     AND scheduled_start_at = '2026-11-17T08:00:00+08:00'::timestamptz;
+  v_snapshot_found := FOUND;
 
-  IF NOT FOUND
+  IF NOT v_snapshot_found
+     OR NOT v_result_found
      OR v_result.schedule_id <> '00000000-0000-4000-8000-000000000023'::uuid
      OR v_result.encounter_greeting <> ''
      OR v_snapshot_greeting <> '' THEN
-    RAISE EXCEPTION 'a schedule without an encounter greeting must resolve with an empty snapshot, not fail';
+    RAISE EXCEPTION 'empty greeting snapshot mismatch: result_found=%, result_schedule_id=%, result_greeting=%, snapshot_found=%, snapshot_greeting=%',
+      v_result_found, v_result.schedule_id, v_result.encounter_greeting,
+      v_snapshot_found, v_snapshot_greeting;
   END IF;
 END;
 $null_hourly_greeting_smoke$;
+
+DO $restore_null_greeting_fixture$
+BEGIN
+  UPDATE public.character_schedules
+  SET is_active = true
+  WHERE id = '00000000-0000-4000-8000-000000000040'::uuid;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'null greeting smoke could not restore the current-time preview fixture';
+  END IF;
+END;
+$restore_null_greeting_fixture$;
 
 DO $unavailable_hourly_scene_option_smoke$
 DECLARE
