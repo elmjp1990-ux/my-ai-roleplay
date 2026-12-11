@@ -341,6 +341,17 @@ BEGIN
 END;
 $hourly_schedule_option_smoke$;
 
+-- The current-time preview fixture overlaps 08:30 on the fixed replay date
+-- when CI runs during that clock window. Isolate it while asserting the separate
+-- 08:00 NULL-greeting occurrence; the preview fixture is restored immediately after.
+UPDATE public.character_schedules
+SET is_active = false
+WHERE id = '00000000-0000-4000-8000-000000000040'::uuid
+  AND is_active IS TRUE;
+IF NOT FOUND THEN
+  RAISE EXCEPTION 'null greeting smoke could not isolate the current-time preview fixture';
+END IF;
+
 DO $null_hourly_greeting_smoke$
 DECLARE
   v_result record;
@@ -374,6 +385,13 @@ BEGIN
   END IF;
 END;
 $null_hourly_greeting_smoke$;
+
+UPDATE public.character_schedules
+SET is_active = true
+WHERE id = '00000000-0000-4000-8000-000000000040'::uuid;
+IF NOT FOUND THEN
+  RAISE EXCEPTION 'null greeting smoke could not restore the current-time preview fixture';
+END IF;
 
 DO $unavailable_hourly_scene_option_smoke$
 DECLARE
