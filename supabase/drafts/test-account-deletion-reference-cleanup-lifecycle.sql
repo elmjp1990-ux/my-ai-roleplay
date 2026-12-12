@@ -56,14 +56,14 @@ BEGIN
 
   -- Distinct owners and source IDs prove that returned work preserves ownership.
   INSERT INTO public.account_deletion_reference_cleanup_jobs
-    (id,source_request_id,owner_id,object_path,status)
+    (id,source_request_id,owner_id,object_path,status,last_error_code)
   VALUES
-    (v_success_id,pg_catalog.gen_random_uuid(),v_owner,v_owner::text||'/tmp/success.webp','queued'),
-    (v_retry_id,pg_catalog.gen_random_uuid(),v_owner,v_owner::text||'/tmp/retry.webp','queued'),
-    (v_dead_id,pg_catalog.gen_random_uuid(),v_owner,v_owner::text||'/tmp/dead.webp','queued'),
-    (v_reclaim_id,pg_catalog.gen_random_uuid(),v_other_owner,v_other_owner::text||'/tmp/reclaim.webp','queued'),
-    (v_exhausted_id,pg_catalog.gen_random_uuid(),v_other_owner,v_other_owner::text||'/tmp/exhausted.webp','queued'),
-    (v_manual_id,pg_catalog.gen_random_uuid(),v_owner,'unrecognized/path.webp','manual_review');
+    (v_success_id,pg_catalog.gen_random_uuid(),v_owner,v_owner::text||'/tmp/success.webp','queued',NULL),
+    (v_retry_id,pg_catalog.gen_random_uuid(),v_owner,v_owner::text||'/tmp/retry.webp','queued',NULL),
+    (v_dead_id,pg_catalog.gen_random_uuid(),v_owner,v_owner::text||'/tmp/dead.webp','queued',NULL),
+    (v_reclaim_id,pg_catalog.gen_random_uuid(),v_other_owner,v_other_owner::text||'/tmp/reclaim.webp','queued',NULL),
+    (v_exhausted_id,pg_catalog.gen_random_uuid(),v_other_owner,v_other_owner::text||'/tmp/exhausted.webp','queued',NULL),
+    (v_manual_id,pg_catalog.gen_random_uuid(),v_owner,'unrecognized/path.webp','manual_review','reference_path_unrecognized');
 
   UPDATE public.account_deletion_reference_cleanup_jobs
   SET attempt_count=7,lease_until=pg_catalog.clock_timestamp()+interval '3 minutes'
