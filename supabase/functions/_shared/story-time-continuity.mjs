@@ -28,7 +28,7 @@ function allowedAdvanceMinutes(message) {
   const text = String(message || "").normalize("NFKC");
   if (!text.trim()) return 0;
 
-  const explicitDuration = text.match(/(?:等了?|過了|经过|經過)\s*(\d+|[零〇一二兩两三四五六七八九十]+)\s*(分鐘|分|小時|小时|天|日)/u);
+  const explicitDuration = text.match(/(?:等了?|過了|经过|經過)\s*(\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
   if (explicitDuration) {
     const amount = chineseNumber(explicitDuration[1]);
     if (amount !== null && amount > 0) {
