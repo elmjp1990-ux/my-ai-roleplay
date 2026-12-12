@@ -13,6 +13,7 @@ on:
       - "supabase/drafts/prepare-account-deletion-character-preservation-integration.sql"
       - "supabase/drafts/test-account-photo-storage-e2e-fixture.sql"
       - "scripts/test-account-deletion-stale-jwt-e2e.ts"
+      - "scripts/test-account-deletion-request-cancel-e2e.ts"
       - "supabase/migrations/20261212002117_account_is_active_auth_user_existence_guard.sql"
       - "supabase/migrations/20261212002857_account_deletion_character_child_write_freeze_and_rpc_guards.sql"
       - "supabase/migrations/20261212004311_fix_replace_character_schedules_from_editor_delete_order.sql"
@@ -107,6 +108,18 @@ jobs:
           psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261103195621_poyozz_chat_deletion_privilege_hardening.sql
           psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261212002117_account_is_active_auth_user_existence_guard.sql
 
+      - name: Configure five-minute grace period in isolated local Auth test schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -i -w /workspace "$LOCAL_DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO public.account_deletion_settings (singleton, grace_period)
+          VALUES (true, interval '5 minutes')
+          ON CONFLICT (singleton) DO UPDATE
+          SET grace_period = EXCLUDED.grace_period,
+              updated_at = pg_catalog.now();
+          SQL
+
       - name: Load account deletion photo-queue helper in the disposable local schema
         shell: bash
         run: |
@@ -125,6 +138,9 @@ jobs:
 
       - name: Verify Auth Admin deletion rejects a still-valid pre-deletion JWT
         run: deno run --allow-net --allow-env scripts/test-account-deletion-stale-jwt-e2e.ts
+
+      - name: Verify local Auth deletion request, idempotency, cross-account isolation and cancellation
+        run: deno run --allow-net --allow-env scripts/test-account-deletion-request-cancel-e2e.ts
 
       - name: Install Playwright and Chromium
         run: |
