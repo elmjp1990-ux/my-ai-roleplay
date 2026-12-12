@@ -1,4 +1,5 @@
 import { resolveRoleplaySuggestions, type RoleplaySuggestionSource } from "./roleplay-response-guidelines.ts";
+import { resolveStoryTimeContinuity } from "./story-time-continuity.mjs";
 
 export type StoryPhoneEvent = {
   event_type: "message" | "social_post" | "missed_call" | "voice_message" | "notification";
@@ -447,9 +448,14 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   const suggestedReplies = suggestionResolution.suggestions;
 
   const rawWorldState = asObject(value.story_world_state);
-  const storyTime = boundedText(rawWorldState?.story_time, 80);
+  const proposedStoryTime = boundedText(rawWorldState?.story_time, 80);
   const storyLocation = boundedText(rawWorldState?.story_location, 120);
   const previousWorldState = options.currentStoryWorldState;
+  const storyTime = resolveStoryTimeContinuity(
+    previousWorldState?.story_time,
+    proposedStoryTime,
+    options.currentUserMessage ?? "",
+  );
   const storyWorldState = storyTime && storyLocation
     ? { story_time: storyTime, story_location: storyLocation }
     : previousWorldState?.story_time && previousWorldState?.story_location
