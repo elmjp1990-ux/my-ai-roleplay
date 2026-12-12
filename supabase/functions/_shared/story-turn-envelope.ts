@@ -256,7 +256,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     suggested_replies: previousSuggestions.suggestions,
     suggested_replies_source: previousSuggestions.source,
     output_contract_valid: false,
-    reply_embedded_metadata_removed: cleanedFallbackReply.removed,
+    ...(cleanedFallbackReply.removed ? { reply_embedded_metadata_removed: true } : {}),
     story_world_state: options.currentStoryWorldState?.story_time && options.currentStoryWorldState?.story_location
       ? { story_time: boundedText(options.currentStoryWorldState.story_time, 80), story_location: boundedText(options.currentStoryWorldState.story_location, 120) }
       : null,
@@ -461,7 +461,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     suggested_replies: suggestedReplies,
     suggested_replies_source: suggestionResolution.source,
     output_contract_valid: !cleanedReply.removed,
-    reply_embedded_metadata_removed: cleanedReply.removed,
+    ...(cleanedReply.removed ? { reply_embedded_metadata_removed: true } : {}),
     story_world_state: storyWorldState,
   };
 }
