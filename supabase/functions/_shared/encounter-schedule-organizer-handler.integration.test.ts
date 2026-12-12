@@ -31,9 +31,9 @@ const validOutput = JSON.stringify({
   scenes: [],
 });
 
-function createMock(mode: "success" | "publish_error" | "invalid_ai_output" | "profile_missing" | "profile_incomplete" | "profile_disappears" | "worldview_review" = "success") {
-  const calls: { provider: number; claim: number; publish: number; usage: number; output: number; nextSelectorAuthor: string | null; claimAuthor: string | null; profileContext: boolean; profileRead: number; release: number; reviewUpdates: number; batchCompletions: number } = {
-    provider: 0, claim: 0, publish: 0, usage: 0, output: 0, nextSelectorAuthor: null, claimAuthor: null, profileContext: false, profileRead: 0, release: 0, reviewUpdates: 0, batchCompletions: 0,
+function createMock(mode: "success" | "publish_error" | "invalid_ai_output" | "profile_missing" | "profile_incomplete" | "profile_disappears" | "worldview_review" | "account_pending" | "account_pending_after_claim" = "success") {
+  const calls: { provider: number; claim: number; publish: number; usage: number; output: number; nextSelectorAuthor: string | null; claimAuthor: string | null; profileContext: boolean; profileRead: number; release: number; reviewUpdates: number; batchCompletions: number; accountChecks: number } = {
+    provider: 0, claim: 0, publish: 0, usage: 0, output: 0, nextSelectorAuthor: null, claimAuthor: null, profileContext: false, profileRead: 0, release: 0, reviewUpdates: 0, batchCompletions: 0, accountChecks: 0,
   };
   const admin = {
     from(table: string) {
@@ -86,6 +86,13 @@ function createMock(mode: "success" | "publish_error" | "invalid_ai_output" | "p
       return query;
     },
     async rpc(name: string, args?: Record<string, unknown>) {
+      if (name === "account_is_active_for_user") {
+        calls.accountChecks++;
+        const active = mode === "account_pending" ||
+          (mode === "account_pending_after_claim" && calls.accountChecks > 1)
+          ? false : true;
+        return { data: active, error: null };
+      }
       if (name === "get_next_encounter_schedule_character_for_author") {
         calls.nextSelectorAuthor = String(args?.p_author_id || "");
         return { data: { character_id: characterId, character_name: "測試角色" }, error: null };
@@ -285,5 +292,27 @@ Deno.test("manual POST releases the schedule lease without AI if Profile becomes
       body.ai_called !== false || body.schedule_job_released !== true ||
       mock.calls.claim !== 1 || mock.calls.release !== 1 || mock.calls.provider !== 0) {
     throw new Error("A stale Profile crossed the post-claim gate: " + JSON.stringify({ body, calls: mock.calls }));
+  }
+});
+
+
+Deno.test("manual POST blocks a pending-deletion account before queue claim", async () => {
+  const mock = createMock("account_pending");
+  const response = await invoke(mock);
+  const body = await response.json();
+  if (response.status !== 403 || body.error !== "account_deletion_pending" ||
+      body.ai_called !== false || mock.calls.claim !== 0 || mock.calls.provider !== 0) {
+    throw new Error("Pending account crossed the manual schedule entry gate: " + JSON.stringify({ body, calls: mock.calls }));
+  }
+});
+
+Deno.test("schedule worker rechecks account after claim and before reading prompt or calling provider", async () => {
+  const mock = createMock("account_pending_after_claim");
+  const response = await invoke(mock);
+  const body = await response.json();
+  if (body.status !== "partial" || mock.calls.claim !== 1 || mock.calls.provider !== 0 ||
+      mock.calls.output !== 0 || mock.calls.publish !== 0 || mock.calls.release !== 1) {
+    throw new Error("Pending account was not stopped after claim but before provider call: " +
+      JSON.stringify({ status: response.status, body, calls: mock.calls }));
   }
 });
