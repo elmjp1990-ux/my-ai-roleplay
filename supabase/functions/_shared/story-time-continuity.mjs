@@ -24,11 +24,9 @@ const chineseNumber = (value) => {
   return digits[value] ?? null;
 };
 
-function allowedAdvanceMinutes(message) {
-  const text = String(message || "").normalize("NFKC");
-  if (!text.trim()) return 0;
-
-  const explicitDuration = text.match(/(?:等了?|過了|经过|經過)\s*(\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
+function allowedAdvanceMinutes(...sources) {
+  const text = sources.map(value => String(value || "").normalize("NFKC")).join("\n");
+  const explicitDuration = text.match(/(?:等了?|過了|经过|經過|大約|約|大概|約莫|十幾|十多)\s*(\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
   if (explicitDuration) {
     const amount = chineseNumber(explicitDuration[1]);
     if (amount !== null && amount > 0) {
@@ -38,26 +36,38 @@ function allowedAdvanceMinutes(message) {
       return Math.min(minutes, 7 * 1440);
     }
   }
-
   if (/(?:睡了|睡著|睡着|睡了一覺|睡了一觉|睡到|一覺醒來|一觉醒来|睡醒)/u.test(text)) return 14 * 60;
   if (/(?:隔天|隔日|第二天|翌日|明天|明早|到了隔天|到了第二天)/u.test(text)) return 36 * 60;
   if (/(?:回家|到家|抵達|抵达|到達|到达|搭車|搭车|開車|开车|走到|前往|移動到|移动到)/u.test(text)) return 180;
-  return 0;
+  return 5;
 }
 
-export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "") {
+function addMinutesPreservingOffset(value, minutes) {
+  const timestamp = parseTimestamp(value);
+  if (timestamp === null) return "";
+  const match = value.match(/([+-])(\d{2}):(\d{2})$/);
+  const offsetMinutes = match ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) : 0;
+  const local = new Date(timestamp + offsetMinutes * 60000 + minutes * 60000);
+  const wallClock = local.toISOString().slice(0, 19);
+  if (!match) return wallClock + "Z";
+  return wallClock + match[1] + match[2] + ":" + match[3];
+}
+
+export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "") {
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
   if (!current) return proposed;
-  if (!proposed || proposed === current) return current;
-
   const currentMs = parseTimestamp(current);
-  const proposedMs = parseTimestamp(proposed);
-  // If either side is not a full, parseable in-world timestamp, fail closed.
-  if (currentMs === null || proposedMs === null) return current;
+  if (currentMs === null) return current;
 
+  const maxAdvance = allowedAdvanceMinutes(playerMessage, assistantReply);
+  if (!proposed || proposed === current) return addMinutesPreservingOffset(current, maxAdvance) || current;
+
+  const proposedMs = parseTimestamp(proposed);
+  if (proposedMs === null) return addMinutesPreservingOffset(current, maxAdvance) || current;
   const elapsedMinutes = (proposedMs - currentMs) / 60000;
-  const maxAdvance = allowedAdvanceMinutes(playerMessage);
-  if (elapsedMinutes <= 0 || maxAdvance <= 0 || elapsedMinutes > maxAdvance) return current;
+  if (elapsedMinutes <= 0 || elapsedMinutes > maxAdvance) {
+    return addMinutesPreservingOffset(current, maxAdvance) || current;
+  }
   return proposed;
 }
