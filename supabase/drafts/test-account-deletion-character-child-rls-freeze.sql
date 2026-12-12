@@ -50,11 +50,11 @@ SET LOCAL ROLE authenticated;
 
 DO $profile_queue_guard$
 BEGIN
-  IF pg_catalog.position(
-       'public.account_is_active()'
-       IN pg_catalog.pg_get_functiondef(
+  IF pg_catalog.strpos(
+       pg_catalog.pg_get_functiondef(
          'public.enqueue_character_profile_organization(uuid, boolean)'::regprocedure
-       )
+       ),
+       'public.account_is_active()'
      ) = 0 THEN
     RAISE EXCEPTION 'profile_organization_enqueue_must_check_account_active';
   END IF;
