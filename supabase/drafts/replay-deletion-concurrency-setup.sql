@@ -21,6 +21,7 @@ $storage_stub$;
 \i supabase/migrations/20261212190000_account_deletion_worker_durable_lease.sql
 \i supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql
 \i supabase/migrations/20261202100000_memory_photo_generation_billing.sql
+\i supabase/migrations/20261208083536_image_generation_vouchers.sql
 \i supabase/migrations/20261202120000_memory_photo_async_jobs.sql
 \i supabase/migrations/20261212203000_account_deletion_memory_photo_generation_lock.sql
 \i supabase/drafts/test-account-deletion-worker-lease-security.sql
