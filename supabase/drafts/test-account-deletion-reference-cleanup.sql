@@ -76,6 +76,24 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'reference_cleanup_completion_not_durable';
   END IF;
+  INSERT INTO public.account_deletion_reference_cleanup_jobs(
+    source_request_id,owner_id,object_path,status,attempt_count,lease_until
+  ) VALUES (
+    '60000000-0000-4000-8000-000000000041',
+    '10000000-0000-4000-8000-000000000037',
+    '10000000-0000-4000-8000-000000000037/tmp/crashed-final-attempt.webp',
+    'processing',8,now()-interval '1 second'
+  );
+
+  PERFORM * FROM public.claim_account_deletion_reference_cleanup_jobs(10);
+  IF NOT EXISTS (
+    SELECT 1 FROM public.account_deletion_reference_cleanup_jobs
+    WHERE source_request_id='60000000-0000-4000-8000-000000000041'
+      AND status='dead_letter' AND lease_until IS NULL
+      AND last_error_code='reference_cleanup_lease_exhausted'
+  ) THEN
+    RAISE EXCEPTION 'expired_final_cleanup_lease_not_dead_lettered';
+  END IF;
 END;
 $test$;
 
