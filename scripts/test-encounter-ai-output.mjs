@@ -12,6 +12,8 @@ assert.deepEqual(
   parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: validSuggestions, affinity_delta: 2, illustration_id: illustrationId, scene_background_id: sceneBackgroundId })),
   { reply: text, suggestedReplies: validSuggestions, affinityDelta: 2, illustrationId, sceneBackgroundId },
 );
+const gameClock = parseEncounterTurnOutput(JSON.stringify({ reply: text, story_time: "星期三 13:15" }));
+assert.equal(gameClock.storyTime, "星期三 13:15", "Encounter must parse its persistent in-world clock");
 const initialRelationship = parseEncounterTurnOutput(JSON.stringify({
   reply: text,
   relationship_initialization: {
@@ -142,6 +144,10 @@ assert.match(frontend, /Number\.isFinite\(score\)&&score>0/ , "Positive affinity
 assert.doesNotMatch(frontend, /progress\+'%'/, "Story relationship rendering must not reference a missing progress variable");
 assert.match(frontend, /encounterAffinity=affinityResult\.affinity/);
 assert.match(endpoint, /目前關係狀態：/);
+assert.match(endpoint, /目前遊戲內時間/);
+assert.match(endpoint, /13:00 是午後/);
+assert.match(endpoint, /story_time/);
+assert.doesNotMatch(endpoint, /【台灣日期】\\?\{CURRENT_DATE\}/);
 assert.ok(scene.includes("PoyozzRelationshipStatusUI?.hydrateEncounterChip(session,affinityChip)"), 'Encounter affinity chip must hydrate persistent relationship status.');
 const emptyEncounterMigration = fs.readFileSync("supabase/migrations/20261123140000_encounter_empty_session_no_relationship.sql", "utf8");
 assert.match(emptyEncounterMigration, /v_relationship_stage:='stranger'/);
