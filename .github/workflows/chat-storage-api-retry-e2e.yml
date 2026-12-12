@@ -24,6 +24,7 @@ on:
       - "scripts/build-disposable-schema-fixture.mjs"
       - "supabase/drafts/current-state-routines.json"
       - "supabase/drafts/verify-current-state-schema-fixture.sql"
+      - "supabase/drafts/verify-current-state-schema-fixture.sql"
       - ".github/workflows/chat-storage-api-retry-e2e.yml"
 
 permissions:
