@@ -47,7 +47,7 @@ export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["pho
  * Only line-delimited reserved envelope keys are treated as control data.
  */
 function stripEmbeddedTurnMetadata(value: string): { text: string; removed: boolean } {
-  const marker = /(?:relationship_event|relationship_initialization|affinity_delta|affinity_reason|phone_events|phone_updates|suggested_replies|suggestedReplies|story_world_state)\s*:/u.exec(value);
+  const marker = /(?:relationship_event|relationship_initialization|affinity_delta|affinity_reason|phone_events|phone_updates|suggested_replies|suggestedReplies|story_world_state)(?:\\)*["']?\s*:/u.exec(value);
   if (!marker || marker.index < 20) return { text: value.trim(), removed: false };
   const commaIndex = value.lastIndexOf(",", marker.index);
   if (commaIndex < 20) return { text: value.trim(), removed: false };
