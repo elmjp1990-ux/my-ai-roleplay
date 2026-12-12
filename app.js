@@ -421,7 +421,7 @@
         }
         if(ids.length){
           const fetchByColumns=selectColumns=>client.from('characters').select(selectColumns)
-            .in('id',ids).eq('visibility','public').is('deleted_at',null);
+            .in('id',ids).eq('visibility','public').eq('account_is_archived',false).is('deleted_at',null);
           let result=await fetchByColumns(columns);
           if(result.error&&archiveColumnsMissing(result.error))result=await fetchByColumns(legacyColumns);
           const {data,error}=result;
@@ -432,7 +432,7 @@
       } else {
         const fetchPage=selectColumns=>{
           let query=client.from('characters').select(selectColumns)
-            .eq('visibility','public').is('deleted_at',null);
+            .eq('visibility','public').eq('account_is_archived',false).is('deleted_at',null);
           if(filter==='male'||filter==='female')query=query.eq('gender',filter);
           if(filter==='latest'){
             const latestSince=new Date(Date.now()-DAY).toISOString();
