@@ -547,6 +547,8 @@ assert.match(assetProcessor, /markJob[(]job[.]id, "failed"/);
 const indexHtml = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
 assert.match(indexHtml, /creator_display_name, account_archived_at/);
 assert.match(indexHtml, /creatorDisplayName:row[.]creator_display_name/);
+assert.match(indexHtml, /archiveColumnsMissing/);
+assert.match(indexHtml, /selectAuthorPage[(]legacyColumns[)]/);
 assert.ok(indexHtml.includes("return !c || !!c.deletedAt || !!c.accountArchivedAt || c.visibility !== 'public';"));
 assert.match(indexHtml, /const creatorAttribution = c[.]creatorDisplayName/);
 assert.ok(!indexHtml.includes("最後確認：刪除角色？公開列表會隱藏；若已有聊天、相遇或故事紀錄，系統會保留既有紀錄並封存角色。"));
