@@ -1,0 +1,35 @@
+name: Public Explore character loading regression
+
+on:
+  pull_request:
+    paths:
+      - 'app.js'
+      - 'index.html'
+      - 'index-shell.css'
+      - 'city-map.js'
+      - 'scripts/test-explore-navigation-ranking-intro.mjs'
+      - 'supabase/migrations/**'
+      - '.github/workflows/explore-public-character-loading.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app.js'
+      - 'index.html'
+      - 'index-shell.css'
+      - 'city-map.js'
+      - 'scripts/test-explore-navigation-ranking-intro.mjs'
+      - 'supabase/migrations/**'
+
+permissions:
+  contents: read
+
+jobs:
+  explore-public-character-loading:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Explore navigation, public fields, and archive visibility
+        run: node scripts/test-explore-navigation-ranking-intro.mjs
