@@ -66,6 +66,11 @@ BEGIN
   IF v_ai_count <> 1 OR v_manual_count <> 1 THEN
     RAISE EXCEPTION 'active_save_must_preserve_ai_rows_and_replace_manual_rows';
   END IF;
+
+  PERFORM public.replace_character_schedules_from_editor(
+    '20000000-0000-4000-8000-000000000092',
+    '[{"weekday":1,"day_type":"weekday","start_time":"11:00","end_time":"12:00","activity":"Active editor update","variant_key":"primary"}]'::jsonb
+  );
 END;
 $active_save$;
 RESET ROLE;
