@@ -104,3 +104,7 @@ VALUES ('50000000-0000-4000-8000-000000000037',
         '20000000-0000-4000-8000-000000000030',
         'Memory photo lock race fixture','story')
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.account_deletion_settings (singleton,grace_period)
+VALUES (true, interval '5 minutes')
+ON CONFLICT (singleton) DO UPDATE SET grace_period=EXCLUDED.grace_period;
