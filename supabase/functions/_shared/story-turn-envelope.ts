@@ -182,7 +182,7 @@ const isPlayerAppearancePrompt = (prompt: string, label: string): boolean => {
 function stripEmbeddedTurnMetadata(value: string): { text: string; removed: boolean } {
   const marker = /(?:,\s*|\n\s*,\s*)(?:\\)*"(?:relationship_event|relationship_initialization|affinity_delta|affinity_reason|phone_events|phone_updates|suggested_replies|suggestedReplies|story_world_state)"(?:\\)*\s*:/u;
   const match = marker.exec(value);
-  if (!match || match.index < 80) return { text: value.trim(), removed: false };
+  if (!match || match.index < 20) return { text: value.trim(), removed: false };
   return {
     text: value.slice(0, match.index).replace(/[\s,;]+$/u, "").trim(),
     removed: true,
@@ -247,14 +247,16 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
       ...(fieldId ? { field_id: fieldId } : {}),
     };
   });
+  const cleanedFallbackReply = stripEmbeddedTurnMetadata(raw.trim());
   const fallback: StoryTurnEnvelope = {
-    reply: normalizeStoryDialogueSpeaker(raw.trim(), options.characterName || ""),
+    reply: normalizeStoryDialogueSpeaker(cleanedFallbackReply.text, options.characterName || ""),
     affinity_delta: 0,
     affinity_reason: "",
     phone_events: fallbackPhoneEvents,
     suggested_replies: previousSuggestions.suggestions,
     suggested_replies_source: previousSuggestions.source,
     output_contract_valid: false,
+    reply_embedded_metadata_removed: cleanedFallbackReply.removed,
     story_world_state: options.currentStoryWorldState?.story_time && options.currentStoryWorldState?.story_location
       ? { story_time: boundedText(options.currentStoryWorldState.story_time, 80), story_location: boundedText(options.currentStoryWorldState.story_location, 120) }
       : null,
@@ -268,7 +270,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     if (!recoveredObject) {
       const embeddedReply = extractEmbeddedStoryReplyText(raw);
       return embeddedReply
-        ? { ...fallback, reply: normalizeStoryDialogueSpeaker(embeddedReply, options.characterName || "") }
+        ? { ...fallback, reply: normalizeStoryDialogueSpeaker(stripEmbeddedTurnMetadata(embeddedReply).text, options.characterName || "") }
         : fallback;
     }
     try {
@@ -276,7 +278,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     } catch {
       const embeddedReply = extractEmbeddedStoryReplyText(raw);
       return embeddedReply
-        ? { ...fallback, reply: normalizeStoryDialogueSpeaker(embeddedReply, options.characterName || "") }
+        ? { ...fallback, reply: normalizeStoryDialogueSpeaker(stripEmbeddedTurnMetadata(embeddedReply).text, options.characterName || "") }
         : fallback;
     }
   }
