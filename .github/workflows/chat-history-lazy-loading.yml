@@ -10,6 +10,9 @@ on:
       - "city-map.js"
       - "author-profile.js"
       - "comment-renderer.js"
+      - "app.js"
+      - "supabase/migrations/20261212140000_fix_whisper_author_identity_redaction.sql"
+      - "scripts/test-comment-renderer-module.mjs"
       - "scripts/test-chat-history-lazy-loading.mjs"
       - "scripts/test-chat-keyboard-viewport.mjs"
       - "scripts/test-character-illustration-signed-url-refresh.mjs"
@@ -54,6 +57,8 @@ jobs:
         run: node scripts/test-character-video-visibility.mjs
       - name: Test public comment hydration cache and account isolation
         run: node scripts/test-public-comment-hydration-cache.mjs
+      - name: Test comment renderer and whisper identity privacy
+        run: node scripts/test-comment-renderer-module.mjs
       - name: Test owned-character primary-only login hydration
         run: node scripts/test-owned-character-illustration-lazy-hydration.mjs
       - name: Test media compression and encounter-only asset loading
