@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { buildGroupStorySummarySource, buildSingleStorySummarySource } from "../supabase/functions/_shared/story-memory-summary-source.mjs";
 
 const source = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
 const groupSource = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
@@ -164,5 +165,56 @@ assert.doesNotMatch(groupSource, /fetch\(/,
   "group Story must use the shared provider transport, not its own HTTP request");
 assert.match(openRouterShared, /provider:\s*\{[\s\S]{0,120}buildOpenRouterProviderOptions\(/,
   "all chat and summary requests must use the shared approved provider allowlist");
+
+
+const singleSummaryTurns = Array.from({ length: 5 }, (_, index) => ({
+  user_message_id: `user-${index + 1}`,
+  assistant_message_id: `assistant-${index + 1}`,
+}));
+const singleSummaryMessages = singleSummaryTurns.flatMap((turn, index) => [
+  {
+    id: turn.user_message_id,
+    role: "user",
+    content: index === 1 ? "玩家修改後的最新內容" : (index === 2 ? "刪除前的私密原文" : `玩家訊息 ${index + 1}`),
+    deleted_at: index === 2 ? "2026-12-12T00:00:00Z" : null,
+  },
+  {
+    id: turn.assistant_message_id,
+    role: "assistant",
+    content: `角色回覆 ${index + 1}`,
+    deleted_at: index === 4 ? "2026-12-12T00:00:00Z" : null,
+  },
+]);
+const singleSummarySource = buildSingleStorySummarySource(singleSummaryTurns, singleSummaryMessages, "封以恆");
+assert.equal(singleSummarySource.turnCount, 5, "single summary must retain all five charged turns");
+assert.equal(singleSummarySource.promptMessages.length, 10, "single summary must retain one player and one character slot per turn");
+assert.match(singleSummarySource.transcript, /玩家修改後的最新內容/, "summary must use the current edited player message");
+assert.doesNotMatch(singleSummarySource.transcript, /刪除前的私密原文/, "deleted player content must never enter a summary prompt");
+assert.match(singleSummarySource.transcript, /此訊息已刪除，內容不納入摘要/, "deleted player or assistant messages must become safe tombstones");
+assert.doesNotMatch(singleSummarySource.playerMessages.join("\\n"), /刪除前的私密原文/);
+
+const groupTurnIds = ["group-1", "group-2", "group-3", "group-4", "group-5"];
+const groupSummarySource = buildGroupStorySummarySource(groupTurnIds, [
+  { turn_id: "group-1", speaker_type: "user", content: "群組玩家修改後內容", deleted_at: null, sequence_no: 1 },
+  { turn_id: "group-1", speaker_type: "character", speaker_snapshot: { name: "封以恆" }, content: "角色回覆", deleted_at: null, sequence_no: 2 },
+  { turn_id: "group-2", speaker_type: "user", content: "群組刪除前原文", deleted_at: "2026-12-12T00:00:00Z", sequence_no: 1 },
+  { turn_id: "group-3", speaker_type: "character", speaker_snapshot: { name: "角色乙" }, content: "角色乙回覆", deleted_at: null, sequence_no: 1 },
+  { turn_id: "group-4", speaker_type: "user", content: "群組玩家編輯後內容", deleted_at: null, sequence_no: 1 },
+]);
+assert.equal(groupSummarySource.turnCount, 5, "group summary must retain all five completed turns");
+assert.match(groupSummarySource.transcript, /群組玩家修改後內容/, "group summary must read current edited messages");
+assert.match(groupSummarySource.transcript, /群組玩家編輯後內容/, "group summary must include current edited content");
+assert.doesNotMatch(groupSummarySource.transcript, /群組刪除前原文/, "deleted group content must never enter a summary prompt");
+assert.match(groupSummarySource.transcript, /本回合訊息已刪除或不存在/, "a turn with no remaining messages must still occupy its summary batch");
+assert.match(groupSummarySource.transcript, /此訊息已刪除，內容不納入摘要/, "deleted group messages must become safe tombstones");
+
+assert.match(summary, /buildSingleStorySummarySource\(turns, sourceMessages, characterName\)/);
+assert.match(summary, /buildGroupStorySummarySource\(sourceTurnIds, sourceMessages\)/);
+assert.doesNotMatch(summary, /sourceMessages\.length !== messageIds\.length/,
+  "soft-deleted or missing single-chat messages must not fail the five-turn batch");
+assert.doesNotMatch(summary, /sourceTurnIds\.every\(\(turnId\) => sourceMessages\.some/,
+  "a group turn with deleted or missing messages must not fail the five-turn batch");
+assert.doesNotMatch(summary, /\.is\("deleted_at", null\)/,
+  "summary source lookup must inspect lifecycle markers and never confuse deletion with missing batch data");
 
 console.log("Dual-model Story chat and five-turn memory-summary contract passed.");
