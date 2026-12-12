@@ -830,6 +830,7 @@ Deno.serve(async (request) => {
       suggested_replies_complete: turnEnvelope.suggested_replies.filter(Boolean).length === 3,
       suggested_replies_source: turnEnvelope.suggested_replies_source,
       output_contract_valid: turnEnvelope.output_contract_valid,
+      reply_embedded_metadata_removed: turnEnvelope.reply_embedded_metadata_removed === true,
       suggestions_reused_from_previous: turnEnvelope.suggested_replies_source === "previous",
       suggestions_partially_reused_from_previous: turnEnvelope.suggested_replies_source === "mixed",
       suggestions_missing: turnEnvelope.suggested_replies_source === "missing",
