@@ -421,7 +421,9 @@ assert.doesNotMatch(purgeCronDraft, /sb_secret_[A-Za-z0-9_-]{20,}/);
 const migrationsDir = "supabase/migrations";
 const releaseMigrationName = "20261212195000_account_deletion_preservation_and_chat_retention.sql";
 const historicalSql = fs.readdirSync(migrationsDir)
-  .filter((name) => name.endsWith(".sql") && name !== releaseMigrationName)
+  // Only migrations that predate the account-preservation release are historical.
+  // Later incremental migrations may safely reference account_archived_at.
+  .filter((name) => name.endsWith(".sql") && name < releaseMigrationName)
   .map((name) => fs.readFileSync(path.join(migrationsDir, name), "utf8"))
   .join("\n");
 assert.doesNotMatch(historicalSql, /archive_account_characters|account_archived_at/,
