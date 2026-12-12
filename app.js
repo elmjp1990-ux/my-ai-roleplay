@@ -4207,7 +4207,7 @@ function accessible(c) {
     currentUser()?.uid === c.authorId);
 }
 function characterIsOffline(c) {
-  return !c || !!c.deletedAt || c.visibility !== 'public';
+  return !c || !!c.deletedAt || !!c.accountArchivedAt || c.visibility !== 'public';
 }
 function renderDetail() {
   const view = $('view');
