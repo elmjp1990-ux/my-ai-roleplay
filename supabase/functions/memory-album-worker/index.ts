@@ -125,7 +125,46 @@ async function cleanupTerminalTemporaryReferences(admin: any): Promise<void> {
   for(const job of jobs||[])await cleanupTemporaryReference(admin,job);
 }
 
+async function cleanupAccountDeletionReferenceJobs(admin: any): Promise<void> {
+  const { data: jobs, error } = await admin.rpc("claim_account_deletion_reference_cleanup_jobs", { p_limit: 10 });
+  if (error) throw new Error("account_deletion_reference_cleanup_claim_failed");
+
+  for (const job of jobs || []) {
+    const ownerId = String(job.owner_id || "");
+    const path = String(job.object_path || "");
+    const validOwner = isUuid(ownerId);
+    const validPath = validOwner &&
+      new RegExp("^" + ownerId + "/tmp/[A-Za-z0-9][A-Za-z0-9._/-]*$").test(path) && path.length <= 1024 &&
+      !/(^|\/)\.\.?($|\/)/.test(path) &&
+      !path.includes("//");
+
+    if (!validPath) {
+      await admin.rpc("fail_account_deletion_reference_cleanup_job", {
+        p_job_id: job.id, p_error_code: "reference_path_unrecognized",
+      });
+      continue;
+    }
+
+    try {
+      // DeleteObject is idempotent: if R2 deletion succeeds but completion
+      // reporting fails, a later lease retry safely repeats the same key.
+      await deleteR2Object(path);
+      const { data: completed, error: completeError } = await admin.rpc(
+        "complete_account_deletion_reference_cleanup_job",
+        { p_job_id: job.id },
+      );
+      if (completeError || completed !== true) throw new Error("reference_cleanup_completion_not_confirmed");
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "r2_reference_delete_failed";
+      await admin.rpc("fail_account_deletion_reference_cleanup_job", {
+        p_job_id: job.id, p_error_code: code,
+      });
+    }
+  }
+}
+
 async function runOne(admin: any) {
+  await cleanupAccountDeletionReferenceJobs(admin);
   await cleanupTerminalTemporaryReferences(admin);
   const { data: claimed, error: claimError } = await admin.rpc("claim_memory_photo_generation_job");
   if (claimError) throw new Error("job_claim_failed:" + claimError.message);

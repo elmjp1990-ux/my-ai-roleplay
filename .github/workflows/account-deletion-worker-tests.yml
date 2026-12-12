@@ -76,6 +76,10 @@ on:
       - "supabase/drafts/test-account-deletion-memory-photo-lock.sql"
       - "scripts/test-character-chat-snapshot-races.sh"
       - "scripts/test-account-deletion-memory-photo-race.sh"
+      - "supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql"
+      - "supabase/drafts/test-account-deletion-reference-cleanup.sql"
+      - "scripts/test-account-deletion-reference-cleanup.mjs"
+      - "supabase/functions/memory-album-worker/index.ts"
       - ".github/workflows/account-deletion-worker-tests.yml"
   push:
     branches:
@@ -156,6 +160,8 @@ jobs:
           deno-version: v2.x
       - name: Type-check account deletion Edge Function
         run: deno check supabase/functions/account-deletion-worker/index.ts
+      - name: Type-check memory album worker
+        run: deno check supabase/functions/memory-album-worker/index.ts
       - name: Type-check character profile organization worker
         run: deno check supabase/functions/character-profile-organization-worker/index.ts
       - name: Test encounter schedule worker account-deletion gates
@@ -172,6 +178,8 @@ jobs:
         run: node scripts/test-account-deletion-character-preservation-draft.mjs
       - name: Check character asset cleanup path-lock invariants
         run: node scripts/test-character-history-aware-deletion-draft.mjs
+      - name: Check durable account-deletion R2 reference cleanup invariants
+        run: node scripts/test-account-deletion-reference-cleanup.mjs
       - name: Validate disposable schema-only catalog snapshot
         run: node scripts/test-disposable-schema-catalog-snapshot.mjs
       - name: Validate disposable schema fixture generation
@@ -252,6 +260,14 @@ jobs:
 
       - name: Replay local security drafts and archived-photo RLS behavior
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-local-security-drafts.sql
+      - name: Replay memory-photo schema and durable reference cleanup migration in disposable database
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202100000_memory_photo_generation_billing.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202120000_memory_photo_async_jobs.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208083536_image_generation_vouchers.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql
+      - name: Verify durable R2 reference cleanup survives Auth cascade (rollback-only)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/test-account-deletion-reference-cleanup.sql
       - name: Verify all deletion draft DDL and synthetic rows were rolled back
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/verify-deletion-draft-rollback.sql
       - name: Replay memory-photo billing and account-deletion lock migrations in disposable database
