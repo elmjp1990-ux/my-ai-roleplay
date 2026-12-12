@@ -6,6 +6,8 @@ const appSource = html + '\n' + readFileSync('app.js', 'utf8');
 const styles = readFileSync('index-shell.css', 'utf8');
 const cityMap = readFileSync('city-map.js', 'utf8');
 const migration = readFileSync('supabase/migrations/20261126072000_explore_character_leaderboards.sql', 'utf8');
+const publicReadMigration = readFileSync('supabase/migrations/20261213120000_restore_public_explore_character_read_fields.sql', 'utf8');
+const archiveDiscoveryMigration = readFileSync('supabase/migrations/20261213130000_exclude_archived_characters_from_public_explore.sql', 'utf8');
 
 assert.match(appSource, /go\(\{page:route\.page==='citymap'\?'home':'citymap'\}\)/,
   'Explore navigation must toggle map and traditional Explore only when already on either mode.');
@@ -18,6 +20,18 @@ assert.match(appSource, /data-action="popular-period" data-period="all"/);
 assert.match(appSource, /data-action="popular-period" data-period="month"/);
 assert.match(appSource, /data-action="popular-period" data-period="week"/);
 assert.match(appSource, /get_public_character_leaderboard/);
+assert.match(appSource, /creator_display_name, account_is_archived/,
+  'Public character lists must use the safe boolean archive projection, never the precise archive timestamp.');
+assert.match(appSource, /account_is_archived',false/,
+  'Explore, popular, and author public-character queries must exclude archived accounts.');
+assert.match(appSource, /accountArchivedAt:row\.account_is_archived===true/,
+  'Public snapshots must retain only the boolean archive state.');
+assert.match(publicReadMigration, /GENERATED ALWAYS AS \(account_archived_at IS NOT NULL\)/);
+assert.match(publicReadMigration, /GRANT SELECT \(creator_display_name, account_is_archived\)/);
+assert.doesNotMatch(publicReadMigration, /GRANT SELECT[^;]*account_archived_at/s,
+  'The precise account archive timestamp must never be publicly readable.');
+assert.match(archiveDiscoveryMigration, /account_archived_at IS NULL/,
+  'Public RLS and leaderboard discovery must exclude account-archived characters.');
 assert.match(appSource, /p_period:popularPeriod/);
 assert.match(appSource, /publicCharacterRowsCache\.set\(cacheKey,rows\)/);
 assert.match(appSource, /characterIntroPlainText\(c\.intro/);
