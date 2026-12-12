@@ -20,6 +20,9 @@ $storage_stub$;
 \i supabase/drafts/seed-character-deletion-legacy-fixtures.sql
 \i supabase/migrations/20261212190000_account_deletion_worker_durable_lease.sql
 \i supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql
+\i supabase/migrations/20261202100000_memory_photo_generation_billing.sql
+\i supabase/migrations/20261202120000_memory_photo_async_jobs.sql
+\i supabase/migrations/20261212203000_account_deletion_memory_photo_generation_lock.sql
 \i supabase/drafts/test-account-deletion-worker-lease-security.sql
 
 INSERT INTO auth.users (id) VALUES
@@ -92,3 +95,15 @@ INSERT INTO public.character_illustrations (
   '10000000-0000-4000-8000-000000000032/20000000-0000-4000-8000-000000000034/30000000-0000-4000-8000-000000000034.jpg',
   'primary', 0
 );
+
+-- Synthetic memory-photo race fixture. These records exist only in the disposable CI database.
+INSERT INTO public.wallet_accounts (user_id, diamonds, silver_coins, image_generation_vouchers)
+VALUES ('10000000-0000-4000-8000-000000000031', 100, 0, 0)
+ON CONFLICT (user_id) DO UPDATE SET diamonds=100, image_generation_vouchers=0;
+
+INSERT INTO public.chat_sessions (id,user_id,character_id,character_name,chat_mode)
+VALUES ('50000000-0000-4000-8000-000000000037',
+        '10000000-0000-4000-8000-000000000031',
+        '20000000-0000-4000-8000-000000000030',
+        'Memory photo lock race fixture','story')
+ON CONFLICT (id) DO NOTHING;
