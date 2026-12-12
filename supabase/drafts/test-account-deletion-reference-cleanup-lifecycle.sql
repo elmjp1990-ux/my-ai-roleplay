@@ -21,10 +21,8 @@ BEGIN
   -- Exercise the Auth BEFORE DELETE capture trigger with synthetic local rows.
   -- The valid owner-scoped R2 key is queued, malformed paths are quarantined,
   -- and HTTPS source URLs are excluded rather than treated as deletable objects.
-  INSERT INTO auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at)
-  VALUES (v_auth_user,'authenticated','authenticated',
-    'reference-cleanup-'||v_auth_user::text||'@poyozz.invalid','',
-    pg_catalog.now(),pg_catalog.now(),pg_catalog.now());
+  -- Disposable platform bootstrap intentionally models auth.users with id only.
+  INSERT INTO auth.users (id) VALUES (v_auth_user);
   INSERT INTO public.memory_photo_generation_jobs
     (request_id,owner_id,chat_type,chat_id,user_reference_path)
   VALUES
