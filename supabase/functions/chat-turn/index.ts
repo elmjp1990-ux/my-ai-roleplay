@@ -138,10 +138,6 @@ async function buildStoryMessages(
       suggested_replies: Array.isArray(row.suggested_replies) ? row.suggested_replies : [],
     }))
     .filter((row: DbRow) => row.content);
-  const recentPlayerMessages = historyRows
-    .filter((row: DbRow) => row.role === "user")
-    .slice(-3)
-    .map((row: DbRow) => asString(row.content));
   if (!historyRows.some((row: DbRow) => row.id === userMessageId)) {
     historyRows.push({
       id: userMessageId,
@@ -150,6 +146,10 @@ async function buildStoryMessages(
       created_at: new Date().toISOString(),
     });
   }
+  const recentPlayerMessages = historyRows
+    .filter((row: DbRow) => row.role === "user")
+    .slice(-3)
+    .map((row: DbRow) => asString(row.content));
 
   const profile = asDbRow(profileResult.data);
   const sessionData = asDbRow(session.session_data);
