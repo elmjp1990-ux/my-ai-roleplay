@@ -4,6 +4,7 @@ import fs from 'node:fs';
 const html = fs.readFileSync('index.html', 'utf8');
 const appSource = html + '\n' + fs.readFileSync('app.js', 'utf8');
 const moduleSource = fs.readFileSync('comment-renderer.js', 'utf8');
+const migrationSource = fs.readFileSync('supabase/migrations/20261212140000_fix_whisper_author_identity_redaction.sql', 'utf8');
 
 const moduleTag = '<script src="./comment-renderer.js"></script>';
 assert.ok(!html.includes(moduleTag), 'Comment renderer must not load during initial page parsing.');
@@ -30,7 +31,7 @@ for (const dependency of [
 for (const contract of [
   'whisper-redacted-style',
   'whisper-redacted-avatar',
-  'c.redacted && c.whisper',
+  'const redacted = Boolean(c.redacted)',
   'state.comments[route.id]',
   'cloudCommentHydrationCache.get(cacheKey)',
   'author(parent.authorId).nickname',
@@ -48,3 +49,17 @@ for (const contract of [
 assert.doesNotMatch(moduleSource, /\.from\(|\.rpc\(|\.insert\(|\.update\(|\.delete\(/);
 
 console.log('Comment renderer extraction and presentation contract passed.');
+
+assert.match(moduleSource, /redacted \? '<div class="avatar whisper-redacted-avatar"/);
+assert.doesNotMatch(moduleSource, /c\.redacted && c\.whisper && !c\.parentId/);
+assert.equal(
+  (migrationSource.match(/CASE WHEN safe_rows\.is_redacted THEN NULL::uuid ELSE safe_rows\.author_id END/g) || []).length,
+  2,
+  'Both safe comment RPCs must null author_id for every redacted whisper row.',
+);
+assert.equal(
+  (migrationSource.match(/CASE WHEN safe_rows\.is_redacted THEN NULL::uuid ELSE safe_rows\.parent_id END/g) || []).length,
+  2,
+  'Both safe comment RPCs must null parent_id for every redacted whisper row.',
+);
+assert.doesNotMatch(migrationSource, /NOT cm\.is_deleted\s+AND\s+private\.comment_is_whisper_thread/);
