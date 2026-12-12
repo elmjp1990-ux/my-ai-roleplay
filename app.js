@@ -397,9 +397,9 @@
     }
     if(publicCharacterRowsInflight.has(cacheKey))return publicCharacterRowsInflight.get(cacheKey);
     const request=(async()=>{
-      const columns='id, author_id, creator_display_name, account_archived_at, name, gender, age, avatar_url, avatar_video_path, is_nsfw, visibility, review_status, intro, race, style, tags, created_at, first_published_at, latest_eligible';
+      const columns='id, author_id, creator_display_name, account_is_archived, name, gender, age, avatar_url, avatar_video_path, is_nsfw, visibility, review_status, intro, race, style, tags, created_at, first_published_at, latest_eligible';
       const legacyColumns='id, author_id, name, gender, age, avatar_url, avatar_video_path, is_nsfw, visibility, review_status, intro, race, style, tags, created_at, first_published_at, latest_eligible';
-      const archiveColumnsMissing=error=>/creator_display_name|account_archived_at/i.test(String(error?.message||''));
+      const archiveColumnsMissing=error=>/creator_display_name|account_is_archived/i.test(String(error?.message||''));
       let rows=[];
       if(filter==='popular'){
         const {data:ranked,error:rankingError}=await client.rpc('get_public_character_leaderboard',{
@@ -476,7 +476,7 @@
             ...((ownerLocal&&Object.prototype.hasOwnProperty.call(ownerLocal,'phoneSettings'))||(cachedPublic&&Object.prototype.hasOwnProperty.call(cachedPublic,'phoneSettings'))?{phoneSettings:ownerLocal?.phoneSettings??cachedPublic?.phoneSettings??{}}:{}),
             ...((ownerLocal&&Object.prototype.hasOwnProperty.call(ownerLocal,'nsfwWorkplaceWarning'))||(cachedPublic&&Object.prototype.hasOwnProperty.call(cachedPublic,'nsfwWorkplaceWarning'))?{nsfwWorkplaceWarning:(ownerLocal?.nsfwWorkplaceWarning??cachedPublic?.nsfwWorkplaceWarning)===true}:{}),
             isNSFW:row.is_nsfw===true,tags:normalizeCharacterTagsForRead(row.tags),
-            authorId:row.author_id,creatorDisplayName:row.creator_display_name||'',accountArchivedAt:row.account_archived_at||null,owner:state.account?.uid===row.author_id,
+            authorId:row.author_id,creatorDisplayName:row.creator_display_name||'',accountArchivedAt:row.account_is_archived===true,owner:state.account?.uid===row.author_id,
             chats:'0',users:null,createdAt:row.created_at?new Date(row.created_at).getTime():0,
             firstPublishedAt:row.first_published_at?new Date(row.first_published_at).getTime():null,
             latestEligible:row.latest_eligible!==false,rightsConfirmed:false,cloudPublic:true
@@ -492,10 +492,10 @@
       .eq('author_id',authorId).eq('visibility','public').is('deleted_at',null)
       .order('first_published_at',{ascending:false,nullsFirst:false})
       .order('id',{ascending:false}).range(offset,offset+pageSize-1);
-    const modernColumns='id,author_id,creator_display_name,account_archived_at,name,gender,age,avatar_url,avatar_video_path,is_nsfw,visibility,review_status,intro,race,style,tags,created_at,first_published_at,latest_eligible';
+    const modernColumns='id,author_id,creator_display_name,account_is_archived,name,gender,age,avatar_url,avatar_video_path,is_nsfw,visibility,review_status,intro,race,style,tags,created_at,first_published_at,latest_eligible';
     const legacyColumns='id,author_id,name,gender,age,avatar_url,avatar_video_path,is_nsfw,visibility,review_status,intro,race,style,tags,created_at,first_published_at,latest_eligible';
     let result=await selectAuthorPage(modernColumns);
-    if(result.error&&/creator_display_name|account_archived_at/i.test(String(result.error.message||'')))result=await selectAuthorPage(legacyColumns);
+    if(result.error&&/creator_display_name|account_is_archived/i.test(String(result.error.message||'')))result=await selectAuthorPage(legacyColumns);
     const {data,error}=result;
     if(error)throw new Error(error.message);
     const rows=Array.isArray(data)?data:[];
