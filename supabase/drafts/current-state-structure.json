@@ -6738,78 +6738,6 @@
       "initially_deferred": false
     },
     {
-      "name": "character_schedules_activity_check",
-      "type": "c",
-      "table": "character_schedules",
-      "validated": true,
-      "deferrable": false,
-      "definition": "CHECK (char_length(activity) >= 1 AND char_length(activity) <= 300)",
-      "initially_deferred": false
-    },
-    {
-      "name": "character_schedules_character_id_fkey",
-      "type": "f",
-      "table": "character_schedules",
-      "validated": true,
-      "deferrable": false,
-      "definition": "FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE",
-      "initially_deferred": false
-    },
-    {
-      "name": "character_schedules_check",
-      "type": "c",
-      "table": "character_schedules",
-      "validated": true,
-      "deferrable": false,
-      "definition": "CHECK (start_time <> end_time)",
-      "initially_deferred": false
-    },
-    {
-      "name": "character_schedules_day_type_check",
-      "type": "c",
-      "table": "character_schedules",
-      "validated": true,
-      "deferrable": false,
-      "definition": "CHECK (day_type = ANY (ARRAY['any'::text, 'weekday'::text, 'weekend'::text]))",
-      "initially_deferred": false
-    },
-    {
-      "name": "character_schedules_location_key_check",
-      "type": "c",
-      "table": "character_schedules",
-      "validated": true,
-      "deferrable": false,
-      "definition": "CHECK (char_length(location_key) >= 1 AND char_length(location_key) <= 80)",
-      "initially_deferred": false
-    },
-    {
-      "name": "character_schedules_pkey",
-      "type": "p",
-      "table": "character_schedules",
-      "validated": true,
-      "deferrable": false,
-      "definition": "PRIMARY KEY (id)",
-      "initially_deferred": false
-    },
-    {
-      "name": "character_schedules_priority_check",
-      "type": "c",
-      "table": "character_schedules",
-      "validated": true,
-      "deferrable": false,
-      "definition": "CHECK (priority >= 0 AND priority <= 100)",
-      "initially_deferred": false
-    },
-    {
-      "name": "character_schedules_weekday_check",
-      "type": "c",
-      "table": "character_schedules",
-      "validated": true,
-      "deferrable": false,
-      "definition": "CHECK (weekday >= 0 AND weekday <= 6)",
-      "initially_deferred": false
-    },
-    {
       "name": "character_stories_character_id_fkey",
       "type": "f",
       "table": "character_stories",
@@ -8878,6 +8806,141 @@
       "deferrable": false,
       "definition": "CHECK ((jsonb_typeof(suggested_replies) = 'array'::text) AND (jsonb_array_length(suggested_replies) <= 3))",
       "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_activity_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK (((char_length(activity) >= 1) AND (char_length(activity) <= 300)))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_batch_id_fkey",
+      "type": "f",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "FOREIGN KEY (batch_id) REFERENCES encounter_schedule_batch_runs(id) ON DELETE SET NULL",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_character_id_fkey",
+      "type": "f",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK ((start_time <> end_time))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_day_type_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK ((day_type = ANY (ARRAY['any'::text, 'weekday'::text, 'weekend'::text, 'holiday'::text])))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_encounter_greeting_length_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK (((encounter_greeting = ''::text) OR ((char_length(encounter_greeting) >= 150) AND (char_length(encounter_greeting) <= 300))))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_location_key_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK (((char_length(location_key) >= 1) AND (char_length(location_key) <= 80)))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_option_weight_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK (((variant_key <> ALL (ARRAY['option_1'::text, 'option_2'::text, 'option_3'::text])) OR ((variant_weight >= 1) AND (variant_weight <= 100))))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_pkey",
+      "type": "p",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "PRIMARY KEY (id)",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_priority_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK (((priority >= 0) AND (priority <= 100)))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_source_type_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK ((source_type = ANY (ARRAY['legacy'::text, 'manual'::text, 'ai'::text])))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_special_event_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK ((((variant_key = 'special'::text) AND (special_event_key = ANY (ARRAY['taiwan_public_holiday'::text, 'lunar_new_year'::text, 'valentines_day'::text, 'christmas'::text])) AND (day_type = 'any'::text) AND (variant_weight = 100)) OR ((variant_key = ANY (ARRAY['primary'::text, 'alternative'::text])) AND (special_event_key IS NULL)) OR ((variant_key = ANY (ARRAY['option_1'::text, 'option_2'::text, 'option_3'::text])) AND (source_type = ANY (ARRAY['ai'::text, 'manual'::text])) AND (special_event_key IS NULL) AND (day_type = ANY (ARRAY['weekday'::text, 'holiday'::text])))))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_variant_key_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK ((variant_key = ANY (ARRAY['primary'::text, 'alternative'::text, 'special'::text, 'option_1'::text, 'option_2'::text, 'option_3'::text])))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_variant_weight_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK (((variant_weight >= 0) AND (variant_weight <= 100)))",
+      "initially_deferred": false
+    },
+    {
+      "name": "character_schedules_weekday_check",
+      "type": "c",
+      "table": "character_schedules",
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK (((weekday >= 0) AND (weekday <= 6)))",
+      "initially_deferred": false
     }
   ],
   "indexes": [
@@ -9111,20 +9174,6 @@
       "table": "character_schedule_descriptions",
       "valid": true,
       "definition": "CREATE UNIQUE INDEX character_schedule_descriptions_pkey ON public.character_schedule_descriptions USING btree (character_id)"
-    },
-    {
-      "name": "character_schedules_character_active_idx",
-      "ready": true,
-      "table": "character_schedules",
-      "valid": true,
-      "definition": "CREATE INDEX character_schedules_character_active_idx ON public.character_schedules USING btree (character_id, is_active, priority DESC)"
-    },
-    {
-      "name": "character_schedules_pkey",
-      "ready": true,
-      "table": "character_schedules",
-      "valid": true,
-      "definition": "CREATE UNIQUE INDEX character_schedules_pkey ON public.character_schedules USING btree (id)"
     },
     {
       "name": "character_stories_pkey",
@@ -9860,6 +9909,41 @@
       "table": "wallet_transactions",
       "valid": true,
       "definition": "CREATE UNIQUE INDEX wallet_transactions_pkey ON public.wallet_transactions USING btree (id)"
+    },
+    {
+      "name": "character_schedules_ai_hourly_option_unique_idx",
+      "ready": true,
+      "table": "character_schedules",
+      "valid": true,
+      "definition": "CREATE UNIQUE INDEX character_schedules_ai_hourly_option_unique_idx ON public.character_schedules USING btree (character_id, day_type, start_time, end_time, variant_key) WHERE ((source_type = 'ai'::text) AND (is_active IS TRUE) AND (special_event_key IS NULL) AND (variant_key = ANY (ARRAY['option_1'::text, 'option_2'::text, 'option_3'::text])))"
+    },
+    {
+      "name": "character_schedules_character_active_idx",
+      "ready": true,
+      "table": "character_schedules",
+      "valid": true,
+      "definition": "CREATE INDEX character_schedules_character_active_idx ON public.character_schedules USING btree (character_id, is_active, priority DESC)"
+    },
+    {
+      "name": "character_schedules_current_variant_idx",
+      "ready": true,
+      "table": "character_schedules",
+      "valid": true,
+      "definition": "CREATE INDEX character_schedules_current_variant_idx ON public.character_schedules USING btree (character_id, is_active, day_type, variant_key, start_time) WHERE (is_active IS TRUE)"
+    },
+    {
+      "name": "character_schedules_pkey",
+      "ready": true,
+      "table": "character_schedules",
+      "valid": true,
+      "definition": "CREATE UNIQUE INDEX character_schedules_pkey ON public.character_schedules USING btree (id)"
+    },
+    {
+      "name": "character_schedules_special_event_idx",
+      "ready": true,
+      "table": "character_schedules",
+      "valid": true,
+      "definition": "CREATE INDEX character_schedules_special_event_idx ON public.character_schedules USING btree (character_id, special_event_key, start_time) WHERE ((is_active IS TRUE) AND (special_event_key IS NOT NULL))"
     }
   ],
   "views": [
