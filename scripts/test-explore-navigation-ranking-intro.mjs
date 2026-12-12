@@ -6,8 +6,8 @@ const appSource = html + '\n' + readFileSync('app.js', 'utf8');
 const styles = readFileSync('index-shell.css', 'utf8');
 const cityMap = readFileSync('city-map.js', 'utf8');
 const migration = readFileSync('supabase/migrations/20261126072000_explore_character_leaderboards.sql', 'utf8');
-const publicReadMigration = readFileSync('supabase/migrations/20261213120000_restore_public_explore_character_read_fields.sql', 'utf8');
-const archiveDiscoveryMigration = readFileSync('supabase/migrations/20261213130000_exclude_archived_characters_from_public_explore.sql', 'utf8');
+const publicReadMigration = readFileSync('supabase/migrations/20261212172705_restore_public_explore_character_read_fields.sql', 'utf8');
+const archiveDiscoveryMigration = readFileSync('supabase/migrations/20261212172829_exclude_archived_characters_from_public_explore.sql', 'utf8');
 
 assert.match(appSource, /go\(\{page:route\.page==='citymap'\?'home':'citymap'\}\)/,
   'Explore navigation must toggle map and traditional Explore only when already on either mode.');
