@@ -32,7 +32,7 @@ assert.equal(security.column_acl.length, 17);
 assert.equal(security.sequence_privileges.length, 18);
 assert.equal(grants.table_privileges.length, 810);
 assert.equal(grants.column_privileges.length, 4147);
-assert.equal(grants.routine_privileges.length, 194);
+assert.equal(grants.routine_privileges.length, 196);
 assert.equal(security.schema_privileges.length, 2);
 assert.equal(security.default_privileges.length, 6);
 assert.ok(structure.relations.filter((r) => r.schema === "public" && r.kind === "r").every((r) => r.rls_enabled === true));
