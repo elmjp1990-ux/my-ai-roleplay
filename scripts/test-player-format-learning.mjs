@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { buildRecentPlayerFormatGuidance } from "../supabase/functions/_shared/roleplay-format-learning.mjs";
 
 const canonical = buildRecentPlayerFormatGuidance([]);
-assert.match(canonical, /單星號 \*動作、旁白、描述\*包覆/u);
+assert.match(canonical, /單星號 \.\.\. 包覆/u);
 assert.match(canonical, /角色名稱：說出口的話/u);
 
 const consistent = buildRecentPlayerFormatGuidance([
