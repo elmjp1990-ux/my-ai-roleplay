@@ -1,4 +1,4 @@
-# Current-state disposable schema catalog snapshot — captured 2026-11-02, fixture augmented 2026-11-19
+# Current-state disposable schema catalog snapshot — captured 2026-11-02, fixture augmented 2026-12-12
 
 **DISPOSABLE ONLY. NOT A HISTORICAL MIGRATION. NOT FOR PRODUCTION.**
 
@@ -6,6 +6,8 @@ Source: Supabase test project `ouyewoagbmtqehbofrje`.
 Capture method: `supabase/drafts/export-disposable-schema-catalog.sql`, executed in a read-only transaction.
 Latest capture: 2026-11-02T14:40:45.558798+00:00 (PostgreSQL 17.11).
 No application table rows, profile contents, character contents, chat contents, wallet contents, or Storage objects were exported.\n\nFixture augmentation (2026-11-19): `current-state-structure.json` additionally includes the `suggested_replies` JSONB columns and their array/maximum-three CHECK constraints on `chat_messages` and `chat_group_turns`, based on the checked-in migrations `20261111100000_story_suggested_replies_persistence.sql` and `20261116150000_group_turn_suggested_replies.sql`. These two columns and constraints were not part of the original 2026-11-02 read-only capture; they are explicit schema-fixture augmentations, not a new hosted schema capture.
+
+Fixture augmentation (2026-12-12): `character_schedules` columns, constraints and indexes were refreshed from the TEST catalog so current `save_character_schedules()` and editor RPC fixtures include `source_type`, variants, batch metadata, location/scene descriptions and the current manual/AI schedule distinctions. The `batch_id` column is retained but its FK to `encounter_schedule_batch_runs` is omitted from this deliberately partial disposable fixture because that worker table is not included. `save_character_schedules()` in `current-state-routines.json` was refreshed from TEST and the fixture test asserts the account-active guard, manual-only save behavior, and editor delete-before-insert ordering. These are targeted fixture updates, not a full catalog recapture.
 
 ## Snapshot files
 
@@ -18,11 +20,11 @@ No application table rows, profile contents, character contents, chat contents, 
 | Catalog category | Count |
 |---|---:|
 | Relations (47 public tables + view + sequences + private objects) | 50 |
-| Table columns | 412 |
+| Table columns | 425 |
 | View columns | 6 |
-| All relation columns | 418 |
-| Constraints | 290 |
-| Indexes | 140 |
+| All relation columns | 431 |
+| Constraints | 296 |
+| Indexes | 143 |
 | RLS policies | 95 |
 | Triggers | 23 |
 | Application routines | 77 |

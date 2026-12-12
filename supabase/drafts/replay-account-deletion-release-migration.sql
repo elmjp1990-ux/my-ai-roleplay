@@ -11,15 +11,49 @@ BEGIN;
 \i supabase/migrations/20261103195621_poyozz_chat_deletion_privilege_hardening.sql
 
 \echo 'Applying PR #200 prerequisite migration: account auth-user existence guard'
-\i supabase/migrations/20261104200000_account_is_active_auth_user_existence_guard.sql
+\i supabase/migrations/20261212002117_account_is_active_auth_user_existence_guard.sql
 
 \echo 'Applying CLI-generated character/account deletion and atomic lease migration'
 \i supabase/migrations/20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql
 
-\echo 'Applying account-deletion schedule write-freeze migration'
-\i supabase/migrations/20261104200200_account_deletion_character_schedule_write_freeze.sql
+-- Disposable-only no-op wrapper for the schedule queue side effect invoked by
+-- active save_character_schedules() tests. The real worker queue is outside this
+-- deliberately partial fixture; hosted TEST behavior is verified separately.
+CREATE OR REPLACE FUNCTION public.enqueue_encounter_schedule_generation_internal(p_character_id uuid)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT pg_catalog.jsonb_build_object('status', 'fixture_noop');
+$function$;
+
+-- Disposable compile-time fixture for the profile queue RPC's %ROWTYPE declaration.
+-- The outer transaction rolls this table back. The full queue migration is replayed
+-- separately later in the synthetic-schema job.
+CREATE TABLE IF NOT EXISTS public.character_profile_organization_jobs (
+  character_id uuid PRIMARY KEY REFERENCES public.characters(id) ON DELETE CASCADE,
+  author_id uuid NOT NULL,
+  source_hash text NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  attempt_count integer NOT NULL DEFAULT 0,
+  available_at timestamptz NOT NULL DEFAULT now(),
+  lease_token uuid,
+  lease_generation bigint NOT NULL DEFAULT 0,
+  lease_expires_at timestamptz,
+  lease_source_hash text,
+  last_error_code text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz
+);
+
+\echo 'Applying account-deletion child-table and author RPC write-freeze migration'
+\i supabase/migrations/20261212002857_account_deletion_character_child_write_freeze_and_rpc_guards.sql
+\echo 'Applying schedule editor delete-order correction'
+\i supabase/migrations/20261212004311_fix_replace_character_schedules_from_editor_delete_order.sql
 \echo 'Applying account-deletion character Storage write-freeze migration'
-\i supabase/migrations/20261104200300_account_deletion_character_storage_write_freeze.sql
+\i supabase/migrations/20261212002043_account_deletion_character_storage_write_freeze.sql
 
 \echo 'Verify migration structure, RLS, grants, SECURITY DEFINER and search_path'
 \i supabase/drafts/verify-deletion-draft-replay.sql

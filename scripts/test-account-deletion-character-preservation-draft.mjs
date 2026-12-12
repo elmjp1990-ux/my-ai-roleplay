@@ -633,7 +633,7 @@ console.log("Account and character deletion draft guards: passed (static only; n
 // The stale-JWT guard is now a uniquely versioned incremental migration and is replayed in disposable CI.
 
 const activeGuardMigration = fs.readFileSync(
-  "supabase/migrations/20261104200000_account_is_active_auth_user_existence_guard.sql",
+  "supabase/migrations/20261212002117_account_is_active_auth_user_existence_guard.sql",
   "utf8",
 );
 assert.match(activeGuardMigration, /CREATE OR REPLACE FUNCTION public[.]account_is_active[(][)]/);
