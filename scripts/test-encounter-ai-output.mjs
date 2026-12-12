@@ -12,6 +12,8 @@ assert.deepEqual(
   parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: validSuggestions, affinity_delta: 2, illustration_id: illustrationId, scene_background_id: sceneBackgroundId })),
   { reply: text, suggestedReplies: validSuggestions, affinityDelta: 2, illustrationId, sceneBackgroundId },
 );
+const gameClock = parseEncounterTurnOutput(JSON.stringify({ reply: text, story_time: "星期三 13:15" }));
+assert.equal(gameClock.storyTime, "星期三 13:15", "Encounter must parse its persistent in-world clock");
 const initialRelationship = parseEncounterTurnOutput(JSON.stringify({
   reply: text,
   relationship_initialization: {
