@@ -265,6 +265,10 @@ assert.match(endpoint, /generation_already_claimed/);
 assert.match(guidelines, /60～300 字元/);
 assert.match(guidelines, /buildRoleplayResponseGuidelines\(["']single["']\)/);
 assert.match(frontend, /ENCOUNTER_DISCOVERY_SENTINEL/);
+assert.ok(frontend.includes("const ENCOUNTER_CONTINUE_SENTINEL = GROUP_CONTINUE_SENTINEL;"),
+  "Encounter blank-send continuation must reuse the existing shared continuation sentinel");
+assert.ok(frontend.includes("const GROUP_CONTINUE_SENTINEL = '（請接續目前的故事。）';"),
+  "The canonical blank-send continuation sentinel must remain unchanged");
 assert.match(frontend, /text = s\.encounterMode && !encounterHasStarted \? ENCOUNTER_DISCOVERY_SENTINEL : ENCOUNTER_CONTINUE_SENTINEL/);
 assert.doesNotMatch(frontend, /poyozz-encounter-opening-choice/);
 assert.doesNotMatch(scene, /encounter-first-turn-hint/);
