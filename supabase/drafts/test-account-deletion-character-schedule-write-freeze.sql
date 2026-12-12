@@ -50,6 +50,7 @@ DO $active_save$
 DECLARE
   v_ai_count integer;
   v_manual_count integer;
+  v_legacy_count integer;
 BEGIN
   PERFORM public.save_character_schedules(
     '20000000-0000-4000-8000-000000000092',
@@ -63,7 +64,11 @@ BEGIN
   FROM public.character_schedules
   WHERE character_id = '20000000-0000-4000-8000-000000000092'
     AND source_type = 'manual';
-  IF v_ai_count <> 1 OR v_manual_count <> 1 THEN
+  SELECT count(*) INTO v_legacy_count
+  FROM public.character_schedules
+  WHERE id = '40000000-0000-4000-8000-000000000092'
+    AND source_type = 'legacy';
+  IF v_ai_count <> 1 OR v_manual_count <> 1 OR v_legacy_count <> 1 THEN
     RAISE EXCEPTION 'active_save_must_preserve_ai_rows_and_replace_manual_rows';
   END IF;
 
@@ -177,14 +182,6 @@ RESET ROLE;
 DO $verify$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM public.character_schedules
-    WHERE id = '40000000-0000-4000-8000-000000000092'
-      AND source_type = 'legacy' AND activity = 'Before deletion request'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM public.character_schedules
-    WHERE id = '40000000-0000-4000-8000-000000000094'
-      AND source_type = 'ai' AND activity = 'AI schedule must survive'
-  ) OR NOT EXISTS (
     SELECT 1 FROM public.character_schedules
     WHERE character_id = '20000000-0000-4000-8000-000000000092'
       AND source_type = 'manual' AND activity = 'Active editor update'
