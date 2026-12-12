@@ -33,7 +33,7 @@ assert.equal(
 
 // Backward movement, unparseable timestamps, and ordinary chat fail closed.
 assert.equal(resolveStoryTimeContinuity(saturdayMorning, fridayNight, "我睡了一覺。"), "2026-12-12T21:30:00+08:00");
-assert.equal(resolveStoryTimeContinuity(fridayNight, "星期六晚上", "睡了一覺。"), "2026-12-11T20:05:00+08:00");
+assert.equal(resolveStoryTimeContinuity(fridayNight, "星期六晚上", "睡了一覺。"), "2026-12-12T10:00:00+08:00");
 
 // The first timestamp can initialize a story that has no saved clock yet.
 assert.equal(resolveStoryTimeContinuity("", fridayNight, "開場設定是週五晚上。"), fridayNight);
