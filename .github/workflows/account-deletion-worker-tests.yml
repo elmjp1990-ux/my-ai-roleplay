@@ -23,6 +23,14 @@ on:
       - "index.html"
       - "supabase/functions/_shared/account-deletion-worker.test.ts"
       - "supabase/functions/account-deletion-worker/index.ts"
+      - "supabase/functions/character-profile-organization-worker/index.ts"
+      - "supabase/functions/_shared/encounter-schedule-organizer-handler.ts"
+      - "supabase/functions/_shared/encounter-schedule-organizer-handler.integration.test.ts"
+      - "scripts/test-encounter-schedule-worker.mjs"
+      - "supabase/functions/character-profile-organization-worker/index.ts"
+      - "supabase/functions/_shared/encounter-schedule-organizer-handler.ts"
+      - "supabase/functions/_shared/encounter-schedule-organizer-handler.integration.test.ts"
+      - "scripts/test-encounter-schedule-worker.mjs"
       - "supabase/drafts/account-deletion-character-preservation-draft.sql"
       - "supabase/drafts/account-deletion-character-child-write-freeze.sql"
       - "supabase/drafts/account-deletion-character-child-write-freeze-tests-2026-11-02.md"
@@ -142,6 +150,12 @@ jobs:
           deno-version: v2.x
       - name: Type-check account deletion Edge Function
         run: deno check supabase/functions/account-deletion-worker/index.ts
+      - name: Type-check character profile organization worker
+        run: deno check supabase/functions/character-profile-organization-worker/index.ts
+      - name: Test encounter schedule worker account-deletion gates
+        run: deno test supabase/functions/_shared/encounter-schedule-organizer-handler.integration.test.ts
+      - name: Check schedule and profile worker security invariants
+        run: node scripts/test-encounter-schedule-worker.mjs
       - name: Run deterministic account deletion worker tests
         run: deno test supabase/functions/_shared/account-deletion-worker.test.ts
       - name: Type-check character asset cleanup Edge Function
