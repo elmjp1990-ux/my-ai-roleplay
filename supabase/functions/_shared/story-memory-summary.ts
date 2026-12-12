@@ -2,6 +2,7 @@ import { detectPlayerSummaryLanguage } from "./story-summary-language.ts";
 import { requestOpenRouterChatCompletion } from "./openrouter-chat-completions.ts";
 import { asRecord as row, asTrimmedString as str } from "./ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "./ai-generation-diagnostics.ts";
+import { buildGroupStorySummarySource, buildSingleStorySummarySource } from "./story-memory-summary-source.mjs";
 
 type DbRow = Record<string, unknown>;
 const SUMMARY_INTERVAL = 5;
@@ -220,12 +221,9 @@ export async function processDueStoryMemorySummary(
     throw new Error("memory_summary_source_turns_unavailable");
   }
   const sourceTurnIds = turns.map((turn: DbRow) => str(turn.turn_id));
-  const messageIds = turns.flatMap((turn: DbRow) => [
+  const messageIds = [...new Set(turns.flatMap((turn: DbRow) => [
     str(turn.user_message_id), str(turn.assistant_message_id),
-  ]).filter(Boolean);
-  if (messageIds.length !== SUMMARY_INTERVAL * 2) {
-    throw new Error("memory_summary_source_message_ids_invalid");
-  }
+  ]).filter(Boolean))];
 
   let batchRowId = str(existingBatch?.id);
   if (existingBatch?.status === "failed") {
@@ -268,18 +266,18 @@ export async function processDueStoryMemorySummary(
   }
   if (!batchRowId) return;
 
-  const { data: sourceMessages, error: messagesError } = await admin
-    .from("chat_messages")
-    .select("id,role,content,created_at")
-    .eq("session_id", sessionId)
-    .is("deleted_at", null)
-    .in("id", messageIds)
-    .order("created_at", { ascending: true });
-  if (messagesError || !Array.isArray(sourceMessages) || sourceMessages.length !== messageIds.length) {
+  const { data: sourceMessages, error: messagesError } = messageIds.length
+    ? await admin
+      .from("chat_messages")
+      .select("id,role,content,deleted_at")
+      .eq("session_id", sessionId)
+      .in("id", messageIds)
+    : { data: [], error: null };
+  if (messagesError || !Array.isArray(sourceMessages)) {
     await admin.from("ai_model_usage").update({
       status: "failed", processed_at: new Date().toISOString(),
     }).eq("id", batchRowId).eq("status", "processing");
-    throw new Error("memory_summary_source_messages_unavailable");
+    throw new Error("memory_summary_source_lookup_failed");
   }
 
   const previousBatch = rows
@@ -296,11 +294,10 @@ export async function processDueStoryMemorySummary(
   const previousSummary = str(previousBatch?.summary) ||
     (rows.length === 0 ? str(sessionData.summary) : "");
   const characterName = str(session.character_name) || "角色";
-  const playerMessages = sourceMessages.filter((message: DbRow) => message.role === "user").map((message: DbRow) => str(message.content));
+  const summarySource = buildSingleStorySummarySource(turns, sourceMessages, characterName);
+  const playerMessages = summarySource.playerMessages;
   const summaryLanguage = detectPlayerSummaryLanguage(playerMessages);
-  const transcript = sourceMessages.map((message: DbRow) =>
-    (message.role === "assistant" ? characterName : "玩家") + "：" + str(message.content)
-  ).join("\n");
+  const transcript = summarySource.transcript;
   const { data: relationshipState, error: relationshipStateError } = await admin
     .from("story_relationship_states")
     .select("affinity,relationship_stage")
@@ -325,6 +322,7 @@ export async function processDueStoryMemorySummary(
           "好感度校正不是把這五回合的變化重新累加。每回合好感度已即時微調；請檢視五回合完整互動後，判斷目前累積值是否需要小幅修正，只回傳 -5 到 5 的整數 correction。若逐回合評估合理就填 0；不可把五回合淨變化再加一次，也不可因單次甜蜜互動直接跳級。",
           "優先保留玩家明確偏好、角色關係變化、重要共同事件、承諾、界線、情緒轉折，以及尚未完成或下次要接續的事情。",
           "只記錄確實發生或明確約定的內容。不可推測、補造事件、替玩家決定想法或行動，也不可把角色提出但未完成的事寫成已完成。",
+          "若本批出現「此訊息已刪除」或「訊息已不存在」標記，代表該內容不可讀取或已被玩家刪除；必須完全略過，不可推測、還原或寫入摘要，但仍要完成本批五回合摘要。",
           "若新對話明確更正舊記憶，以玩家最新明確更正為準。不要因追求精簡而遺失重要承諾或未完成事項。",
         ].join("\n"),
       },
@@ -536,18 +534,16 @@ export async function processDueGroupMemorySummary(
 
   const { data: sourceMessages, error: messagesError } = await admin
     .from("chat_group_messages")
-    .select("turn_id,speaker_type,speaker_snapshot,content,created_at,sequence_no")
+    .select("turn_id,speaker_type,speaker_snapshot,content,deleted_at,created_at,sequence_no")
     .eq("group_id", groupId)
-    .is("deleted_at", null)
     .in("turn_id", sourceTurnIds)
     .order("created_at", { ascending: true })
     .order("sequence_no", { ascending: true });
-  if (messagesError || !Array.isArray(sourceMessages) ||
-      !sourceTurnIds.every((turnId) => sourceMessages.some((message: DbRow) => str(message.turn_id) === turnId))) {
+  if (messagesError || !Array.isArray(sourceMessages)) {
     await admin.from("chat_group_memory_summaries").update({
       status: "failed", processed_at: new Date().toISOString(),
     }).eq("id", batchRowId).eq("status", "processing");
-    throw new Error("group_memory_summary_source_messages_unavailable");
+    throw new Error("group_memory_summary_source_lookup_failed");
   }
 
   const previousBatch = rows
@@ -559,19 +555,10 @@ export async function processDueGroupMemorySummary(
     )
     .sort((left: DbRow, right: DbRow) => Number(right.batch_number) - Number(left.batch_number))[0] || null;
   const previousSummary = str(previousBatch?.summary);
-  const playerMessages = sourceMessages
-    .filter((message: DbRow) => message.speaker_type === "user")
-    .map((message: DbRow) => str(message.content));
+  const summarySource = buildGroupStorySummarySource(sourceTurnIds, sourceMessages);
+  const playerMessages = summarySource.playerMessages;
   const summaryLanguage = detectPlayerSummaryLanguage(playerMessages);
-  const transcript = sourceMessages.map((message: DbRow) => {
-    const speaker = message.speaker_type === "user"
-      ? "玩家"
-      : str(row(message.speaker_snapshot).name) || "角色";
-    const content = str(message.content) === "__GROUP_CONTINUE__"
-      ? "（玩家要求延續劇情）"
-      : str(message.content);
-    return speaker + "：" + content;
-  }).filter((line: string) => line.length > 1).join("\n");
+  const transcript = summarySource.transcript;
 
   let generated;
   try {
