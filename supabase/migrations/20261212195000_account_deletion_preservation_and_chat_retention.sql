@@ -7,18 +7,12 @@ UPDATE public.chat_deletion_jobs SET purge_after = deleted_at + interval '30 day
 ALTER TABLE public.chat_deletion_jobs ADD CONSTRAINT chat_deletion_jobs_retention_window_check
   CHECK (purge_after = deleted_at + interval '30 days');
 
--- Originally generated with Supabase CLI v2.84.2 as:
--- 20261103115931_poyozz_account_deletion_preservation_atomic_lease.sql
--- Re-versioned in the repository to follow the already-applied hosted prerequisite:
--- 20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql
--- Fresh incremental migration. Historical migration files and ledger are not rewritten.
--- Required earlier migrations in this PR release set (apply in version order):
---   20261103195621_poyozz_chat_deletion_privilege_hardening.sql
---   20261212002117_account_is_active_auth_user_existence_guard.sql
--- The connected test project's ledger already contains the first prerequisite at
--- version 20261103195621. This migration follows that actual hosted execution order.
--- Validated against the disposable current-state schema fixture only; do not apply
--- to hosted Supabase without explicit approval.
+-- Fresh incremental migration 20261212195000 for the current TEST schema.
+-- Apply after 20261212190000_account_deletion_worker_durable_lease.sql.
+-- Historical migration files and the hosted migration ledger are not rewritten.
+-- Required existing prerequisites include chat privilege hardening and the
+-- auth.users existence guard for stale JWT rejection. Validate against the
+-- disposable current-state schema before any hosted rollout.
 
 
 -- ============================================================================
