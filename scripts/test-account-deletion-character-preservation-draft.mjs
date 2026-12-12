@@ -419,7 +419,7 @@ assert.match(purgeCronDraft, /chat_storage_deletion_jobs/);
 assert.doesNotMatch(purgeCronDraft, /sb_secret_[A-Za-z0-9_-]{20,}/);
 
 const migrationsDir = "supabase/migrations";
-const releaseMigrationName = "20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql";
+const releaseMigrationName = "20261212195000_account_deletion_preservation_and_chat_retention.sql";
 const historicalSql = fs.readdirSync(migrationsDir)
   .filter((name) => name.endsWith(".sql") && name !== releaseMigrationName)
   .map((name) => fs.readFileSync(path.join(migrationsDir, name), "utf8"))
@@ -431,6 +431,10 @@ assert.match(releaseMigration, /archive_account_characters/);
 assert.match(releaseMigration, /account_archived_at timestamptz/);
 assert.match(releaseMigration, /account_deletion_work_leases/);
 assert.match(releaseMigration, /prepare_account_deletion_leased/);
+assert.match(releaseMigration, /chat_deletion_jobs_retention_window_check/);
+assert.match(releaseMigration, /purge_after = deleted_at \+ interval '30 days'/);
+assert.match(releaseMigration, /enqueue_account_chat_memory_photo_cleanup/);
+assert.match(releaseMigration, /account_chat_photo_storage_job_conflict/);
 
 
 const characterDeletionDraft = fs.readFileSync(
