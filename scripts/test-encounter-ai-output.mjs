@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { parseEncounterTurnOutput } from "../supabase/functions/_shared/encounter-turn-output.mjs";
+import { parseEncounterTurnOutput, resolveEncounterStoryTime } from "../supabase/functions/_shared/encounter-turn-output.mjs";
 
 const text = "相遇內容。".repeat(30);
 const illustrationId = "11111111-1111-4111-8111-111111111111";
@@ -14,6 +14,12 @@ assert.deepEqual(
 );
 const gameClock = parseEncounterTurnOutput(JSON.stringify({ reply: text, story_time: "星期三 13:15" }));
 assert.equal(gameClock.storyTime, "星期三 13:15", "Encounter must parse its persistent in-world clock");
+assert.equal(resolveEncounterStoryTime("星期三 13:15", "星期三 13:15"), "星期三 13:20",
+  "Ordinary Encounter turns advance the in-world clock by five minutes");
+assert.equal(resolveEncounterStoryTime("星期三 13:15", "星期三 13:25", "", "大約過了十分鐘。"), "星期三 13:25",
+  "Explicit elapsed time in Encounter narration is preserved");
+assert.equal(resolveEncounterStoryTime("星期三 23:58", "星期三 23:58"), "星期四 00:03",
+  "Encounter clock advances across weekday boundaries");
 const initialRelationship = parseEncounterTurnOutput(JSON.stringify({
   reply: text,
   relationship_initialization: {
