@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const worker = fs.readFileSync("supabase/functions/_shared/encounter-schedule-organizer-handler.ts", "utf8");
+const profileWorker = fs.readFileSync("supabase/functions/character-profile-organization-worker/index.ts", "utf8");
 const pipeline = fs.readFileSync("supabase/drafts/encounter-schedule-pipeline.sql", "utf8");
 const fixedSceneMigration = fs.readFileSync("supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql", "utf8");
 const batchSemantics = fs.readFileSync("supabase/migrations/20261117133525_encounter_schedule_batch_semantics.sql", "utf8");
@@ -146,7 +147,35 @@ assert.match(html, /encounterScheduleReconciliationItems/);
 assert.match(html, /resolve-encounter-schedule-reconciliation/);
 assert.match(html, /不會再次呼叫 AI/);
 assert.doesNotMatch(worker, /ENCOUNTER_SCHEDULE_TEST_USER_IDS/);
-assert.doesNotMatch(worker, /account_is_active/);
+assert.match(worker, /account_is_active_for_user/);
+assert.match(worker, /account_deletion_pending/);
+assert.match(worker, /accountStatusError/);
+assert.match(worker, /source\.author_id/);
+assert.match(profileWorker, /account_is_active_for_user/);
+assert.match(profileWorker, /account_deletion_pending/);
+assert.match(profileWorker, /accountStatusError/);
+const profileItemGuardStart = profileWorker.indexOf("if (!item.character_id");
+const profileItemGuardEnd = profileWorker.indexOf("const sourceValidation = validateCharacterProfileSourcePayload");
+const profileItemGuard = profileWorker.slice(profileItemGuardStart, profileItemGuardEnd);
+assert.ok(profileItemGuardStart >= 0 && profileItemGuardEnd > profileItemGuardStart);
+assert.match(profileItemGuard, /account_is_active_for_user/);
+assert.match(profileItemGuard, /if \(accountActive !== true\)/);
+const generatedProfileAt = profileWorker.indexOf("generatedMetadata = generated;");
+const postGenerationGuardAt = profileWorker.indexOf("activeAfterGeneration", generatedProfileAt);
+const persistProfileAt = profileWorker.indexOf("const status = await completeProfileWithRetry", generatedProfileAt);
+assert.ok(
+  generatedProfileAt >= 0 && postGenerationGuardAt > generatedProfileAt && persistProfileAt > postGenerationGuardAt,
+  "Profile worker must recheck account state after generation and before persistence",
+);
+const scheduleGenerationStart = worker.indexOf("const generationResults = await Promise.all");
+const scheduleGenerationEnd = worker.indexOf("for (const result of generationResults)");
+const scheduleGenerationGuard = worker.slice(scheduleGenerationStart, scheduleGenerationEnd);
+assert.ok(scheduleGenerationStart >= 0 && scheduleGenerationEnd > scheduleGenerationStart);
+assert.match(scheduleGenerationGuard, /account_is_active_for_user/);
+assert.ok(
+  scheduleGenerationGuard.indexOf("if (accountActive !== true)") < scheduleGenerationGuard.indexOf("let characterPrompt;"),
+  "Schedule worker must recheck account state after claim before building prompts or calling the provider",
+);
 assert.match(worker, /auth\.getUser\(\)/);
 assert.match(worker, /test_mode: true/);
 assert.match(worker, /mode === "status"/);
