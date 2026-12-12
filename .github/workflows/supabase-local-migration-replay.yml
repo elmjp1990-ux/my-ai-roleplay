@@ -35,6 +35,7 @@ on:
       - "supabase/drafts/replay-test-diamond-package-purchases.sql"
       - "scripts/build-disposable-schema-fixture.mjs"
       - "supabase/drafts/current-state-routines.json"
+      - "supabase/drafts/test-whisper-author-identity-redaction.sql"
       - "supabase/drafts/verify-current-state-schema-fixture.sql"
       - ".github/workflows/supabase-local-migration-replay.yml"
   push:
@@ -963,6 +964,13 @@ jobs:
           $relationship_stage_contract$;
           SQL
           node scripts/test-relationship-stage-memory.mjs
+
+      - name: Apply and verify whisper author identity redaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212140000_fix_whisper_author_identity_redaction.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/test-whisper-author-identity-redaction.sql
 
       - name: Upload Encounter SQL replay diagnostics
         if: always()
