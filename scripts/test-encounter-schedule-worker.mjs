@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const worker = fs.readFileSync("supabase/functions/_shared/encounter-schedule-organizer-handler.ts", "utf8");
+const profileWorker = fs.readFileSync("supabase/functions/character-profile-organization-worker/index.ts", "utf8");
 const pipeline = fs.readFileSync("supabase/drafts/encounter-schedule-pipeline.sql", "utf8");
 const fixedSceneMigration = fs.readFileSync("supabase/migrations/20261123100000_fixed_encounter_city_scene_anchors.sql", "utf8");
 const batchSemantics = fs.readFileSync("supabase/migrations/20261117133525_encounter_schedule_batch_semantics.sql", "utf8");
@@ -146,7 +147,26 @@ assert.match(html, /encounterScheduleReconciliationItems/);
 assert.match(html, /resolve-encounter-schedule-reconciliation/);
 assert.match(html, /不會再次呼叫 AI/);
 assert.doesNotMatch(worker, /ENCOUNTER_SCHEDULE_TEST_USER_IDS/);
-assert.doesNotMatch(worker, /account_is_active/);
+assert.match(worker, /account_is_active_for_user/);
+assert.match(worker, /account_deletion_pending/);
+assert.match(worker, /accountStatusError/);
+assert.match(worker, /source\.author_id/);
+assert.match(profileWorker, /account_is_active_for_user/);
+assert.match(profileWorker, /account_deletion_pending/);
+assert.match(profileWorker, /accountStatusError/);
+assert.ok(
+  profileWorker.indexOf("if (accountActive !== true)") < profileWorker.indexOf("validateCharacterProfileSourcePayload"),
+  "Profile worker must check account state before validating or sending private source data",
+);
+assert.ok(
+  profileWorker.indexOf("generatedMetadata = generated;") < profileWorker.indexOf("activeAfterGeneration") &&
+  profileWorker.indexOf("activeAfterGeneration") < profileWorker.indexOf("completeProfileWithRetry"),
+  "Profile worker must recheck account state after generation and before persistence",
+);
+assert.ok(
+  worker.indexOf("if (accountActive !== true)") < worker.indexOf("let characterPrompt;"),
+  "Schedule worker must recheck account state after claim before building prompts or calling the provider",
+);
 assert.match(worker, /auth\.getUser\(\)/);
 assert.match(worker, /test_mode: true/);
 assert.match(worker, /mode === "status"/);
