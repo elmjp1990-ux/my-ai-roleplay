@@ -1,0 +1,32 @@
+name: Recent player format learning
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/roleplay-format-learning.mjs"
+      - "supabase/functions/_shared/roleplay-response-guidelines.ts"
+      - "supabase/functions/chat-turn/index.ts"
+      - "supabase/functions/group-chat-turn/index.ts"
+      - "supabase/functions/encounter-turn/index.ts"
+      - "scripts/test-player-format-learning.mjs"
+      - ".github/workflows/player-format-learning.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/_shared/roleplay-format-learning.mjs"
+      - "supabase/functions/_shared/roleplay-response-guidelines.ts"
+      - "supabase/functions/chat-turn/index.ts"
+      - "supabase/functions/group-chat-turn/index.ts"
+      - "supabase/functions/encounter-turn/index.ts"
+      - "scripts/test-player-format-learning.mjs"
+      - ".github/workflows/player-format-learning.yml"
+permissions:
+  contents: read
+jobs:
+  player-format-learning:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/test-player-format-learning.mjs
