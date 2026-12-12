@@ -397,7 +397,7 @@
     }
     if(publicCharacterRowsInflight.has(cacheKey))return publicCharacterRowsInflight.get(cacheKey);
     const request=(async()=>{
-      const columns='id, author_id, name, gender, age, avatar_url, avatar_video_path, is_nsfw, visibility, review_status, intro, race, style, tags, created_at, first_published_at, latest_eligible';
+      const columns='id, author_id, creator_display_name, account_archived_at, name, gender, age, avatar_url, avatar_video_path, is_nsfw, visibility, review_status, intro, race, style, tags, created_at, first_published_at, latest_eligible';
       let rows=[];
       if(filter==='popular'){
         const {data:ranked,error:rankingError}=await client.rpc('get_public_character_leaderboard',{
@@ -468,7 +468,7 @@
             ...((ownerLocal&&Object.prototype.hasOwnProperty.call(ownerLocal,'phoneSettings'))||(cachedPublic&&Object.prototype.hasOwnProperty.call(cachedPublic,'phoneSettings'))?{phoneSettings:ownerLocal?.phoneSettings??cachedPublic?.phoneSettings??{}}:{}),
             ...((ownerLocal&&Object.prototype.hasOwnProperty.call(ownerLocal,'nsfwWorkplaceWarning'))||(cachedPublic&&Object.prototype.hasOwnProperty.call(cachedPublic,'nsfwWorkplaceWarning'))?{nsfwWorkplaceWarning:(ownerLocal?.nsfwWorkplaceWarning??cachedPublic?.nsfwWorkplaceWarning)===true}:{}),
             isNSFW:row.is_nsfw===true,tags:normalizeCharacterTagsForRead(row.tags),
-            authorId:row.author_id,owner:state.account?.uid===row.author_id,
+            authorId:row.author_id,creatorDisplayName:row.creator_display_name||'',accountArchivedAt:row.account_archived_at||null,owner:state.account?.uid===row.author_id,
             chats:'0',users:null,createdAt:row.created_at?new Date(row.created_at).getTime():0,
             firstPublishedAt:row.first_published_at?new Date(row.first_published_at).getTime():null,
             latestEligible:row.latest_eligible!==false,rightsConfirmed:false,cloudPublic:true
@@ -480,7 +480,7 @@
     if(!client||!isUuid(authorId))return {items:[],hasMore:false};
     const pageSize=window.PoyozzListPagination.pageSize('authorCharacters');
     const {data,error}=await client.from('characters')
-      .select('id,author_id,name,gender,age,avatar_url,avatar_video_path,is_nsfw,visibility,review_status,intro,race,style,tags,created_at,first_published_at,latest_eligible')
+      .select('id,author_id,creator_display_name,account_archived_at,name,gender,age,avatar_url,avatar_video_path,is_nsfw,visibility,review_status,intro,race,style,tags,created_at,first_published_at,latest_eligible')
       .eq('author_id',authorId).eq('visibility','public').is('deleted_at',null)
       .order('first_published_at',{ascending:false,nullsFirst:false})
       .order('id',{ascending:false}).range(offset,offset+pageSize-1);
