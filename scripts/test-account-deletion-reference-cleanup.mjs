@@ -11,6 +11,7 @@ assert.match(migration, /'manual_review'/, "unrecognized non-URL paths must be q
 assert.match(migration, /j\.user_reference_path !~\* '\^https\?\:\/\//, "external HTTPS references must never enter R2 deletion");
 assert.match(migration, /FOR UPDATE SKIP LOCKED/, "cleanup claims must be concurrency safe");
 assert.match(migration, /status=CASE WHEN v_attempt >= 8 THEN 'dead_letter' ELSE 'retry' END/, "cleanup failures must retry then dead-letter");
+assert.match(migration, /attempt_count >= 8/, "expired final leases must be dead-lettered");
 
 assert.match(worker, /claim_account_deletion_reference_cleanup_jobs/, "memory album worker must drain durable cleanup queue");
 assert.match(worker, /new RegExp\("\^" \+ ownerId \+ "\/tmp\//, "worker must independently validate owner-scoped R2 key");
@@ -20,4 +21,4 @@ assert.match(worker, /complete_account_deletion_reference_cleanup_job/, "success
 assert.match(worker, /fail_account_deletion_reference_cleanup_job/, "failed deletion must be retryable");
 assert.match(worker, /await cleanupAccountDeletionReferenceJobs\(admin\)/, "cleanup queue must run before generation-job claim");
 
-console.log("Account deletion R2 reference cleanup static invariants: 12 passed, 0 failed");
+console.log("Account deletion R2 reference cleanup static invariants: 13 passed, 0 failed");
