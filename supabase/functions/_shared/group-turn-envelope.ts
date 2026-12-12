@@ -40,6 +40,22 @@ export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["pho
   }));
 }
 
+
+/**
+ * Some models duplicate the whole control envelope inside a user-facing text
+ * field. Remove that metadata tail before dialogue is persisted or rendered.
+ * Only line-delimited reserved envelope keys are treated as control data.
+ */
+function stripEmbeddedTurnMetadata(value: string): { text: string; removed: boolean } {
+  const marker = /(?:,\s*|\n\s*,\s*)(?:\\)*"(?:relationship_event|relationship_initialization|affinity_delta|affinity_reason|phone_events|phone_updates|suggested_replies|suggestedReplies|story_world_state)"(?:\\)*\s*:/u;
+  const match = marker.exec(value);
+  if (!match || match.index < 80) return { text: value.trim(), removed: false };
+  return {
+    text: value.slice(0, match.index).replace(/[\s,;]+$/u, "").trim(),
+    removed: true,
+  };
+}
+
 function extractJsonObject(text: string): string {
   let start = -1, depth = 0, inString = false, escaped = false;
   for (let index = 0; index < text.length; index += 1) {
@@ -282,9 +298,12 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
       const speaker = byId.get(speakerId) || namedSpeaker ||
         (speakers.length === 1 ? speakers[0] : content ? chooseFallbackSpeaker(content, speakers) : null);
       if (!speaker || !content || content.length > 20000) { warningCount += 1; continue; }
+      const cleanedContent = stripEmbeddedTurnMetadata(content);
+      if (cleanedContent.removed) warningCount += 1;
+      if (!cleanedContent.text) { warningCount += 1; continue; }
       speeches.push({
         speakerId: speaker.id, speakerName: speaker.name,
-        content: normalizeGroupDialogueSpeaker(content, speaker.name),
+        content: normalizeGroupDialogueSpeaker(cleanedContent.text, speaker.name),
         sceneId: speaker.sceneId ?? null, sceneName: speaker.sceneName ?? "",
       });
       if (speeches.length === 3) break;
@@ -307,7 +326,9 @@ export function parseGroupTurnEnvelopeDetailed(output: unknown, speakers: GroupT
       (typeof root.dialogue === "string" ? root.dialogue : "") ||
       messageText || extractEmbeddedReplyText(text) || (!parsedJson ? extractPlainReply(text) : "");
     if (plainReply) {
-      speeches.push(...makeFallbackSpeech(plainReply, speakers));
+      const cleanedReply = stripEmbeddedTurnMetadata(plainReply);
+      if (cleanedReply.removed) warningCount += 1;
+      speeches.push(...makeFallbackSpeech(cleanedReply.text, speakers));
       warningCount += 1;
     }
   }
