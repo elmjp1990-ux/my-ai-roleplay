@@ -445,6 +445,16 @@ export default {
       if (Deno.env.get("ENCOUNTER_SCHEDULE_TEST_MODE") !== "true" || !authorId) {
         return Response.json({ error: "manual_profile_trigger_disabled" }, { status: 403 });
       }
+      const { data: accountActive, error: accountStatusError } = await supabase.rpc(
+        "account_is_active_for_user",
+        { p_user_id: authorId },
+      );
+      if (accountStatusError) {
+        return Response.json({ error: "account_status_unavailable" }, { status: 503 });
+      }
+      if (accountActive !== true) {
+        return Response.json({ error: "account_deletion_pending", ai_called: false }, { status: 403 });
+      }
       if (mode === "status") {
         const { data: nextJob, error: nextError } = await supabase.rpc(
           "get_next_encounter_schedule_character_for_author",
@@ -620,12 +630,31 @@ export default {
       let generatedMetadata: ProfileUsageMetadata | null = null;
       try {
         if (!item.character_id || !item.author_id || !item.source_hash ||
-          !item.lease_token || !Number.isSafeInteger(item.lease_generation) ||
-          !item.source_payload || typeof item.source_payload !== "object") {
+          !item.lease_token || !Number.isSafeInteger(item.lease_generation)) {
           throw new Error("claimed_job_invalid");
         }
         if (isManualUser && item.author_id !== authorId) {
           throw new Error("manual_profile_author_mismatch");
+        }
+        const { data: accountActive, error: accountStatusError } = await supabase.rpc(
+          "account_is_active_for_user",
+          { p_user_id: item.author_id },
+        );
+        if (accountStatusError) throw new Error("account_status_check_failed");
+        if (accountActive !== true) {
+          if (isManualUser) manualFailureCode = "account_deletion_pending";
+          const { error: releaseError } = await supabase.rpc("fail_character_profile_organization_job", {
+            p_character_id: item.character_id,
+            p_lease_token: item.lease_token,
+            p_lease_generation: item.lease_generation,
+            p_error_code: "account_deletion_pending",
+          });
+          if (releaseError) throw new Error("pending_account_job_release_failed");
+          summary.stale++;
+          continue;
+        }
+        if (!item.source_payload || typeof item.source_payload !== "object") {
+          throw new Error("claimed_job_invalid");
         }
         const sourceValidation = validateCharacterProfileSourcePayload(item.source_payload);
         if (!sourceValidation.ok) throw new Error(sourceValidation.errors[0] || "source_payload_invalid");
@@ -644,6 +673,42 @@ export default {
           });
         });
         generatedMetadata = generated;
+        const { data: activeAfterGeneration, error: activeAfterGenerationError } = await supabase.rpc(
+          "account_is_active_for_user",
+          { p_user_id: item.author_id },
+        );
+        if (activeAfterGenerationError || activeAfterGeneration !== true) {
+          const blockedCode = activeAfterGenerationError
+            ? "account_status_check_failed" : "account_deletion_pending";
+          generatedMetadata = null;
+          await updateAiGenerationDiagnostic(supabase, diagnosticId, {
+            status: "failed",
+            failureStage: "account_deletion",
+            failureCode: blockedCode,
+            rawResponseBody: null,
+            rawOutputText: null,
+            refusalText: null,
+            usage: generated.usage || {},
+            metadata: { persistence_status: "blocked_account_deletion", provider_attempts: generated.providerAttempts || [] },
+          });
+          await recordProfileUsage(supabase, item, generated, "failed", blockedCode);
+          usageRecorded = true;
+          const { data: releaseStatus, error: releaseError } = await supabase.rpc(
+            "fail_character_profile_organization_job",
+            {
+              p_character_id: item.character_id,
+              p_lease_token: item.lease_token,
+              p_lease_generation: item.lease_generation,
+              p_error_code: blockedCode,
+            },
+          );
+          if (isManualUser) manualFailureCode = blockedCode;
+          if (releaseError) summary.failed++;
+          else if (releaseStatus === "account_deletion_pending") summary.stale++;
+          else if (releaseStatus === "retry_scheduled") summary.retried++;
+          else summary.failed++;
+          continue;
+        }
         // Keep one diagnostic row from request start through persistence completion.
         const generatedDiagnostic = {
           model: generated.model, provider: generated.provider, requestId: generated.requestId,
@@ -667,6 +732,21 @@ export default {
         // The provider has already completed and may have billed this request.
         // Retry persistence with the same in-memory profile; never regenerate here.
         const status = await completeProfileWithRetry(supabase, item, generated.profile);
+        if (status === "account_deletion_pending") {
+          generatedMetadata = null;
+          await updateAiGenerationDiagnostic(supabase, diagnosticId, {
+            status: "failed",
+            failureStage: "account_deletion",
+            failureCode: "account_deletion_pending",
+            rawResponseBody: null,
+            rawOutputText: null,
+            refusalText: null,
+            metadata: { persistence_status: "blocked_account_deletion" },
+          });
+          if (isManualUser) manualFailureCode = "account_deletion_pending";
+          summary.stale++;
+          continue;
+        }
         if (status === "completed") {
           await updateAiGenerationDiagnostic(supabase, diagnosticId, {
             status: "completed", failureStage: null, failureCode: null,
@@ -764,6 +844,8 @@ export default {
           });
         } else if (failureStatus === "retry_scheduled") {
           summary.retried++;
+        } else if (failureStatus === "account_deletion_pending") {
+          summary.stale++;
         } else {
           summary.failed++;
         }
