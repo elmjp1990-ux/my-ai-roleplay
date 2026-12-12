@@ -10,11 +10,43 @@ DECLARE
   v_reclaim_id uuid := pg_catalog.gen_random_uuid();
   v_exhausted_id uuid := pg_catalog.gen_random_uuid();
   v_manual_id uuid := pg_catalog.gen_random_uuid();
-  v_claim record;
+  v_auth_user uuid := pg_catalog.gen_random_uuid();
+  v_valid_request uuid := pg_catalog.gen_random_uuid();
+  v_malformed_request uuid := pg_catalog.gen_random_uuid();
+  v_external_request uuid := pg_catalog.gen_random_uuid();
   v_count integer;
   v_status text;
   v_attempt integer;
 BEGIN
+  -- Exercise the Auth BEFORE DELETE capture trigger with synthetic local rows.
+  -- The valid owner-scoped R2 key is queued, malformed paths are quarantined,
+  -- and HTTPS source URLs are excluded rather than treated as deletable objects.
+  INSERT INTO auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at)
+  VALUES (v_auth_user,'authenticated','authenticated',
+    'reference-cleanup-'||v_auth_user::text||'@poyozz.invalid','',
+    pg_catalog.now(),pg_catalog.now(),pg_catalog.now());
+  INSERT INTO public.memory_photo_generation_jobs
+    (request_id,owner_id,chat_type,chat_id,user_reference_path)
+  VALUES
+    (v_valid_request,v_auth_user,'single',pg_catalog.gen_random_uuid(),v_auth_user::text||'/tmp/ref.webp'),
+    (v_malformed_request,v_auth_user,'single',pg_catalog.gen_random_uuid(),'../outside/ref.webp'),
+    (v_external_request,v_auth_user,'single',pg_catalog.gen_random_uuid(),'https://images.example.invalid/source.webp');
+  DELETE FROM auth.users WHERE id=v_auth_user;
+  IF NOT EXISTS (SELECT 1 FROM public.account_deletion_reference_cleanup_jobs
+    WHERE source_request_id=v_valid_request AND status='queued'
+      AND object_path=v_auth_user::text||'/tmp/ref.webp') THEN
+    RAISE EXCEPTION 'valid_r2_reference_not_captured';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.account_deletion_reference_cleanup_jobs
+    WHERE source_request_id=v_malformed_request AND status='manual_review'
+      AND last_error_code='reference_path_unrecognized') THEN
+    RAISE EXCEPTION 'malformed_reference_not_quarantined';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.account_deletion_reference_cleanup_jobs
+    WHERE source_request_id=v_external_request) THEN
+    RAISE EXCEPTION 'external_https_reference_must_not_be_queued_for_deletion';
+  END IF;
+
   -- Distinct owners and source IDs prove that returned work preserves ownership.
   INSERT INTO public.account_deletion_reference_cleanup_jobs
     (id,source_request_id,owner_id,object_path,status)
@@ -40,9 +72,6 @@ BEGIN
   WHERE c.id IN (v_success_id,v_retry_id,v_dead_id,v_reclaim_id);
   IF v_count <> 4 THEN RAISE EXCEPTION 'expected_four_claimable_jobs_got_%',v_count; END IF;
 
-  SELECT owner_id,object_path,attempt_count INTO v_claim
-  FROM public.claim_account_deletion_reference_cleanup_jobs(1) c
-  WHERE c.id=v_success_id;
   -- The initial claim above consumed the queue; verify the stored owner/path and
   -- processing state directly rather than attempting a second claim.
   SELECT status,attempt_count INTO v_status,v_attempt
@@ -121,6 +150,8 @@ BEGIN
 
   -- Ensure no synthetic lifecycle rows leak outside this disposable transaction.
   DELETE FROM public.account_deletion_reference_cleanup_jobs
-  WHERE id IN (v_success_id,v_retry_id,v_dead_id,v_reclaim_id,v_exhausted_id,v_manual_id);
+  WHERE id IN (v_success_id,v_retry_id,v_dead_id,v_reclaim_id,v_exhausted_id,v_manual_id,
+    (SELECT id FROM public.account_deletion_reference_cleanup_jobs WHERE source_request_id IN
+      (v_valid_request,v_malformed_request)));
 END;
 $reference_cleanup_lifecycle$;
