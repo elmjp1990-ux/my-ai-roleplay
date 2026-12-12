@@ -2188,6 +2188,9 @@ let pendingDeletionWalletSyncUid =
     : null;
 let route = {page:'citymap'};
 const GROUP_CONTINUE_SENTINEL = '（請接續目前的故事。）';
+// Encounter continuation intentionally reuses the existing continuation marker.
+// Keep blank-send behavior identical across single, group, and Encounter chats.
+const ENCOUNTER_CONTINUE_SENTINEL = GROUP_CONTINUE_SENTINEL;
 const ENCOUNTER_DISCOVERY_SENTINEL = '[POYOZZ_ENCOUNTER_DISCOVERY_EVENT]';
 const encounterDiaryDisplayText = value => String(value||'').replaceAll(ENCOUNTER_DISCOVERY_SENTINEL,'等他發現你').replaceAll(GROUP_CONTINUE_SENTINEL,'').trim();
 let personaPickerSelection = null;

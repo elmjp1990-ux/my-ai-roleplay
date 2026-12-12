@@ -373,18 +373,18 @@ Deno.serve(async (request) => {
   const history = (historyResult.data || []).filter((row: any) => row.turn_id !== turnId).slice().reverse().map((row: any) => {
     const speaker = row.speaker_type === "user" ? "玩家" :
       row.speaker_type === "character" ? (asText(asRow(row.speaker_snapshot).name) || "角色") : "系統";
-    const message = asText(row.content) === "__GROUP_CONTINUE__" ? "（玩家要求延續劇情）" : asText(row.content);
+    const message = ["__GROUP_CONTINUE__", "（請接續目前的故事。）"].includes(asText(row.content)) ? "（玩家要求延續劇情）" : asText(row.content);
     return "[場景 " + (asText(row.scene_id) || "共同") + "] " + speaker + "：" + message;
   }).filter(Boolean).join("\n");
-  const currentMessage = content === "__GROUP_CONTINUE__"
+  const currentMessage = ["__GROUP_CONTINUE__", "（請接續目前的故事。）"].includes(content)
     ? "（玩家沒有輸入新文字，請自然延續目前場景，不要替玩家發言或決定行動。）"
     : content;
   const recentPlayerMessages = (historyResult.data || [])
     .filter((row: any) => row.speaker_type === "user" && row.turn_id !== turnId)
     .slice().reverse().slice(-2)
     .map((row: any) => asText(row.content))
-    .filter((message: string) => message && message !== "__GROUP_CONTINUE__");
-  if (content && content !== "__GROUP_CONTINUE__") recentPlayerMessages.push(content);
+    .filter((message: string) => message && !["__GROUP_CONTINUE__", "（請接續目前的故事。）"].includes(message));
+  if (content && !["__GROUP_CONTINUE__", "（請接續目前的故事。）"].includes(content)) recentPlayerMessages.push(content);
   const previousGroupSuggestions = Array.isArray(previousSuggestionsResult.data)
     ? previousSuggestionsResult.data.map((row: any) => Array.isArray(row.suggested_replies) ? row.suggested_replies : [])
       .filter((items: unknown[]) => items.some((item) => typeof item === "string" && item.trim()))

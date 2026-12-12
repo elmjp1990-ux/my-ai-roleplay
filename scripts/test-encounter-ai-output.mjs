@@ -265,6 +265,20 @@ assert.match(endpoint, /generation_already_claimed/);
 assert.match(guidelines, /60～300 字元/);
 assert.match(guidelines, /buildRoleplayResponseGuidelines\(["']single["']\)/);
 assert.match(frontend, /ENCOUNTER_DISCOVERY_SENTINEL/);
+const groupEndpoint = fs.readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
+const groupSummarySource = fs.readFileSync("supabase/functions/_shared/story-memory-summary-source.mjs", "utf8");
+assert.ok(frontend.includes("const ENCOUNTER_CONTINUE_SENTINEL = GROUP_CONTINUE_SENTINEL;"),
+  "Encounter blank-send continuation must reuse the existing shared continuation sentinel");
+assert.match(groupEndpoint, /\["__GROUP_CONTINUE__", "（請接續目前的故事。）"\]\.includes\(content\)/,
+  "Group chat must recognize the existing blank-send sentinel without treating it as player dialogue");
+assert.match(groupEndpoint, /!\["__GROUP_CONTINUE__", "（請接續目前的故事。）"\]\.includes\(message\)/,
+  "Group format learning must exclude blank continuation events from player-format samples");
+assert.match(groupSummarySource, /\["__GROUP_CONTINUE__", "（請接續目前的故事。）"\]\.includes\(rawContent\)/,
+  "Group memory summaries must preserve continuation events as system context");
+assert.ok(frontend.includes("const ENCOUNTER_CONTINUE_SENTINEL = GROUP_CONTINUE_SENTINEL;"),
+  "Encounter blank-send continuation must reuse the existing shared continuation sentinel");
+assert.ok(frontend.includes("const GROUP_CONTINUE_SENTINEL = '（請接續目前的故事。）';"),
+  "The canonical blank-send continuation sentinel must remain unchanged");
 assert.match(frontend, /text = s\.encounterMode && !encounterHasStarted \? ENCOUNTER_DISCOVERY_SENTINEL : ENCOUNTER_CONTINUE_SENTINEL/);
 assert.doesNotMatch(frontend, /poyozz-encounter-opening-choice/);
 assert.doesNotMatch(scene, /encounter-first-turn-hint/);
