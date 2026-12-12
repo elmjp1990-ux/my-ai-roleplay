@@ -107,7 +107,7 @@ export function resolveEncounterStoryTime(currentStoryTime, proposedStoryTime, p
   const currentMinutes = Number(match[1]) * 60 + Number(match[2]);
   const text = (String(playerMessage || "") + " " + String(assistantReply || "")).normalize("NFKC");
   let advance = 5;
-  const duration = text.match(/(?:(?:大約|大概|約莫)?\\s*(?:等了?|過了|經過|经过)?\\s*)(十幾|十多|\\d+|[零〇一二兩两三四五六七八九十]+)\\s*(?:個|个)?\\s*(分鐘|分|小時|小时)/u);
+  const duration = text.match(/(?:(?:大約|大概|約莫)?\s*(?:等了?|過了|經過|经过)?\s*)(十幾|十多|\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时)/u);
   if (duration) {
     const amount = duration[1] === "十幾" || duration[1] === "十多" ? 15 : Number(duration[1]) || 10;
     advance = Math.min(amount * (/(?:小時|小时)/u.test(duration[2]) ? 60 : 1), 10080);
