@@ -16,8 +16,8 @@ BEGIN;
 \echo 'Applying CLI-generated character/account deletion and atomic lease migration'
 \i supabase/migrations/20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql
 
-\echo 'Applying account-deletion schedule write-freeze migration'
-\i supabase/migrations/20261104200200_account_deletion_character_schedule_write_freeze.sql
+\echo 'Applying account-deletion child-table and author RPC write-freeze migration'
+\i supabase/migrations/20261212002857_account_deletion_character_child_write_freeze_and_rpc_guards.sql
 \echo 'Applying account-deletion character Storage write-freeze migration'
 \i supabase/migrations/20261212002043_account_deletion_character_storage_write_freeze.sql
 
