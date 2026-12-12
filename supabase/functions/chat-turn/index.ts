@@ -1,6 +1,7 @@
 // POYOZZ single-player Story turn orchestrator: reservation, OpenRouter generation, privacy screening, persistence, and settlement.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildPromptVariableValues, applyPromptVariables } from "../_shared/prompt-context.ts";
+import { buildRecentPlayerFormatGuidance } from "../_shared/roleplay-format-learning.mjs";
 import { findPrivateContextLeak, preparePrivateContext } from "../_shared/private-context-guard.ts";
 import { releaseGenerationClaim } from "../_shared/chat-turn-claim.ts";
 import { classifyProviderFailure } from "../_shared/provider-failure-policy.ts";
@@ -137,6 +138,10 @@ async function buildStoryMessages(
       suggested_replies: Array.isArray(row.suggested_replies) ? row.suggested_replies : [],
     }))
     .filter((row: DbRow) => row.content);
+  const recentPlayerMessages = historyRows
+    .filter((row: DbRow) => row.role === "user")
+    .slice(-3)
+    .map((row: DbRow) => asString(row.content));
   if (!historyRows.some((row: DbRow) => row.id === userMessageId)) {
     historyRows.push({
       id: userMessageId,
@@ -274,6 +279,7 @@ async function buildStoryMessages(
     "</private_story_context>",
     "",
     buildRoleplayResponseGuidelines("single"),
+    buildRecentPlayerFormatGuidance(recentPlayerMessages),
     "【玩家資料】玩家：{USER}",
     "玩家自訂人設：{USER_DESC}",
     POYOZZ_PLAYER_AGENCY_BOUNDARY,
