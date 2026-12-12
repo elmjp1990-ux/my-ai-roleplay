@@ -1,6 +1,8 @@
 -- Compile and verify the owner-scoped serialization guard in the disposable schema.
 -- All DDL is rolled back; no Auth or billing fixture rows are created.
 BEGIN;
+\i supabase/migrations/20261202100000_memory_photo_generation_billing.sql
+\i supabase/migrations/20261202120000_memory_photo_async_jobs.sql
 \i supabase/migrations/20261212203000_account_deletion_memory_photo_generation_lock.sql
 
 DO $test$
