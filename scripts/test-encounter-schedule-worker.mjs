@@ -160,9 +160,11 @@ const profileItemGuard = profileWorker.slice(profileItemGuardStart, profileItemG
 assert.ok(profileItemGuardStart >= 0 && profileItemGuardEnd > profileItemGuardStart);
 assert.match(profileItemGuard, /account_is_active_for_user/);
 assert.match(profileItemGuard, /if \(accountActive !== true\)/);
+const generatedProfileAt = profileWorker.indexOf("generatedMetadata = generated;");
+const postGenerationGuardAt = profileWorker.indexOf("activeAfterGeneration", generatedProfileAt);
+const persistProfileAt = profileWorker.indexOf("const status = await completeProfileWithRetry", generatedProfileAt);
 assert.ok(
-  profileWorker.indexOf("generatedMetadata = generated;") < profileWorker.indexOf("activeAfterGeneration") &&
-  profileWorker.indexOf("activeAfterGeneration") < profileWorker.indexOf("completeProfileWithRetry"),
+  generatedProfileAt >= 0 && postGenerationGuardAt > generatedProfileAt && persistProfileAt > postGenerationGuardAt,
   "Profile worker must recheck account state after generation and before persistence",
 );
 const scheduleGenerationStart = worker.indexOf("const generationResults = await Promise.all");
