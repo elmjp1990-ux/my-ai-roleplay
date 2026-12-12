@@ -21,6 +21,7 @@ on:
       - "supabase/functions/_shared/chat-deletion-worker.ts"
       - "supabase/migrations/20261103195621_poyozz_chat_deletion_privilege_hardening.sql"
       - "scripts/build-disposable-schema-fixture.mjs"
+      - "supabase/drafts/current-state-routines.json"
       - "supabase/drafts/verify-current-state-schema-fixture.sql"
       - ".github/workflows/chat-storage-api-retry-e2e.yml"
 
