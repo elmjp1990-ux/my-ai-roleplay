@@ -13,6 +13,7 @@ import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.t
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
+import { resolveStoryTimeContinuity } from "../_shared/story-time-continuity.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -622,7 +623,11 @@ Deno.serve(async (request) => {
   }
 
   let nextStoryWorldState = {
-    storyTime: parsed.storyWorldState?.storyTime || asText(group.story_time),
+    storyTime: resolveStoryTimeContinuity(
+      asText(group.story_time),
+      parsed.storyWorldState?.storyTime || asText(group.story_time),
+      currentMessage,
+    ),
     storyLocation: parsed.storyWorldState?.storyLocation || asText(group.story_location),
   };
   if (parsed.storyWorldState && (nextStoryWorldState.storyTime || nextStoryWorldState.storyLocation)) {
