@@ -73,6 +73,10 @@ on:
       - "supabase/drafts/replay-deletion-concurrency-setup.sql"
       - "scripts/test-deletion-concurrency.sh"
       - "scripts/test-character-chat-snapshot-races.sh"
+      - "supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql"
+      - "supabase/drafts/test-account-deletion-reference-cleanup.sql"
+      - "scripts/test-account-deletion-reference-cleanup.mjs"
+      - "supabase/functions/memory-album-worker/index.ts"
       - ".github/workflows/account-deletion-worker-tests.yml"
   push:
     branches:
@@ -153,6 +157,8 @@ jobs:
           deno-version: v2.x
       - name: Type-check account deletion Edge Function
         run: deno check supabase/functions/account-deletion-worker/index.ts
+      - name: Type-check memory album worker
+        run: deno check supabase/functions/memory-album-worker/index.ts
       - name: Type-check character profile organization worker
         run: deno check supabase/functions/character-profile-organization-worker/index.ts
       - name: Test encounter schedule worker account-deletion gates
