@@ -348,7 +348,7 @@ Deno.test("story world state follows contextual time jumps and location correcti
       story_time: "2026-11-11T07:10:00+08:00",
       story_location: "江辰遠的公寓・臥室",
     },
-  }), { currentStoryWorldState: previous });
+  }), { currentStoryWorldState: previous, currentUserMessage: "我睡了一覺，隔天清晨醒來。" });
   assertEquals(advanced.story_world_state, {
     story_time: "2026-11-11T07:10:00+08:00",
     story_location: "江辰遠的公寓・臥室",

@@ -13,6 +13,7 @@ import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.t
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
+import { resolveStoryTimeContinuity } from "../_shared/story-time-continuity.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -399,7 +400,7 @@ Deno.serve(async (request) => {
     "玩家稱呼：" + (asText(group.player_name) || playerName) + "。玩家人設：" + asText(group.player_persona) + "。",
     "【角色卡】\n" + profileSections.join("\n\n").slice(0, 24000),
     "【群組場景模式】" + asText(group.scene_mode) + "。shared 代表角色處於同一共同場景；separate 代表每位角色只知道自己所屬場景。近期對話每行都有場景 ID；separate 模式下，角色只能依自己所屬場景的訊息回應，除非對話已合理建立資訊傳遞，否則不可引用其他場景的即時事件。",
-    "【遊戲時間與地點｜全群組唯一虛構時鐘】目前遊戲時間：" + (asText(group.story_time) || "尚未確認") + "；目前遊戲地點：" + (asText(group.story_location) || "尚未確認") + "。這是虛構世界自己的日期與時鐘，絕對不是現實日期、伺服器時間、訊息 created_at 或手機裝置時間；不可讀取、推測或使用系統現在時間，也不得讀取、換算或套用任何現實時鐘。已有時間時，除非近期劇情或玩家本輪明確描述經過多久、睡醒到隔天、等待或移動，否則必須原樣沿用；一般聊天回合不得自行跳時、倒退、跨日或任意改變時段。明確時間跳躍必須有劇情過程及合理幅度。若尚未確認，只能依群組開場、世界觀或玩家明確提供的故事線索推定；不可用現實時間補值。所有角色的敘事、對白、環境光線、天色、氣溫、店家狀態、人物作息與活動都必須符合這個遊戲時間；例如 13:00 是午後，不得描寫深夜、月色、夜風、凌晨或今晚。若正文與遊戲時間衝突，以遊戲時間為準並修正正文。shared/separate 場景可有不同地點，但整個群組共用同一條連續遊戲時鐘，不可讓不同角色各自跳到不同日期時間。",
+    "【遊戲時間與地點｜全群組唯一虛構時鐘】目前遊戲時間：" + (asText(group.story_time) || "尚未確認") + "；目前遊戲地點：" + (asText(group.story_location) || "尚未確認") + "。這是虛構世界自己的日期與時鐘，絕對不是現實日期、伺服器時間、訊息 created_at 或手機裝置時間；不可讀取、推測或使用系統現在時間，也不得讀取、換算或套用任何現實時鐘。已有時間時，預設每回合必須原樣沿用。只有玩家最新訊息明確描述時間經過，才可提出新時間：一般聊天、同一場景連續互動、吃早餐／午餐／晚餐、換話題或單純移動敘事都不得自行跨日；回家／搭車等移動最多推進 3 小時；明確睡了一覺最多推進 14 小時；玩家明確說隔天／明天最多推進 36 小時；玩家明確說等待多久，才可依其明示時長推進。不得把「睡了一覺」擴大成睡過一天以上，也不得把早餐尚未結束的情節推到隔天或下週。伺服器會再次驗證時間變更，超出玩家明示事件合理上限的時間會被退回原時間。若尚未確認，只能依群組開場、世界觀或玩家明確提供的故事線索推定；不可用現實時間補值。所有角色的敘事、對白、環境光線、天色、氣溫、店家狀態、人物作息與活動都必須符合這個遊戲時間；例如 13:00 是午後，不得描寫深夜、月色、夜風、凌晨或今晚。若正文與遊戲時間衝突，以遊戲時間為準並修正正文。shared/separate 場景可有不同地點，但整個群組共用同一條連續遊戲時鐘，不可讓不同角色各自跳到不同日期時間。",
     "【故事世界狀態唯一資料契約】每回合必須輸出 story_world_state，格式固定為 {\"story_time\":\"故事內日期時間\",\"story_location\":\"玩家目前所在的故事場景\"}。兩欄都必須有值；沒有變化時原樣沿用目前狀態，有移動或時間推進時更新對應欄位。只允許 story_time 與 story_location，不可使用 current_time、current_location、time、location 等其他欄名。",
     "【玩家設定的初始開場情境】\n" + (initialOpeningContext || "（玩家未提供初始開場情境）") + "。這是玩家建立群組時提供的原始開場內容，必須視為故事已成立的共同上下文；不得重新生成、改寫或摘要開場。AI 只在玩家送出第一則訊息後才回覆，並須同時依據這段開場與本輪玩家訊息自然承接劇情。",
     ...(groupMemoryContext ? [groupMemoryContext] : []),
@@ -622,7 +623,11 @@ Deno.serve(async (request) => {
   }
 
   let nextStoryWorldState = {
-    storyTime: parsed.storyWorldState?.storyTime || asText(group.story_time),
+    storyTime: resolveStoryTimeContinuity(
+      asText(group.story_time),
+      parsed.storyWorldState?.storyTime || asText(group.story_time),
+      currentMessage,
+    ),
     storyLocation: parsed.storyWorldState?.storyLocation || asText(group.story_location),
   };
   if (parsed.storyWorldState && (nextStoryWorldState.storyTime || nextStoryWorldState.storyLocation)) {

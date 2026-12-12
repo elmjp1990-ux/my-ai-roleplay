@@ -1,0 +1,28 @@
+name: Story time continuity
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/story-time-continuity.mjs"
+      - "supabase/functions/_shared/story-turn-envelope.ts"
+      - "supabase/functions/group-chat-turn/index.ts"
+      - "scripts/test-story-time-continuity.mjs"
+      - ".github/workflows/story-time-continuity.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/_shared/story-time-continuity.mjs"
+      - "supabase/functions/_shared/story-turn-envelope.ts"
+      - "supabase/functions/group-chat-turn/index.ts"
+      - "scripts/test-story-time-continuity.mjs"
+      - ".github/workflows/story-time-continuity.yml"
+permissions:
+  contents: read
+jobs:
+  story-time-continuity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/test-story-time-continuity.mjs
