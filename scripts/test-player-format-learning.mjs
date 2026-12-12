@@ -21,8 +21,9 @@ const learnsDominantPattern = buildRecentPlayerFormatGuidance([
   "（把杯子放下）「我知道了。」",
   "*他抬頭看她*\n江辰遠：妳回來了。",
 ]);
-assert.match(learnsDominantPattern, /括號/u);
-assert.match(learnsDominantPattern, /引號/u);
+assert.match(learnsDominantPattern, /單星號/u);
+assert.match(learnsDominantPattern, /角色名稱：說出口的話/u);
+assert.match(learnsDominantPattern, /POYOZZ 相容格式/u);
 
 const inconsistent = buildRecentPlayerFormatGuidance([
   "*動作*\n江辰遠：台詞",
