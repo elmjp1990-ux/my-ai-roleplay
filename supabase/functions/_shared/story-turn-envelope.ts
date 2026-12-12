@@ -455,6 +455,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     previousWorldState?.story_time,
     proposedStoryTime,
     options.currentUserMessage ?? "",
+    reply,
   );
   const storyWorldState = storyTime && storyLocation
     ? { story_time: storyTime, story_location: storyLocation }
