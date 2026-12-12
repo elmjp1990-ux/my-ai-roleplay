@@ -63,10 +63,6 @@ $profile_queue_guard$;
 
 DO $active_access$
 BEGIN
-  PERFORM public.replace_character_schedules_from_editor(
-    '20000000-0000-4000-8000-000000000030',
-    '[{"weekday":1,"day_type":"weekday","start_time":"09:00","end_time":"10:00","activity":"Active author schedule","variant_key":"primary"}]'::jsonb
-  );
   IF (SELECT count(*) FROM public.character_private_info
       WHERE character_id = '20000000-0000-4000-8000-000000000030') <> 1
      OR (SELECT count(*) FROM public.character_schedule_descriptions
