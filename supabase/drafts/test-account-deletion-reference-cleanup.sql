@@ -1,8 +1,8 @@
 -- Rollback-only Auth cascade and durable R2 reference cleanup behavior test.
 BEGIN;
 \i supabase/migrations/20261202100000_memory_photo_generation_billing.sql
-\i supabase/migrations/20261208083536_image_generation_vouchers.sql
 \i supabase/migrations/20261202120000_memory_photo_async_jobs.sql
+\i supabase/migrations/20261208083536_image_generation_vouchers.sql
 \i supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql
 
 INSERT INTO auth.users(id) VALUES ('10000000-0000-4000-8000-000000000037');
