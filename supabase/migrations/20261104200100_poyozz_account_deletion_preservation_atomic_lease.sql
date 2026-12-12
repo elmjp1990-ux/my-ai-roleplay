@@ -5,7 +5,7 @@
 -- Fresh incremental migration. Historical migration files and ledger are not rewritten.
 -- Required earlier migrations in this PR release set (apply in version order):
 --   20261103195621_poyozz_chat_deletion_privilege_hardening.sql
---   20261104200000_account_is_active_auth_user_existence_guard.sql
+--   20261212002117_account_is_active_auth_user_existence_guard.sql
 -- The connected test project's ledger already contains the first prerequisite at
 -- version 20261103195621. This migration follows that actual hosted execution order.
 -- Validated against the disposable current-state schema fixture only; do not apply
