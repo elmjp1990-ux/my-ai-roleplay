@@ -271,39 +271,24 @@ $function$;
 -- while public character discovery itself continues to return public works.
 CREATE OR REPLACE FUNCTION public.get_encounter_character_schedule(p_character_id uuid)
 RETURNS TABLE(
-  weekday smallint,
-  day_type text,
-  start_time time without time zone,
-  end_time time without time zone,
-  location_key text,
-  activity text,
-  priority smallint
+  weekday smallint, day_type text, start_time time without time zone,
+  end_time time without time zone, location_key text, activity text,
+  priority smallint, encounter_greeting text, is_outdoor boolean,
+  rain_fallback_location_key text, rain_fallback_activity text,
+  rain_fallback_greeting text, source_type text, variant_key text,
+  variant_weight smallint
 )
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path TO ''
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $function$
-  SELECT
-    s.weekday, s.day_type, s.start_time, s.end_time,
-    s.location_key, s.activity, s.priority
-  FROM public.characters AS c
-  JOIN public.character_schedules AS s ON s.character_id = c.id
-  WHERE c.id = p_character_id
-    AND c.account_archived_at IS NULL
-    AND c.visibility = 'public'
-    AND c.deleted_at IS NULL
-    AND c.review_status = 'approved'
-    AND c.rights_confirmed IS TRUE
-    AND s.is_active IS TRUE
-    AND (
-      c.is_nsfw IS NOT TRUE
-      OR (
-        (SELECT auth.uid()) IS NOT NULL
-        AND private.current_user_is_adult()
-      )
-    )
-  ORDER BY s.priority DESC, s.weekday NULLS FIRST, s.start_time;
+  SELECT r.weekday, r.day_type, r.start_time, r.end_time, r.location_key, r.activity,
+    r.priority, r.encounter_greeting, r.is_outdoor, r.rain_fallback_location_key,
+    r.rain_fallback_activity, r.rain_fallback_greeting, r.source_type, r.variant_key,
+    r.variant_weight
+  FROM public.resolve_encounter_character_schedule_internal(
+    p_character_id, auth.uid(), NULL, pg_catalog.now(), false
+  ) AS r
+  JOIN public.characters AS c ON c.id = p_character_id
+  WHERE c.account_archived_at IS NULL;
 $function$;
 
 -- CREATE OR REPLACE preserves the currently audited function ownership and
