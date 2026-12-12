@@ -25,15 +25,16 @@
       const uid = currentUser()?.uid;
       const list = allComments;
       $('comments').innerHTML = list.map(c => {
-        const a = author(c.authorId);
+        const redacted = Boolean(c.redacted);
+        const a = redacted ? null : author(c.authorId);
         const liked = (c.likes || []).includes(uid);
-        const parent = allComments.find(p => p.id === c.parentId);
+        const parent = redacted ? null : allComments.find(p => p.id === c.parentId);
         return `
           <article class="comment ${c.parentId ? 'reply' : ''}">
             <div class="row">
-              ${c.redacted && c.whisper && !c.parentId ? '<div class="avatar whisper-redacted-avatar" aria-label="悄悄話">悄</div>' : avatar(a)}
+              ${redacted ? '<div class="avatar whisper-redacted-avatar" aria-label="悄悄話">悄</div>' : avatar(a)}
               <div class="grow">
-                ${c.redacted && c.whisper && !c.parentId ? '<span class="small muted">悄悄話</span>' : `<button class="author-link" data-action="author" data-id="${e(a.uid)}">@${e(a.nickname)}</button>${character && c.authorId === character.authorId ? '<span class="small muted" style="margin-left:6px">(作者)</span>' : ''}${c.whisper ? '<span class="comment-whisper-label" style="margin-left:6px">悄悄話</span>' : ''}`}
+                ${redacted ? '<span class="small muted">悄悄話</span>' : `<button class="author-link" data-action="author" data-id="${e(a.uid)}">@${e(a.nickname)}</button>${character && c.authorId === character.authorId ? '<span class="small muted" style="margin-left:6px">(作者)</span>' : ''}${c.whisper ? '<span class="comment-whisper-label" style="margin-left:6px">悄悄話</span>' : ''}`}
                 <div class="small muted">${e(timeText(c.at))}${c.edited ? ' · 已修改' : ''}</div>
               </div>
             </div>
