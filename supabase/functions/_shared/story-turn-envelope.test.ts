@@ -610,3 +610,27 @@ Deno.test("legacy synthetic field ids still allow canonical title migration fall
     body: "既有舊狀態",
   }]);
 });
+
+
+Deno.test("removes duplicated control-envelope metadata embedded inside Story reply", () => {
+  const story = "*他放下文件，抬眼看向妳。*\n封以恆：午休多休息半小時。";
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({
+    reply: story + ',\n  "relationship_event": null,\n  "affinity_delta": 1,\n  "phone_events": [{"title":"公司通知","body":"會議資料已上傳"}],\n  "suggested_replies": []',
+    affinity_delta: 1,
+    phone_events: [{ event_type: "notification", title: "公司通知", body: "會議資料已上傳" }],
+    suggested_replies: validSuggestions,
+  }), { characterName: "封以恆" });
+  assertEquals(parsed.reply, story);
+  assertEquals(parsed.phone_events.length, 1);
+  assertEquals(parsed.output_contract_valid, false);
+  assertEquals(parsed.reply_embedded_metadata_removed, true);
+});
+
+Deno.test("removes escaped duplicate control metadata without truncating natural dialogue", () => {
+  const story = "*他看著妳，語氣平穩。*\n封以恆：先把報表放在桌上。";
+  const escapedQuote = String.fromCharCode(92) + String.fromCharCode(34);
+  const contaminated = story + ",\n  " + escapedQuote + "phone_events" + escapedQuote + ": []";
+  const parsed = parseStoryTurnEnvelope(JSON.stringify({ reply: contaminated }), { characterName: "封以恆" });
+  assertEquals(parsed.reply, story);
+  assertEquals(parsed.reply_embedded_metadata_removed, true);
+});
