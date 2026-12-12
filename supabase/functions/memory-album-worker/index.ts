@@ -134,7 +134,7 @@ async function cleanupAccountDeletionReferenceJobs(admin: any): Promise<void> {
     const path = String(job.object_path || "");
     const validOwner = isUuid(ownerId);
     const validPath = validOwner &&
-      new RegExp("^" + ownerId + "/tmp/[A-Za-z0-9][A-Za-z0-9._/-]{0,900}$").test(path) &&
+      new RegExp("^" + ownerId + "/tmp/[A-Za-z0-9][A-Za-z0-9._/-]*$").test(path) && path.length <= 1024 &&
       !/(^|\/)\.\.?($|\/)/.test(path) &&
       !path.includes("//");
 
