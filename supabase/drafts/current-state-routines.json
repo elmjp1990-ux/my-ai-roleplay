@@ -6,7 +6,7 @@
     ],
     "purpose": "current-state schema-only disposable fixture; not historical migration provenance",
     "database": "postgres",
-    "captured_at": "2026-11-02T14:40:45.558798+00:00",
+    "captured_at": "2026-12-12 12:01:24.921444+00",
     "server_version": "17.11"
   },
   "routines": [
@@ -1098,7 +1098,7 @@
       "schema": "public",
       "strict": false,
       "language": "sql",
-      "definition": "CREATE OR REPLACE FUNCTION public.get_encounter_character_schedule(p_character_id uuid)\n RETURNS TABLE(weekday smallint, day_type text, start_time time without time zone, end_time time without time zone, location_key text, activity text, priority smallint)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  SELECT\n    s.weekday, s.day_type, s.start_time, s.end_time,\n    s.location_key, s.activity, s.priority\n  FROM public.characters c\n  JOIN public.character_schedules s ON s.character_id = c.id\n  WHERE c.id = p_character_id\n    AND c.visibility = 'public'\n    AND c.deleted_at IS NULL\n    AND c.review_status = 'approved'\n    AND c.rights_confirmed IS TRUE\n    AND s.is_active IS TRUE\n    AND (\n      c.is_nsfw IS NOT TRUE\n      OR (\n        (SELECT auth.uid()) IS NOT NULL\n        AND private.current_user_is_adult()\n      )\n    )\n  ORDER BY s.priority DESC, s.weekday NULLS FIRST, s.start_time;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.get_encounter_character_schedule(p_character_id uuid)\n RETURNS TABLE(weekday smallint, day_type text, start_time time without time zone, end_time time without time zone, location_key text, activity text, priority smallint, encounter_greeting text, is_outdoor boolean, rain_fallback_location_key text, rain_fallback_activity text, rain_fallback_greeting text, source_type text, variant_key text, variant_weight smallint)\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  SELECT\n    r.weekday, r.day_type, r.start_time, r.end_time, r.location_key, r.activity,\n    r.priority, r.encounter_greeting, r.is_outdoor, r.rain_fallback_location_key,\n    r.rain_fallback_activity, r.rain_fallback_greeting, r.source_type, r.variant_key, r.variant_weight\n  FROM public.resolve_encounter_character_schedule_internal(p_character_id, auth.uid(), NULL, pg_catalog.now(), false) r;\n$function$\n",
       "privileges": [
         {
           "grantee": "postgres",
