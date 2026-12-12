@@ -47,7 +47,7 @@ BEGIN
     RAISE EXCEPTION 'unrecognized_path_not_quarantined';
   END IF;
 
-  SELECT count(*)::integer, min(id) INTO v_claim_count,v_claim_id
+  SELECT count(*)::integer, (array_agg(id))[1] INTO v_claim_count,v_claim_id
   FROM public.claim_account_deletion_reference_cleanup_jobs(10);
   IF v_claim_count <> 1 OR v_claim_id IS NULL THEN
     RAISE EXCEPTION 'claim_must_return_only_the_valid_r2_temp_path';
