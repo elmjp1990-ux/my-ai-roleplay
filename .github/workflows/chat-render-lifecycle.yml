@@ -6,6 +6,11 @@ on:
       - "app.js"
       - "scripts/test-roleplay-npc-speaker-scene-boundary.mjs"
       - "supabase/functions/_shared/roleplay-response-guidelines.ts"
+      - "supabase/functions/_shared/roleplay-format-learning.mjs"
+      - "supabase/functions/chat-turn/index.ts"
+      - "supabase/functions/group-chat-turn/index.ts"
+      - "supabase/functions/encounter-turn/index.ts"
+      - "scripts/test-player-format-learning.mjs"
       - "chat-render-lifecycle.js"
       - "image-compression.js"
       - "signed-url-manager.js"
@@ -37,6 +42,8 @@ jobs:
           node-version: "22"
       - name: Verify NPC speaker attribution and scene knowledge boundary
         run: node scripts/test-roleplay-npc-speaker-scene-boundary.mjs
+      - name: Verify canonical and learned player reply formatting
+        run: node scripts/test-player-format-learning.mjs
       - name: Verify shared signed URL manager
         run: node --test scripts/test-signed-url-manager.mjs
       - name: Verify shared image compression presets

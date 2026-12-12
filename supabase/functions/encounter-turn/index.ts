@@ -8,6 +8,7 @@ import { recordChatModelUsage } from "../_shared/story-memory-summary.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
 import { buildEncounterResponseGuidelines } from "../_shared/encounter-response-guidelines.ts";
+import { buildRecentPlayerFormatGuidance } from "../_shared/roleplay-format-learning.mjs";
 import { parseEncounterTurnOutput } from "../_shared/encounter-turn-output.mjs";
 
 const corsHeaders = {
@@ -132,6 +133,15 @@ async function buildEncounterMessages(
         : asText(row.content) === ENCOUNTER_CONTINUE_SENTINEL
           ? ENCOUNTER_CONTINUE_CONTEXT : asText(row.content),
     })).filter((row: DbRow) => row.content);
+  const recentPlayerMessages = historyRows
+    .filter((row: DbRow) => row.role === "user" && row.id !== userMessageId)
+    .slice(-2)
+    .map((row: DbRow) => asText(row.content));
+  const currentPlayerFormatMessage = asText(currentUserMessage.content);
+  if (currentPlayerFormatMessage && currentPlayerFormatMessage !== ENCOUNTER_DISCOVERY_SENTINEL &&
+      currentPlayerFormatMessage !== ENCOUNTER_CONTINUE_SENTINEL) {
+    recentPlayerMessages.push(currentPlayerFormatMessage);
+  }
   const openingMessage = asRow(asRow(session.session_data).openingMessage);
   const openingText = asText(openingMessage.text);
   if (openingText && !historyRows.some((row: DbRow) => row.role === "assistant" && row.content === openingText)) {
@@ -182,6 +192,7 @@ async function buildEncounterMessages(
     "【可用角色立繪】只能選擇清單中的 illustration_id。每筆 name 是作者替該張立繪設定的名稱，請優先依名稱語意比對角色當下動作、情緒、服裝與場景；assetType 與 sortOrder 只作為輔助，不可只因排序而選擇。若沒有名稱或情境相符的素材，填 null；不可創造 ID。清單：" + JSON.stringify(availableIllustrations),
     "【可用場景背景】只能選擇清單中的 scene_background_id。locationKey 與目前地點完全相符的背景優先；locationKey 為 * 才是通用背景，只有沒有合適地點背景時才選用。依目前地點與活動挑選；沒有合適素材時填 null。不可創造 ID。清單：" + JSON.stringify(availableSceneBackgrounds),
     buildEncounterResponseGuidelines(),
+    buildRecentPlayerFormatGuidance(recentPlayerMessages),
     "【初始關係判定】" + (relationshipResolved
       ? "初始關係已記錄，relationship_initialization 必須回傳 null，不得重新判讀或覆寫。"
       : "目前尚無已確認的關係狀態。請讀取玩家人設（USER_DESC／玩家自訂人設）、角色公開介紹、開場情境及玩家已說過的身分資訊。只有上下文能明確證明「玩家與這個角色」目前是單身、交往、訂婚、已婚或離異時，才可回傳 relationship_initialization。若玩家人設或劇情明確指出玩家是這個角色的妻子／丈夫、伴侶、未婚夫／未婚妻或前配偶，可依此判定；證據必須能把玩家身分與目前角色連結，只寫「玩家已婚」但沒有指出配偶就是目前角色時不可判定 married。角色自己有配偶但沒有證據指出那個人就是玩家，不可推定玩家是其配偶。若只寫未婚，且沒有交往或訂婚線索，可判定 single；沒有足夠資訊時回傳 null，保持待確認，讓玩家自然表明身份或在合適時機詢問，不要每回合反覆追問。evidence 必須逐字引用實際存在於玩家人設、角色介紹／開場情境或玩家訊息中的連續原文，至少 6 個字，不可改寫或捏造。有可靠證據時，relationship_initialization 必須使用物件格式 {\"relationship_status\":\"married\",\"evidence\":\"逐字引用的原文\"}；否則為 null。relationship_status 只能是 single、dating、engaged、married、divorced。若本回合剛好發生雙方明確確認的新關係轉折，請只回傳 relationship_event，relationship_initialization 必須為 null，避免把既有狀態初始化與新事件混在同一回合。此初始化只記錄既有劇情前提，不增加或扣除好感度；初始化成功後系統會永久鎖定初始判定，後續只能由明確關係事件改變。未有可靠證據時必須輸出 null。"),
