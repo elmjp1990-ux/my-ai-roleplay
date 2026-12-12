@@ -99,7 +99,8 @@ DECLARE
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.character_schedules
-  WHERE id = '40000000-0000-4000-8000-000000000092';
+  WHERE character_id = '20000000-0000-4000-8000-000000000092'
+    AND source_type = 'manual' AND activity = 'Active editor update';
   IF v_count <> 0 THEN
     RAISE EXCEPTION 'pending_account_must_not_read_character_schedules';
   END IF;
@@ -146,14 +147,24 @@ BEGIN
 
   UPDATE public.character_schedules
   SET activity = 'Blocked direct update'
-  WHERE id = '40000000-0000-4000-8000-000000000092';
+  WHERE id = (
+    SELECT id FROM public.character_schedules
+    WHERE character_id = '20000000-0000-4000-8000-000000000092'
+      AND source_type = 'manual' AND activity = 'Active editor update'
+    LIMIT 1
+  );
   GET DIAGNOSTICS v_count = ROW_COUNT;
   IF v_count <> 0 THEN
     RAISE EXCEPTION 'pending_account_schedule_direct_update_must_be_blocked';
   END IF;
 
   DELETE FROM public.character_schedules
-  WHERE id = '40000000-0000-4000-8000-000000000092';
+  WHERE id = (
+    SELECT id FROM public.character_schedules
+    WHERE character_id = '20000000-0000-4000-8000-000000000092'
+      AND source_type = 'manual' AND activity = 'Active editor update'
+    LIMIT 1
+  );
   GET DIAGNOSTICS v_count = ROW_COUNT;
   IF v_count <> 0 THEN
     RAISE EXCEPTION 'pending_account_schedule_direct_delete_must_be_blocked';
@@ -166,10 +177,17 @@ RESET ROLE;
 DO $verify$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1
-    FROM public.character_schedules
+    SELECT 1 FROM public.character_schedules
     WHERE id = '40000000-0000-4000-8000-000000000092'
-      AND activity = 'Before deletion request'
+      AND source_type = 'legacy' AND activity = 'Before deletion request'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.character_schedules
+    WHERE id = '40000000-0000-4000-8000-000000000094'
+      AND source_type = 'ai' AND activity = 'AI schedule must survive'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.character_schedules
+    WHERE character_id = '20000000-0000-4000-8000-000000000092'
+      AND source_type = 'manual' AND activity = 'Active editor update'
   ) THEN
     RAISE EXCEPTION 'pending_account_schedule_write_attempts_must_not_change_saved_data';
   END IF;
