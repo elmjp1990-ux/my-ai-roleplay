@@ -158,8 +158,7 @@ BEGIN
 
   -- Ensure no synthetic lifecycle rows leak outside this disposable transaction.
   DELETE FROM public.account_deletion_reference_cleanup_jobs
-  WHERE id IN (v_success_id,v_retry_id,v_dead_id,v_reclaim_id,v_exhausted_id,v_manual_id,
-    (SELECT id FROM public.account_deletion_reference_cleanup_jobs WHERE source_request_id IN
-      (v_valid_request,v_malformed_request)));
+  WHERE id IN (v_success_id,v_retry_id,v_dead_id,v_reclaim_id,v_exhausted_id,v_manual_id)
+     OR source_request_id IN (v_valid_request,v_malformed_request);
 END;
 $reference_cleanup_lifecycle$;
