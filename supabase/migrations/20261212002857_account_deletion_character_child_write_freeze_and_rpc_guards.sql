@@ -323,10 +323,6 @@ BEGIN
     RAISE EXCEPTION 'account_deletion_pending' USING ERRCODE = '42501';
   END IF;
 
-  IF public.account_is_active() IS NOT TRUE THEN
-    RAISE EXCEPTION 'account_deletion_pending' USING ERRCODE = '42501';
-  END IF;
-
   v_payload := public.character_profile_source_payload(p_character_id, v_author_id);
   IF v_payload IS NULL THEN
     RAISE EXCEPTION 'character_not_owned_or_deleted' USING ERRCODE = '42501';
