@@ -23,8 +23,8 @@ Fixture augmentation (2026-12-12): `character_schedules` columns, constraints an
 | Table columns | 425 |
 | View columns | 6 |
 | All relation columns | 431 |
-| Constraints | 304 |
-| Indexes | 145 |
+| Constraints | 296 |
+| Indexes | 143 |
 | RLS policies | 95 |
 | Triggers | 23 |
 | Application routines | 77 |
