@@ -155,7 +155,7 @@ export function parseEncounterTurnOutput(raw, characterName = "") {
 
   return {
     reply,
-    storyTime,
+    ...(storyTime ? { storyTime } : {}),
     suggestedReplies,
     affinityDelta,
     illustrationId,
