@@ -489,7 +489,7 @@
     const pageSize=window.PoyozzListPagination.pageSize('authorCharacters');
     const selectAuthorPage=selectColumns=>client.from('characters')
       .select(selectColumns)
-      .eq('author_id',authorId).eq('visibility','public').is('deleted_at',null)
+      .eq('author_id',authorId).eq('visibility','public').eq('account_is_archived',false).is('deleted_at',null)
       .order('first_published_at',{ascending:false,nullsFirst:false})
       .order('id',{ascending:false}).range(offset,offset+pageSize-1);
     const modernColumns='id,author_id,creator_display_name,account_is_archived,name,gender,age,avatar_url,avatar_video_path,is_nsfw,visibility,review_status,intro,race,style,tags,created_at,first_published_at,latest_eligible';
