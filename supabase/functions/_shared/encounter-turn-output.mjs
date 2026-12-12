@@ -107,8 +107,13 @@ export function resolveEncounterStoryTime(currentStoryTime, proposedStoryTime, p
   const currentMinutes = Number(match[1]) * 60 + Number(match[2]);
   const text = (String(playerMessage || "") + " " + String(assistantReply || "")).normalize("NFKC");
   let advance = 5;
-  const duration = text.match(/(?:等了?|過了|經過|经过|大約|約|大概|約莫)\s*(\d+)\s*(?:個|个)?\s*(分鐘|分|小時|小时)/u);
-  if (duration) advance = Math.min(Number(duration[1]) * (/(?:小時|小时)/u.test(duration[2]) ? 60 : 1), 10080);
+  const duration = text.match(/(?:(?:大約|大概|約莫)?\\s*(?:等了?|過了|經過|经过)?\\s*)(十幾|十多|\\d+|[零〇一二兩两三四五六七八九十]+)\\s*(?:個|个)?\\s*(分鐘|分|小時|小时)/u);
+  if (duration) {
+    const amount = duration[1] === "十幾" || duration[1] === "十多" ? 15 : Number(duration[1]) || 10;
+    advance = Math.min(amount * (/(?:小時|小时)/u.test(duration[2]) ? 60 : 1), 10080);
+  }
+  /* legacy duration branch removed */
+  if (false) advance = Math.min(Number(duration[1]) * (/(?:小時|小时)/u.test(duration[2]) ? 60 : 1), 10080);
   else if (/(?:睡了|睡著|睡着|睡醒|一覺醒來|一觉醒来)/u.test(text)) advance = 840;
   else if (/(?:回家|到家|抵達|抵达|搭車|搭车|開車|开车|前往)/u.test(text)) advance = 180;
   const proposedMatch = proposed.match(/(\d{1,2}):(\d{2})/);
