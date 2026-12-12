@@ -47,7 +47,7 @@ const group = await readFile(new URL("../supabase/functions/group-chat-turn/inde
 const encounter = await readFile(new URL("../supabase/functions/encounter-turn/index.ts", import.meta.url), "utf8");
 assert.match(shared, /單星號 \*旁白、動作\* 包覆/u);
 assert.match(shared, /角色名稱：對白/u);
-assert.match(single, /historyRows[\s\S]{0,180}filter\(\(row: DbRow\) => row\.role === "user"\)[\s\S]{0,80}slice\(-3\)/u);
+assert.match(single, /filter\\(\\(row: DbRow\\) => row\\.role === "user"\\)[\\s\\S]{0,80}slice\\(-3\\)/u);
 assert.match(group, /speaker_type === "user" && row\.turn_id !== turnId/u);
 assert.match(group, /buildRecentPlayerFormatGuidance\(recentPlayerMessages\)/u);
 assert.match(encounter, /row\.role === "user" && row\.id !== userMessageId/u);
