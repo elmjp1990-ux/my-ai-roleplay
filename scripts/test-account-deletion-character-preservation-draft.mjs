@@ -429,8 +429,9 @@ assert.doesNotMatch(historicalSql, /archive_account_characters|account_archived_
 const releaseMigration = fs.readFileSync(path.join(migrationsDir, releaseMigrationName), "utf8");
 assert.match(releaseMigration, /archive_account_characters/);
 assert.match(releaseMigration, /account_archived_at timestamptz/);
-assert.match(releaseMigration, /account_deletion_work_leases/);
-assert.match(releaseMigration, /prepare_account_deletion_leased/);
+const workerLeaseMigration = fs.readFileSync(path.join(migrationsDir, "20261212190000_account_deletion_worker_durable_lease.sql"), "utf8");
+assert.match(workerLeaseMigration, /account_deletion_work_leases/);
+assert.match(workerLeaseMigration, /prepare_account_deletion_leased/);
 assert.match(releaseMigration, /chat_deletion_jobs_retention_window_check/);
 assert.match(releaseMigration, /purge_after = deleted_at \+ interval '30 days'/);
 assert.match(releaseMigration, /enqueue_account_chat_memory_photo_cleanup/);
