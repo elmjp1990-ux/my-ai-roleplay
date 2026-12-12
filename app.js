@@ -4458,7 +4458,7 @@ async function loadCloudComments(characterId,{force=false,loadMore=false}={}) {
       safeRows=Array.isArray(pageResult.data)?pageResult.data:[];
     }
     // Both safe RPCs preserve owner/public, NSFW and whisper-ancestry checks.
-    const profileIds=[...new Set(safeRows.map(row=>row.author_id).filter(Boolean))];
+    const profileIds=[...new Set(safeRows.filter(row=>!row.is_redacted).map(row=>row.author_id).filter(Boolean))];
     if(profileIds.length){
       const {data:profiles,error:profilesError}=await client.from('public_profiles')
         .select('id,nickname,avatar_url,bio').in('id',profileIds);
