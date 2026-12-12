@@ -7,6 +7,8 @@ Capture method: `supabase/drafts/export-disposable-schema-catalog.sql`, executed
 Latest capture: 2026-11-02T14:40:45.558798+00:00 (PostgreSQL 17.11).
 No application table rows, profile contents, character contents, chat contents, wallet contents, or Storage objects were exported.\n\nFixture augmentation (2026-11-19): `current-state-structure.json` additionally includes the `suggested_replies` JSONB columns and their array/maximum-three CHECK constraints on `chat_messages` and `chat_group_turns`, based on the checked-in migrations `20261111100000_story_suggested_replies_persistence.sql` and `20261116150000_group_turn_suggested_replies.sql`. These two columns and constraints were not part of the original 2026-11-02 read-only capture; they are explicit schema-fixture augmentations, not a new hosted schema capture.
 
+Fixture augmentation (2026-12-12): the `get_encounter_character_schedule(uuid)` and `resolve_encounter_character_schedule_internal(...)` routine definitions and ACL metadata were refreshed from TEST because the current wrapper returns 15 columns and depends on the internal resolver. The resolver is ordered before the SQL wrapper in the disposable fixture. This is a targeted routine refresh, not a full catalog recapture.
+
 Fixture augmentation (2026-12-12): `character_schedules` columns, constraints and indexes were refreshed from the TEST catalog so current `save_character_schedules()` and editor RPC fixtures include `source_type`, variants, batch metadata, location/scene descriptions and the current manual/AI schedule distinctions. The `batch_id` column is retained but its FK to `encounter_schedule_batch_runs` is omitted from this deliberately partial disposable fixture because that worker table is not included. `save_character_schedules()` in `current-state-routines.json` was refreshed from TEST and the fixture test asserts the account-active guard, manual-only save behavior, and editor delete-before-insert ordering. These are targeted fixture updates, not a full catalog recapture.
 
 ## Snapshot files
@@ -27,7 +29,7 @@ Fixture augmentation (2026-12-12): `character_schedules` columns, constraints an
 | Indexes | 143 |
 | RLS policies | 95 |
 | Triggers | 23 |
-| Application routines | 77 |
+| Application routines | 79 |
 | Views | 1 |
 | Sequences | 2 |
 | Relation privilege records | 937 |
