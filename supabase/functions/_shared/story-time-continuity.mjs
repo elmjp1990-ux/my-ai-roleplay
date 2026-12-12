@@ -26,9 +26,9 @@ const chineseNumber = (value) => {
 
 function allowedAdvanceMinutes(...sources) {
   const text = sources.map(value => String(value || "").normalize("NFKC")).join("\n");
-  const explicitDuration = text.match(/(?:等了?|過了|经过|經過|大約|約|大概|約莫|十幾|十多)\s*(\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
+  const explicitDuration = text.match(/(?:(?:大約|大概|約莫)?\\s*(?:等了?|過了|經過|经过)?\\s*)(十幾|十多|\\d+|[零〇一二兩两三四五六七八九十]+)\\s*(?:個|个)?\\s*(分鐘|分|小時|小时|天|日)/u);
   if (explicitDuration) {
-    const amount = chineseNumber(explicitDuration[1]);
+    const amount = explicitDuration[1] === "十幾" || explicitDuration[1] === "十多" ? 15 : chineseNumber(explicitDuration[1]);
     if (amount !== null && amount > 0) {
       const unit = explicitDuration[2];
       const minutes = unit === "天" || unit === "日" ? amount * 1440
