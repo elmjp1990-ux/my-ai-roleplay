@@ -38,6 +38,6 @@ assert.equal(resolveStoryTimeContinuity(fridayNight, "星期六晚上", "睡了�
 // The first timestamp can initialize a story that has no saved clock yet.
 assert.equal(resolveStoryTimeContinuity("", fridayNight, "開場設定是週五晚上。"), fridayNight);
 
-assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:15:00+08:00", "我們繼續聊天。", "大約過了十分鐘。"), "2026-12-11T20:15:00+08:00");
+assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:10:00+08:00", "我們繼續聊天。", "大約過了十分鐘。"), "2026-12-11T20:10:00+08:00");
 assert.equal(resolveStoryTimeContinuity(fridayNight, fridayNight, "我們繼續聊天。", "大概過了十幾分鐘。"), "2026-12-11T20:15:00+08:00");
 console.log("Story time continuity regression tests passed.");
