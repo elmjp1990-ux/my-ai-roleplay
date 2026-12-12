@@ -62,7 +62,7 @@ BEGIN
     (v_retry_id,pg_catalog.gen_random_uuid(),v_owner,v_owner::text||'/tmp/retry.webp','queued'),
     (v_dead_id,pg_catalog.gen_random_uuid(),v_owner,v_owner::text||'/tmp/dead.webp','queued'),
     (v_reclaim_id,pg_catalog.gen_random_uuid(),v_other_owner,v_other_owner::text||'/tmp/reclaim.webp','queued'),
-    (v_exhausted_id,pg_catalog.gen_random_uuid(),v_other_owner,v_other_owner::text||'/tmp/exhausted.webp','processing'),
+    (v_exhausted_id,pg_catalog.gen_random_uuid(),v_other_owner,v_other_owner::text||'/tmp/exhausted.webp','queued'),
     (v_manual_id,pg_catalog.gen_random_uuid(),v_owner,'unrecognized/path.webp','manual_review');
 
   UPDATE public.account_deletion_reference_cleanup_jobs
@@ -70,7 +70,8 @@ BEGIN
   WHERE id=v_dead_id;
 
   UPDATE public.account_deletion_reference_cleanup_jobs
-  SET attempt_count=8,lease_until=pg_catalog.clock_timestamp()-interval '1 second'
+  SET status='processing',attempt_count=8,
+      lease_until=pg_catalog.clock_timestamp()-interval '1 second'
   WHERE id=v_exhausted_id;
 
   -- Claim queued jobs; quarantined paths and exhausted expired leases are not returned.
