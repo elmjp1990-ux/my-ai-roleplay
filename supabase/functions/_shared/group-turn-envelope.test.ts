@@ -450,3 +450,17 @@ Deno.test("group legacy synthetic field ids can migrate by canonical title", () 
     field_id: "legacy-0-hash",
   }]);
 });
+
+
+Deno.test("strips duplicated phone and world metadata from group speech content", () => {
+  const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
+    speeches: [{
+      speaker_id: "a",
+      content: "*她抬起頭看向對方。*\n黎音：我已經準備好了。,\n  \\"phone_updates\\": [],\n  \\"story_world_state\\": {}",
+    }],
+    phone_updates: [{ character_id: "a", notifications: [] }],
+    story_world_state: { story_time: "晚上", story_location: "客廳" },
+  }), [{ id: "a", name: "黎音" }]);
+  assertEquals(result.envelope?.speeches[0].content, "*她抬起頭看向對方。*\n黎音：我已經準備好了。");
+  assertEquals(result.warningCount > 0, true);
+});
