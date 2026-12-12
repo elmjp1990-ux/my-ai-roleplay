@@ -16,6 +16,26 @@ BEGIN;
 \echo 'Applying CLI-generated character/account deletion and atomic lease migration'
 \i supabase/migrations/20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql
 
+-- Disposable compile-time fixture for the profile queue RPC's %ROWTYPE declaration.
+-- The outer transaction rolls this table back. The full queue migration is replayed
+-- separately later in the synthetic-schema job.
+CREATE TABLE IF NOT EXISTS public.character_profile_organization_jobs (
+  character_id uuid PRIMARY KEY REFERENCES public.characters(id) ON DELETE CASCADE,
+  author_id uuid NOT NULL,
+  source_hash text NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  attempt_count integer NOT NULL DEFAULT 0,
+  available_at timestamptz NOT NULL DEFAULT now(),
+  lease_token uuid,
+  lease_generation bigint NOT NULL DEFAULT 0,
+  lease_expires_at timestamptz,
+  lease_source_hash text,
+  last_error_code text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz
+);
+
 \echo 'Applying account-deletion child-table and author RPC write-freeze migration'
 \i supabase/migrations/20261212002857_account_deletion_character_child_write_freeze_and_rpc_guards.sql
 \echo 'Applying account-deletion character Storage write-freeze migration'
