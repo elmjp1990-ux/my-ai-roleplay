@@ -16,35 +16,16 @@ BEGIN;
 \echo 'Applying CLI-generated character/account deletion and atomic lease migration'
 \i supabase/migrations/20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql
 
--- Disposable-only fixture for the schedule generation helper called by active author RPC tests.
--- The source payload stub marks this private draft character as not eligible; the outer
--- transaction rolls both objects back before the real worker migration replay.
-CREATE TABLE IF NOT EXISTS public.encounter_schedule_generation_jobs (
-  character_id uuid PRIMARY KEY,
-  author_id uuid,
-  source_hash text,
-  status text NOT NULL DEFAULT 'pending',
-  queued_at timestamptz,
-  available_at timestamptz,
-  attempt_count integer NOT NULL DEFAULT 0,
-  lease_token uuid,
-  lease_expires_at timestamptz,
-  lease_generation integer NOT NULL DEFAULT 0,
-  worldview_review_decision text,
-  worldview_reviewed_by uuid,
-  worldview_reviewed_at timestamptz,
-  last_error_code text,
-  completed_at timestamptz,
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE OR REPLACE FUNCTION public.encounter_schedule_source_payload(p_character_id uuid)
+-- Disposable-only no-op wrapper for the schedule queue side effect invoked by
+-- active save_character_schedules() tests. The real worker queue is outside this
+-- deliberately partial fixture; hosted TEST behavior is verified separately.
+CREATE OR REPLACE FUNCTION public.enqueue_encounter_schedule_generation_internal(p_character_id uuid)
 RETURNS jsonb
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path TO ''
 AS $function$
-  SELECT NULL::jsonb;
+  SELECT pg_catalog.jsonb_build_object('status', 'fixture_noop');
 $function$;
 
 -- Disposable compile-time fixture for the profile queue RPC's %ROWTYPE declaration.
