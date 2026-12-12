@@ -1,5 +1,5 @@
 -- Disposable behavior test: pending account deletion freezes character schedules.
--- Run after 20261104200200 in the rollback-only release migration replay.
+-- Run after 20261212002857 in the rollback-only release migration replay.
 INSERT INTO auth.users (id)
 VALUES ('10000000-0000-4000-8000-000000000092')
 ON CONFLICT (id) DO NOTHING;
@@ -66,6 +66,19 @@ BEGIN
   END;
   IF NOT v_rpc_blocked THEN
     RAISE EXCEPTION 'pending_account_schedule_rpc_must_be_blocked';
+  END IF;
+
+  v_rpc_blocked := false;
+  BEGIN
+    PERFORM public.replace_character_schedules_from_editor(
+      '20000000-0000-4000-8000-000000000092',
+      '[{"weekday":1,"day_type":"weekday","start_time":"10:00","end_time":"11:00","activity":"Blocked editor","variant_key":"primary"}]'::jsonb
+    );
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    v_rpc_blocked := true;
+  END;
+  IF NOT v_rpc_blocked THEN
+    RAISE EXCEPTION 'pending_account_schedule_editor_rpc_must_be_blocked';
   END IF;
 
   BEGIN
