@@ -30,7 +30,7 @@ const inconsistent = buildRecentPlayerFormatGuidance([
   "(動作)「台詞」",
   "純文字沒有標記",
 ]);
-assert.match(inconsistent, /POYOZZ 預設格式/u);
+assert.match(inconsistent, /POYOZZ 相容格式/u);
 
 const onlyLatestThree = buildRecentPlayerFormatGuidance([
   "完全不同的舊格式",
