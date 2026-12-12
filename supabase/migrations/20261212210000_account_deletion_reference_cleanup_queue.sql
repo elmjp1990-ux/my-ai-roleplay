@@ -45,7 +45,7 @@ BEGIN
     j.user_reference_path,
     CASE
       WHEN j.user_reference_path ~ (
-        '^' || OLD.id::text || '/tmp/[A-Za-z0-9][A-Za-z0-9._/-]{0,900}$'
+        '^' || OLD.id::text || '/tmp/[A-Za-z0-9][A-Za-z0-9._/-]*$'
       )
       AND j.user_reference_path !~ '(^|/)\.\.?(/|$)'
       AND j.user_reference_path !~ '//'
