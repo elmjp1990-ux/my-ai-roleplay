@@ -19,6 +19,9 @@ BEGIN;
 \echo 'Applying account-preservation, character archival and chat-photo retention migration'
 \i supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql
 
+\echo 'Applying durable R2 reference cleanup queue migration'
+\i supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql
+
 -- Disposable-only no-op wrapper for the schedule queue side effect invoked by
 -- active save_character_schedules() tests. The real worker queue is outside this
 -- deliberately partial fixture; hosted TEST behavior is verified separately.
