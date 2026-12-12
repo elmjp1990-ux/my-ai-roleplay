@@ -112,10 +112,8 @@ export function resolveEncounterStoryTime(currentStoryTime, proposedStoryTime, p
     const amount = duration[1] === "十幾" || duration[1] === "十多" ? 15 : Number(duration[1]) || 10;
     advance = Math.min(amount * (/(?:小時|小时)/u.test(duration[2]) ? 60 : 1), 10080);
   }
-  /* legacy duration branch removed */
-  if (false) advance = Math.min(Number(duration[1]) * (/(?:小時|小时)/u.test(duration[2]) ? 60 : 1), 10080);
-  else if (/(?:睡了|睡著|睡着|睡醒|一覺醒來|一觉醒来)/u.test(text)) advance = 840;
-  else if (/(?:回家|到家|抵達|抵达|搭車|搭车|開車|开车|前往)/u.test(text)) advance = 180;
+  if (!duration && /(?:睡了|睡著|睡着|睡醒|一覺醒來|一觉醒来)/u.test(text)) advance = 840;
+  else if (!duration && /(?:回家|到家|抵達|抵达|搭車|搭车|開車|开车|前往)/u.test(text)) advance = 180;
   const proposedMatch = proposed.match(/(\d{1,2}):(\d{2})/);
   if (proposedMatch && Number(proposedMatch[2]) <= 59) {
     const elapsed = Number(proposedMatch[1]) * 60 + Number(proposedMatch[2]) - currentMinutes;
