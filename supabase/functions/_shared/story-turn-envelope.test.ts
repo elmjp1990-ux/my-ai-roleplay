@@ -628,7 +628,8 @@ Deno.test("removes duplicated control-envelope metadata embedded inside Story re
 
 Deno.test("removes escaped duplicate control metadata without truncating natural dialogue", () => {
   const story = "*他看著妳，語氣平穩。*\n封以恆：先把報表放在桌上。";
-  const contaminated = story + ',\n  \\"phone_events\\": []';
+  const escapedQuote = String.fromCharCode(92) + String.fromCharCode(34);
+  const contaminated = story + ",\n  " + escapedQuote + "phone_events" + escapedQuote + ": []";
   const parsed = parseStoryTurnEnvelope(JSON.stringify({ reply: contaminated }), { characterName: "封以恆" });
   assertEquals(parsed.reply, story);
   assertEquals(parsed.reply_embedded_metadata_removed, true);
