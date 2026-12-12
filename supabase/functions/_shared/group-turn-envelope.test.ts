@@ -453,10 +453,11 @@ Deno.test("group legacy synthetic field ids can migrate by canonical title", () 
 
 
 Deno.test("strips duplicated phone and world metadata from group speech content", () => {
+  const escapedQuote = String.fromCharCode(92) + String.fromCharCode(34);
   const result = parseGroupTurnEnvelopeDetailed(JSON.stringify({
     speeches: [{
       speaker_id: "a",
-      content: "*她抬起頭看向對方。*\n黎音：我已經準備好了。,\n  \\"phone_updates\\": [],\n  \\"story_world_state\\": {}",
+      content: "*她抬起頭看向對方。*\n黎音：我已經準備好了。," + "\n  " + escapedQuote + "phone_updates" + escapedQuote + ": []," + "\n  " + escapedQuote + "story_world_state" + escapedQuote + ": {}",
     }],
     phone_updates: [{ character_id: "a", notifications: [] }],
     story_world_state: { story_time: "晚上", story_location: "客廳" },
