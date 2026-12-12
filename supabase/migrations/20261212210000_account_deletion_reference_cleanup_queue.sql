@@ -96,6 +96,16 @@ BEGIN
     RAISE EXCEPTION 'invalid_reference_cleanup_limit' USING ERRCODE='22023';
   END IF;
 
+  -- A worker may crash after its final allowed claim. Expired final leases
+  -- must be closed as dead letters rather than remaining stuck in processing.
+  UPDATE public.account_deletion_reference_cleanup_jobs
+  SET status='dead_letter',lease_until=NULL,
+      last_error_code='reference_cleanup_lease_exhausted',
+      updated_at=pg_catalog.clock_timestamp()
+  WHERE status='processing'
+    AND lease_until < pg_catalog.clock_timestamp()
+    AND attempt_count >= 8;
+
   RETURN QUERY
   WITH candidates AS (
     SELECT j.id
