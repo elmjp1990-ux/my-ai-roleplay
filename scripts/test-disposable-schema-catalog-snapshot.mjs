@@ -15,8 +15,8 @@ assert.equal(structure.relations.filter((r) => r.schema === "public" && r.kind =
 assert.equal(structure.relations.filter((r) => r.schema === "public" && r.kind === "S").length, 2);
 assert.equal(structure.columns.length, 431);
 assert.equal(structure.columns.filter((c) => c.table === "public_profiles").length, 6);
-assert.equal(structure.constraints.length, 304);
-assert.equal(structure.indexes.length, 145);
+assert.equal(structure.constraints.length, 296);
+assert.equal(structure.indexes.length, 143);
 assert.equal(structure.views.length, 1);
 assert.equal(structure.sequences.length, 2);
 assert.ok(structure.sequences.every((s) => typeof s.start === "string" && typeof s.max === "string"));
