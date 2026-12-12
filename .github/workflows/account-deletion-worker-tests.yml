@@ -47,6 +47,7 @@ on:
       - "supabase/drafts/export-disposable-schema-catalog.sql"
       - "supabase/drafts/current-state-structure.json"
       - "supabase/drafts/current-state-routines.json"
+      - "supabase/drafts/verify-current-state-schema-fixture.sql"
       - "supabase/drafts/current-state-security.json"
       - "supabase/drafts/current-state-effective-grants.json"
       - "supabase/drafts/disposable-platform-bootstrap.sql"
