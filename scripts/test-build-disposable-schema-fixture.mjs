@@ -22,6 +22,18 @@ assert.match(saveSchedules.definition, /source_type = 'manual'/,
 assert.doesNotMatch(saveSchedules.definition, /DELETE FROM public\.character_schedules\s+WHERE character_id = p_character_id\s*;/,
   "The stale full-replacement schedule RPC must not re-enter the current-state fixture");
 
+const scheduleEditor = routines.routines.find(
+  (routine) => routine.schema === "public" &&
+    routine.name === "replace_character_schedules_from_editor" &&
+    routine.identity_arguments === "p_character_id uuid, p_rows jsonb",
+);
+assert.ok(scheduleEditor, "Current-state fixture must include replace_character_schedules_from_editor");
+assert.ok(
+  scheduleEditor.definition.indexOf("DELETE FROM public.character_schedules s") <
+    scheduleEditor.definition.indexOf("INSERT INTO public.character_schedules ("),
+  "Schedule editor must delete stale rows before inserting new rows",
+);
+
 const scheduleColumns = structure.columns.filter(
   (column) => column.schema === "public" && column.table === "character_schedules",
 );
