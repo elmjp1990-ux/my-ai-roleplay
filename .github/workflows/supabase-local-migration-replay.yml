@@ -34,6 +34,7 @@ on:
       - "supabase/drafts/verify-current-state-schema-fixture.sql"
       - "supabase/drafts/replay-test-diamond-package-purchases.sql"
       - "scripts/build-disposable-schema-fixture.mjs"
+      - "supabase/drafts/current-state-routines.json"
       - ".github/workflows/supabase-local-migration-replay.yml"
   push:
     branches:
