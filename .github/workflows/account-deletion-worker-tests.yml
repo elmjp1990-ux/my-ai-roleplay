@@ -75,6 +75,7 @@ on:
       - "supabase/migrations/20261212203000_account_deletion_memory_photo_generation_lock.sql"
       - "supabase/drafts/test-account-deletion-memory-photo-lock.sql"
       - "scripts/test-character-chat-snapshot-races.sh"
+      - "scripts/test-account-deletion-memory-photo-race.sh"
       - ".github/workflows/account-deletion-worker-tests.yml"
   push:
     branches:
@@ -258,4 +259,5 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-deletion-concurrency-setup.sql
           bash scripts/test-deletion-concurrency.sh
           bash scripts/test-character-chat-snapshot-races.sh
+          bash scripts/test-account-deletion-memory-photo-race.sh
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/test-account-deletion-memory-photo-lock.sql
