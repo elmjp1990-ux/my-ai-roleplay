@@ -275,3 +275,89 @@ Deno.test("combines an existing request abort signal with the Auth Admin timeout
   controller.abort();
   assertEquals(receivedSignals[0].aborted, true);
 });
+
+
+Deno.test("reconciles an Auth delete error when a follow-up lookup proves the user is already absent", async () => {
+  const calls: unknown[][] = [];
+  const deps = successfulDeps(calls);
+  deps.deleteAuthUser = async (id) => {
+    calls.push(["deleteAuthUser", id]);
+    return { error: { code: "auth_admin_timeout" } };
+  };
+  deps.isAuthUserAbsent = async (id) => {
+    calls.push(["isAuthUserAbsentAfterError", id]);
+    return true;
+  };
+
+  const summary = await processAccountDeletionWorkItems([item], deps);
+  assertEquals(summary, {
+    claimed: 1,
+    completed: 1,
+    failed: 0,
+    skipped: 0,
+    failureReportFailed: 0,
+  });
+  assertEquals(calls.some(([name]) => name === "finalize"), true);
+  assertEquals(calls.some(([name]) => name === "markFailure"), false);
+});
+
+Deno.test("does not finalize when Auth deletion errors and absence cannot be confirmed", async () => {
+  const calls: unknown[][] = [];
+  const deps = successfulDeps(calls);
+  deps.deleteAuthUser = async () => {
+    calls.push(["deleteAuthUser"]);
+    return { error: { code: "auth_admin_unavailable" } };
+  };
+  deps.isAuthUserAbsent = async () => {
+    calls.push(["isAuthUserAbsent"]);
+    throw new Error("auth_lookup_unavailable");
+  };
+
+  const summary = await processAccountDeletionWorkItems([item], deps);
+  assertEquals(summary.completed, 0);
+  assertEquals(summary.failed, 1);
+  assertEquals(calls.some(([name]) => name === "finalize"), false);
+  assertEquals(calls.at(-1), [
+    "markFailure",
+    "user-1",
+    "batch-1",
+    "lease-token-1",
+    1,
+    "Error",
+  ]);
+});
+
+Deno.test("does not finalize after Auth deletion if the lease was reclaimed during the external call", async () => {
+  const calls: unknown[][] = [];
+  const deps = successfulDeps(calls);
+  let renewCount = 0;
+  deps.renew = async (id, token, generation) => {
+    renewCount += 1;
+    calls.push(["renew", id, token, generation, renewCount]);
+    return { data: renewCount < 3, error: null };
+  };
+  deps.markFailure = async (id, batchId, token, generation, code) => {
+    calls.push(["markFailure", id, batchId, token, generation, code]);
+    return { data: false, error: null };
+  };
+
+  const summary = await processAccountDeletionWorkItems([item], deps);
+  assertEquals(summary.completed, 0);
+  assertEquals(summary.failed, 1);
+  assertEquals(summary.failureReportFailed, 1);
+  assertEquals(calls.some(([name]) => name === "deleteAuthUser"), true);
+  assertEquals(calls.some(([name]) => name === "finalize"), false);
+  assertEquals(calls.at(-1)?.[0], "markFailure");
+});
+
+Deno.test("rejects malformed lease generations before any database or Auth operation", async () => {
+  const calls: unknown[][] = [];
+  const summary = await processAccountDeletionWorkItems(
+    [{ ...item, lease_generation: 0 }],
+    successfulDeps(calls),
+  );
+  assertEquals(summary.claimed, 1);
+  assertEquals(summary.failed, 1);
+  assertEquals(summary.skipped, 1);
+  assertEquals(calls, []);
+});
