@@ -26,9 +26,12 @@ BEGIN
   SELECT count(*) INTO v_sequences FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='S';
   SELECT count(*) INTO v_rls FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relrowsecurity;
   IF (v_tables,v_columns,v_view_columns,v_constraints,v_indexes,v_policies,v_triggers,v_routines,v_views,v_sequences,v_rls)
-     IS DISTINCT FROM (47,425,6,296,143,95,23,78,1,2,47) THEN
+     IS DISTINCT FROM (47,425,6,296,143,95,23,79,1,2,47) THEN
     RAISE EXCEPTION 'disposable schema fingerprint mismatch: tables %, table columns %, view columns %, constraints %, indexes %, policies %, triggers %, routines %, views %, sequences %, rls %',
       v_tables,v_columns,v_view_columns,v_constraints,v_indexes,v_policies,v_triggers,v_routines,v_views,v_sequences,v_rls;
+  END IF;
+  IF to_regprocedure('public.resolve_encounter_character_schedule_internal(uuid,uuid,text,timestamp with time zone,boolean)') IS NULL THEN
+    RAISE EXCEPTION 'encounter_schedule_internal_resolver_missing_from_fixture';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns

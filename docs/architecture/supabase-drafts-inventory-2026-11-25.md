@@ -25,7 +25,7 @@ GitHub code search 搜尋 `supabase/drafts/` 命中 **48 個檔案**。可識別
 - `scripts/test-character-ai-profile-contract.mjs`：AI Profile JSON schema／registry 契約。
 - `scripts/test-encounter-schedule-worker.mjs`、`test-encounter-session-evaluation-worker.mjs`：排程與評估 worker 測試。
 - account deletion、chat deletion、message write guard 等 GitHub Actions workflows：保留測試引用。
-- `supabase/migrations/20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql`：與 atomic lease draft 有 provenance 關聯，不可用 draft 覆寫 migration。
+- `supabase/migrations/20261212190000_account_deletion_worker_durable_lease.sql` 與 `20261212195000_account_deletion_preservation_and_chat_retention.sql`：獨立的 worker lease 與角色保留／30 天回憶照片清理增量 migration。
 - 架構文件 `migration-source-audit`、`FEATURE-OWNERSHIP-MAP`、`codebase-refactor-batches`：保留決策依據。
 
 命中不等於每個檔案都會被執行；有測試／workflow／文件依賴者先保留，逐檔核對後才考慮封存。
@@ -194,7 +194,7 @@ GitHub code search 搜尋 `supabase/drafts/` 命中 **48 個檔案**。可識別
 - `supabase/drafts/account-deletion-character-preservation-draft.sql`
 - `supabase/drafts/character-turn-count-parent-delete-filter-proposal.sql`
 - `docs/architecture/codebase-refactor-batches-2026-11-15.md`
-- `supabase/migrations/20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql`
+- `supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql`
 - `scripts/test-build-disposable-schema-fixture.mjs`
 - `scripts/test-disposable-schema-catalog-snapshot.mjs`
 - `supabase/drafts/replay-and-test-character-deletion.sql`

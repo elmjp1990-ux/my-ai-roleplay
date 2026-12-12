@@ -419,7 +419,7 @@ assert.match(purgeCronDraft, /chat_storage_deletion_jobs/);
 assert.doesNotMatch(purgeCronDraft, /sb_secret_[A-Za-z0-9_-]{20,}/);
 
 const migrationsDir = "supabase/migrations";
-const releaseMigrationName = "20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql";
+const releaseMigrationName = "20261212195000_account_deletion_preservation_and_chat_retention.sql";
 const historicalSql = fs.readdirSync(migrationsDir)
   .filter((name) => name.endsWith(".sql") && name !== releaseMigrationName)
   .map((name) => fs.readFileSync(path.join(migrationsDir, name), "utf8"))
@@ -429,8 +429,13 @@ assert.doesNotMatch(historicalSql, /archive_account_characters|account_archived_
 const releaseMigration = fs.readFileSync(path.join(migrationsDir, releaseMigrationName), "utf8");
 assert.match(releaseMigration, /archive_account_characters/);
 assert.match(releaseMigration, /account_archived_at timestamptz/);
-assert.match(releaseMigration, /account_deletion_work_leases/);
-assert.match(releaseMigration, /prepare_account_deletion_leased/);
+const workerLeaseMigration = fs.readFileSync(path.join(migrationsDir, "20261212190000_account_deletion_worker_durable_lease.sql"), "utf8");
+assert.match(workerLeaseMigration, /account_deletion_work_leases/);
+assert.match(workerLeaseMigration, /prepare_account_deletion_leased/);
+assert.match(releaseMigration, /chat_deletion_jobs_retention_window_check/);
+assert.match(releaseMigration, /purge_after = deleted_at \+ interval '30 days'/);
+assert.match(releaseMigration, /enqueue_account_chat_memory_photo_cleanup/);
+assert.match(releaseMigration, /account_chat_photo_storage_job_conflict/);
 
 
 const characterDeletionDraft = fs.readFileSync(
@@ -540,6 +545,12 @@ assert.match(assetProcessor, /asset_still_referenced/);
 assert.match(assetProcessor, /unsafe_asset_path/);
 assert.match(assetProcessor, /markJob[(]job[.]id, "failed"/);
 const indexHtml = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
+assert.match(indexHtml, /creator_display_name, account_archived_at/);
+assert.match(indexHtml, /creatorDisplayName:row[.]creator_display_name/);
+assert.match(indexHtml, /archiveColumnsMissing/);
+assert.match(indexHtml, /selectAuthorPage[(]legacyColumns[)]/);
+assert.ok(indexHtml.includes("return !c || !!c.deletedAt || !!c.accountArchivedAt || c.visibility !== 'public';"));
+assert.match(indexHtml, /const creatorAttribution = c[.]creatorDisplayName/);
 assert.ok(!indexHtml.includes("最後確認：刪除角色？公開列表會隱藏；若已有聊天、相遇或故事紀錄，系統會保留既有紀錄並封存角色。"));
 assert.ok(indexHtml.includes("角色已刪除"));
 assert.ok(!indexHtml.includes("角色軟刪除失敗："));

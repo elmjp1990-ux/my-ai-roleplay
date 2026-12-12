@@ -1,4 +1,4 @@
--- Apply the CLI-generated PR #200 incremental migration to the synthetic
+-- Apply the current-state account-preservation and 30-day retention migration to the synthetic
 -- current-state schema, run its effective ACL/behavior acceptance, then rollback.
 -- This is disposable PostgreSQL only; never run against hosted Supabase.
 \set ON_ERROR_STOP on
@@ -13,8 +13,11 @@ BEGIN;
 \echo 'Applying PR #200 prerequisite migration: account auth-user existence guard'
 \i supabase/migrations/20261212002117_account_is_active_auth_user_existence_guard.sql
 
-\echo 'Applying CLI-generated character/account deletion and atomic lease migration'
-\i supabase/migrations/20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql
+\echo 'Applying fenced account-deletion worker lease migration'
+\i supabase/migrations/20261212190000_account_deletion_worker_durable_lease.sql
+
+\echo 'Applying account-preservation, character archival and chat-photo retention migration'
+\i supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql
 
 -- Disposable-only no-op wrapper for the schedule queue side effect invoked by
 -- active save_character_schedules() tests. The real worker queue is outside this

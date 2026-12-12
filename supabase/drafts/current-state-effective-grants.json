@@ -39209,13 +39209,6 @@
     },
     {
       "schema": "public",
-      "grantee": "PUBLIC",
-      "routine": "enforce_chat_group_member_limit",
-      "grantable": "NO",
-      "privilege": "EXECUTE"
-    },
-    {
-      "schema": "public",
       "grantee": "anon",
       "routine": "enforce_chat_group_member_limit",
       "grantable": "NO",
@@ -39233,6 +39226,13 @@
       "grantee": "postgres",
       "routine": "enforce_chat_group_member_limit",
       "grantable": "YES",
+      "privilege": "EXECUTE"
+    },
+    {
+      "schema": "public",
+      "grantee": "PUBLIC",
+      "routine": "enforce_chat_group_member_limit",
+      "grantable": "NO",
       "privilege": "EXECUTE"
     },
     {
@@ -39258,13 +39258,6 @@
     },
     {
       "schema": "public",
-      "grantee": "PUBLIC",
-      "routine": "enforce_shared_group_scene_mode",
-      "grantable": "NO",
-      "privilege": "EXECUTE"
-    },
-    {
-      "schema": "public",
       "grantee": "anon",
       "routine": "enforce_shared_group_scene_mode",
       "grantable": "NO",
@@ -39282,6 +39275,13 @@
       "grantee": "postgres",
       "routine": "enforce_shared_group_scene_mode",
       "grantable": "YES",
+      "privilege": "EXECUTE"
+    },
+    {
+      "schema": "public",
+      "grantee": "PUBLIC",
+      "routine": "enforce_shared_group_scene_mode",
+      "grantable": "NO",
       "privilege": "EXECUTE"
     },
     {
@@ -39769,13 +39769,6 @@
     },
     {
       "schema": "public",
-      "grantee": "PUBLIC",
-      "routine": "prevent_character_soft_delete_restore",
-      "grantable": "NO",
-      "privilege": "EXECUTE"
-    },
-    {
-      "schema": "public",
       "grantee": "anon",
       "routine": "prevent_character_soft_delete_restore",
       "grantable": "NO",
@@ -39797,6 +39790,13 @@
     },
     {
       "schema": "public",
+      "grantee": "PUBLIC",
+      "routine": "prevent_character_soft_delete_restore",
+      "grantable": "NO",
+      "privilege": "EXECUTE"
+    },
+    {
+      "schema": "public",
       "grantee": "service_role",
       "routine": "prevent_character_soft_delete_restore",
       "grantable": "NO",
@@ -39932,6 +39932,20 @@
       "schema": "public",
       "grantee": "service_role",
       "routine": "reserve_encounter_chat_turn",
+      "grantable": "NO",
+      "privilege": "EXECUTE"
+    },
+    {
+      "schema": "public",
+      "grantee": "postgres",
+      "routine": "resolve_encounter_character_schedule_internal",
+      "grantable": "YES",
+      "privilege": "EXECUTE"
+    },
+    {
+      "schema": "public",
+      "grantee": "service_role",
+      "routine": "resolve_encounter_character_schedule_internal",
       "grantable": "NO",
       "privilege": "EXECUTE"
     },
