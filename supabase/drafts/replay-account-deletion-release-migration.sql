@@ -69,6 +69,8 @@ CREATE TABLE IF NOT EXISTS public.character_profile_organization_jobs (
 
 \echo 'Applying account-deletion child-table and author RPC write-freeze migration'
 \i supabase/migrations/20261212002857_account_deletion_character_child_write_freeze_and_rpc_guards.sql
+\echo 'Applying schedule editor delete-order correction'
+\i supabase/migrations/20261212004311_fix_replace_character_schedules_from_editor_delete_order.sql
 \echo 'Applying account-deletion character Storage write-freeze migration'
 \i supabase/migrations/20261212002043_account_deletion_character_storage_write_freeze.sql
 
