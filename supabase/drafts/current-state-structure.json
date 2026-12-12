@@ -8817,15 +8817,6 @@
       "initially_deferred": false
     },
     {
-      "name": "character_schedules_batch_id_fkey",
-      "type": "f",
-      "table": "character_schedules",
-      "validated": true,
-      "deferrable": false,
-      "definition": "FOREIGN KEY (batch_id) REFERENCES encounter_schedule_batch_runs(id) ON DELETE SET NULL",
-      "initially_deferred": false
-    },
-    {
       "name": "character_schedules_character_id_fkey",
       "type": "f",
       "table": "character_schedules",
