@@ -98,6 +98,38 @@ function normalizeEncounterDialogueSpeaker(reply, characterName) {
   }).join("\n");
 }
 
+export function resolveEncounterStoryTime(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "") {
+  const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
+  const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
+  if (!current) return proposed;
+  const match = current.match(/(\d{1,2}):(\d{2})/);
+  if (!match || Number(match[2]) > 59) return proposed || current;
+  const currentMinutes = Number(match[1]) * 60 + Number(match[2]);
+  const text = (String(playerMessage || "") + " " + String(assistantReply || "")).normalize("NFKC");
+  let advance = 5;
+  const duration = text.match(/(?:等了?|過了|經過|经过|大約|約|大概|約莫)\s*(\d+)\s*(?:個|个)?\s*(分鐘|分|小時|小时)/u);
+  if (duration) advance = Math.min(Number(duration[1]) * (/(?:小時|小时)/u.test(duration[2]) ? 60 : 1), 10080);
+  else if (/(?:睡了|睡著|睡着|睡醒|一覺醒來|一觉醒来)/u.test(text)) advance = 840;
+  else if (/(?:回家|到家|抵達|抵达|搭車|搭车|開車|开车|前往)/u.test(text)) advance = 180;
+  const proposedMatch = proposed.match(/(\d{1,2}):(\d{2})/);
+  if (proposedMatch && Number(proposedMatch[2]) <= 59) {
+    const elapsed = Number(proposedMatch[1]) * 60 + Number(proposedMatch[2]) - currentMinutes;
+    if (elapsed > 0 && elapsed <= advance) return proposed;
+  }
+  const nextMinutes = currentMinutes + advance;
+  const dayOffset = Math.floor(nextMinutes / 1440);
+  const clock = String(Math.floor((nextMinutes % 1440) / 60)).padStart(2, "0") + ":" +
+    String(nextMinutes % 60).padStart(2, "0");
+  let next = current.replace(/(\d{1,2}):(\d{2})/, clock);
+  const weekday = next.match(/(星期|週|周)(日|天|一|二|三|四|五|六)/u);
+  if (weekday && dayOffset > 0) {
+    const days = ["日", "一", "二", "三", "四", "五", "六"];
+    const day = weekday[2] === "天" ? "日" : weekday[2];
+    next = next.replace(weekday[0], weekday[1] + days[(days.indexOf(day) + dayOffset) % 7]);
+  }
+  return next;
+}
+
 export function parseEncounterTurnOutput(raw, characterName = "") {
   let value = parseJsonObject(raw);
   if (!value && typeof raw === "string") {
