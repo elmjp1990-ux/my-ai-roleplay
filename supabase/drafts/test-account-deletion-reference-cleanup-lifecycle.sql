@@ -21,6 +21,15 @@ BEGIN
   -- Exercise the Auth BEFORE DELETE capture trigger with synthetic local rows.
   -- The valid owner-scoped R2 key is queued, malformed paths are quarantined,
   -- and HTTPS source URLs are excluded rather than treated as deletable objects.
+  -- Disposable minimal source table: the baseline schema intentionally omits
+  -- the photo-job feature migration, while this trigger only reads these columns.
+  CREATE TABLE IF NOT EXISTS public.memory_photo_generation_jobs (
+    request_id uuid PRIMARY KEY,
+    owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    chat_type text NOT NULL,
+    chat_id uuid NOT NULL,
+    user_reference_path text
+  );
   -- Disposable platform bootstrap intentionally models auth.users with id only.
   INSERT INTO auth.users (id) VALUES (v_auth_user);
   INSERT INTO public.memory_photo_generation_jobs
