@@ -8,6 +8,13 @@ INSERT INTO auth.users (id, raw_user_meta_data) VALUES
   ('90000000-0000-4000-8000-000000000184', '{"handle":"whisper-stranger-test","name":"Whisper Stranger"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO public.profiles (id, handle, nickname) VALUES
+  ('90000000-0000-4000-8000-000000000181', 'whisper-owner-test', 'Whisper Owner'),
+  ('90000000-0000-4000-8000-000000000182', 'whisper-root-test', 'Whisper Root Author'),
+  ('90000000-0000-4000-8000-000000000183', 'whisper-reply-test', 'Whisper Reply Author'),
+  ('90000000-0000-4000-8000-000000000184', 'whisper-stranger-test', 'Whisper Stranger')
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.characters (
   id, author_id, name, visibility, is_nsfw, review_status, rights_confirmed
 ) VALUES (
