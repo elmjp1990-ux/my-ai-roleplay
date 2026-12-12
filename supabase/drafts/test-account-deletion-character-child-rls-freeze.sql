@@ -48,14 +48,24 @@ SELECT pg_catalog.set_config('request.jwt.claims',
   '{"sub":"10000000-0000-4000-8000-000000000030","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 
+DO $profile_queue_guard$
+BEGIN
+  IF pg_catalog.position(
+       'public.account_is_active()'
+       IN pg_catalog.pg_get_functiondef(
+         'public.enqueue_character_profile_organization(uuid, boolean)'::regprocedure
+       )
+     ) = 0 THEN
+    RAISE EXCEPTION 'profile_organization_enqueue_must_check_account_active';
+  END IF;
+END;
+$profile_queue_guard$;
+
 DO $active_access$
 BEGIN
   PERFORM public.replace_character_schedules_from_editor(
     '20000000-0000-4000-8000-000000000030',
     '[{"weekday":1,"day_type":"weekday","start_time":"09:00","end_time":"10:00","activity":"Active author schedule","variant_key":"primary"}]'::jsonb
-  );
-  PERFORM public.enqueue_character_profile_organization(
-    '20000000-0000-4000-8000-000000000030', true
   );
   IF (SELECT count(*) FROM public.character_private_info
       WHERE character_id = '20000000-0000-4000-8000-000000000030') <> 1
