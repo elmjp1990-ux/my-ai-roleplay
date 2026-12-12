@@ -154,18 +154,24 @@ assert.match(worker, /source\.author_id/);
 assert.match(profileWorker, /account_is_active_for_user/);
 assert.match(profileWorker, /account_deletion_pending/);
 assert.match(profileWorker, /accountStatusError/);
-assert.ok(
-  profileWorker.indexOf("if (accountActive !== true)") <
-    profileWorker.indexOf("const sourceValidation = validateCharacterProfileSourcePayload"),
-  "Profile worker must check account state before validating or sending private source data",
-);
+const profileItemGuardStart = profileWorker.indexOf("if (!item.character_id");
+const profileItemGuardEnd = profileWorker.indexOf("const sourceValidation = validateCharacterProfileSourcePayload");
+const profileItemGuard = profileWorker.slice(profileItemGuardStart, profileItemGuardEnd);
+assert.ok(profileItemGuardStart >= 0 && profileItemGuardEnd > profileItemGuardStart);
+assert.match(profileItemGuard, /account_is_active_for_user/);
+assert.match(profileItemGuard, /if \(accountActive !== true\)/);
 assert.ok(
   profileWorker.indexOf("generatedMetadata = generated;") < profileWorker.indexOf("activeAfterGeneration") &&
   profileWorker.indexOf("activeAfterGeneration") < profileWorker.indexOf("completeProfileWithRetry"),
   "Profile worker must recheck account state after generation and before persistence",
 );
+const scheduleGenerationStart = worker.indexOf("const generationResults = await Promise.all");
+const scheduleGenerationEnd = worker.indexOf("for (const result of generationResults)");
+const scheduleGenerationGuard = worker.slice(scheduleGenerationStart, scheduleGenerationEnd);
+assert.ok(scheduleGenerationStart >= 0 && scheduleGenerationEnd > scheduleGenerationStart);
+assert.match(scheduleGenerationGuard, /account_is_active_for_user/);
 assert.ok(
-  worker.indexOf("if (accountActive !== true)") < worker.indexOf("let characterPrompt;"),
+  scheduleGenerationGuard.indexOf("if (accountActive !== true)") < scheduleGenerationGuard.indexOf("let characterPrompt;"),
   "Schedule worker must recheck account state after claim before building prompts or calling the provider",
 );
 assert.match(worker, /auth\.getUser\(\)/);
