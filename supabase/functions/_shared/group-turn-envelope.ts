@@ -47,11 +47,16 @@ export function serializeGroupPhoneUpdatesForRpc(updates: GroupTurnEnvelope["pho
  * Only line-delimited reserved envelope keys are treated as control data.
  */
 function stripEmbeddedTurnMetadata(value: string): { text: string; removed: boolean } {
-  const marker = /(?:,\s*|\n\s*,\s*)(?:\\)*"(?:relationship_event|relationship_initialization|affinity_delta|affinity_reason|phone_events|phone_updates|suggested_replies|suggestedReplies|story_world_state)"(?:\\)*\s*:/u;
-  const match = marker.exec(value);
-  if (!match || match.index < 20) return { text: value.trim(), removed: false };
+  const marker = /(?:relationship_event|relationship_initialization|affinity_delta|affinity_reason|phone_events|phone_updates|suggested_replies|suggestedReplies|story_world_state)\\s*:/u.exec(value);
+  if (!marker || marker.index < 20) return { text: value.trim(), removed: false };
+  const commaIndex = value.lastIndexOf(",", marker.index);
+  if (commaIndex < 20) return { text: value.trim(), removed: false };
+  const separator = value.slice(commaIndex + 1, marker.index)
+    .replace(/\\\\[rn]/gu, "")
+    .replace(/[\\s"'{}\\\\]/gu, "");
+  if (separator) return { text: value.trim(), removed: false };
   return {
-    text: value.slice(0, match.index).replace(/[\s,;]+$/u, "").trim(),
+    text: value.slice(0, commaIndex).replace(/[\\s,;]+$/u, "").trim(),
     removed: true,
   };
 }
