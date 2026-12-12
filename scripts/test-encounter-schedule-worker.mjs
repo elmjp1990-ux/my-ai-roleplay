@@ -155,7 +155,8 @@ assert.match(profileWorker, /account_is_active_for_user/);
 assert.match(profileWorker, /account_deletion_pending/);
 assert.match(profileWorker, /accountStatusError/);
 assert.ok(
-  profileWorker.indexOf("if (accountActive !== true)") < profileWorker.indexOf("validateCharacterProfileSourcePayload"),
+  profileWorker.indexOf("if (accountActive !== true)") <
+    profileWorker.indexOf("const sourceValidation = validateCharacterProfileSourcePayload"),
   "Profile worker must check account state before validating or sending private source data",
 );
 assert.ok(
