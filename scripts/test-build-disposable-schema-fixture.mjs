@@ -19,8 +19,18 @@ assert.match(saveSchedules.definition, /public\.account_is_active\(\)/,
   "Current-state schedule RPC fixture must retain the account-deletion guard");
 assert.match(saveSchedules.definition, /source_type = 'manual'/,
   "Current-state schedule RPC fixture must preserve AI and legacy schedule rows");
-assert.doesNotMatch(saveSchedules.definition, /DELETE FROM public\.character_schedules\s+WHERE character_id = p_character_id;?/,
+assert.doesNotMatch(saveSchedules.definition, /DELETE FROM public\.character_schedules\s+WHERE character_id = p_character_id\s*;/,
   "The stale full-replacement schedule RPC must not re-enter the current-state fixture");
+
+const scheduleColumns = structure.columns.filter(
+  (column) => column.schema === "public" && column.table === "character_schedules",
+);
+for (const requiredColumn of ["source_type", "variant_key", "variant_weight", "location_description", "scene_description"]) {
+  assert.ok(
+    scheduleColumns.some((column) => column.name === requiredColumn),
+    `Current-state schedule table fixture must include ${requiredColumn}`,
+  );
+}
 
 assert.match(sql, /GENERATED ALWAYS AS IDENTITY/);
 assert.match(sql, /CREATE SEQUENCE IF NOT EXISTS "public"\."messages_sequence_order_seq" AS integer/);
