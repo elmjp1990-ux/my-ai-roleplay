@@ -197,7 +197,7 @@ assert.match(renderConversation, /lastRenderedConversationId !== s\.id/);
 assert.match(renderConversation, /isConversationEntry\|\|!s\.cloudMessagesLoaded/);
 assert.match(renderConversation, /loadCloudSessionMessages\(s\.id,\{refresh:true\}\)/,
   "entering a cached conversation must refresh cloud messages once, without refreshing on every rerender");
-assert.match(html, /refresh:button\.dataset\.chatHistoryAction==='retry'/,
+assert.match(frontend, /refresh:button\.dataset\.chatHistoryAction==='retry'/,
   "the shared delegate must preserve single-chat retry behavior");
 const renderMessages = between("function renderMessages(scroll = true)", "function memorySize");
 assert.ok(renderMessages.includes("$('messages').innerHTML = historyControl + s.messages"),
@@ -215,7 +215,7 @@ assert.match(renderGroup, /data-chat-history-action="older"/,
   "group history must use the same explicit click-to-load control as single chat");
 assert.doesNotMatch(renderGroup, /groupMessages\.addEventListener\('click'/,
   "group history must not keep a separate per-render click handler");
-assert.match(html, /document\.addEventListener\('click',[\s\S]{0,450}data-chat-history-action[\s\S]{0,450}groupLoadOlderMessages/,
+assert.match(frontend, /document\.addEventListener\('click',[\s\S]{0,450}data-chat-history-action[\s\S]{0,450}groupLoadOlderMessages/,
   "single and group history controls must use one stable document-level click delegate");
 assert.match(groupHistory, /oldestLoaded=\(g\.messages\|\|\[\]\)\.find/,
   "group history must recover its cursor from the oldest loaded row instead of silently returning");
