@@ -15,6 +15,7 @@ on:
       - "scripts/test-account-deletion-stale-jwt-e2e.ts"
       - "supabase/migrations/20261212002117_account_is_active_auth_user_existence_guard.sql"
       - "supabase/migrations/20261212002857_account_deletion_character_child_write_freeze_and_rpc_guards.sql"
+      - "supabase/migrations/20261212004311_fix_replace_character_schedules_from_editor_delete_order.sql"
       - "supabase/migrations/20261104200100_poyozz_account_deletion_preservation_atomic_lease.sql"
       - "scripts/test-chat-deletion-browser-e2e.mjs"
       - "index.html"
