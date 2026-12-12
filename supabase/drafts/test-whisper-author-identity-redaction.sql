@@ -111,7 +111,7 @@ DECLARE
 BEGIN
   SELECT count(*) INTO v_rows
   FROM public.get_character_comments_safe_page('90000000-0000-4000-8000-000000000281', 10, 0)
-  WHERE content IN ('root secret fixture', 'reply secret fixture', 'deleted reply secret fixture')
+  WHERE content IN ('root secret fixture', 'reply secret fixture', '該筆評論已被刪除')
     AND author_id IS NOT NULL
     AND is_redacted IS FALSE;
   IF v_rows <> 3 THEN
