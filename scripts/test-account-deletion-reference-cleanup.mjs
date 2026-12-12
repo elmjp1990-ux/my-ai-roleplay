@@ -14,6 +14,7 @@ assert.match(migration, /status=CASE WHEN v_attempt >= 8 THEN 'dead_letter' ELSE
 
 assert.match(worker, /claim_account_deletion_reference_cleanup_jobs/, "memory album worker must drain durable cleanup queue");
 assert.match(worker, /new RegExp\("\^" \+ ownerId \+ "\/tmp\//, "worker must independently validate owner-scoped R2 key");
+assert.match(worker, /path\.length <= 1024/, "worker must enforce the queue object-path length bound");
 assert.match(worker, /await deleteR2Object\(path\)/, "only validated R2 object paths are deleted");
 assert.match(worker, /complete_account_deletion_reference_cleanup_job/, "successful deletion must be acknowledged");
 assert.match(worker, /fail_account_deletion_reference_cleanup_job/, "failed deletion must be retryable");
