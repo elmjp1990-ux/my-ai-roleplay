@@ -27,6 +27,49 @@ VALUES (
   1, 'any', '09:00', '10:00', 'cafe', 'Before deletion request'
 );
 
+INSERT INTO public.character_schedules (
+  id, character_id, weekday, day_type, start_time, end_time,
+  location_key, activity, source_type, variant_key, variant_weight
+)
+VALUES (
+  '40000000-0000-4000-8000-000000000094',
+  '20000000-0000-4000-8000-000000000092',
+  2, 'any', '12:00', '13:00', 'park', 'AI schedule must survive', 'ai', 'primary', 100
+);
+
+-- Active authors can still save manual rows; AI rows must not be deleted by the RPC.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000092', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  '{"sub":"10000000-0000-4000-8000-000000000092","role":"authenticated"}',
+  true
+);
+DO $active_save$
+DECLARE
+  v_ai_count integer;
+  v_manual_count integer;
+BEGIN
+  PERFORM public.save_character_schedules(
+    '20000000-0000-4000-8000-000000000092',
+    '[{"weekday":1,"day_type":"any","start_time":"10:00","end_time":"11:00","location_key":"cafe","activity":"Active manual update"}]'::jsonb
+  );
+  SELECT count(*) INTO v_ai_count
+  FROM public.character_schedules
+  WHERE id = '40000000-0000-4000-8000-000000000094'
+    AND source_type = 'ai';
+  SELECT count(*) INTO v_manual_count
+  FROM public.character_schedules
+  WHERE character_id = '20000000-0000-4000-8000-000000000092'
+    AND source_type = 'manual';
+  IF v_ai_count <> 1 OR v_manual_count <> 1 THEN
+    RAISE EXCEPTION 'active_save_must_preserve_ai_rows_and_replace_manual_rows';
+  END IF;
+END;
+$active_save$;
+RESET ROLE;
+
 INSERT INTO public.account_deletion_requests (user_id, requested_at, scheduled_for)
 VALUES (
   '10000000-0000-4000-8000-000000000092',
