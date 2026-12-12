@@ -31,6 +31,9 @@ assert.match(source, /cloudCommentLegacyRowsCache\.get\(cacheKey\)/);
 assert.match(source, /legacyCache\.rows\.slice\(pager\.offset,pager\.offset\+pageSize\)/);
 assert.match(source, /cloudCommentLegacyRowsCache\.delete\(cacheKey\)/);
 assert.match(source, /\.select\('comment_id,user_id'\)/);
+assert.match(source, /safeRows\.filter\(row=>!row\.is_redacted\)\.map\(row=>row\.author_id\)/,
+  "Redacted whisper rows must never trigger public-profile lookups.");
+
 
 const renderSource = commentRenderer;
 assert.match(renderSource, /const cacheUid=currentUser\(\)\?\.uid\|\|null/);
