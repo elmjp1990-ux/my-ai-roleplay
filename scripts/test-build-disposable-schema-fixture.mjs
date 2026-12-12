@@ -9,6 +9,19 @@ const security = JSON.parse(fs.readFileSync(`${base}current-state-security.json`
 const grants = JSON.parse(fs.readFileSync(`${base}current-state-effective-grants.json`, "utf8"));
 const sql = buildDisposableSchemaSql(structure, routines, security, grants);
 
+const saveSchedules = routines.routines.find(
+  (routine) => routine.schema === "public" &&
+    routine.name === "save_character_schedules" &&
+    routine.identity_arguments === "p_character_id uuid, p_schedules jsonb",
+);
+assert.ok(saveSchedules, "Current-state fixture must include save_character_schedules");
+assert.match(saveSchedules.definition, /public\\.account_is_active\\(\\)/,
+  "Current-state schedule RPC fixture must retain the account-deletion guard");
+assert.match(saveSchedules.definition, /source_type = 'manual'/,
+  "Current-state schedule RPC fixture must preserve AI and legacy schedule rows");
+assert.doesNotMatch(saveSchedules.definition, /DELETE FROM public\\.character_schedules\\s+WHERE character_id = p_character_id;?/,
+  "The stale full-replacement schedule RPC must not re-enter the current-state fixture");
+
 assert.match(sql, /GENERATED ALWAYS AS IDENTITY/);
 assert.match(sql, /CREATE SEQUENCE IF NOT EXISTS "public"\."messages_sequence_order_seq" AS integer/);
 assert.doesNotMatch(sql, /CREATE SEQUENCE IF NOT EXISTS "public"\."chat_turn_events_event_id_seq"/, "identity sequence must be created by its table definition");
