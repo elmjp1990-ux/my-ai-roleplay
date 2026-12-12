@@ -420,19 +420,28 @@
           else characterPeriodTurnCountCache.set(popularPeriod+':'+row.character_id,count);
         }
         if(ids.length){
-          const fetchByColumns=selectColumns=>client.from('characters').select(selectColumns)
-            .in('id',ids).eq('visibility','public').eq('account_is_archived',false).is('deleted_at',null);
+          const fetchByColumns=(selectColumns,includeArchiveProjection=true)=>{
+            let query=client.from('characters').select(selectColumns)
+              .in('id',ids).eq('visibility','public').is('deleted_at',null);
+            // Legacy projection fallback relies on the public RLS policy, which
+            // already excludes archived accounts; do not filter on the missing column.
+            if(includeArchiveProjection)query=query.eq('account_is_archived',false);
+            return query;
+          };
           let result=await fetchByColumns(columns);
-          if(result.error&&archiveColumnsMissing(result.error))result=await fetchByColumns(legacyColumns);
+          if(result.error&&archiveColumnsMissing(result.error))result=await fetchByColumns(legacyColumns,false);
           const {data,error}=result;
           if(error)throw new Error(error.message);
           const byId=new Map((Array.isArray(data)?data:[]).map(row=>[row.id,row]));
           rows=ids.map(id=>byId.get(id)).filter(Boolean);
         }
       } else {
-        const fetchPage=selectColumns=>{
+        const fetchPage=(selectColumns,includeArchiveProjection=true)=>{
           let query=client.from('characters').select(selectColumns)
-            .eq('visibility','public').eq('account_is_archived',false).is('deleted_at',null);
+            .eq('visibility','public').is('deleted_at',null);
+          // The legacy projection is safe because public RLS excludes archived
+          // accounts; avoid referencing the unavailable generated projection.
+          if(includeArchiveProjection)query=query.eq('account_is_archived',false);
           if(filter==='male'||filter==='female')query=query.eq('gender',filter);
           if(filter==='latest'){
             const latestSince=new Date(Date.now()-DAY).toISOString();
@@ -443,7 +452,7 @@
             .order('id',{ascending:false}).range(offset,offset+publicCharacterPageSize-1);
         };
         let result=await fetchPage(columns);
-        if(result.error&&archiveColumnsMissing(result.error))result=await fetchPage(legacyColumns);
+        if(result.error&&archiveColumnsMissing(result.error))result=await fetchPage(legacyColumns,false);
         const {data,error}=result;
         if(error)throw new Error(error.message);
         rows=Array.isArray(data)?data:[];
