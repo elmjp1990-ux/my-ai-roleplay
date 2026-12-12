@@ -85,7 +85,7 @@ export function buildGroupStorySummarySource(sourceTurnIds, sourceMessages) {
         transcriptLines.push(speaker + "：" + GROUP_DELETED_MESSAGE);
         continue;
       }
-      const content = rawContent === "__GROUP_CONTINUE__" ? "（玩家要求延續劇情）" : rawContent;
+      const content = ["__GROUP_CONTINUE__", "（請接續目前的故事。）"].includes(rawContent) ? "（玩家要求延續劇情）" : rawContent;
       transcriptLines.push(speaker + "：" + content);
       if (isPlayer) playerMessages.push(content);
     }
