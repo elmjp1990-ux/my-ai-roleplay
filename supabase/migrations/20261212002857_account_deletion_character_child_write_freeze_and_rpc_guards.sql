@@ -1,5 +1,3 @@
-BEGIN;
-
 -- Freeze author-managed character child rows and author RPC writes while account deletion is pending.
 
 -- Existing permissive ownership/visibility policies remain unchanged; restrictive policies add an AND gate.
@@ -441,5 +439,3 @@ $function$
 REVOKE ALL ON FUNCTION public.enqueue_character_profile_organization(uuid, boolean) FROM PUBLIC, anon;
 
 GRANT EXECUTE ON FUNCTION public.enqueue_character_profile_organization(uuid, boolean) TO authenticated, service_role;
-
-COMMIT;
