@@ -35,7 +35,7 @@ Fixture augmentation (2026-12-12): `character_schedules` columns, constraints an
 | Relation privilege records | 937 |
 | Table privilege records | 810 |
 | Column privilege records | 4147 |
-| Routine privilege records | 194 |
+| Routine privilege records | 196 |
 | Sequence privilege records | 18 |
 | Schema privilege records | 2 |
 | Default privilege records | 6 |
