@@ -92,3 +92,19 @@ INSERT INTO public.character_illustrations (
   '10000000-0000-4000-8000-000000000032/20000000-0000-4000-8000-000000000034/30000000-0000-4000-8000-000000000034.jpg',
   'primary', 0
 );
+
+-- Synthetic memory-photo race fixture. These records exist only in the disposable CI database.
+INSERT INTO public.wallet_accounts (user_id, diamonds, silver_coins, image_generation_vouchers)
+VALUES ('10000000-0000-4000-8000-000000000031', 100, 0, 0)
+ON CONFLICT (user_id) DO UPDATE SET diamonds=100, image_generation_vouchers=0;
+
+INSERT INTO public.chat_sessions (id,user_id,character_id,character_name,chat_mode)
+VALUES ('50000000-0000-4000-8000-000000000037',
+        '10000000-0000-4000-8000-000000000031',
+        '20000000-0000-4000-8000-000000000030',
+        'Memory photo lock race fixture','story')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.account_deletion_settings (singleton,grace_period)
+VALUES (true, interval '5 minutes')
+ON CONFLICT (singleton) DO UPDATE SET grace_period=EXCLUDED.grace_period;

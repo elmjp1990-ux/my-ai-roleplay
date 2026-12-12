@@ -72,7 +72,10 @@ on:
       - "supabase/drafts/test-account-deletion-worker-lease-security.sql"
       - "supabase/drafts/replay-deletion-concurrency-setup.sql"
       - "scripts/test-deletion-concurrency.sh"
+      - "supabase/migrations/20261212203000_account_deletion_memory_photo_generation_lock.sql"
+      - "supabase/drafts/test-account-deletion-memory-photo-lock.sql"
       - "scripts/test-character-chat-snapshot-races.sh"
+      - "scripts/test-account-deletion-memory-photo-race.sh"
       - ".github/workflows/account-deletion-worker-tests.yml"
   push:
     branches:
@@ -251,8 +254,17 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-local-security-drafts.sql
       - name: Verify all deletion draft DDL and synthetic rows were rolled back
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/verify-deletion-draft-rollback.sql
+      - name: Replay memory-photo billing and account-deletion lock migrations in disposable database
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202100000_memory_photo_generation_billing.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202120000_memory_photo_async_jobs.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208083536_image_generation_vouchers.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212203000_account_deletion_memory_photo_generation_lock.sql
       - name: Replay deletion drafts for two-session concurrency tests
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-deletion-concurrency-setup.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/test-account-deletion-memory-photo-lock.sql
           bash scripts/test-deletion-concurrency.sh
           bash scripts/test-character-chat-snapshot-races.sh
+          bash scripts/test-account-deletion-memory-photo-race.sh
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/test-account-deletion-memory-photo-lock.sql
