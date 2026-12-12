@@ -668,6 +668,16 @@ export async function handleEncounterScheduleOrganizer(
     const { data: authData, error: authError } = await userClient.auth.getUser();
     if (authError || !authData?.user) return json({ error: "unauthorized" }, 401);
     actorUserId = authData.user.id;
+    const { data: accountActive, error: accountStatusError } = await admin.rpc(
+      "account_is_active_for_user",
+      { p_user_id: actorUserId },
+    );
+    if (accountStatusError) {
+      return json({ error: "account_status_unavailable", ai_called: false }, 503);
+    }
+    if (accountActive !== true) {
+      return json({ error: "account_deletion_pending", ai_called: false }, 403);
+    }
   } else if (!isServiceRoleRequest) {
     return json({ error: "scheduled_trigger_requires_service_role" }, 401);
   }
@@ -907,6 +917,26 @@ export async function handleEncounterScheduleOrganizer(
 
   // One character per request isolates provider output and keeps the next test batch minimal.
   const generationResults = await Promise.all(generationSources.map(async (source) => {
+    const { data: accountActive, error: accountStatusError } = await admin.rpc(
+      "account_is_active_for_user",
+      { p_user_id: source.author_id },
+    );
+    if (accountStatusError) {
+      return {
+        sourceId: source.character_id,
+        failureCode: "account_status_check_failed",
+        retryable: false,
+        ambiguous: false,
+      };
+    }
+    if (accountActive !== true) {
+      return {
+        sourceId: source.character_id,
+        failureCode: "account_deletion_pending",
+        retryable: false,
+        ambiguous: false,
+      };
+    }
     let characterPrompt;
     try {
       characterPrompt = buildEncounterScheduleBatchMessages([source], sceneCatalog);
