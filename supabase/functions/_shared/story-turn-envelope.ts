@@ -29,6 +29,7 @@ export type StoryTurnEnvelope = {
   suggested_replies: string[];
   suggested_replies_source: RoleplaySuggestionSource;
   output_contract_valid: boolean;
+  reply_embedded_metadata_removed?: boolean;
   story_world_state: { story_time: string; story_location: string } | null;
 };
 
@@ -172,6 +173,22 @@ const isPlayerAppearancePrompt = (prompt: string, label: string): boolean => {
   return refersToPlayer && refersToAppearance;
 };
 
+
+/**
+ * Some models duplicate the whole control envelope inside a user-facing text
+ * field. Remove that metadata tail before dialogue is persisted or rendered.
+ * Only line-delimited reserved envelope keys are treated as control data.
+ */
+function stripEmbeddedTurnMetadata(value: string): { text: string; removed: boolean } {
+  const marker = /(?:,\s*|\n\s*,\s*)(?:\\)*"(?:relationship_event|relationship_initialization|affinity_delta|affinity_reason|phone_events|phone_updates|suggested_replies|suggestedReplies|story_world_state)"(?:\\)*\s*:/u;
+  const match = marker.exec(value);
+  if (!match || match.index < 80) return { text: value.trim(), removed: false };
+  return {
+    text: value.slice(0, match.index).replace(/[\s,;]+$/u, "").trim(),
+    removed: true,
+  };
+}
+
 function extractStoryJsonObject(text: string): string {
   let start = -1, depth = 0, inString = false, escaped = false;
   for (let index = 0; index < text.length; index += 1) {
@@ -266,7 +283,9 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   const value = asObject(parsed);
   if (!value) return fallback;
-  const reply = normalizeStoryDialogueSpeaker(boundedText(value.reply, 12000), options.characterName || "");
+  const rawReply = boundedText(value.reply, 12000);
+  const cleanedReply = stripEmbeddedTurnMetadata(rawReply);
+  const reply = normalizeStoryDialogueSpeaker(cleanedReply.text, options.characterName || "");
   if (!reply) return { ...fallback, reply: "" };
 
   const rawRelationshipEvent = asObject(value.relationship_event);
@@ -439,7 +458,8 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     phone_events: phoneEvents,
     suggested_replies: suggestedReplies,
     suggested_replies_source: suggestionResolution.source,
-    output_contract_valid: true,
+    output_contract_valid: !cleanedReply.removed,
+    reply_embedded_metadata_removed: cleanedReply.removed,
     story_world_state: storyWorldState,
   };
 }
