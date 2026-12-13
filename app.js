@@ -447,7 +447,7 @@
             const latestSince=new Date(Date.now()-DAY).toISOString();
             query=query.gte('first_published_at',latestSince);
           }
-          if(exploreTags.length)query=query.contains('tags',exploreTags);
+          if(exploreTags.length)query=query.filter('tags','cs',JSON.stringify(exploreTags));
           return query.order('first_published_at',{ascending:false,nullsFirst:false})
             .order('id',{ascending:false}).range(offset,offset+publicCharacterPageSize-1);
         };
