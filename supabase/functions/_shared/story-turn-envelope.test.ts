@@ -337,7 +337,7 @@ Deno.test("NPC work messages are allowed, but player SMS requires an explicit ph
 });
 
 
-Deno.test("story world state follows contextual time jumps and location corrections, and preserves prior state when omitted", () => {
+Deno.test("story world state follows contextual time jumps, preserves locations, and advances the clock when metadata is omitted", () => {
   const previous = {
     story_time: "2026-11-10T23:30:00+08:00",
     story_location: "江辰遠的公寓・臥室",
@@ -366,7 +366,10 @@ Deno.test("story world state follows contextual time jumps and location correcti
   const omitted = parseStoryTurnEnvelope(JSON.stringify({ reply: "繼續聊天。" }), {
     currentStoryWorldState: previous,
   });
-  assertEquals(omitted.story_world_state, previous);
+  assertEquals(omitted.story_world_state, {
+    story_time: "2026-11-10T23:35:00+08:00",
+    story_location: "江辰遠的公寓・臥室",
+  });
 });
 
 Deno.test("author-configured Story Phone fields map by explicit index and reject only invalid fields", () => {
