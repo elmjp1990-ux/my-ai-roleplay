@@ -106,18 +106,21 @@ function explicitPlayerDateAnchor(current, proposed, playerMessage) {
 
   const currentMs = parseTimestamp(current);
   const proposedMs = parseTimestamp(proposed);
-  const currentDate = currentMs === null ? null : new Date(currentMs);
-  const proposedDate = proposedMs === null ? null : new Date(proposedMs);
-  const proposedMatches = Boolean(proposedDate
-    && proposedDate.getUTCMonth() + 1 === month
-    && proposedDate.getUTCDate() === day);
+  // Use the timestamp's displayed calendar portion, not UTC components:
+  // a +08:00 midnight can belong to the previous UTC date.
+  const currentDateParts = current.match(/^(\\d{4})-(\\d{2})-(\\d{2})/u);
+  const proposedDateParts = proposed.match(/^(\\d{4})-(\\d{2})-(\\d{2})/u);
+  const currentYear = currentDateParts ? Number(currentDateParts[1]) : 0;
+  const currentMonth = currentDateParts ? Number(currentDateParts[2]) : 0;
+  const proposedMatches = Boolean(proposedDateParts
+    && Number(proposedDateParts[2]) === month
+    && Number(proposedDateParts[3]) === day);
   let year = Number(match[1]) || (proposedMatches
-    ? proposedDate.getUTCFullYear()
-    : currentDate ? currentDate.getUTCFullYear() : proposedDate?.getUTCFullYear() || 0);
+    ? Number(proposedDateParts[1])
+    : currentYear || (proposedDateParts ? Number(proposedDateParts[1]) : 0));
 
   // Resolve an unqualified year around New Year using the saved calendar year.
-  if (!match[1] && !proposedMatches && currentDate) {
-    const currentMonth = currentDate.getUTCMonth() + 1;
+  if (!match[1] && !proposedMatches && currentYear) {
     if (currentMonth <= 2 && month >= 11) year -= 1;
     else if (currentMonth >= 11 && month <= 2) year += 1;
   }
