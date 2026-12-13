@@ -6,6 +6,9 @@ const saturdayNight = "2026-12-12T20:00:00+08:00";
 const saturdayMorning = "2026-12-12T07:30:00+08:00";
 const sundayMorning = "2026-12-13T08:00:00+08:00";
 
+// Legacy group clocks use a space separator and must still advance while preserving their format.
+assert.equal(resolveStoryTimeContinuity("2024-11-15 19:18", "2024-11-15 19:18", "繼續聊天。"), "2024-11-15 19:23");
+
 // Ordinary turns advance by five minutes, including when the model repeats the prior timestamp.
 assert.equal(resolveStoryTimeContinuity(fridayNight, fridayNight, "我點點頭，繼續和你聊天。"), "2026-12-11T20:05:00+08:00");
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:05:00+08:00", "早餐快吃完了。"), "2026-12-11T20:05:00+08:00");
