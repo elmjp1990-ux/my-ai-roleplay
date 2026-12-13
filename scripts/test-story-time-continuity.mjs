@@ -27,6 +27,11 @@ assert.equal(
   "2026-12-11T12:05:00+08:00",
   "The story clock must never move backward.",
 );
+assert.equal(
+  resolveStoryTimeContinuity("2026-12-11T10:00:00+08:00", "2026-12-11T10:05:00+08:00", "", "他回到座位。", "目前是午休時間"),
+  "2026-12-11T11:00:00+08:00",
+  "An active lunch-break phone status must not coexist with a morning story clock.",
+);
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:05:00+08:00", "早餐快吃完了。"), "2026-12-11T20:05:00+08:00");
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-14T08:00:00+08:00", "早餐快吃完了。"), "2026-12-11T20:05:00+08:00");
 
