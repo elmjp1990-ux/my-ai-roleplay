@@ -270,6 +270,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
             options.currentStoryWorldState.story_time,
             options.currentUserMessage ?? "",
             cleanedFallbackReply.text,
+            (options.currentPhoneStates ?? []).map((state) => boundedText(state.body, 600)).join("\\n"),
           ),
           story_location: boundedText(options.currentStoryWorldState.story_location, 120),
         }
