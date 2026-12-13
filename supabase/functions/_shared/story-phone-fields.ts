@@ -53,6 +53,50 @@ export function buildStoryPhonePrompts(value: unknown): string[] {
 
 export type StoryPhoneStateSnapshot = { field_index: number; field_id?: string; title: string; body: string };
 
+export type StoryPhoneContinuityContextOptions = {
+  storyTime?: string;
+  storyLocation?: string;
+  fields: StoryPhoneFieldConfig[];
+  states: StoryPhoneStateSnapshot[];
+  characterName: string;
+  playerName: string;
+};
+
+/**
+ * Builds the authoritative phone snapshot supplied to every Story generation.
+ * It carries the previous committed phone value together with the same
+ * fictional date/time used by the narrative, plus each author's exact field
+ * instruction. It deliberately excludes private character notes.
+ */
+export function buildStoryPhoneContinuityContext(options: StoryPhoneContinuityContextOptions): string {
+  const characterName = options.characterName || "角色";
+  const playerName = options.playerName || "玩家";
+  const fields = (options.fields || []).slice(0, MAX_STORY_PHONE_FIELDS).map((field, index) => {
+    const title = resolveStoryPhoneFieldTitle(field.prompt, characterName, playerName);
+    const state = (options.states || []).find((item) =>
+      Boolean(item.field_id && item.field_id === field.id)
+    ) ?? (options.states || []).find((item) =>
+      item.field_index === index &&
+      normalizeStoryPhoneTitle(item.title) === normalizeStoryPhoneTitle(title)
+    );
+    const separator = field.prompt.indexOf("|");
+    const authorInstruction = separator >= 0 ? field.prompt.slice(separator + 1).trim() : "";
+    return {
+      field_id: field.id,
+      field_index: index,
+      title,
+      author_instruction: authorInstruction,
+      previous_turn_value: state?.body || null,
+    };
+  });
+  return JSON.stringify({
+    source: "previous_committed_story_phone_state",
+    game_datetime: options.storyTime || null,
+    game_location: options.storyLocation || null,
+    fields,
+  });
+}
+
 const normalizeStoryPhoneTitle = (value: unknown): string =>
   (typeof value === "string" ? value : "").normalize("NFKC").replace(/\s+/gu, "").toLocaleLowerCase();
 
