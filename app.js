@@ -8431,7 +8431,9 @@ async function renderPhoneModal() {
 function normalizeStoryMemorySummaryText(value) {
   const text=String(value??'').replace(/\s+/g,' ').trim();
   const chars=Array.from(text);
-  if(chars.length<30)return '';
+  // Prompt length guidance must never hide an already-persisted valid summary.
+  // Older batches can be shorter than 30 characters and still contain real memories.
+  if(!chars.length)return '';
   if(chars.length<=100)return text;
   const clipped=chars.slice(0,100).join('');
   const sentenceEnd=Math.max(...['。','！','？','!','?'].map(mark=>clipped.lastIndexOf(mark)));

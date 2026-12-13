@@ -87,6 +87,8 @@ assert.doesNotMatch(summary, /OPENROUTER_URL|fetch\(/, "summary module must not 
 assert.match(summaryReadMigration, /CREATE OR REPLACE FUNCTION public\.get_story_memory_summary/);
 assert.match(summaryReadMigration, /auth\.uid\(\)/);
 assert.match(ui, /function loadStoryMemorySummary\(session\)/);
+assert.doesNotMatch(ui, /if\(chars\.length<30\)return ''/, "short but non-empty persisted summaries must remain visible in Sweet Diary");
+assert.match(ui, /Prompt length guidance must never hide an already-persisted valid summary/);
 assert.match(ui, /get_story_memory_summaries/);
 assert.match(ui, /data-action="edit-story-memory"/);
 assert.match(ui, /data-form="story-memory-edit"/);
