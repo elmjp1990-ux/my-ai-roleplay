@@ -170,7 +170,10 @@ assert.ok(html.includes("const validResponseSuggestions=responseSuggestions.map(
   'Story responses must keep only valid, non-empty suggestions without blank padding');
 
 // Refresh Story relationship state once through renderConversation after settlement.
-assert.match(html, /render\(\);\s*if\(s\.storyMode\) storyPhoneRuntimeCache\.delete/);
+assert.match(app, /render\(\);[\s\S]*?const storyPhoneWasOpen=!!document\.querySelector\('\.phone-modal-backdrop'\);[\s\S]*?storyPhoneRuntimeCache\.delete\(String\(user\.uid\|\|''\)\+':'\+s\.id\);/,
+  'Story turn settlement must invalidate the phone snapshot after rendering the committed assistant reply.');
+assert.match(app, /const storyPhoneWasOpen=!!document\.querySelector\('\.phone-modal-backdrop'\);[\s\S]*?storyPhoneRuntimeCache\.delete\(String\(user\.uid\|\|''\)\+':'\+s\.id\);[\s\S]*?if\(storyPhoneWasOpen\) await renderPhoneModal\(\)/,
+  'An already-open Story Phone must refresh from the committed database clock immediately after an AI turn settles.');
 assert.doesNotMatch(html, /await loadStoryRelationshipState\(s\)/,
   "settled Story turns must not issue a duplicate relationship RPC");
 assert.match(html, /function renderConversation\(\)[\s\S]*?if\s*\(s\.storyMode\)\s*void loadStoryRelationshipState\(s\)/);
