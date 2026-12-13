@@ -638,7 +638,7 @@ Deno.serve(async (request) => {
     ),
     storyLocation: parsed.storyWorldState?.storyLocation || asText(group.story_location),
   };
-  if (parsed.storyWorldState && (nextStoryWorldState.storyTime || nextStoryWorldState.storyLocation)) {
+  if (nextStoryWorldState.storyTime || nextStoryWorldState.storyLocation) {
     const { error: worldStateSaveError } = await admin.from("chat_groups")
       .update({
         story_time: nextStoryWorldState.storyTime || null,
