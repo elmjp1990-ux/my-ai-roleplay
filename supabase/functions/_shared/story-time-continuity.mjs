@@ -105,10 +105,7 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
     if (proposedClock && Number(proposedClock[1]) <= 23 && Number(proposedClock[2]) <= 59) {
       const proposedMinutes = Number(proposedClock[1]) * 60 + Number(proposedClock[2]);
       const elapsed = proposedMinutes - currentMinutes;
-      if (elapsed > 0 && elapsed <= maxAdvance) {
-        if (minimumEventAdvance > elapsed) return addMinutesPreservingOffset(current, minimumEventAdvance) || current;
-        return proposed;
-      }
+      if (elapsed > 0 && elapsed <= maxAdvance && minimumEventAdvance <= elapsed) return proposed;
     }
     const nextMinutes = currentMinutes + Math.max(maxAdvance, minimumEventAdvance);
     const dayOffset = Math.floor(nextMinutes / 1440);
