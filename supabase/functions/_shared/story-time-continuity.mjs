@@ -35,7 +35,7 @@ function storyTimeEvidence(...sources) {
 }
 
 function explicitDurationMinutes(text) {
-  const match = text.match(/(?:(?:大約|大概|約莫)?\\s*(?:等了?|過了|經過|经过)?\\s*)(十幾|十多|\\d+|[零〇一二兩两三四五六七八九十]+)\\s*(?:個|个)?\\s*(分鐘|分|小時|小时|天|日)/u);
+  const match = text.match(/(?:(?:大約|大概|約莫)?\s*(?:等了?|過了|經過|经过)?\s*)(十幾|十多|\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
   if (!match) return 0;
   const amount = match[1] === "十幾" || match[1] === "十多" ? 15 : chineseNumber(match[1]);
   if (amount === null || amount <= 0) return 0;
