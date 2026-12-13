@@ -12,7 +12,7 @@ import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLa
 import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
-import { buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
+import { buildStoryPhoneContinuityContext, buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
 import { resolveStoryTimeContinuity } from "../_shared/story-time-continuity.mjs";
 import { buildRecentPlayerFormatGuidance } from "../_shared/roleplay-format-learning.mjs";
 
@@ -361,8 +361,7 @@ Deno.serve(async (request) => {
       "開場情境：" + asText(snapshot.opening),
       "角色衍生扮演檔：\n" + derivedProfilePrompt,
       "所屬場景 ID：" + asText(member.scene_id) + "｜場景：" + asText(scene.name) + "｜" + asText(scene.description),
-      "角色手機欄位設定：" + JSON.stringify(speakers.at(-1)?.phoneSettings || {}).slice(0, 1800),
-      "角色目前手機通知狀態：" + JSON.stringify(speakers.at(-1)?.phoneNotifications || []).slice(0, 1800),
+      "角色手機欄位與上一回合狀態（含同一遊戲日期時間）：" + buildStoryPhoneContinuityContext({ storyTime: asText(group.story_time), storyLocation: asText(group.story_location), fields: buildStoryPhoneFieldConfigs(rawPhoneSettings.noticePrompts ?? rawPhoneSettings.notices), states: (speakers.at(-1)?.phoneNotifications || []).map((notice: any, index: number) => ({ field_index: Number.isInteger(notice.field_index) ? notice.field_index : index, field_id: asText(notice.field_id) || undefined, title: asText(notice.title), body: asText(notice.body) })), characterName: name, playerName: asText(group.player_name) || "玩家" }),
     ].join("\n"));
   }
   if (speakers.length !== members.length) {
@@ -419,6 +418,7 @@ Deno.serve(async (request) => {
     buildRoleplayResponseGuidelines("group"),
     buildRecentPlayerFormatGuidance(recentPlayerMessages),
     "【群組建議回覆｜每回合必填】必須產生恰好三則非空的繁體中文建議回覆，每則約 30～90 字，方向盡量不同。每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成：動作用單星號 *...* 包覆，對白使用自然口語並以「……」呈現；例如 *拿起手機回覆蘇清雅*「包廂已經確認好了，妳路上小心。」。不可只輸出命令式動作提示，不可只寫台詞；三則需提供不同互動方向。三則都必須是不同方向、緊扣本輪劇情且可直接送出的玩家回應；不得留空或省略。請精簡 JSON 其他欄位，不可縮短主回覆。",
+    "【手機資訊與劇情揭露連續性｜每回合必讀】每位角色手機快照都包含上一回合已保存的每個作者欄位、作者指示、欄位永久 ID，以及與群組共用的遊戲日期時間。author_instruction 是作者指定的欄位生成與揭露規則：必須依其條件與劇情時機揭露作者要求公開的內容，不得提前洩漏尚未公開的資訊，也不得忽略明確要求揭露的內容。previous_turn_value 是該角色上一回合已保存的最新狀態；本輪沒有明確劇情變化時必須沿用，不可重置或改寫。手機行程、日期、星期、時段、角色作息與正文必須共用群組唯一 story_time；不可使用現實日期或伺服器時間。角色未發言也必須讀取並延續自己的手機狀態。此快照只含作者設定的手機欄位，不代表可以揭露作者私密設定或未公開人格資料。",
     "【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式：陣列中的每個角色物件都只能包含 character_id（群組角色精確 UUID）與 notifications（陣列）；notifications 每筆必須包含 field_id（作者設定中的永久識別）、field_index（依作者目前欄位順序從 0 開始）、title（作者目前欄位標題）及 body（最新狀態）。field_id 是欄位永久識別，field_index 只是目前位置，title 只是顯示文字；必須依每位角色最新設定的順序輸出。格式範例：{\\\"phone_updates\\\":[{\\\"character_id\\\":\\\"角色 UUID\\\",\\\"notifications\\\":[{\\\"field_id\\\":\\\"作者欄位 ID\\\",\\\"field_index\\\":0,\\\"title\\\":\\\"👔角色衣著/姿勢\\\",\\\"body\\\":\\\"目前穿著深色襯衫，坐在窗邊。\\\"}]}]}。每位群組角色都必須有一筆 phone_updates，包含本輪未發言角色。禁止使用 notice、updates、notice_title、notice_body、speaker_id、characterName 等任何替代欄位，也禁止把 title/body 平鋪在角色物件上。欄位沒有新變化時仍輸出既有狀態，不可留空；不得把一位角色的資訊寫進另一位角色的欄位。",
     "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 必須完整遵守上方唯一資料契約，不可省略；時間地點沒有變化時沿用既有值。suggested_replies 必須恰好提供 3 則非空、緊扣本輪場景、角色互動與玩家最新訊息的不同回應方向；必須參考最近已顯示的建議回覆避免重複，不可照抄或只替換少數詞語。phone_updates、story_world_state、suggested_replies 都是必填欄位，不可省略或留空；先確保 speeches.content 正文合計至少 800 個中文字元，目標 800～1100 字；只計 speeches.content，不計手機、世界狀態、建議回覆或 JSON 其他欄位，再完整輸出每位角色所有手機欄位及三則建議。附屬資料使用精簡文字，但不可犧牲任何一項。角色敘事與動作使用單星號包覆；每句角色實際說出口的對白都必須獨立起行，使用「角色名稱：說出口的話」，不加星號、不加引號；絕不可替玩家補寫台詞、思想、感受或行動。",
     POYOZZ_PLAYER_AGENCY_BOUNDARY,
