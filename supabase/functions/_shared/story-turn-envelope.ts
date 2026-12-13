@@ -449,7 +449,8 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   const rawWorldState = asObject(value.story_world_state);
   const proposedStoryTime = boundedText(rawWorldState?.story_time, 80);
-  const storyLocation = boundedText(rawWorldState?.story_location, 120);
+  const storyLocation = boundedText(rawWorldState?.story_location, 120) ||
+    boundedText(options.currentStoryWorldState?.story_location, 120);
   const previousWorldState = options.currentStoryWorldState;
   const storyTime = resolveStoryTimeContinuity(
     previousWorldState?.story_time,
