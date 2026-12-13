@@ -96,7 +96,7 @@ function addMinutesPreservingOffset(value, minutes) {
 function explicitPlayerDateAnchor(current, proposed, playerMessage) {
   const source = String(playerMessage || "").normalize("NFKC");
   const match = source.match(
-    /(?:今天|今日|現在|目前|日期(?:顯示(?:著)?|是|為|寫著)?|看到日期)\\s*(?:是|為|顯示(?:著|為)?|寫著|：|:)?\\s*(?:(20\\d{2})\\s*[年./-]\\s*)?(\\d{1,2})\\s*(?:月|[./-])\\s*(\\d{1,2})\\s*日?/u,
+    /(?:今天|今日|現在|目前|日期(?:顯示(?:著)?|是|為|寫著)?|看到日期)\s*(?:是|為|顯示(?:著|為)?|寫著|：|:)?\s*(?:(20\d{2})\s*[年./-]\s*)?(\d{1,2})\s*(?:月|[./-])\s*(\d{1,2})\s*日?/u,
   );
   if (!match) return "";
 
@@ -108,8 +108,8 @@ function explicitPlayerDateAnchor(current, proposed, playerMessage) {
   const proposedMs = parseTimestamp(proposed);
   // Use the timestamp's displayed calendar portion, not UTC components:
   // a +08:00 midnight can belong to the previous UTC date.
-  const currentDateParts = current.match(/^(\\d{4})-(\\d{2})-(\\d{2})/u);
-  const proposedDateParts = proposed.match(/^(\\d{4})-(\\d{2})-(\\d{2})/u);
+  const currentDateParts = current.match(/^(\d{4})-(\d{2})-(\d{2})/u);
+  const proposedDateParts = proposed.match(/^(\d{4})-(\d{2})-(\d{2})/u);
   const currentYear = currentDateParts ? Number(currentDateParts[1]) : 0;
   const currentMonth = currentDateParts ? Number(currentDateParts[2]) : 0;
   const proposedMatches = Boolean(proposedDateParts
@@ -132,7 +132,7 @@ function explicitPlayerDateAnchor(current, proposed, playerMessage) {
   // The model's clock-of-day is still useful; only the player-confirmed date
   // replaces the stale calendar portion.
   const clockSource = proposedMs !== null ? proposed : current;
-  const clockMatch = clockSource.match(/^\\d{4}-\\d{2}-\\d{2}([T ])(\\d{2}:\\d{2}(?::\\d{2})?)(.*)$/u);
+  const clockMatch = clockSource.match(/^\d{4}-\d{2}-\d{2}([T ])(\d{2}:\d{2}(?::\d{2})?)(.*)$/u);
   if (!clockMatch) return "";
   const anchored = String(year).padStart(4, "0") + "-" +
     String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0") +
