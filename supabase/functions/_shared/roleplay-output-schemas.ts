@@ -56,7 +56,7 @@ export const STORY_TURN_RESPONSE_FORMAT = {
         },
         suggested_replies: {
           type: "array",
-          description: "優先輸出三則不同方向、30 至 90 個中文字的玩家視角回應；若本輪只產生一至兩則有效建議，剩餘位置由系統逐則沿用上一回合 AI 產生且未重複的建議；不可輸出角色旁白、角色台詞或公版模板。",
+          description: "優先輸出三則不同方向、30 至 90 個中文字的玩家視角回應；玩家動作／旁白以單星號 *...* 包覆，玩家台詞直接呈現且不加「」或任何引號；若本輪只產生一至兩則有效建議，剩餘位置由系統逐則沿用上一回合 AI 產生且未重複的建議；不可輸出角色旁白、角色台詞或公版模板。",
           items: { type: "string", description: "玩家可直接送出的自然回覆，不是角色回覆或旁白。" },
         },
         story_world_state: {
@@ -146,7 +146,7 @@ export const GROUP_TURN_RESPONSE_FORMAT = {
         },
         suggested_replies: {
           type: "array",
-          description: "恰好三則不同方向、30 至 90 個中文字的玩家視角回應；不可輸出角色旁白、角色台詞或公版模板.",
+          description: "恰好三則不同方向、30 至 90 個中文字的玩家視角回應；玩家動作／旁白以單星號 *...* 包覆，玩家台詞直接呈現且不加「」或任何引號；不可輸出角色旁白、角色台詞或公版模板.",
           items: { type: "string", description: "玩家可直接送出的自然回覆，不是角色回覆或旁白。" },
         },
       },
