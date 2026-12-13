@@ -188,7 +188,7 @@
         storyMemorySummaryError=String(cached.summaryError||'');
         storyPhoneEventsError=String(cached.phoneReadError||'');
         if(cached.worldState&&typeof cached.worldState==='object'&&Object.values(cached.worldState).some(value=>String(value??'').trim())){
-          storyWorldState={...cached.worldState,...storyWorldState};
+          storyWorldState={...storyWorldState,...cached.worldState};
         }
       }else{
         const safePhoneRpc=async(name,args)=>{
