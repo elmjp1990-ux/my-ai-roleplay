@@ -87,9 +87,61 @@ function addMinutesPreservingOffset(value, minutes) {
   return wallClock + match[1] + match[2] + ":" + match[3];
 }
 
+
+/**
+ * A clearly stated player-owned "today/current date" is an authoritative
+ * calendar anchor. It can repair a stale/corrupted saved date, but a casual
+ * historical mention (for example, "last year on 12/29") cannot reset the clock.
+ */
+function explicitPlayerDateAnchor(current, proposed, playerMessage) {
+  const source = String(playerMessage || "").normalize("NFKC");
+  const match = source.match(
+    /(?:今天|今日|現在|目前|日期(?:顯示(?:著)?|是|為|寫著)?|看到日期)\\s*(?:是|為|顯示(?:著|為)?|寫著|：|:)?\\s*(?:(20\\d{2})\\s*[年./-]\\s*)?(\\d{1,2})\\s*(?:月|[./-])\\s*(\\d{1,2})\\s*日?/u,
+  );
+  if (!match) return "";
+
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return "";
+
+  const currentMs = parseTimestamp(current);
+  const proposedMs = parseTimestamp(proposed);
+  const currentDate = currentMs === null ? null : new Date(currentMs);
+  const proposedDate = proposedMs === null ? null : new Date(proposedMs);
+  const proposedMatches = Boolean(proposedDate
+    && proposedDate.getUTCMonth() + 1 === month
+    && proposedDate.getUTCDate() === day);
+  let year = Number(match[1]) || (proposedMatches
+    ? proposedDate.getUTCFullYear()
+    : currentDate ? currentDate.getUTCFullYear() : proposedDate?.getUTCFullYear() || 0);
+
+  // Resolve an unqualified year around New Year using the saved calendar year.
+  if (!match[1] && !proposedMatches && currentDate) {
+    const currentMonth = currentDate.getUTCMonth() + 1;
+    if (currentMonth <= 2 && month >= 11) year -= 1;
+    else if (currentMonth >= 11 && month <= 2) year += 1;
+  }
+  if (!year) return "";
+
+  const dateCheck = new Date(Date.UTC(year, month - 1, day));
+  if (dateCheck.getUTCFullYear() !== year || dateCheck.getUTCMonth() + 1 !== month || dateCheck.getUTCDate() !== day) return "";
+
+  // The model's clock-of-day is still useful; only the player-confirmed date
+  // replaces the stale calendar portion.
+  const clockSource = proposedMs !== null ? proposed : current;
+  const clockMatch = clockSource.match(/^\\d{4}-\\d{2}-\\d{2}([T ])(\\d{2}:\\d{2}(?::\\d{2})?)(.*)$/u);
+  if (!clockMatch) return "";
+  const anchored = String(year).padStart(4, "0") + "-" +
+    String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0") +
+    clockMatch[1] + clockMatch[2] + clockMatch[3];
+  return parseTimestamp(anchored) === null ? "" : anchored;
+}
+
 export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "", phoneStatusText = "") {
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
+  const anchoredDate = explicitPlayerDateAnchor(current, proposed, playerMessage);
+  if (anchoredDate && anchoredDate.slice(0, 10) !== current.slice(0, 10)) return anchoredDate;
   if (!current) return proposed;
   const currentMs = parseTimestamp(current);
   const evidence = storyTimeEvidence(playerMessage, assistantReply);
