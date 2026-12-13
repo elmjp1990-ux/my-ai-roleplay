@@ -62,14 +62,39 @@ function addMinutesPreservingOffset(value, minutes) {
   return wallClock + match[1] + match[2] + ":" + match[3];
 }
 
+function advanceClockLabel(current, proposed, maxAdvance) {
+  const currentMatch = current.match(/(\\d{1,2}):(\\d{2})/);
+  if (!currentMatch || Number(currentMatch[1]) > 23 || Number(currentMatch[2]) > 59) return current;
+  const currentMinutes = Number(currentMatch[1]) * 60 + Number(currentMatch[2]);
+  const proposedMatch = proposed.match(/(\\d{1,2}):(\\d{2})/);
+  if (proposedMatch && Number(proposedMatch[1]) <= 23 && Number(proposedMatch[2]) <= 59) {
+    const elapsed = Number(proposedMatch[1]) * 60 + Number(proposedMatch[2]) - currentMinutes;
+    if (elapsed > 0 && elapsed <= maxAdvance) return proposed;
+  }
+  const nextMinutes = currentMinutes + maxAdvance;
+  const dayOffset = Math.floor(nextMinutes / 1440);
+  const clock = String(Math.floor((nextMinutes % 1440) / 60)).padStart(2, "0") + ":" +
+    String(nextMinutes % 60).padStart(2, "0");
+  let next = current.replace(currentMatch[0], clock);
+  const weekday = next.match(/(星期|週|周)(日|天|一|二|三|四|五|六)/u);
+  if (weekday && dayOffset > 0) {
+    const days = ["日", "一", "二", "三", "四", "五", "六"];
+    const currentDay = weekday[2] === "天" ? "日" : weekday[2];
+    const nextDay = days[(days.indexOf(currentDay) + dayOffset) % 7];
+    next = next.replace(weekday[0], weekday[1] + nextDay);
+  }
+  return next;
+}
+
 export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "") {
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
   if (!current) return proposed;
   const currentMs = parseTimestamp(current);
-  if (currentMs === null) return current;
-
   const maxAdvance = allowedAdvanceMinutes(playerMessage, assistantReply);
+  if (currentMs === null) {
+    return advanceClockLabel(current, proposed, maxAdvance);
+  }
   if (!proposed || proposed === current) return addMinutesPreservingOffset(current, maxAdvance) || current;
 
   const proposedMs = parseTimestamp(proposed);
