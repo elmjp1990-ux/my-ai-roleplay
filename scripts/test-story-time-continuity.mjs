@@ -38,6 +38,10 @@ assert.equal(resolveStoryTimeContinuity(fridayNight, "星期六晚上", "睡了�
 
 // The first timestamp can initialize a story that has no saved clock yet.
 assert.equal(resolveStoryTimeContinuity("", fridayNight, "開場設定是週五晚上。"), fridayNight);
+assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:15", "繼續聊天。"), "星期三 13:20",
+  "Group weekday clocks must advance even when they are not ISO timestamps.");
+assert.equal(resolveStoryTimeContinuity("星期三 23:58", "星期三 23:58", "繼續聊天。"), "星期四 00:03",
+  "Group weekday clocks must roll over the weekday at midnight.");
 
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:10:00+08:00", "我們繼續聊天。", "大約過了十分鐘。"), "2026-12-11T20:10:00+08:00");
 assert.equal(resolveStoryTimeContinuity(fridayNight, fridayNight, "我們繼續聊天。", "大概過了十幾分鐘。"), "2026-12-11T20:15:00+08:00");
