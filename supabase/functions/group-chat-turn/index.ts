@@ -636,6 +636,7 @@ Deno.serve(async (request) => {
       parsed.storyWorldState?.storyTime || asText(group.story_time),
       currentMessage,
       parsed.speeches.map((speech: any) => asText(speech.content)).filter(Boolean).join("\n"),
+      parsed.phoneUpdates.flatMap((update: any) => update.notifications || []).map((notice: any) => asText(notice.body)).join("\n"),
     ),
     storyLocation: parsed.storyWorldState?.storyLocation || asText(group.story_location),
   };
