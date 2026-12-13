@@ -144,7 +144,9 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
   const anchoredDate = explicitPlayerDateAnchor(current, proposed, playerMessage);
-  // Apply the player-owned calendar anchor even when it matches the saved date.\n  // Otherwise the ordinary duration guard can still accept a model-proposed date jump.\n  if (anchoredDate) return anchoredDate;
+  // Apply the player-owned calendar anchor even when it matches the saved date.
+  // Otherwise the ordinary duration guard can still accept a model-proposed date jump.
+  if (anchoredDate) return anchoredDate;
   if (!current) return proposed;
   const currentMs = parseTimestamp(current);
   const evidence = storyTimeEvidence(playerMessage, assistantReply);
