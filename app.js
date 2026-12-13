@@ -3275,7 +3275,14 @@ async function executePendingChatTurn(s) {
   refreshChatEntryList();
   renderShell();
   render();
-  if(s.storyMode) storyPhoneRuntimeCache.delete(String(user.uid||'')+':'+s.id);
+  const storyPhoneWasOpen=!!document.querySelector('.phone-modal-backdrop');
+  if(s.storyMode){
+    // A completed turn has already committed story_world_states on the server.
+    // Invalidate the short-lived snapshot and refresh an already-open phone so
+    // its lock-screen clock cannot remain on the pre-turn game time.
+    storyPhoneRuntimeCache.delete(String(user.uid||'')+':'+s.id);
+    if(storyPhoneWasOpen) await renderPhoneModal();
+  }
   await refreshWalletBalance();
 
   // The server has already durably saved and settled the assistant reply.
