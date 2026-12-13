@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { buildStoryPhoneFieldConfigs, buildStoryPhonePrompts, filterStoryPhoneStatesToConfiguredPrompts, STORY_PHONE_FIELD_TITLES } from "./story-phone-fields.ts";
+import { buildStoryPhoneContinuityContext, buildStoryPhoneFieldConfigs, buildStoryPhonePrompts, filterStoryPhoneStatesToConfiguredPrompts, STORY_PHONE_FIELD_TITLES } from "./story-phone-fields.ts";
 
 Deno.test("Story Phone preserves up to eight author-defined titles and instructions in order", () => {
   assertEquals(buildStoryPhonePrompts([]), [...STORY_PHONE_FIELD_TITLES]);
@@ -84,4 +84,28 @@ Deno.test("a stale stable field id never falls back to a matching title or index
     "玩家",
     ["replacement-field-id"],
   ), []);
+});
+
+
+Deno.test("phone continuity prompt includes the exact game date/time, author reveal instruction, and previous committed value", () => {
+  const fields = buildStoryPhoneFieldConfigs([
+    { id: "reveal-status", display: "目前公開狀態", instruction: "作者要求在劇情自然揭露時，明確呈現已公開的會議安排；未到揭露時機不可提前說出。" },
+    { id: "daily-plan", display: "今日行程", instruction: "依角色作息延續，不可與遊戲日期時間矛盾。" },
+  ]);
+  const context = JSON.parse(buildStoryPhoneContinuityContext({
+    storyTime: "2026-12-29T12:10:00+08:00",
+    storyLocation: "總經理室",
+    fields,
+    states: [
+      { field_index: 0, field_id: "reveal-status", title: "目前公開狀態", body: "已向玩家提及下午三點的會議。" },
+      { field_index: 1, field_id: "daily-plan", title: "今日行程", body: "午休結束後返回辦公室。" },
+    ],
+    characterName: "封以恆",
+    playerName: "玩家",
+  }));
+  assertEquals(context.game_datetime, "2026-12-29T12:10:00+08:00");
+  assertEquals(context.game_location, "總經理室");
+  assertEquals(context.fields[0].author_instruction, "作者要求在劇情自然揭露時，明確呈現已公開的會議安排；未到揭露時機不可提前說出。");
+  assertEquals(context.fields[0].previous_turn_value, "已向玩家提及下午三點的會議。");
+  assertEquals(context.fields[1].previous_turn_value, "午休結束後返回辦公室。");
 });
