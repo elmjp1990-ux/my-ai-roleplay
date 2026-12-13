@@ -6,8 +6,14 @@
  * meals, and location wording alone never advance the clock by a day.
  */
 const parseTimestamp = (value) => {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value.trim())) return null;
-  const timestamp = Date.parse(value);
+  if (typeof value !== "string") return null;
+  const normalized = value.trim();
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2})?$/.test(normalized)) {
+    const timestamp = Date.parse(normalized.replace(" ", "T") + "Z");
+    return Number.isFinite(timestamp) ? timestamp : null;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(normalized)) return null;
+  const timestamp = Date.parse(normalized);
   return Number.isFinite(timestamp) ? timestamp : null;
 };
 
@@ -49,7 +55,10 @@ function addMinutesPreservingOffset(value, minutes) {
   const offsetMinutes = match ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) : 0;
   const local = new Date(timestamp + offsetMinutes * 60000 + minutes * 60000);
   const wallClock = local.toISOString().slice(0, 19);
-  if (!match) return wallClock + "Z";
+  if (!match) {
+    if (value.includes(" ")) return wallClock.slice(0, 16).replace("T", " ");
+    return wallClock + "Z";
+  }
   return wallClock + match[1] + match[2] + ":" + match[3];
 }
 
