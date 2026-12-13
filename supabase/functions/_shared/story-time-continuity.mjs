@@ -58,9 +58,32 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
   if (!current) return proposed;
   const currentMs = parseTimestamp(current);
-  if (currentMs === null) return current;
-
   const maxAdvance = allowedAdvanceMinutes(playerMessage, assistantReply);
+  if (currentMs === null) {
+    // Group stories and Encounter may store a weekday plus HH:mm rather than
+    // an ISO timestamp. Keep that native format while advancing the same clock.
+    const currentClock = current.match(/(\\d{1,2}):(\\d{2})/);
+    if (!currentClock || Number(currentClock[1]) > 23 || Number(currentClock[2]) > 59) return current;
+    const currentMinutes = Number(currentClock[1]) * 60 + Number(currentClock[2]);
+    const proposedClock = proposed.match(/(\\d{1,2}):(\\d{2})/);
+    if (proposedClock && Number(proposedClock[1]) <= 23 && Number(proposedClock[2]) <= 59) {
+      const proposedMinutes = Number(proposedClock[1]) * 60 + Number(proposedClock[2]);
+      const elapsed = proposedMinutes - currentMinutes;
+      if (elapsed > 0 && elapsed <= maxAdvance) return proposed;
+    }
+    const nextMinutes = currentMinutes + maxAdvance;
+    const dayOffset = Math.floor(nextMinutes / 1440);
+    const nextClock = String(Math.floor((nextMinutes % 1440) / 60)).padStart(2, "0") + ":" +
+      String(nextMinutes % 60).padStart(2, "0");
+    let next = current.replace(currentClock[0], nextClock);
+    const weekday = next.match(/(星期|週|周)(日|天|一|二|三|四|五|六)/u);
+    if (weekday && dayOffset > 0) {
+      const days = ["日", "一", "二", "三", "四", "五", "六"];
+      const day = weekday[2] === "天" ? "日" : weekday[2];
+      next = next.replace(weekday[0], weekday[1] + days[(days.indexOf(day) + dayOffset) % 7]);
+    }
+    return next;
+  }
   if (!proposed || proposed === current) return addMinutesPreservingOffset(current, maxAdvance) || current;
 
   const proposedMs = parseTimestamp(proposed);
