@@ -99,7 +99,7 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   // move a morning clock forward to the start of the normal lunch window,
   // but it can never move an afternoon/evening clock backward.
   if (/(?:目前|現在|正在)?(?:午休時間|午休中|午餐時間|午餐時段)/u.test(String(phoneStatusText || "").normalize("NFKC"))) {
-    const clock = current.match(/(\\d{1,2}):(\\d{2})/);
+    const clock = current.match(/(\d{1,2}):(\d{2})/);
     if (clock) {
       const currentMinutes = Number(clock[1]) * 60 + Number(clock[2]);
       if (currentMinutes < 11 * 60) minimumEventAdvance = Math.max(minimumEventAdvance, 11 * 60 - currentMinutes);
