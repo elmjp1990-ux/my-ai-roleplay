@@ -635,10 +635,11 @@ Deno.serve(async (request) => {
       asText(group.story_time),
       parsed.storyWorldState?.storyTime || asText(group.story_time),
       currentMessage,
+      parsed.speeches.map((speech: any) => asText(speech.content)).filter(Boolean).join("\\n"),
     ),
     storyLocation: parsed.storyWorldState?.storyLocation || asText(group.story_location),
   };
-  if (parsed.storyWorldState && (nextStoryWorldState.storyTime || nextStoryWorldState.storyLocation)) {
+  if (nextStoryWorldState.storyTime || nextStoryWorldState.storyLocation) {
     const { error: worldStateSaveError } = await admin.from("chat_groups")
       .update({
         story_time: nextStoryWorldState.storyTime || null,
