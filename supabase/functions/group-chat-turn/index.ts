@@ -26,7 +26,7 @@ const MODEL = POYOZZ_DEFAULT_CHAT_MODEL;
 const TIMEOUT_MS = 55_000;
 const CLEANUP_RESERVE_MS = 12_000;
 
-type Speaker = { id: string; name: string; sceneId: string | null; sceneName: string; snapshot: Record<string, unknown>; phoneSettings: Record<string, unknown>; phoneNotifications: Array<{ title: string; body: string }> };
+type Speaker = { id: string; name: string; sceneId: string | null; sceneName: string; snapshot: Record<string, unknown>; phoneSettings: Record<string, unknown>; phoneNotifications: Array<{ title: string; body: string; field_index?: number; field_id?: string }> };
 
 async function refund(admin: any, userId: string, turnId: string, code: string) {
   const { data, error } = await admin.rpc("refund_group_chat_turn", {
@@ -404,7 +404,7 @@ Deno.serve(async (request) => {
     "你是 POYOZZ 群組互動故事中的唯一 AI 扮演者。你同時讀取所有角色卡，但必須嚴格區分每位角色的人格、記憶、說話方式與場景位置。",
     "【世界與玩家】群組名稱：" + asText(group.name) + "。共同世界觀：" + asText(group.world_background) + "。世界觀參照角色：" + (worldAnchor?.name || "未指定") + "。",
     "玩家稱呼：" + (asText(group.player_name) || playerName) + "。玩家人設：" + asText(group.player_persona) + "。",
-    "【角色卡】\n" + profileSections.join("\n\n").slice(0, 24000),
+    "【角色卡與完整手機連續性資料】\n" + profileSections.join("\n\n").slice(0, 42000),
     "【群組場景模式】" + asText(group.scene_mode) + "。shared 代表角色處於同一共同場景；separate 代表每位角色只知道自己所屬場景。近期對話每行都有場景 ID；separate 模式下，角色只能依自己所屬場景的訊息回應，除非對話已合理建立資訊傳遞，否則不可引用其他場景的即時事件。",
     "【遊戲時間與地點｜全群組唯一虛構時鐘】目前遊戲時間：" + (asText(group.story_time) || "尚未確認") + "；目前遊戲地點：" + (asText(group.story_location) || "尚未確認") + "。這是虛構世界自己的日期與時鐘，絕對不是現實日期、伺服器時間、訊息 created_at 或手機裝置時間；不可讀取、推測或使用系統現在時間，也不得讀取、換算或套用任何現實時鐘。已有時間時，預設每回合必須原樣沿用。每回合必須依「前文已發生的事件＋玩家本輪訊息＋角色本輪敘事」判斷實際經過時間，不可只看玩家有沒有明說幾分鐘，也不可把每回合固定五分鐘當成所有情境。短暫對話才約推進五分鐘；買午餐並返回、步行、交通、購物、用餐、洗澡、工作或等待，都要依事件內容與合理日常耗時估算，事件有開始、過程、結束時應計入完整經過時間，同一事件不可重複累加。若本輪敘事已經寫出「買午餐回來」，不可只加五分鐘；需按購買、往返及情節中實際經過的時間推進。手機狀態（例如午休、上班、下班、通勤）必須與同一個遊戲時鐘及前文事件一致，不能只更新手機文字卻讓時鐘停在不合理時段；「目前午休／午餐時間」只可出現在故事時間 11:00～13:30，其他時段應依劇情顯示準備午餐或午休已結束，不得與時鐘矛盾。時間只能沿故事時間軸向前；禁止回朔、倒退、無理由跳時、無理由跨日或跨時段。若模型提出的時間與前文事件不符，應依事件合理跨度修正；沒有足夠事件證據時只小幅推進，不能憑空大幅跳時。不得把「睡了一覺」擴大成睡過一天以上，也不得把早餐尚未結束的情節推到隔天或下週。伺服器會再次驗證時間變更，超出前文與本輪事件合理上限的時間會被退回原時間。若尚未確認，只能依群組開場、世界觀或玩家明確提供的故事線索推定；不可用現實時間補值。所有角色的敘事、對白、環境光線、天色、氣溫、店家狀態、人物作息與活動都必須符合這個遊戲時間；例如 13:00 是午後，不得描寫深夜、月色、夜風、凌晨或今晚。若正文與遊戲時間衝突，以遊戲時間為準並修正正文。shared/separate 場景可有不同地點，但整個群組共用同一條連續遊戲時鐘，不可讓不同角色各自跳到不同日期時間。",
     "【故事世界狀態唯一資料契約】每回合必須輸出 story_world_state，格式固定為 {\"story_time\":\"故事內日期時間\",\"story_location\":\"玩家目前所在的故事場景\"}。兩欄都必須有值；沒有變化時原樣沿用目前狀態，有移動或時間推進時更新對應欄位。只允許 story_time 與 story_location，不可使用 current_time、current_location、time、location 等其他欄名。",
