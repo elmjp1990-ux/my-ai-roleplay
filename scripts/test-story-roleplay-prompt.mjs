@@ -64,6 +64,11 @@ assert.ok(
 );
 
 assert.ok(source.includes("suggested_replies 每回合必須提供 3 則") && source.includes("三則都必須依當前劇情寫出具體") && source.includes("不可留空"), "Story must request three non-empty suggestions every turn");
+assert.ok(source.includes("玩家動作／旁白使用單星號 *...* 包覆，玩家實際說出口的台詞直接呈現，不加「」、引號或其他包覆符號"), "Story suggestions must use star-wrapped player actions and unquoted dialogue");
+assert.ok(!source.includes("玩家可執行的動作搭配玩家會說出口的話，但不得包含角色的旁白"), "Story suggestion contract must not leave action/dialogue formatting ambiguous");
+const groupSource = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
+assert.ok(groupSource.includes("對白直接使用自然口語，不加「」、引號或其他包覆符號"), "Group suggestions must not wrap player dialogue in quotation marks");
+assert.ok(!groupSource.includes("對白使用自然口語並以「……」呈現"), "Group prompt must not retain the contradictory quoted-dialogue example");
 assert.ok(source.includes("phone_events 是每回合必要欄位，不得整個省略"), "Story Phone state must be required every turn");
 assert.ok(!source.includes("\\\"phone_events\\\":[]"), "the example JSON must not contradict the required Story Phone payload");
 assert.ok(
