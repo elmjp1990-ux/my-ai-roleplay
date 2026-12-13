@@ -457,10 +457,8 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     options.currentUserMessage ?? "",
     reply,
   );
-  const storyWorldState = storyTime && storyLocation
+  const storyWorldState = storyTime
     ? { story_time: storyTime, story_location: storyLocation }
-    : previousWorldState?.story_time && previousWorldState?.story_location
-    ? { story_time: boundedText(previousWorldState.story_time, 80), story_location: boundedText(previousWorldState.story_location, 120) }
     : null;
 
   return {
