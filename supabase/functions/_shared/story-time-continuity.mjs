@@ -1,9 +1,9 @@
 /**
  * Server-side guard for the fictional story clock.
  *
- * The model may suggest a new timestamp, but only an explicit player-described
- * passage-of-time event can authorize it. Ordinary dialogue, scene continuity,
- * meals, and location wording alone never advance the clock by a day.
+ * The model may suggest a new timestamp, but the server checks it against
+ * elapsed-time evidence in both player input and generated narration. The clock
+ * remains monotonic and ordinary dialogue cannot justify an unexplained jump.
  */
 const parseTimestamp = (value) => {
   if (typeof value !== "string") return null;
@@ -110,7 +110,7 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
         return proposed;
       }
     }
-    const nextMinutes = currentMinutes + maxAdvance;
+    const nextMinutes = currentMinutes + Math.max(maxAdvance, minimumEventAdvance);
     const dayOffset = Math.floor(nextMinutes / 1440);
     const nextClock = String(Math.floor((nextMinutes % 1440) / 60)).padStart(2, "0") + ":" +
       String(nextMinutes % 60).padStart(2, "0");
