@@ -3175,6 +3175,19 @@ async function executePendingChatTurn(s) {
     return;
   }
 
+  if (result.story_world_state && typeof result.story_world_state === 'object') {
+    s.storyWorldState = {
+      storyTime: String(result.story_world_state.story_time || s.storyWorldState?.storyTime || ''),
+      storyLocation: String(result.story_world_state.story_location || s.storyWorldState?.storyLocation || ''),
+    };
+  }
+  if (s.encounterMode === true && typeof result.encounter?.storyTime === 'string' && result.encounter.storyTime) {
+    s.storyWorldState = {
+      ...(s.storyWorldState || {}),
+      storyTime: result.encounter.storyTime,
+    };
+  }
+
   // The Encounter Edge Function updates session_data after settlement. Carry
   // its confirmed updated_at token forward so the next user turn does not fail
   // the optimistic-concurrency check against a server-side write we initiated.
