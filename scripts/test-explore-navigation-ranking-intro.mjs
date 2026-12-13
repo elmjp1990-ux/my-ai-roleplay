@@ -20,6 +20,10 @@ assert.match(appSource, /data-action="popular-period" data-period="all"/);
 assert.match(appSource, /data-action="popular-period" data-period="month"/);
 assert.match(appSource, /data-action="popular-period" data-period="week"/);
 assert.match(appSource, /get_public_character_leaderboard/);
+assert.match(appSource, /query\.filter\('tags','cs',JSON\.stringify\(exploreTags\)\)/,
+  'JSONB tag filtering must send a JSON array, not a PostgreSQL array literal.');
+assert.doesNotMatch(appSource, /query\.contains\('tags',exploreTags\)/,
+  'Supabase contains(array) serializes JSONB tags as an invalid PostgreSQL array literal.');
 assert.match(appSource, /creator_display_name, account_is_archived/,
   'Public character lists must use the safe boolean archive projection, never the precise archive timestamp.');
 assert.match(appSource, /account_is_archived',false/,
