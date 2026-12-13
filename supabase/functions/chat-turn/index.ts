@@ -1073,6 +1073,7 @@ Deno.serve(async (request) => {
     status: settled,
     assistantMessage: { id: assistantMessageId, content: turnEnvelope.reply, role: "assistant" },
     suggestedReplies: turnEnvelope.suggested_replies,
+    story_world_state: turnEnvelope.story_world_state,
     phoneUpdateStatus,
     relationship: storyEffects || null,
     relationshipMilestone,
