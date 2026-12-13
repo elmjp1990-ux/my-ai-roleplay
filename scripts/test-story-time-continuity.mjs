@@ -35,6 +35,36 @@ assert.equal(
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:05:00+08:00", "早餐快吃完了。"), "2026-12-11T20:05:00+08:00");
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-14T08:00:00+08:00", "早餐快吃完了。"), "2026-12-11T20:05:00+08:00");
 
+
+ // An explicit current date from the player repairs a stale calendar anchor.
+ assert.equal(
+   resolveStoryTimeContinuity(
+     "2027-01-27T15:00:00+08:00",
+     "2026-12-29T18:10:00+08:00",
+     "*我看到日期12/29，距離跨年只剩幾天了。*",
+   ),
+   "2026-12-29T18:10:00+08:00",
+   "A player-confirmed current date must repair a stale saved date even when it would otherwise look like a backward jump.",
+ );
+ assert.equal(
+   resolveStoryTimeContinuity(
+     "2027-01-27T15:00:00+08:00",
+     "2027-01-27T15:05:00+08:00",
+     "我想起去年12/29發生的事。",
+   ),
+   "2027-01-27T15:05:00+08:00",
+   "A historical date mention must not reset the current story clock.",
+ );
+ assert.equal(
+   resolveStoryTimeContinuity(
+     "2027-01-27T15:00:00+08:00",
+     "2027-01-27T15:05:00+08:00",
+     "今天是12月29日，距離跨年還剩兩天。",
+   ),
+   "2026-12-29T15:05:00+08:00",
+   "An unqualified December date near January must resolve to the prior year.",
+ );
+
 // Going home may account for a short, plausible journey, never an unexplained day.
 assert.equal(
   resolveStoryTimeContinuity(fridayNight, "2026-12-11T21:30:00+08:00", "我們一起回家。"),
