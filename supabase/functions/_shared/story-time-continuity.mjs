@@ -1,9 +1,9 @@
 /**
  * Server-side guard for the fictional story clock.
  *
- * The model may suggest a new timestamp, but only an explicit player-described
- * passage-of-time event can authorize it. Ordinary dialogue, scene continuity,
- * meals, and location wording alone never advance the clock by a day.
+ * The model may suggest a new timestamp, but the server checks it against
+ * elapsed-time evidence in both player input and generated narration. The clock
+ * remains monotonic and ordinary dialogue cannot justify an unexplained jump.
  */
 const parseTimestamp = (value) => {
   if (typeof value !== "string") return null;
@@ -30,8 +30,33 @@ const chineseNumber = (value) => {
   return digits[value] ?? null;
 };
 
+function storyTimeEvidence(...sources) {
+  return sources.map(value => String(value || "").normalize("NFKC")).join("\n");
+}
+
+function explicitDurationMinutes(text) {
+  const match = text.match(/(?:(?:大約|大概|約莫)?\s*(?:等了?|過了|經過|经过)?\s*)(十幾|十多|\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
+  if (!match) return 0;
+  const amount = match[1] === "十幾" || match[1] === "十多" ? 15 : chineseNumber(match[1]);
+  if (amount === null || amount <= 0) return 0;
+  const unit = match[2];
+  return unit === "天" || unit === "日" ? amount * 1440
+    : unit === "小時" || unit === "小时" ? amount * 60 : amount;
+}
+
+function inferredEventMinimumMinutes(text) {
+  const explicit = explicitDurationMinutes(text);
+  if (explicit) return explicit;
+  if (/(?:睡了|睡著|睡着|睡了一覺|睡了一觉|睡到|一覺醒來|一觉醒来|睡醒)/u.test(text)) return 0;
+  if (/(?:買|買了|買完|買好|買到|去買|買回|購買|购买).{0,16}(?:午餐|午飯|午饭|便當|便当|晚餐|早餐).{0,30}(?:回來|回到|帶回|拿回|返程|回家)?/u.test(text)) return 45;
+  if (/(?:午餐|午飯|午饭|晚餐|早餐).{0,24}(?:(?<!快)(?:吃完|用完)|吃過|吃过|回來|回到)|(?:(?<!快)(?:吃完|用完)).{0,12}(?:午餐|午飯|午饭|晚餐|早餐)/u.test(text)) return 30;
+  if (/(?:開始|準備|正在)?(?:吃飯|用餐|吃午餐|吃晚餐|吃早餐)/u.test(text)) return 25;
+  if (/(?:逛街|購物|购物|採買|采买).{0,24}(?:回來|回到|結束|结束)/u.test(text)) return 45;
+  return 0;
+}
+
 function allowedAdvanceMinutes(...sources) {
-  const text = sources.map(value => String(value || "").normalize("NFKC")).join("\n");
+  const text = storyTimeEvidence(...sources);
   const explicitDuration = text.match(/(?:(?:大約|大概|約莫)?\s*(?:等了?|過了|經過|经过)?\s*)(十幾|十多|\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
   if (explicitDuration) {
     const amount = explicitDuration[1] === "十幾" || explicitDuration[1] === "十多" ? 15 : chineseNumber(explicitDuration[1]);
@@ -62,12 +87,24 @@ function addMinutesPreservingOffset(value, minutes) {
   return wallClock + match[1] + match[2] + ":" + match[3];
 }
 
-export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "") {
+export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "", phoneStatusText = "") {
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
   if (!current) return proposed;
   const currentMs = parseTimestamp(current);
-  const maxAdvance = allowedAdvanceMinutes(playerMessage, assistantReply);
+  const evidence = storyTimeEvidence(playerMessage, assistantReply);
+  const maxAdvance = allowedAdvanceMinutes(evidence);
+  let minimumEventAdvance = inferredEventMinimumMinutes(evidence);
+  // An active lunch-break phone state is a clock consistency signal. It may
+  // move a morning clock forward to the start of the normal lunch window,
+  // but it can never move an afternoon/evening clock backward.
+  if (/(?:目前|現在|正在)?(?:午休時間|午休中|午餐時間|午餐時段)/u.test(String(phoneStatusText || "").normalize("NFKC"))) {
+    const clock = current.match(/(\d{1,2}):(\d{2})/);
+    if (clock) {
+      const currentMinutes = Number(clock[1]) * 60 + Number(clock[2]);
+      if (currentMinutes < 11 * 60) minimumEventAdvance = Math.max(minimumEventAdvance, 11 * 60 - currentMinutes);
+    }
+  }
   if (currentMs === null) {
     // Group stories and Encounter may store a weekday plus HH:mm rather than
     // an ISO timestamp. Keep that native format while advancing the same clock.
@@ -78,9 +115,9 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
     if (proposedClock && Number(proposedClock[1]) <= 23 && Number(proposedClock[2]) <= 59) {
       const proposedMinutes = Number(proposedClock[1]) * 60 + Number(proposedClock[2]);
       const elapsed = proposedMinutes - currentMinutes;
-      if (elapsed > 0 && elapsed <= maxAdvance) return proposed;
+      if (elapsed > 0 && elapsed <= maxAdvance && minimumEventAdvance <= elapsed) return proposed;
     }
-    const nextMinutes = currentMinutes + maxAdvance;
+    const nextMinutes = currentMinutes + Math.max(maxAdvance, minimumEventAdvance);
     const dayOffset = Math.floor(nextMinutes / 1440);
     const nextClock = String(Math.floor((nextMinutes % 1440) / 60)).padStart(2, "0") + ":" +
       String(nextMinutes % 60).padStart(2, "0");
@@ -93,13 +130,16 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
     }
     return next;
   }
-  if (!proposed || proposed === current) return addMinutesPreservingOffset(current, maxAdvance) || current;
+  if (!proposed || proposed === current) return addMinutesPreservingOffset(current, Math.max(maxAdvance, minimumEventAdvance)) || current;
 
   const proposedMs = parseTimestamp(proposed);
-  if (proposedMs === null) return addMinutesPreservingOffset(current, maxAdvance) || current;
+  if (proposedMs === null) return addMinutesPreservingOffset(current, Math.max(maxAdvance, minimumEventAdvance)) || current;
   const elapsedMinutes = (proposedMs - currentMs) / 60000;
   if (elapsedMinutes <= 0 || elapsedMinutes > maxAdvance) {
-    return addMinutesPreservingOffset(current, maxAdvance) || current;
+    return addMinutesPreservingOffset(current, Math.max(maxAdvance, minimumEventAdvance)) || current;
+  }
+  if (minimumEventAdvance > elapsedMinutes) {
+    return addMinutesPreservingOffset(current, minimumEventAdvance) || current;
   }
   return proposed;
 }

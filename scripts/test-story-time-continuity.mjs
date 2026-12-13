@@ -12,6 +12,26 @@ assert.equal(resolveStoryTimeContinuity("2024-11-15 19:18", "2024-11-15 19:18", 
 
 // Ordinary turns advance by five minutes, including when the model repeats the prior timestamp.
 assert.equal(resolveStoryTimeContinuity(fridayNight, fridayNight, "我點點頭，繼續和你聊天。"), "2026-12-11T20:05:00+08:00");
+assert.equal(
+  resolveStoryTimeContinuity("2026-12-11T09:10:00+08:00", "2026-12-11T09:15:00+08:00", "", "*他出門買了午餐，回來時已接近午休。*"),
+  "2026-12-11T09:55:00+08:00",
+  "A narrated lunch purchase and return must account for realistic elapsed time even when the model only advances five minutes.",
+);
+assert.equal(
+  resolveStoryTimeContinuity("2026-12-11T09:10:00+08:00", "2026-12-11T10:00:00+08:00", "", "*他買午餐回來，將便當放在桌上。*"),
+  "2026-12-11T09:55:00+08:00",
+  "The server should not accept a clock that advances less than the narrated event duration.",
+);
+assert.equal(
+  resolveStoryTimeContinuity("2026-12-11T12:00:00+08:00", "2026-12-11T11:55:00+08:00", "我們繼續聊天。"),
+  "2026-12-11T12:05:00+08:00",
+  "The story clock must never move backward.",
+);
+assert.equal(
+  resolveStoryTimeContinuity("2026-12-11T10:00:00+08:00", "2026-12-11T10:05:00+08:00", "", "他回到座位。", "目前是午休時間"),
+  "2026-12-11T11:00:00+08:00",
+  "An active lunch-break phone status must not coexist with a morning story clock.",
+);
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:05:00+08:00", "早餐快吃完了。"), "2026-12-11T20:05:00+08:00");
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-14T08:00:00+08:00", "早餐快吃完了。"), "2026-12-11T20:05:00+08:00");
 
@@ -41,6 +61,8 @@ assert.equal(resolveStoryTimeContinuity(fridayNight, "星期六晚上", "睡了�
 
 // The first timestamp can initialize a story that has no saved clock yet.
 assert.equal(resolveStoryTimeContinuity("", fridayNight, "開場設定是週五晚上。"), fridayNight);
+assert.equal(resolveStoryTimeContinuity("星期三 09:10", "星期三 09:15", "", "*他買午餐回來，將便當放在桌上。*"), "星期三 09:55",
+  "Weekday-only clocks must also apply narrated event duration.");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:15", "繼續聊天。"), "星期三 13:20",
   "Group weekday clocks must advance even when they are not ISO timestamps.");
 assert.equal(resolveStoryTimeContinuity("星期三 23:58", "星期三 23:58", "繼續聊天。"), "星期四 00:03",
