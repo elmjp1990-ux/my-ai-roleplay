@@ -63,10 +63,10 @@ function addMinutesPreservingOffset(value, minutes) {
 }
 
 function advanceClockLabel(current, proposed, maxAdvance) {
-  const currentMatch = current.match(/(\\d{1,2}):(\\d{2})/);
+  const currentMatch = current.match(/(\d{1,2}):(\d{2})/);
   if (!currentMatch || Number(currentMatch[1]) > 23 || Number(currentMatch[2]) > 59) return current;
   const currentMinutes = Number(currentMatch[1]) * 60 + Number(currentMatch[2]);
-  const proposedMatch = proposed.match(/(\\d{1,2}):(\\d{2})/);
+  const proposedMatch = proposed.match(/(\d{1,2}):(\d{2})/);
   if (proposedMatch && Number(proposedMatch[1]) <= 23 && Number(proposedMatch[2]) <= 59) {
     const elapsed = Number(proposedMatch[1]) * 60 + Number(proposedMatch[2]) - currentMinutes;
     if (elapsed > 0 && elapsed <= maxAdvance) return proposed;
