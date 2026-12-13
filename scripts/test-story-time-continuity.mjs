@@ -36,6 +36,18 @@ assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:05:00+08:00"
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-14T08:00:00+08:00", "早餐快吃完了。"), "2026-12-11T20:05:00+08:00");
 
 
+
+ // The reported direction: a valid Dec 29 clock must reject an AI-proposed Jan 27 jump.
+ assert.equal(
+   resolveStoryTimeContinuity(
+     "2026-12-29T18:00:00+08:00",
+     "2027-01-27T18:05:00+08:00",
+     "今天是12月29日，距離跨年還剩兩天。",
+   ),
+   "2026-12-29T18:05:00+08:00",
+   "A model-proposed Jan 27 date must not override the player's explicit Dec 29 current date.",
+ );
+
  // An explicit current date from the player repairs a stale calendar anchor.
  assert.equal(
    resolveStoryTimeContinuity(
