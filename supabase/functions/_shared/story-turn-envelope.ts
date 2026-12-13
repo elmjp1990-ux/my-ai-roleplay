@@ -465,6 +465,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     proposedStoryTime,
     options.currentUserMessage ?? "",
     reply,
+    phoneEvents.map((event) => event.body).join("\\n"),
   );
   const storyWorldState = storyTime
     ? { story_time: storyTime, story_location: storyLocation }
