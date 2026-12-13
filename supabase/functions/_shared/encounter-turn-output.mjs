@@ -117,7 +117,7 @@ export function resolveEncounterStoryTime(currentStoryTime, proposedStoryTime, p
     advance = minimumEventAdvance = 840;
   } else if (/(?:買|買了|買完|買好|買到|去買|買回|購買|购买).{0,16}(?:午餐|午飯|午饭|便當|便当|晚餐|早餐).{0,30}(?:回來|回到|帶回|拿回|返程|回家)?/u.test(text)) {
     advance = minimumEventAdvance = 45;
-  } else if (/(?:午餐|午飯|午饭|晚餐|早餐).{0,24}(?:吃完|用完|回來|回到)|(?:吃完|用完).{0,12}(?:午餐|午飯|午饭|晚餐|早餐)/u.test(text)) {
+  } else if (/(?:午餐|午飯|午饭|晚餐|早餐).{0,24}(?:(?<!快)(?:吃完|用完)|回來|回到)|(?:(?<!快)(?:吃完|用完)).{0,12}(?:午餐|午飯|午饭|晚餐|早餐)/u.test(text)) {
     advance = minimumEventAdvance = 30;
   } else if (/(?:回家|到家|抵達|抵达|搭車|搭车|開車|开车|前往)/u.test(text)) {
     advance = 180;
