@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { resolveStoryTimeContinuity } from "../supabase/functions/_shared/story-time-continuity.mjs";
 
 const fridayNight = "2026-12-11T20:00:00+08:00";
@@ -37,7 +38,26 @@ assert.equal(resolveStoryTimeContinuity(fridayNight, "星期六晚上", "睡了�
 
 // The first timestamp can initialize a story that has no saved clock yet.
 assert.equal(resolveStoryTimeContinuity("", fridayNight, "開場設定是週五晚上。"), fridayNight);
+assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:15", "繼續聊天。"), "星期三 13:20",
+  "Group weekday clocks must advance even when they are not ISO timestamps.");
+assert.equal(resolveStoryTimeContinuity("星期三 23:58", "星期三 23:58", "繼續聊天。"), "星期四 00:03",
+  "Group weekday clocks must roll over the weekday at midnight.");
 
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:10:00+08:00", "我們繼續聊天。", "大約過了十分鐘。"), "2026-12-11T20:10:00+08:00");
 assert.equal(resolveStoryTimeContinuity(fridayNight, fridayNight, "我們繼續聊天。", "大概過了十幾分鐘。"), "2026-12-11T20:15:00+08:00");
-console.log("Story time continuity regression tests passed.");
+const storyEnvelopeSource = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
+const groupTurnSource = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
+assert.match(storyEnvelopeSource, /options\.currentStoryWorldState\?\.story_time[\s\S]*?resolveStoryTimeContinuity/,
+  "Malformed or incomplete single-chat AI metadata must still advance the saved clock.");
+assert.match(storyEnvelopeSource, /const storyLocation = boundedText\(rawWorldState\?\.story_location, 120\) \|\|[\s\S]*?options\.currentStoryWorldState\?\.story_location/,
+  "Single-chat turns must preserve the previous location when AI omits it.");
+assert.match(storyEnvelopeSource, /const storyWorldState = storyTime\s*\?/,
+  "A saved story time must not depend on a newly supplied location.");
+assert.match(groupTurnSource, /parsed\.speeches\.map\(\(speech: any\) => asText\(speech\.content\)\)/,
+  "Group clock duration parsing must include the assistant narrative.");
+assert.match(groupTurnSource, /if \(nextStoryWorldState\.storyTime \|\| nextStoryWorldState\.storyLocation\)/,
+  "Group story time must persist even when the AI omits its world-state envelope.");
+assert.doesNotMatch(groupTurnSource, /if \(parsed\.storyWorldState &&/,
+  "Group story-time persistence must not be gated on AI metadata presence.");
+
+console.log("Story time continuity and persistence regression tests passed.");

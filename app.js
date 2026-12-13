@@ -447,7 +447,7 @@
             const latestSince=new Date(Date.now()-DAY).toISOString();
             query=query.gte('first_published_at',latestSince);
           }
-          if(exploreTags.length)query=query.contains('tags',exploreTags);
+          if(exploreTags.length)query=query.filter('tags','cs',JSON.stringify(exploreTags));
           return query.order('first_published_at',{ascending:false,nullsFirst:false})
             .order('id',{ascending:false}).range(offset,offset+publicCharacterPageSize-1);
         };
@@ -3173,6 +3173,19 @@ async function executePendingChatTurn(s) {
     });
     toast('回覆識別資料不一致，已保留本回合狀態；請勿重複發送，稍後再試或回報問題。');
     return;
+  }
+
+  if (result.story_world_state && typeof result.story_world_state === 'object') {
+    s.storyWorldState = {
+      storyTime: String(result.story_world_state.story_time || s.storyWorldState?.storyTime || ''),
+      storyLocation: String(result.story_world_state.story_location || s.storyWorldState?.storyLocation || ''),
+    };
+  }
+  if (s.encounterMode === true && typeof result.encounter?.storyTime === 'string' && result.encounter.storyTime) {
+    s.storyWorldState = {
+      ...(s.storyWorldState || {}),
+      storyTime: result.encounter.storyTime,
+    };
   }
 
   // The Encounter Edge Function updates session_data after settlement. Carry

@@ -33,6 +33,8 @@ assert.ok(generatedStart >= 0 && generatedEnd > generatedStart, 'Phone notificat
 const phoneBlock = phone.slice(generatedStart, generatedEnd);
 
 assert.match(phoneBlock, /const noticeSources=isGroup/);
+assert.match(phoneBlock, /storyWorldState=\{\.\.\.cached\.worldState,\.\.\.storyWorldState\}/,
+  'A fresh session clock returned by the latest turn must override stale phone cache data.');
 assert.match(phoneBlock,/let storyWorldState=isGroup/,'group and single phone must read the same in-world state shape');
 assert.ok(phoneBlock.includes('const initialStoryTime=Date.now()'),'single and group phones must initially show the current real-world time when AI time is absent');
 assert.ok(phoneBlock.includes('storyWorldState.storyTime||storyWorldState.story_time||initialStoryTimeText'),'AI-provided in-world time must take precedence over the temporary real-time fallback');
