@@ -366,7 +366,10 @@ Deno.test("story world state follows contextual time jumps and location correcti
   const omitted = parseStoryTurnEnvelope(JSON.stringify({ reply: "繼續聊天。" }), {
     currentStoryWorldState: previous,
   });
-  assertEquals(omitted.story_world_state, previous);
+  assertEquals(omitted.story_world_state, {
+    story_time: "2026-11-10T23:35:00+08:00",
+    story_location: previous.story_location,
+  });
 });
 
 Deno.test("author-configured Story Phone fields map by explicit index and reject only invalid fields", () => {
