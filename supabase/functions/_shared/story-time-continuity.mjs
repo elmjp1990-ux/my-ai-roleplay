@@ -87,14 +87,24 @@ function addMinutesPreservingOffset(value, minutes) {
   return wallClock + match[1] + match[2] + ":" + match[3];
 }
 
-export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "") {
+export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "", phoneStatusText = "") {
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
   if (!current) return proposed;
   const currentMs = parseTimestamp(current);
   const evidence = storyTimeEvidence(playerMessage, assistantReply);
   const maxAdvance = allowedAdvanceMinutes(evidence);
-  const minimumEventAdvance = inferredEventMinimumMinutes(evidence);
+  let minimumEventAdvance = inferredEventMinimumMinutes(evidence);
+  // An active lunch-break phone state is a clock consistency signal. It may
+  // move a morning clock forward to the start of the normal lunch window,
+  // but it can never move an afternoon/evening clock backward.
+  if (/(?:目前|現在|正在)?(?:午休時間|午休中|午餐時間|午餐時段)/u.test(String(phoneStatusText || "").normalize("NFKC"))) {
+    const clock = current.match(/(\\d{1,2}):(\\d{2})/);
+    if (clock) {
+      const currentMinutes = Number(clock[1]) * 60 + Number(clock[2]);
+      if (currentMinutes < 11 * 60) minimumEventAdvance = Math.max(minimumEventAdvance, 11 * 60 - currentMinutes);
+    }
+  }
   if (currentMs === null) {
     // Group stories and Encounter may store a weekday plus HH:mm rather than
     // an ISO timestamp. Keep that native format while advancing the same clock.
