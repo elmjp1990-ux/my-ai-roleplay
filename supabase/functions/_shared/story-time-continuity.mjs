@@ -62,10 +62,10 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   if (currentMs === null) {
     // Group stories and Encounter may store a weekday plus HH:mm rather than
     // an ISO timestamp. Keep that native format while advancing the same clock.
-    const currentClock = current.match(/(\\d{1,2}):(\\d{2})/);
+    const currentClock = current.match(/(\d{1,2}):(\d{2})/);
     if (!currentClock || Number(currentClock[1]) > 23 || Number(currentClock[2]) > 59) return current;
     const currentMinutes = Number(currentClock[1]) * 60 + Number(currentClock[2]);
-    const proposedClock = proposed.match(/(\\d{1,2}):(\\d{2})/);
+    const proposedClock = proposed.match(/(\d{1,2}):(\d{2})/);
     if (proposedClock && Number(proposedClock[1]) <= 23 && Number(proposedClock[2]) <= 59) {
       const proposedMinutes = Number(proposedClock[1]) * 60 + Number(proposedClock[2]);
       const elapsed = proposedMinutes - currentMinutes;
