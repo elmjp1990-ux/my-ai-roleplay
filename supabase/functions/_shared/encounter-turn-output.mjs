@@ -117,9 +117,17 @@ export function resolveEncounterStoryTime(currentStoryTime, proposedStoryTime, p
   const proposedMatch = proposed.match(/(\d{1,2}):(\d{2})/);
   if (proposedMatch && Number(proposedMatch[2]) <= 59) {
     const elapsed = Number(proposedMatch[1]) * 60 + Number(proposedMatch[2]) - currentMinutes;
-    if (elapsed > 0 && elapsed <= advance) return proposed;
+    if (elapsed > 0 && elapsed <= advance) {
+      if (minimumEventAdvance > elapsed) {
+        const correctedMinutes = currentMinutes + minimumEventAdvance;
+        const correctedClock = String(Math.floor((correctedMinutes % 1440) / 60)).padStart(2, "0") + ":" +
+          String(correctedMinutes % 60).padStart(2, "0");
+        return current.replace(/(\\d{1,2}):(\\d{2})/, correctedClock);
+      }
+      return proposed;
+    }
   }
-  const nextMinutes = currentMinutes + advance;
+  const nextMinutes = currentMinutes + Math.max(advance, minimumEventAdvance);
   const dayOffset = Math.floor(nextMinutes / 1440);
   const clock = String(Math.floor((nextMinutes % 1440) / 60)).padStart(2, "0") + ":" +
     String(nextMinutes % 60).padStart(2, "0");
