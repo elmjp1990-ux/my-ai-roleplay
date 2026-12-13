@@ -56,6 +56,8 @@ assert.equal(resolveStoryTimeContinuity(fridayNight, "星期六晚上", "睡了�
 
 // The first timestamp can initialize a story that has no saved clock yet.
 assert.equal(resolveStoryTimeContinuity("", fridayNight, "開場設定是週五晚上。"), fridayNight);
+assert.equal(resolveStoryTimeContinuity("星期三 09:10", "星期三 09:15", "", "*他買午餐回來，將便當放在桌上。*"), "星期三 09:55",
+  "Weekday-only clocks must also apply narrated event duration.");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:15", "繼續聊天。"), "星期三 13:20",
   "Group weekday clocks must advance even when they are not ISO timestamps.");
 assert.equal(resolveStoryTimeContinuity("星期三 23:58", "星期三 23:58", "繼續聊天。"), "星期四 00:03",
