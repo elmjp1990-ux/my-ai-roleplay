@@ -135,7 +135,12 @@ async function cleanupAccountDeletionReferenceJobs(admin: any): Promise<void> {
     const leaseToken = String(job.lease_token || "");
     const leaseGeneration = Number(job.lease_generation);
     const validLease = isUuid(leaseToken) && Number.isSafeInteger(leaseGeneration) && leaseGeneration > 0;
-    if (!validLease) throw new Error("account_deletion_reference_cleanup_lease_invalid");
+    if (!validLease) {
+      // Safe staged rollout: a worker deployed before the fencing migration must
+      // not delete/acknowledge unfenced jobs or abort unrelated album work.
+      console.warn("account_deletion_reference_cleanup_fencing_not_ready");
+      return;
+    }
 
     const validOwner = isUuid(ownerId);
     const validPath = validOwner &&
