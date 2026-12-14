@@ -36,8 +36,8 @@ function storyTimeEvidence(...sources) {
 
 function removeClockTimeMentions(text) {
   return String(text || "")
-    .replace(/(?:上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\\s*(?:\\d{1,2}|[零〇一二兩两三四五六七八九十]+)\\s*(?:點|点|時|时)\\s*(?:(?:\\d{1,2}|[零〇一二兩两三四五六七八九十]+)\\s*分)?/gu, " ")
-    .replace(/(?:上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\\s*\\d{1,2}\\s*[:：]\\s*\\d{2}/gu, " ");
+    .replace(/(?:上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\s*(?:\d{1,2}|[零〇一二兩两三四五六七八九十]+)\s*(?:點|点|時|时)\s*(?:(?:\d{1,2}|[零〇一二兩两三四五六七八九十]+)\s*分)?/gu, " ")
+    .replace(/(?:上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\s*\d{1,2}\s*[:：]\s*\d{2}/gu, " ");
 }
 
 function explicitDurationMinutes(text) {
