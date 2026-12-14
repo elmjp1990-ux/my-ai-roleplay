@@ -9323,7 +9323,8 @@ async function refreshHeartbeatTaskProgress(options={}) {
   const client=window.mySupabase;
   if(!uid||!client||uid==='demo-local-account')return null;
   const cached=getHeartbeatTaskProgressCache(uid);
-  if(cached&&!options.force){updateHeartbeatTaskPreview(cached);return cached;}
+  const cachedAt=Number(window.heartbeatTaskProgressCache?.cachedAt)||0;
+  if(cached&&!options.force&&Date.now()-cachedAt<30000){updateHeartbeatTaskPreview(cached);return cached;}
   if(window.heartbeatTaskProgressRequest?.uid===uid)return window.heartbeatTaskProgressRequest.promise;
   const promise=(async()=>{
     const {data,error}=await client.rpc('get_heartbeat_task_progress');
@@ -9390,7 +9391,7 @@ function renderHeartbeatTasksPage(options={}) {
     '<section class="panel stack" style="gap:8px"><div class="row between"><strong>今日任務進度</strong><strong>'+completed+'/'+total+'</strong></div><div role="progressbar" aria-label="今日任務完成比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" style="height:8px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:'+percent+'%;height:100%;border-radius:99px;background:#c4a36a"></div></div><span id="heartbeat-task-status" class="small muted">'+(progress?'已同步最新進度':'正在同步任務進度…')+'</span></section>'+
     sections+
     '<p class="small muted" style="margin:0">任務依伺服器驗證的聊天、留言、相遇與公開角色紀錄計算。分享任務尚未開放，完成後不會提前發放獎勵。</p></div>';
-  if(!progress&&!options.skipRefresh)void refreshHeartbeatTaskProgress({silent:true,force:true});
+  if(!options.skipRefresh)void refreshHeartbeatTaskProgress({silent:true,force:true});
 }
 function getDailyCheckinStatusCache(uid) {
   if(!uid)return null;
