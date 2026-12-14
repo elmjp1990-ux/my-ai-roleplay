@@ -9368,6 +9368,8 @@ function renderHeartbeatTasksPage(options={}) {
       task.claimed?'已領取':task.claimable?'完成！可領取':value+'/'+target+' · 進行中';
     const action=task.claimable
       ? '<button type="button" class="primary" data-action="heartbeat-claim-task" data-id="'+e(task.id)+'" style="min-height:36px;padding:7px 14px;white-space:nowrap">領取</button>'
+      : task.id==='daily_share' && value<target
+        ? '<button type="button" class="primary" data-action="heartbeat-share-task" style="min-height:36px;padding:7px 14px;white-space:nowrap">分享</button>'
       : task.claimed?'<span class="small muted">已領取</span>':
         task.enabled===false?'<span class="small muted">尚未開放</span>':'<span class="small muted" style="color:#a78bfa">'+e(status)+'</span>';
     const taskTitle=String(task.title||'任務').replace(/AI 聊天/g,'角色聊天');
@@ -9394,7 +9396,7 @@ function renderHeartbeatTasksPage(options={}) {
     '</div>'+
     '<section class="panel stack" style="gap:8px"><div class="row between"><strong>今日任務進度</strong><strong style="color:#a78bfa">'+completed+'/'+total+'</strong></div><div role="progressbar" aria-label="今日任務完成比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" style="height:8px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:'+percent+'%;height:100%;border-radius:99px;background:#c4a36a"></div></div><span id="heartbeat-task-status" class="small muted">'+(progress?'已同步最新進度':'正在同步任務進度…')+'</span></section>'+
     sections+
-    '<p class="small muted" style="margin:0">任務依伺服器驗證的聊天、留言、相遇與公開角色紀錄計算。分享任務尚未開放，完成後不會提前發放獎勵。</p></div>';
+    '<p class="small muted" style="margin:0">任務進度由伺服器紀錄的聊天、留言、相遇、分享操作與公開角色紀錄計算。</p></div>';
   if(!options.skipRefresh)void refreshHeartbeatTaskProgress({silent:true,force:true});
 }
 function getDailyCheckinStatusCache(uid) {
@@ -11124,6 +11126,46 @@ document.addEventListener('click',async event => {
       case 'heartbeat-tasks':
         go({page:'tasks'});
         break;
+      case 'heartbeat-share-task': {
+        const uid=state.account?.uid;
+        const client=window.mySupabase;
+        if(!uid||!client||uid==='demo-local-account'){toast('請先登入後再分享。');break;}
+        if(state.account?.accountDeletionPending){toast('帳號刪除申請處理期間無法進行此操作。');break;}
+        button.disabled=true;
+        const shareUrl=window.location.href;
+        let shareStarted=false;
+        try{
+          if(typeof navigator.share==='function'){
+            try{
+              await navigator.share({title:'POYOZZ｜心動日常',url:shareUrl});
+              shareStarted=true;
+            }catch(shareError){
+              if(shareError?.name==='AbortError')shareStarted=true;
+              else throw shareError;
+            }
+          }else if(navigator.clipboard&&isSecureContext){
+            await navigator.clipboard.writeText(shareUrl);
+            shareStarted=true;
+            toast('分享連結已複製！');
+          }else{
+            throw new Error('目前裝置不支援系統分享或安全複製連結。');
+          }
+          if(shareStarted){
+            const {data,error}=await client.rpc('record_heartbeat_daily_share');
+            if(error)throw error;
+            await refreshHeartbeatTaskProgress({force:true,silent:true});
+            if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
+            const result=Array.isArray(data)?data[0]:data;
+            toast(result?.status==='already_recorded'?'今天的分享任務已經計算過了。':'分享任務已完成，可領取銀幣獎勵！');
+          }
+        }catch(error){
+          console.error('心動日常分享任務失敗：',error);
+          toast(error?.message||'分享未成功，請稍後再試。');
+        }finally{
+          button.disabled=false;
+        }
+        break;
+      }
       case 'heartbeat-claim-task': {
         const taskId=button.dataset.id;
         const uid=state.account?.uid;
