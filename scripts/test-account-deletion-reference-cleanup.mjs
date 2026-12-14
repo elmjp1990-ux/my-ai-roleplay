@@ -27,6 +27,8 @@ assert.match(worker, /await deleteR2Object\(path\)/, "only validated R2 object p
 assert.match(worker, /complete_account_deletion_reference_cleanup_job/, "successful deletion must be acknowledged");
 assert.match(worker, /p_lease_token: leaseToken, p_lease_generation: leaseGeneration/, "worker acknowledgements must carry fencing credentials");
 assert.match(worker, /reference_cleanup_failure_report_not_confirmed/, "worker must detect a rejected stale failure report");
+assert.match(worker, /account_deletion_reference_cleanup_fencing_not_ready/, "pre-migration worker rollout must fail closed without aborting unrelated work");
+assert.match(worker, /console\.warn\("account_deletion_reference_cleanup_fencing_not_ready"\)[\s\S]*?return;/, "unfenced legacy claims must be left for fenced reclaim");
 assert.match(worker, /fail_account_deletion_reference_cleanup_job/, "failed deletion must be retryable");
 assert.match(worker, /await cleanupAccountDeletionReferenceJobs\(admin\)/, "cleanup queue must run before generation-job claim");
 
