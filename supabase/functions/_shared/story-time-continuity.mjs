@@ -140,6 +140,40 @@ function explicitPlayerDateAnchor(current, proposed, playerMessage) {
   return parseTimestamp(anchored) === null ? "" : anchored;
 }
 
+function narratedClockMinutes(...sources) {
+  const text = storyTimeEvidence(...sources);
+  const patterns = [
+    /(上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\\s*(\\d{1,2})\\s*[:：]\\s*(\\d{2})/gu,
+    /(上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\\s*(\\d{1,2}|[零〇一二兩两三四五六七八九十]+)\\s*(?:點|点|時|时)\\s*(?:(\\d{1,2}|[零〇一二兩两三四五六七八九十]+)\\s*分)?/gu,
+  ];
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      let hour = chineseNumber(match[2]);
+      const minute = match[3] ? chineseNumber(match[3]) : 0;
+      if (hour === null || minute === null || hour < 0 || hour > 12 || minute < 0 || minute > 59) continue;
+      const period = match[1];
+      if (["上午", "早上", "清晨", "凌晨"].includes(period)) {
+        if (hour === 12) hour = 0;
+      } else if (hour !== 12) {
+        hour += 12;
+      }
+      return hour * 60 + minute;
+    }
+  }
+  return null;
+}
+
+function proposedMatchesNarratedClock(proposed, proposedMs, ...sources) {
+  const narratedMinutes = narratedClockMinutes(...sources);
+  if (narratedMinutes === null) return false;
+  const offset = proposed.match(/([+-])(\\d{2}):(\\d{2})$/);
+  const offsetMinutes = offset
+    ? (offset[1] === "-" ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3]))
+    : 0;
+  const local = new Date(proposedMs + offsetMinutes * 60000);
+  return local.getUTCHours() * 60 + local.getUTCMinutes() === narratedMinutes;
+}
+
 export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "", phoneStatusText = "") {
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
@@ -192,7 +226,17 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   const proposedMs = parseTimestamp(proposed);
   if (proposedMs === null) return addMinutesPreservingOffset(current, Math.max(maxAdvance, minimumEventAdvance)) || current;
   const elapsedMinutes = (proposedMs - currentMs) / 60000;
-  if (elapsedMinutes <= 0 || elapsedMinutes > maxAdvance) {
+  if (elapsedMinutes <= 0) {
+    return addMinutesPreservingOffset(current, Math.max(maxAdvance, minimumEventAdvance)) || current;
+  }
+  // A precise clock written in the generated scene is stronger evidence than
+  // the ordinary five-minute conversational cap. Accept it only when the
+  // structured timestamp matches that exact local clock and the forward jump
+  // remains within one plausible waking-day window.
+  if (elapsedMinutes > maxAdvance) {
+    if (elapsedMinutes <= 18 * 60 && proposedMatchesNarratedClock(proposed, proposedMs, assistantReply, phoneStatusText)) {
+      return proposed;
+    }
     return addMinutesPreservingOffset(current, Math.max(maxAdvance, minimumEventAdvance)) || current;
   }
   if (minimumEventAdvance > elapsedMinutes) {
