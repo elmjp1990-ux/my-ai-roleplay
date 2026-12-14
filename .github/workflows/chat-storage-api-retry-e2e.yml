@@ -170,8 +170,8 @@ jobs:
         run: |
           set -euo pipefail
           output="$(deno run --allow-net --allow-env scripts/test-account-deletion-worker-local-e2e.ts)"
-          printf '%s\\n' "$output"
-          user_id="$(printf '%s\\n' "$output" | sed -n 's/^ACCOUNT_DELETION_WORKER_E2E_USER_ID=//p' | tail -n 1)"
+          printf '%s\n' "$output"
+          user_id="$(printf '%s\n' "$output" | sed -n 's/^ACCOUNT_DELETION_WORKER_E2E_USER_ID=//p' | tail -n 1)"
           if [[ ! "$user_id" =~ ^[0-9a-fA-F-]{36}$ ]]; then
             echo "Local account-deletion E2E did not return its synthetic user ID."
             exit 1
