@@ -81,9 +81,6 @@ on:
       - "supabase/drafts/test-account-deletion-reference-cleanup.sql"
       - "scripts/test-account-deletion-reference-cleanup.mjs"
       - "supabase/functions/memory-album-worker/index.ts"
-      - "supabase/drafts/test-account-deletion-reference-cleanup.sql"
-      - "scripts/test-account-deletion-reference-cleanup.mjs"
-      - "supabase/functions/memory-album-worker/index.ts"
       - ".github/workflows/account-deletion-worker-tests.yml"
   push:
     branches:
