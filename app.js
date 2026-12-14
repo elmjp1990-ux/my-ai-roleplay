@@ -3780,7 +3780,7 @@ function render() {
   document.body.classList.toggle('encounter-mode-active', encounterRouteActive);
   if ($('modal').open) $('modal').close();
   const allowed = ['citymap','home','detail','session-detail','author','chat','conversation','group','create',
-    'editor','ai','notifications','favorites','followed-authors','shop','profile','album'];
+    'editor','ai','notifications','favorites','followed-authors','shop','profile','tasks','album'];
   if (!allowed.includes(route.page)) route = {page:'home'};
 
   if (!['citymap','home','detail','author','shop'].includes(route.page) && !currentUser()) {
@@ -3831,6 +3831,7 @@ function render() {
     case 'editor':renderEditor();break;
     case 'ai':renderAI();break;
     case 'notifications':renderNotifications();break;
+    case 'tasks':renderHeartbeatTasksPage();break;
     case 'favorites':renderFavorites();break;
     case 'followed-authors':void renderFollowedAuthors();break;
     case 'shop':renderShop();break;
@@ -9284,10 +9285,117 @@ function renderProfile() {
     <section class="panel stack" style="gap:14px"><div class="profile-account-header"><div class="row" style="align-items:center;min-width:0;gap:12px">${avatar(u)}<div style="min-width:0;padding-right:56px"><div class="small muted">個人帳號</div><h2 style="margin:3px 0;overflow-wrap:anywhere">${e(u.nickname)}</h2><button class="author-link" data-action="author" data-id="${e(u.uid)}">@${e(u.nickname)}</button><p class="small muted" style="margin:6px 0;overflow-wrap:anywhere">UID：${e(u.uid)}</p></div></div><button class="profile-edit-button" data-action="edit-profile">⚙ 編輯</button></div><div><h3 style="margin-bottom:4px">帳號簡介</h3><p class="prose muted bio-scroll" style="margin:0">${e(u.bio || '尚未填寫')}</p></div></section>
 
     <section class="panel stack" id="daily-checkin-card" style="gap:12px;min-height:190px">${getDailyCheckinStatusCache(state.account?.uid)?.data ? renderDailyCheckinMarkup(getDailyCheckinStatusCache(state.account?.uid).data) : '<div class="row between" style="align-items:center;gap:8px"><h2 style="margin:0">每日簽到</h2><span class="small muted" style="white-space:nowrap">讀取中…</span></div><div aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">'+Array.from({length:7},()=>'<div style="height:56px;border:1px solid var(--border);border-radius:10px;opacity:.35"></div>').join('')+'</div><button type="button" disabled aria-disabled="true" style="width:100%;min-height:44px;opacity:.55">讀取簽到狀態…</button><p class="small muted" style="margin:0">每日於台灣時間 00:00 更新簽到日。</p>'}</section>
+    <section class="panel stack heartbeat-daily-preview" aria-labelledby="heartbeat-daily-title" style="gap:12px">
+      <div class="row between" style="align-items:center;gap:10px">
+        <div><div class="explore-eyebrow">HEARTBEAT JOURNEY</div><h2 id="heartbeat-daily-title" style="margin:3px 0 0">心動日常</h2></div>
+        <span class="small muted">任務中心</span>
+      </div>
+      <p class="small muted" style="margin:0">完成每日互動、每週挑戰，累積專屬銀幣獎勵與永久成就。</p>
+      <div class="row between" style="align-items:center;gap:8px"><strong>今日任務進度</strong><span class="small muted" data-heartbeat-preview-count style="color:#a78bfa">讀取中…</span></div>
+      <div role="progressbar" data-heartbeat-preview-progress aria-label="今日任務進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:7px;border-radius:99px;background:var(--panel2);overflow:hidden"><div data-heartbeat-preview-fill style="width:0;height:100%;border-radius:99px;background:#a78bfa"></div></div>
+      <button type="button" class="primary" data-action="heartbeat-tasks" style="width:100%;min-height:44px">查看全部任務　›</button>
+    </section>
     <section class="panel stack profile-wallet-panel" style="gap:12px">${renderTopupMembershipCard(u.totalTopupTwd,monthlyStatus)}<div class="row between"><span>鑽石數量</span><strong><img class="poyozz-diamond-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2F%25E7%25B4%25AB%25E7%25BE%2585%25E8%2598%25AD%25E5%25B9%25BB%25E5%25BD%25A9%25E9%2591%25BD%25E7%259F%25B3%25E6%25B0%25B4%25E6%2599%25B6.png&w=512&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.diamonds || 0).toLocaleString()}</strong></div><div class="row between"><span>銀幣數量</span><strong><img class="poyozz-silver-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.silver || 0).toLocaleString()}</strong></div><button data-action="ledger" style="width:100%">花費日誌與交易紀錄</button></section>
     <section class="stack" style="gap:0"><button class="profile-setting" data-action="personas"><span><strong>人設管理</strong><small></small></span><span>›</span></button><button class="profile-setting" data-action="nav" data-page="followed-authors" aria-label="查看喜愛作者"><span><strong>喜愛作者</strong><small>查看追蹤的作者與最新角色</small></span><span>›</span></button><button class="profile-setting" data-action="theme-setting"><span><strong>版面顏色</strong><small>目前：${state.theme === 'day' ? '白天' : '黑夜'}</small></span><span>›</span></button><button class="profile-setting" data-action="birthdate"><span><strong>出生日期</strong><small>${e(u.birthdate || '尚未設定')}</small></span><span>›</span></button><button class="profile-setting" data-action="bug"><span><strong>BUG 回報</strong><small>回報網站問題</small></span><span>›</span></button><div style="padding:16px 0 8px"><button data-action="logout" class="primary" style="width:100%;min-height:46px">登出帳號</button><p style="margin:14px 0 0;text-align:center"><button type="button" data-action="delete-account" style="border:0;background:transparent;padding:6px 10px;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px">刪除帳號</button></p></div></section>
   </div>`;
   void refreshDailyCheckinCard();
+  void refreshHeartbeatTaskProgress({silent:true});
+}
+function getHeartbeatTaskProgressCache(uid) {
+  const cache=window.heartbeatTaskProgressCache;
+  return cache?.uid===uid&&cache.data ? cache.data : null;
+}
+function updateHeartbeatTaskPreview(progress) {
+  const card=document.querySelector('.heartbeat-daily-preview');
+  if(!card)return;
+  const count=card.querySelector('[data-heartbeat-preview-count]');
+  const bar=card.querySelector('[data-heartbeat-preview-progress]');
+  const fill=card.querySelector('[data-heartbeat-preview-fill]');
+  const completed=Math.max(0,Number(progress?.daily_completed_count)||0);
+  const total=Math.max(1,Number(progress?.daily_total)||3);
+  const percent=Math.max(0,Math.min(100,Number(progress?.daily_progress_percent)||0));
+  if(count)count.textContent=progress?completed+'/'+total+' 項完成':'讀取中…';
+  if(bar)bar.setAttribute('aria-valuenow',String(percent));
+  if(fill)fill.style.width=percent+'%';
+}
+async function refreshHeartbeatTaskProgress(options={}) {
+  const uid=currentUser()?.uid;
+  const client=window.mySupabase;
+  if(!uid||!client||uid==='demo-local-account')return null;
+  const cached=getHeartbeatTaskProgressCache(uid);
+  const cachedAt=Number(window.heartbeatTaskProgressCache?.cachedAt)||0;
+  if(cached&&!options.force&&Date.now()-cachedAt<30000){updateHeartbeatTaskPreview(cached);return cached;}
+  if(window.heartbeatTaskProgressRequest?.uid===uid)return window.heartbeatTaskProgressRequest.promise;
+  const promise=(async()=>{
+    const {data,error}=await client.rpc('get_heartbeat_task_progress');
+    if(error)throw error;
+    if(currentUser()?.uid!==uid)return null;
+    if(!data||!Array.isArray(data.tasks))throw new Error('任務進度資料格式不正確');
+    window.heartbeatTaskProgressCache={uid,data,cachedAt:Date.now()};
+    updateHeartbeatTaskPreview(data);
+    if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
+    return data;
+  })();
+  window.heartbeatTaskProgressRequest={uid,promise};
+  try{return await promise;}
+  catch(error){
+    console.error('心動日常進度讀取失敗：',error);
+    if(route?.page==='tasks'){
+      const target=$('heartbeat-task-status');
+      if(target)target.textContent='任務進度暫時無法載入，請稍後重試。';
+    }
+    if(!options.silent)toast('心動日常進度讀取失敗，請稍後再試。');
+    return null;
+  }finally{
+    if(window.heartbeatTaskProgressRequest?.promise===promise)window.heartbeatTaskProgressRequest=null;
+  }
+}
+function renderHeartbeatTasksPage(options={}) {
+  const uid=currentUser()?.uid;
+  const progress=getHeartbeatTaskProgressCache(uid);
+  const tasks=Array.isArray(progress?.tasks)?progress.tasks:[];
+  const periodOrder=['daily','weekly','permanent'];
+  const sectionInfo={
+    daily:{title:'每日任務',description:'每日台灣時間 00:00 重置'},
+    weekly:{title:'每週挑戰',description:'每週一台灣時間 00:00 重置'},
+    permanent:{title:'永久成就',description:'達成後可領取一次性獎勵'}
+  };
+  const rows=(period)=>tasks.filter(task=>task.period===period).sort((a,b)=>Number(a.claimed===true)-Number(b.claimed===true)).map(task=>{
+    const target=Math.max(1,Number(task.target)||1);
+    const value=Math.max(0,Number(task.progress)||0);
+    const percent=Math.max(0,Math.min(100,Math.round(value/target*100)));
+    const status=task.enabled===false?'分享功能尚未開放':
+      task.claimed?'已領取':task.claimable?'完成！可領取':value+'/'+target+' · 進行中';
+    const action=task.claimable
+      ? '<button type="button" class="primary" data-action="heartbeat-claim-task" data-id="'+e(task.id)+'" style="min-height:36px;padding:7px 14px;white-space:nowrap">領取</button>'
+      : task.claimed?'<span class="small muted">已領取</span>':
+        task.enabled===false?'<span class="small muted">尚未開放</span>':'<span class="small muted" style="color:#a78bfa">'+e(status)+'</span>';
+    const taskTitle=String(task.title||'任務').replace(/AI 聊天/g,'角色聊天');
+    const taskDescription=String(task.description||'').replace(/AI 聊天/g,'角色聊天');
+    return '<article class="panel heartbeat-task-item" style="padding:13px 14px;display:grid;gap:8px">'+
+      '<div class="row between" style="gap:10px;align-items:center"><strong>'+e(taskTitle)+'</strong><span class="heartbeat-reward-amount" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#a78bfa"><img src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="19" height="19" style="width:19px;height:19px;object-fit:contain"><span style="font-size:12px;font-weight:600;letter-spacing:.2px">×'+Number(task.reward||0)+'</span></span></div>'+
+      '<p class="small muted" style="margin:0">'+e(taskDescription)+'</p>'+
+      '<div class="row between" style="gap:8px;align-items:center"><span class="small muted" style="color:#a78bfa">'+e(status)+'</span>'+action+'</div>'+
+      '<div role="progressbar" aria-label="'+e(task.title||'任務')+'進度" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+Math.min(value,target)+'" style="height:6px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:'+percent+'%;height:100%;border-radius:99px;background:#a78bfa"></div></div>'+
+      '</article>';
+  }).join('');
+  const completed=Math.max(0,Number(progress?.daily_completed_count)||0);
+  const total=Math.max(1,Number(progress?.daily_total)||3);
+  const percent=Math.max(0,Math.min(100,Number(progress?.daily_progress_percent)||0));
+  const sections=periodOrder.map(period=>{
+    const info=sectionInfo[period];
+    const content=progress?rows(period):'<article class="panel small muted" style="padding:16px">正在同步任務進度…</article>';
+    return '<section class="stack" style="gap:10px"><div class="row between" style="align-items:flex-end;gap:10px"><div><h2 style="margin:0">'+info.title+'</h2><p class="small muted" style="margin:3px 0 0">'+info.description+'</p></div></div>'+(content||'<p class="small muted">目前沒有可顯示的任務。</p>')+'</section>';
+  }).join('');
+  $('view').innerHTML='<div class="stack form-width" style="gap:16px">'+
+    '<div class="row" style="align-items:flex-start;gap:10px">'+
+      '<button type="button" class="ghost" data-action="nav" data-page="profile" aria-label="返回我的" title="返回我的" style="flex:0 0 auto;padding:6px 8px;min-height:36px;margin-top:1px">'+ICON.back+'</button>'+
+      '<div class="stack" style="gap:3px;min-width:0"><div class="explore-eyebrow">HEARTBEAT JOURNEY</div><h1 style="margin:0">心動日常</h1><p class="small muted" style="margin:0">每天一點陪伴，累積每一份心意。</p></div>'+
+    '</div>'+
+    '<section class="panel stack" style="gap:8px"><div class="row between"><strong>今日任務進度</strong><strong style="color:#a78bfa">'+completed+'/'+total+'</strong></div><div role="progressbar" aria-label="今日任務完成比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" style="height:8px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:'+percent+'%;height:100%;border-radius:99px;background:#c4a36a"></div></div><span id="heartbeat-task-status" class="small muted">'+(progress?'已同步最新進度':'正在同步任務進度…')+'</span></section>'+
+    sections+
+    '<p class="small muted" style="margin:0">任務依伺服器驗證的聊天、留言、相遇與公開角色紀錄計算。分享任務尚未開放，完成後不會提前發放獎勵。</p></div>';
+  if(!options.skipRefresh)void refreshHeartbeatTaskProgress({silent:true,force:true});
 }
 function getDailyCheckinStatusCache(uid) {
   if(!uid)return null;
@@ -9433,6 +9541,14 @@ async function loadWalletLedger(currency) {
   const { data: photoChatRows, error: photoChatError } = await client.rpc('get_my_memory_photo_transaction_chat_names');
   if (photoChatError) console.warn('讀取拍照交易聊天室名稱失敗：', photoChatError.message);
   const photoChatNames = new Map((photoChatRows || []).map(item => [item.reference_id, item.chat_name]));
+  // Heartbeat reward transactions store the task ID as reference_id; resolve it
+  // against the authenticated user's task catalog so the ledger shows a name.
+  let heartbeatTaskNames = new Map();
+  if (currency === 'silver' && walletRows.some(row => row.biz_type === 'heartbeat_task_reward')) {
+    const { data: heartbeatProgress, error: heartbeatProgressError } = await client.rpc('get_heartbeat_task_progress');
+    if (heartbeatProgressError) console.warn('讀取心動日常任務名稱失敗：', heartbeatProgressError.message);
+    heartbeatTaskNames = new Map((heartbeatProgress?.tasks || []).map(task => [String(task.id), String(task.title || '心動日常任務')]));
+  }
 
   const selectedType = currency === 'silver' ? 'silver_coins' : 'diamonds';
   let runningBalance = Number(currency === 'silver'
@@ -9458,6 +9574,7 @@ async function loadWalletLedger(currency) {
           purchase: '購買',
           test_diamond_purchase: '鑽石儲值',
           diamond_first_purchase_bonus: '首儲優惠贈鑽',
+          heartbeat_task_reward: heartbeatTaskNames.get(String(row.reference_id || '')) ? '心動日常｜' + heartbeatTaskNames.get(String(row.reference_id || '')) : '心動日常任務獎勵',
           admin_adjustment: '餘額調整'
         })[row.biz_type] || row.biz_type || '錢包交易';
         const characterName = roleNames.get(row.reference_id);
@@ -11003,6 +11120,34 @@ document.addEventListener('click',async event => {
       }
       case 'fullscreen':
         await $('modal').querySelector('img')?.requestFullscreen?.();break;
+      case 'heartbeat-tasks':
+        go({page:'tasks'});
+        break;
+      case 'heartbeat-claim-task': {
+        const taskId=button.dataset.id;
+        const uid=state.account?.uid;
+        if(!uid||!window.mySupabase||!taskId){toast('請先登入後再領取任務獎勵。');break;}
+        button.disabled=true;
+        const {data,error}=await window.mySupabase.rpc('claim_heartbeat_task',{p_task_id:taskId});
+        if(error){
+          console.error('心動日常獎勵領取失敗：',error);
+          toast(error.message?.includes('task_not_completed')?'任務尚未完成，暫時無法領取。':'獎勵領取失敗，請稍後再試。');
+          button.disabled=false;
+          break;
+        }
+        const result=Array.isArray(data)?data[0]:data;
+        if(result?.status==='granted'){
+          state.account.silver=Number(result.silver_balance??state.account.silver??0);
+          persist();
+          toast('領取成功，獲得 '+Number(result.reward||0)+' 銀幣！');
+          await loadWalletLedger('silver');
+        }else{
+          toast('這項任務獎勵已經領取過了。');
+        }
+        await refreshHeartbeatTaskProgress({force:true,silent:true});
+        if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
+        break;
+      }
       case 'daily-checkin': {
         if (!window.mySupabase || !state.account?.uid || state.account.uid === 'demo-local-account') {
           toast('請先登入已連線的測試帳號，再進行每日簽到。');
