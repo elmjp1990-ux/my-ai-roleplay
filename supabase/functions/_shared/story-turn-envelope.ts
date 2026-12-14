@@ -263,8 +263,17 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     suggested_replies_source: previousSuggestions.source,
     output_contract_valid: false,
     ...(cleanedFallbackReply.removed ? { reply_embedded_metadata_removed: true } : {}),
-    story_world_state: options.currentStoryWorldState?.story_time && options.currentStoryWorldState?.story_location
-      ? { story_time: boundedText(options.currentStoryWorldState.story_time, 80), story_location: boundedText(options.currentStoryWorldState.story_location, 120) }
+    story_world_state: options.currentStoryWorldState?.story_time
+      ? {
+          story_time: resolveStoryTimeContinuity(
+            options.currentStoryWorldState.story_time,
+            options.currentStoryWorldState.story_time,
+            options.currentUserMessage ?? "",
+            cleanedFallbackReply.text,
+            (options.currentPhoneStates ?? []).map((state) => boundedText(state.body, 600)).join("\\n"),
+          ),
+          story_location: boundedText(options.currentStoryWorldState.story_location, 120),
+        }
       : null,
   };
 
@@ -449,17 +458,18 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
 
   const rawWorldState = asObject(value.story_world_state);
   const proposedStoryTime = boundedText(rawWorldState?.story_time, 80);
-  const storyLocation = boundedText(rawWorldState?.story_location, 120);
+  const storyLocation = boundedText(rawWorldState?.story_location, 120) ||
+    boundedText(options.currentStoryWorldState?.story_location, 120);
   const previousWorldState = options.currentStoryWorldState;
   const storyTime = resolveStoryTimeContinuity(
     previousWorldState?.story_time,
     proposedStoryTime,
     options.currentUserMessage ?? "",
+    reply,
+    phoneEvents.map((event) => event.body).join("\\n"),
   );
-  const storyWorldState = storyTime && storyLocation
+  const storyWorldState = storyTime
     ? { story_time: storyTime, story_location: storyLocation }
-    : previousWorldState?.story_time && previousWorldState?.story_location
-    ? { story_time: boundedText(previousWorldState.story_time, 80), story_location: boundedText(previousWorldState.story_location, 120) }
     : null;
 
   return {

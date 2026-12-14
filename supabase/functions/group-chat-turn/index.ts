@@ -12,7 +12,7 @@ import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLa
 import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
-import { buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
+import { buildStoryPhoneContinuityContext, buildStoryPhoneFieldConfigs } from "../_shared/story-phone-fields.ts";
 import { resolveStoryTimeContinuity } from "../_shared/story-time-continuity.mjs";
 import { buildRecentPlayerFormatGuidance } from "../_shared/roleplay-format-learning.mjs";
 
@@ -26,7 +26,7 @@ const MODEL = POYOZZ_DEFAULT_CHAT_MODEL;
 const TIMEOUT_MS = 55_000;
 const CLEANUP_RESERVE_MS = 12_000;
 
-type Speaker = { id: string; name: string; sceneId: string | null; sceneName: string; snapshot: Record<string, unknown>; phoneSettings: Record<string, unknown>; phoneNotifications: Array<{ title: string; body: string }> };
+type Speaker = { id: string; name: string; sceneId: string | null; sceneName: string; snapshot: Record<string, unknown>; phoneSettings: Record<string, unknown>; phoneNotifications: Array<{ title: string; body: string; field_index?: number; field_id?: string }> };
 
 async function refund(admin: any, userId: string, turnId: string, code: string) {
   const { data, error } = await admin.rpc("refund_group_chat_turn", {
@@ -361,8 +361,7 @@ Deno.serve(async (request) => {
       "開場情境：" + asText(snapshot.opening),
       "角色衍生扮演檔：\n" + derivedProfilePrompt,
       "所屬場景 ID：" + asText(member.scene_id) + "｜場景：" + asText(scene.name) + "｜" + asText(scene.description),
-      "角色手機欄位設定：" + JSON.stringify(speakers.at(-1)?.phoneSettings || {}).slice(0, 1800),
-      "角色目前手機通知狀態：" + JSON.stringify(speakers.at(-1)?.phoneNotifications || []).slice(0, 1800),
+      "角色手機欄位與上一回合狀態（含同一遊戲日期時間）：" + buildStoryPhoneContinuityContext({ storyTime: asText(group.story_time), storyLocation: asText(group.story_location), fields: buildStoryPhoneFieldConfigs(rawPhoneSettings.noticePrompts ?? rawPhoneSettings.notices), states: (speakers.at(-1)?.phoneNotifications || []).map((notice: any, index: number) => ({ field_index: Number.isInteger(notice.field_index) ? notice.field_index : index, field_id: asText(notice.field_id) || undefined, title: asText(notice.title), body: asText(notice.body) })), characterName: name, playerName: asText(group.player_name) || "玩家" }),
     ].join("\n"));
   }
   if (speakers.length !== members.length) {
@@ -405,9 +404,9 @@ Deno.serve(async (request) => {
     "你是 POYOZZ 群組互動故事中的唯一 AI 扮演者。你同時讀取所有角色卡，但必須嚴格區分每位角色的人格、記憶、說話方式與場景位置。",
     "【世界與玩家】群組名稱：" + asText(group.name) + "。共同世界觀：" + asText(group.world_background) + "。世界觀參照角色：" + (worldAnchor?.name || "未指定") + "。",
     "玩家稱呼：" + (asText(group.player_name) || playerName) + "。玩家人設：" + asText(group.player_persona) + "。",
-    "【角色卡】\n" + profileSections.join("\n\n").slice(0, 24000),
+    "【角色卡與完整手機連續性資料】\n" + profileSections.join("\n\n").slice(0, 42000),
     "【群組場景模式】" + asText(group.scene_mode) + "。shared 代表角色處於同一共同場景；separate 代表每位角色只知道自己所屬場景。近期對話每行都有場景 ID；separate 模式下，角色只能依自己所屬場景的訊息回應，除非對話已合理建立資訊傳遞，否則不可引用其他場景的即時事件。",
-    "【遊戲時間與地點｜全群組唯一虛構時鐘】目前遊戲時間：" + (asText(group.story_time) || "尚未確認") + "；目前遊戲地點：" + (asText(group.story_location) || "尚未確認") + "。這是虛構世界自己的日期與時鐘，絕對不是現實日期、伺服器時間、訊息 created_at 或手機裝置時間；不可讀取、推測或使用系統現在時間，也不得讀取、換算或套用任何現實時鐘。已有時間時，預設每回合必須原樣沿用。只有玩家最新訊息明確描述時間經過，才可提出新時間：一般聊天、同一場景連續互動、吃早餐／午餐／晚餐、換話題或單純移動敘事都不得自行跨日；回家／搭車等移動最多推進 3 小時；明確睡了一覺最多推進 14 小時；玩家明確說隔天／明天最多推進 36 小時；玩家明確說等待多久，才可依其明示時長推進。不得把「睡了一覺」擴大成睡過一天以上，也不得把早餐尚未結束的情節推到隔天或下週。伺服器會再次驗證時間變更，超出玩家明示事件合理上限的時間會被退回原時間。若尚未確認，只能依群組開場、世界觀或玩家明確提供的故事線索推定；不可用現實時間補值。所有角色的敘事、對白、環境光線、天色、氣溫、店家狀態、人物作息與活動都必須符合這個遊戲時間；例如 13:00 是午後，不得描寫深夜、月色、夜風、凌晨或今晚。若正文與遊戲時間衝突，以遊戲時間為準並修正正文。shared/separate 場景可有不同地點，但整個群組共用同一條連續遊戲時鐘，不可讓不同角色各自跳到不同日期時間。",
+    "【遊戲時間與地點｜全群組唯一虛構時鐘】目前遊戲時間：" + (asText(group.story_time) || "尚未確認") + "；目前遊戲地點：" + (asText(group.story_location) || "尚未確認") + "。這是虛構世界自己的日期與時鐘，絕對不是現實日期、伺服器時間、訊息 created_at 或手機裝置時間；不可讀取、推測或使用系統現在時間，也不得讀取、換算或套用任何現實時鐘。已有時間時，預設每回合必須原樣沿用。每回合必須依「前文已發生的事件＋玩家本輪訊息＋角色本輪敘事」判斷實際經過時間，不可只看玩家有沒有明說幾分鐘，也不可把每回合固定五分鐘當成所有情境。短暫對話才約推進五分鐘；買午餐並返回、步行、交通、購物、用餐、洗澡、工作或等待，都要依事件內容與合理日常耗時估算，事件有開始、過程、結束時應計入完整經過時間，同一事件不可重複累加。若本輪敘事已經寫出「買午餐回來」，不可只加五分鐘；需按購買、往返及情節中實際經過的時間推進。手機狀態（例如午休、上班、下班、通勤）必須與同一個遊戲時鐘及前文事件一致，不能只更新手機文字卻讓時鐘停在不合理時段；「目前午休／午餐時間」只可出現在故事時間 11:00～13:30，其他時段應依劇情顯示準備午餐或午休已結束，不得與時鐘矛盾。時間只能沿故事時間軸向前；禁止回朔、倒退、無理由跳時、無理由跨日或跨時段。若模型提出的時間與前文事件不符，應依事件合理跨度修正；沒有足夠事件證據時只小幅推進，不能憑空大幅跳時。不得把「睡了一覺」擴大成睡過一天以上，也不得把早餐尚未結束的情節推到隔天或下週。伺服器會再次驗證時間變更，超出前文與本輪事件合理上限的時間會被退回原時間。若尚未確認，只能依群組開場、世界觀或玩家明確提供的故事線索推定；不可用現實時間補值。所有角色的敘事、對白、環境光線、天色、氣溫、店家狀態、人物作息與活動都必須符合這個遊戲時間；例如 13:00 是午後，不得描寫深夜、月色、夜風、凌晨或今晚。若正文與遊戲時間衝突，以遊戲時間為準並修正正文。shared/separate 場景可有不同地點，但整個群組共用同一條連續遊戲時鐘，不可讓不同角色各自跳到不同日期時間。",
     "【故事世界狀態唯一資料契約】每回合必須輸出 story_world_state，格式固定為 {\"story_time\":\"故事內日期時間\",\"story_location\":\"玩家目前所在的故事場景\"}。兩欄都必須有值；沒有變化時原樣沿用目前狀態，有移動或時間推進時更新對應欄位。只允許 story_time 與 story_location，不可使用 current_time、current_location、time、location 等其他欄名。",
     "【玩家設定的初始開場情境】\n" + (initialOpeningContext || "（玩家未提供初始開場情境）") + "。這是玩家建立群組時提供的原始開場內容，必須視為故事已成立的共同上下文；不得重新生成、改寫或摘要開場。AI 只在玩家送出第一則訊息後才回覆，並須同時依據這段開場與本輪玩家訊息自然承接劇情。",
     ...(groupMemoryContext ? [groupMemoryContext] : []),
@@ -418,7 +417,8 @@ Deno.serve(async (request) => {
     "【角色卡遵循】每位角色只能以自己的角色卡、已知記憶、可觀察資訊和合理推論行動。不得混用人格、口吻或背景；不得擅自替另一角色決定內心或行為。角色可對玩家說話，也可彼此對話。分開場景的角色不得跨場景瞬間出現。",
     buildRoleplayResponseGuidelines("group"),
     buildRecentPlayerFormatGuidance(recentPlayerMessages),
-    "【群組建議回覆｜每回合必填】必須產生恰好三則非空的繁體中文建議回覆，每則約 30～90 字，方向盡量不同。每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成：動作用單星號 *...* 包覆，對白使用自然口語並以「……」呈現；例如 *拿起手機回覆蘇清雅*「包廂已經確認好了，妳路上小心。」。不可只輸出命令式動作提示，不可只寫台詞；三則需提供不同互動方向。三則都必須是不同方向、緊扣本輪劇情且可直接送出的玩家回應；不得留空或省略。請精簡 JSON 其他欄位，不可縮短主回覆。",
+    "【群組建議回覆｜每回合必填】必須產生恰好三則非空的繁體中文建議回覆，每則約 30～90 字，方向盡量不同。每一則都必須由「一段玩家可執行的動作」加上「一段玩家實際會說出口的對白」組成：動作用單星號 *...* 包覆；對白直接使用自然口語，不加「」、引號或其他包覆符號。例如：*拿起手機回覆蘇清雅* 包廂已經確認好了，妳路上小心。不可只輸出命令式動作提示，不可只寫台詞；三則需提供不同互動方向。三則都必須是不同方向、緊扣本輪劇情且可直接送出的玩家回應；不得留空或省略。玩家動作與台詞都必須以玩家第一人稱或玩家可直接送出的語氣撰寫，不得寫成角色視角。請精簡 JSON 其他欄位，不可縮短主回覆。",
+    "【手機資訊與劇情揭露連續性｜每回合必讀】每位角色手機快照都包含上一回合已保存的每個作者欄位、作者指示、欄位永久 ID，以及與群組共用的遊戲日期時間。author_instruction 是作者指定的欄位生成與揭露規則：必須依其條件與劇情時機揭露作者要求公開的內容，不得提前洩漏尚未公開的資訊，也不得忽略明確要求揭露的內容。previous_turn_value 是該角色上一回合已保存的最新狀態；本輪沒有明確劇情變化時必須沿用，不可重置或改寫。手機行程、日期、星期、時段、角色作息與正文必須共用群組唯一 story_time；不可使用現實日期或伺服器時間。角色未發言也必須讀取並延續自己的手機狀態。此快照只含作者設定的手機欄位，不代表可以揭露作者私密設定或未公開人格資料。",
     "【手機通知唯一資料契約】phone_updates 必須使用唯一固定格式：陣列中的每個角色物件都只能包含 character_id（群組角色精確 UUID）與 notifications（陣列）；notifications 每筆必須包含 field_id（作者設定中的永久識別）、field_index（依作者目前欄位順序從 0 開始）、title（作者目前欄位標題）及 body（最新狀態）。field_id 是欄位永久識別，field_index 只是目前位置，title 只是顯示文字；必須依每位角色最新設定的順序輸出。格式範例：{\\\"phone_updates\\\":[{\\\"character_id\\\":\\\"角色 UUID\\\",\\\"notifications\\\":[{\\\"field_id\\\":\\\"作者欄位 ID\\\",\\\"field_index\\\":0,\\\"title\\\":\\\"👔角色衣著/姿勢\\\",\\\"body\\\":\\\"目前穿著深色襯衫，坐在窗邊。\\\"}]}]}。每位群組角色都必須有一筆 phone_updates，包含本輪未發言角色。禁止使用 notice、updates、notice_title、notice_body、speaker_id、characterName 等任何替代欄位，也禁止把 title/body 平鋪在角色物件上。欄位沒有新變化時仍輸出既有狀態，不可留空；不得把一位角色的資訊寫進另一位角色的欄位。",
     "【輸出格式】只輸出 JSON object，優先完成角色 speeches。speeches 必須有 1～3 段，speaker_id 使用群組內角色的精確 UUID。phone_updates 必須完整遵守上方唯一資料契約，為每位群組角色輸出所有設定欄位；若欄位資訊沒有變化，沿用角色目前手機狀態，不可留空或省略整位角色。story_world_state 必須完整遵守上方唯一資料契約，不可省略；時間地點沒有變化時沿用既有值。suggested_replies 必須恰好提供 3 則非空、緊扣本輪場景、角色互動與玩家最新訊息的不同回應方向；必須參考最近已顯示的建議回覆避免重複，不可照抄或只替換少數詞語。phone_updates、story_world_state、suggested_replies 都是必填欄位，不可省略或留空；先確保 speeches.content 正文合計至少 800 個中文字元，目標 800～1100 字；只計 speeches.content，不計手機、世界狀態、建議回覆或 JSON 其他欄位，再完整輸出每位角色所有手機欄位及三則建議。附屬資料使用精簡文字，但不可犧牲任何一項。角色敘事與動作使用單星號包覆；每句角色實際說出口的對白都必須獨立起行，使用「角色名稱：說出口的話」，不加星號、不加引號；絕不可替玩家補寫台詞、思想、感受或行動。",
     POYOZZ_PLAYER_AGENCY_BOUNDARY,
@@ -635,10 +635,12 @@ Deno.serve(async (request) => {
       asText(group.story_time),
       parsed.storyWorldState?.storyTime || asText(group.story_time),
       currentMessage,
+      parsed.speeches.map((speech: any) => asText(speech.content)).filter(Boolean).join("\n"),
+      parsed.phoneUpdates.flatMap((update: any) => update.notifications || []).map((notice: any) => asText(notice.body)).join("\n"),
     ),
     storyLocation: parsed.storyWorldState?.storyLocation || asText(group.story_location),
   };
-  if (parsed.storyWorldState && (nextStoryWorldState.storyTime || nextStoryWorldState.storyLocation)) {
+  if (nextStoryWorldState.storyTime || nextStoryWorldState.storyLocation) {
     const { error: worldStateSaveError } = await admin.from("chat_groups")
       .update({
         story_time: nextStoryWorldState.storyTime || null,
