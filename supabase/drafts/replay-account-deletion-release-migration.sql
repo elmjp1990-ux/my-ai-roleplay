@@ -19,6 +19,9 @@ BEGIN;
 \echo 'Applying account-preservation, character archival and chat-photo retention migration'
 \i supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql
 
+\echo 'Applying durable R2 reference cleanup queue migration'
+\i supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql
+
 -- Disposable-only no-op wrapper for the schedule queue side effect invoked by
 -- active save_character_schedules() tests. The real worker queue is outside this
 -- deliberately partial fixture; hosted TEST behavior is verified separately.
@@ -63,6 +66,10 @@ CREATE TABLE IF NOT EXISTS public.character_profile_organization_jobs (
 
 \echo 'Verify effective lease table/RPC privileges'
 \i supabase/drafts/test-account-deletion-worker-lease-security.sql
+\echo 'Verify stale worker fencing after lease reclaim and expiry'
+\i supabase/drafts/test-account-deletion-worker-lease-fencing.sql
+\echo 'Verify R2 reference-cleanup queue retry, reclaim, completion and quarantine lifecycle'
+\i supabase/drafts/test-account-deletion-reference-cleanup-lifecycle.sql
 
 \echo 'Run account-deletion schedule read/write freeze behavior'
 \i supabase/drafts/test-account-deletion-character-schedule-write-freeze.sql
