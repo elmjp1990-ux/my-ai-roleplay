@@ -9291,43 +9291,106 @@ function renderProfile() {
         <span class="small muted">任務中心</span>
       </div>
       <p class="small muted" style="margin:0">完成每日互動、每週挑戰，累積專屬銀幣獎勵與永久成就。</p>
-      <div class="row between" style="align-items:center;gap:8px"><strong>今日任務進度</strong><span class="small muted">進度同步準備中</span></div>
-      <div role="progressbar" aria-label="今日任務進度尚未啟用" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:7px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:0;height:100%;border-radius:99px;background:#c4a36a"></div></div>
+      <div class="row between" style="align-items:center;gap:8px"><strong>今日任務進度</strong><span class="small muted" data-heartbeat-preview-count>讀取中…</span></div>
+      <div role="progressbar" data-heartbeat-preview-progress aria-label="今日任務進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:7px;border-radius:99px;background:var(--panel2);overflow:hidden"><div data-heartbeat-preview-fill style="width:0;height:100%;border-radius:99px;background:#c4a36a"></div></div>
       <button type="button" class="primary" data-action="heartbeat-tasks" style="width:100%;min-height:44px">查看全部任務　›</button>
     </section>
     <section class="panel stack profile-wallet-panel" style="gap:12px">${renderTopupMembershipCard(u.totalTopupTwd,monthlyStatus)}<div class="row between"><span>鑽石數量</span><strong><img class="poyozz-diamond-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2F%25E7%25B4%25AB%25E7%25BE%2585%25E8%2598%25AD%25E5%25B9%25BB%25E5%25BD%25A9%25E9%2591%25BD%25E7%259F%25B3%25E6%25B0%25B4%25E6%2599%25B6.png&w=512&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.diamonds || 0).toLocaleString()}</strong></div><div class="row between"><span>銀幣數量</span><strong><img class="poyozz-silver-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.silver || 0).toLocaleString()}</strong></div><button data-action="ledger" style="width:100%">花費日誌與交易紀錄</button></section>
     <section class="stack" style="gap:0"><button class="profile-setting" data-action="personas"><span><strong>人設管理</strong><small></small></span><span>›</span></button><button class="profile-setting" data-action="nav" data-page="followed-authors" aria-label="查看喜愛作者"><span><strong>喜愛作者</strong><small>查看追蹤的作者與最新角色</small></span><span>›</span></button><button class="profile-setting" data-action="theme-setting"><span><strong>版面顏色</strong><small>目前：${state.theme === 'day' ? '白天' : '黑夜'}</small></span><span>›</span></button><button class="profile-setting" data-action="birthdate"><span><strong>出生日期</strong><small>${e(u.birthdate || '尚未設定')}</small></span><span>›</span></button><button class="profile-setting" data-action="bug"><span><strong>BUG 回報</strong><small>回報網站問題</small></span><span>›</span></button><div style="padding:16px 0 8px"><button data-action="logout" class="primary" style="width:100%;min-height:46px">登出帳號</button><p style="margin:14px 0 0;text-align:center"><button type="button" data-action="delete-account" style="border:0;background:transparent;padding:6px 10px;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px">刪除帳號</button></p></div></section>
   </div>`;
   void refreshDailyCheckinCard();
+  void refreshHeartbeatTaskProgress({silent:true});
 }
-function renderHeartbeatTasksPage() {
-  const daily = [
-    ['日常陪伴','成功完成 20 次 AI 聊天回覆',8],
-    ['留下心意','發表 1 則有效公開留言',2],
-    ['分享心動','成功分享 1 次角色或內容',2],
-    ['命運相遇','完成 1 次相遇互動',2]
-  ];
-  const weekly = [
-    ['陪伴不間斷','一週成功完成 100 次 AI 聊天回覆',20],
-    ['心意累積','在 3 個不同日期留下有效留言',10],
-    ['分享日常','成功分享 3 次',10],
-    ['每週相伴','完成 5 天每日任務',20]
-  ];
-  const achievements = [
-    ['初次心動','首次成功完成聊天',5],
-    ['熟悉彼此','累計聊天 100 次',20],
-    ['默契漸深','累計聊天 500 次',50],
-    ['心意相通','累計聊天 1,000 次',100],
-    ['初次留言','首次發表有效公開留言',10],
-    ['人氣創作者','累計發表 10 則有效留言',30],
-    ['分享心意','首次成功分享',10],
-    ['初次創作','首次成功建立並公開發布角色',100],
-    ['創作達人','累計成功公開發布 5 個角色',200]
-  ];
-  const rows = (items) => items.map(([name,description,reward]) =>
-    '<article class="panel" style="padding:13px 14px;display:grid;gap:6px"><div class="row between" style="gap:10px"><strong>'+e(name)+'</strong><strong style="white-space:nowrap;color:#c4a36a">+'+reward+' 銀幣</strong></div><p class="small muted" style="margin:0">'+e(description)+'</p><div class="row between"><span class="small muted">進度服務建置中</span><span class="small muted">尚未開放領取</span></div><div aria-hidden="true" style="height:6px;border-radius:99px;background:var(--panel2)"></div></article>'
-  ).join('');
-  $('view').innerHTML = '<div class="stack form-width" style="gap:16px"><div class="row between" style="align-items:center"><div><div class="explore-eyebrow">HEARTBEAT JOURNEY</div><h1 style="margin:4px 0 0">心動日常</h1></div><button type="button" data-action="nav" data-page="profile">返回我的</button></div><p class="small muted" style="margin:0">每天一點陪伴，累積每一份心意。</p><section class="stack" style="gap:10px"><h2 style="margin:0">每日任務</h2>'+rows(daily)+'</section><section class="stack" style="gap:10px"><h2 style="margin:0">每週挑戰</h2>'+rows(weekly)+'</section><section class="stack" style="gap:10px"><h2 style="margin:0">永久成就</h2>'+rows(achievements)+'</section><p class="small muted" style="margin:0">目前先完成任務介面與獎勵規格展示；進度統計、後端驗證及領獎功能尚未啟用，因此不會發放銀幣。</p></div>';
+function getHeartbeatTaskProgressCache(uid) {
+  const cache=window.heartbeatTaskProgressCache;
+  return cache?.uid===uid&&cache.data ? cache.data : null;
+}
+function updateHeartbeatTaskPreview(progress) {
+  const card=document.querySelector('.heartbeat-daily-preview');
+  if(!card)return;
+  const count=card.querySelector('[data-heartbeat-preview-count]');
+  const bar=card.querySelector('[data-heartbeat-preview-progress]');
+  const fill=card.querySelector('[data-heartbeat-preview-fill]');
+  const completed=Math.max(0,Number(progress?.daily_completed_count)||0);
+  const total=Math.max(1,Number(progress?.daily_total)||3);
+  const percent=Math.max(0,Math.min(100,Number(progress?.daily_progress_percent)||0));
+  if(count)count.textContent=progress?completed+'/'+total+' 項完成':'讀取中…';
+  if(bar)bar.setAttribute('aria-valuenow',String(percent));
+  if(fill)fill.style.width=percent+'%';
+}
+async function refreshHeartbeatTaskProgress(options={}) {
+  const uid=currentUser()?.uid;
+  const client=window.mySupabase;
+  if(!uid||!client||uid==='demo-local-account')return null;
+  const cached=getHeartbeatTaskProgressCache(uid);
+  if(cached&&!options.force){updateHeartbeatTaskPreview(cached);return cached;}
+  if(window.heartbeatTaskProgressRequest?.uid===uid)return window.heartbeatTaskProgressRequest.promise;
+  const promise=(async()=>{
+    const {data,error}=await client.rpc('get_heartbeat_task_progress');
+    if(error)throw error;
+    if(currentUser()?.uid!==uid)return null;
+    if(!data||!Array.isArray(data.tasks))throw new Error('任務進度資料格式不正確');
+    window.heartbeatTaskProgressCache={uid,data,cachedAt:Date.now()};
+    updateHeartbeatTaskPreview(data);
+    if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
+    return data;
+  })();
+  window.heartbeatTaskProgressRequest={uid,promise};
+  try{return await promise;}
+  catch(error){
+    console.error('心動日常進度讀取失敗：',error);
+    if(route?.page==='tasks'){
+      const target=$('heartbeat-task-status');
+      if(target)target.textContent='任務進度暫時無法載入，請稍後重試。';
+    }
+    if(!options.silent)toast('心動日常進度讀取失敗，請稍後再試。');
+    return null;
+  }finally{
+    if(window.heartbeatTaskProgressRequest?.promise===promise)window.heartbeatTaskProgressRequest=null;
+  }
+}
+function renderHeartbeatTasksPage(options={}) {
+  const uid=currentUser()?.uid;
+  const progress=getHeartbeatTaskProgressCache(uid);
+  const tasks=Array.isArray(progress?.tasks)?progress.tasks:[];
+  const periodOrder=['daily','weekly','permanent'];
+  const sectionInfo={
+    daily:{title:'每日任務',description:'每日台灣時間 00:00 重置'},
+    weekly:{title:'每週挑戰',description:'每週一台灣時間 00:00 重置'},
+    permanent:{title:'永久成就',description:'達成後可領取一次性獎勵'}
+  };
+  const rows=(period)=>tasks.filter(task=>task.period===period).map(task=>{
+    const target=Math.max(1,Number(task.target)||1);
+    const value=Math.max(0,Number(task.progress)||0);
+    const percent=Math.max(0,Math.min(100,Math.round(value/target*100)));
+    const status=task.enabled===false?'分享功能尚未開放':
+      task.claimed?'已領取':task.claimable?'完成！可領取':value+'/'+target+' · 進行中';
+    const action=task.claimable
+      ? '<button type="button" class="primary" data-action="heartbeat-claim-task" data-id="'+e(task.id)+'" style="min-height:36px;padding:7px 14px;white-space:nowrap">領取 +'+Number(task.reward||0)+' 銀幣</button>'
+      : task.claimed?'<span class="small muted">已領取</span>':
+        task.enabled===false?'<span class="small muted">尚未開放</span>':'<span class="small muted">'+e(status)+'</span>';
+    return '<article class="panel heartbeat-task-item" style="padding:13px 14px;display:grid;gap:8px">'+
+      '<div class="row between" style="gap:10px;align-items:center"><strong>'+e(task.title||'任務')+'</strong><strong style="white-space:nowrap;color:#c4a36a">+'+Number(task.reward||0)+' 銀幣</strong></div>'+
+      '<p class="small muted" style="margin:0">'+e(task.description||'')+'</p>'+
+      '<div class="row between" style="gap:8px;align-items:center"><span class="small muted">'+e(status)+'</span>'+action+'</div>'+
+      '<div role="progressbar" aria-label="'+e(task.title||'任務')+'進度" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+Math.min(value,target)+'" style="height:6px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:'+percent+'%;height:100%;border-radius:99px;background:#c4a36a"></div></div>'+
+      '</article>';
+  }).join('');
+  const completed=Math.max(0,Number(progress?.daily_completed_count)||0);
+  const total=Math.max(1,Number(progress?.daily_total)||3);
+  const percent=Math.max(0,Math.min(100,Number(progress?.daily_progress_percent)||0));
+  const sections=periodOrder.map(period=>{
+    const info=sectionInfo[period];
+    const content=progress?rows(period):'<article class="panel small muted" style="padding:16px">正在同步任務進度…</article>';
+    return '<section class="stack" style="gap:10px"><div class="row between" style="align-items:flex-end;gap:10px"><div><h2 style="margin:0">'+info.title+'</h2><p class="small muted" style="margin:3px 0 0">'+info.description+'</p></div></div>'+(content||'<p class="small muted">目前沒有可顯示的任務。</p>')+'</section>';
+  }).join('');
+  $('view').innerHTML='<div class="stack form-width" style="gap:16px">'+
+    '<div class="row between" style="align-items:center"><div><div class="explore-eyebrow">HEARTBEAT JOURNEY</div><h1 style="margin:4px 0 0">心動日常</h1></div><button type="button" data-action="nav" data-page="profile">返回我的</button></div>'+
+    '<p class="small muted" style="margin:0">每天一點陪伴，累積每一份心意。</p>'+
+    '<section class="panel stack" style="gap:8px"><div class="row between"><strong>今日任務進度</strong><strong>'+completed+'/'+total+'</strong></div><div role="progressbar" aria-label="今日任務完成比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" style="height:8px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:'+percent+'%;height:100%;border-radius:99px;background:#c4a36a"></div></div><span id="heartbeat-task-status" class="small muted">'+(progress?'已同步最新進度':'正在同步任務進度…')+'</span></section>'+
+    sections+
+    '<p class="small muted" style="margin:0">任務依伺服器驗證的聊天、留言、相遇與公開角色紀錄計算。分享任務尚未開放，完成後不會提前發放獎勵。</p></div>';
+  if(!progress&&!options.skipRefresh)void refreshHeartbeatTaskProgress({silent:true,force:true});
 }
 function getDailyCheckinStatusCache(uid) {
   if(!uid)return null;
@@ -11046,6 +11109,31 @@ document.addEventListener('click',async event => {
       case 'heartbeat-tasks':
         go({page:'tasks'});
         break;
+      case 'heartbeat-claim-task': {
+        const taskId=button.dataset.id;
+        const uid=state.account?.uid;
+        if(!uid||!window.mySupabase||!taskId){toast('請先登入後再領取任務獎勵。');break;}
+        button.disabled=true;
+        const {data,error}=await window.mySupabase.rpc('claim_heartbeat_task',{p_task_id:taskId});
+        if(error){
+          console.error('心動日常獎勵領取失敗：',error);
+          toast(error.message?.includes('task_not_completed')?'任務尚未完成，暫時無法領取。':'獎勵領取失敗，請稍後再試。');
+          button.disabled=false;
+          break;
+        }
+        const result=Array.isArray(data)?data[0]:data;
+        if(result?.status==='granted'){
+          state.account.silver=Number(result.silver_balance??state.account.silver??0);
+          persist();
+          toast('領取成功，獲得 '+Number(result.reward||0)+' 銀幣！');
+          await loadWalletLedger('silver');
+        }else{
+          toast('這項任務獎勵已經領取過了。');
+        }
+        await refreshHeartbeatTaskProgress({force:true,silent:true});
+        if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
+        break;
+      }
       case 'daily-checkin': {
         if (!window.mySupabase || !state.account?.uid || state.account.uid === 'demo-local-account') {
           toast('請先登入已連線的測試帳號，再進行每日簽到。');
