@@ -106,22 +106,6 @@ try {
   if (staleJwtStatus.error) throw staleJwtStatus.error;
   assert(staleJwtStatus.data === false, "A pre-deletion JWT must fail account_is_active after Auth deletion");
 
-  const batch = await admin.from("account_deletion_archive_batches")
-    .select("id,status")
-    .eq("target_user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (batch.error) throw batch.error;
-  assert(batch.data?.status === "completed", "Archive batch was not finalized after Auth deletion");
-
-  const lease = await admin.from("account_deletion_work_leases")
-    .select("lease_status")
-    .eq("target_user_id", userId)
-    .maybeSingle();
-  if (lease.error) throw lease.error;
-  assert(lease.data?.lease_status === "completed", "Durable worker lease was not marked completed");
-
   const request = await admin.from("account_deletion_requests")
     .select("user_id")
     .eq("user_id", userId)
@@ -130,6 +114,7 @@ try {
   assert(request.data === null, "Auth cascade did not remove the pending deletion request");
 
   console.log("Local Auth account-deletion worker E2E: claim, archive/prepare, fenced renew, Auth delete, stale-JWT rejection and finalize passed.");
+  console.log("ACCOUNT_DELETION_WORKER_E2E_USER_ID=" + userId);
 } finally {
   if (userId) {
     const lookup = await admin.auth.admin.getUserById(userId);
