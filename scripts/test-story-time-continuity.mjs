@@ -112,6 +112,39 @@ assert.equal(resolveStoryTimeContinuity("星期三 23:58", "星期三 23:58", "�
 
 assert.equal(resolveStoryTimeContinuity(fridayNight, "2026-12-11T20:10:00+08:00", "我們繼續聊天。", "大約過了十分鐘。"), "2026-12-11T20:10:00+08:00");
 assert.equal(resolveStoryTimeContinuity(fridayNight, fridayNight, "我們繼續聊天。", "大概過了十幾分鐘。"), "2026-12-11T20:15:00+08:00");
+
+// An exact local time stated in the generated scene must not be discarded by
+// the ordinary five-minute turn cap (the reported lunch-time regression).
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T09:31:00+08:00",
+    "2026-12-31T13:20:00+08:00",
+    "你那邊處理得順利嗎？下午的會議資料我已經準備好了。",
+    "你吃完午餐後整理好資料，看了一眼時鐘——下午一點二十分。",
+  ),
+  "2026-12-31T13:20:00+08:00",
+  "A structured clock matching an explicit afternoon time in the narration must be preserved.",
+);
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T09:31:00+08:00",
+    "2026-12-31T13:20:00+08:00",
+    "我們繼續聊天。",
+    "他看了一眼時鐘——下午一點十分。",
+  ),
+  "2026-12-31T09:36:00+08:00",
+  "A mismatched narrated clock must not authorize a larger jump.",
+);
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T09:31:00+08:00",
+    "2027-01-02T13:20:00+08:00",
+    "我們繼續聊天。",
+    "看了一眼時鐘——下午一點二十分。",
+  ),
+  "2026-12-31T09:36:00+08:00",
+  "An explicit clock must not authorize an unexplained multi-day jump.",
+);
 const storyEnvelopeSource = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "utf8");
 const groupTurnSource = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
 assert.match(storyEnvelopeSource, /options\.currentStoryWorldState\?\.story_time[\s\S]*?resolveStoryTimeContinuity/,
