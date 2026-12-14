@@ -11132,7 +11132,7 @@ document.addEventListener('click',async event => {
         if(!uid||!client||uid==='demo-local-account'){toast('請先登入後再分享。');break;}
         if(state.account?.accountDeletionPending){toast('帳號刪除申請處理期間無法進行此操作。');break;}
         button.disabled=true;
-        const shareUrl=window.location.href;
+        const shareUrl=window.location.origin;
         let shareStarted=false;
         try{
           if(typeof navigator.share==='function'){
