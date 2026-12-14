@@ -9291,7 +9291,7 @@ function renderProfile() {
         <span class="small muted">任務中心</span>
       </div>
       <p class="small muted" style="margin:0">完成每日互動、每週挑戰，累積專屬銀幣獎勵與永久成就。</p>
-      <div class="row between" style="align-items:center;gap:8px"><strong>今日任務進度</strong><span class="small muted" data-heartbeat-preview-count>讀取中…</span></div>
+      <div class="row between" style="align-items:center;gap:8px"><strong>今日任務進度</strong><span class="small muted" data-heartbeat-preview-count style="color:#a78bfa">讀取中…</span></div>
       <div role="progressbar" data-heartbeat-preview-progress aria-label="今日任務進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:7px;border-radius:99px;background:var(--panel2);overflow:hidden"><div data-heartbeat-preview-fill style="width:0;height:100%;border-radius:99px;background:#a78bfa"></div></div>
       <button type="button" class="primary" data-action="heartbeat-tasks" style="width:100%;min-height:44px">查看全部任務　›</button>
     </section>
@@ -9369,11 +9369,11 @@ function renderHeartbeatTasksPage(options={}) {
     const action=task.claimable
       ? '<button type="button" class="primary" data-action="heartbeat-claim-task" data-id="'+e(task.id)+'" style="min-height:36px;padding:7px 14px;white-space:nowrap">領取</button>'
       : task.claimed?'<span class="small muted">已領取</span>':
-        task.enabled===false?'<span class="small muted">尚未開放</span>':'<span class="small muted">'+e(status)+'</span>';
+        task.enabled===false?'<span class="small muted">尚未開放</span>':'<span class="small muted" style="color:#a78bfa">'+e(status)+'</span>';
     return '<article class="panel heartbeat-task-item" style="padding:13px 14px;display:grid;gap:8px">'+
       '<div class="row between" style="gap:10px;align-items:center"><strong>'+e(task.title||'任務')+'</strong><strong class="heartbeat-reward-amount" style="white-space:nowrap;color:#a78bfa">'+Number(task.reward||0)+' <img src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="銀幣" width="18" height="18" style="width:18px;height:18px;vertical-align:-4px"></strong></div>'+
       '<p class="small muted" style="margin:0">'+e(task.description||'')+'</p>'+
-      '<div class="row between" style="gap:8px;align-items:center"><span class="small muted">'+e(status)+'</span>'+action+'</div>'+
+      '<div class="row between" style="gap:8px;align-items:center"><span class="small muted" style="color:#a78bfa">'+e(status)+'</span>'+action+'</div>'+
       '<div role="progressbar" aria-label="'+e(task.title||'任務')+'進度" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+Math.min(value,target)+'" style="height:6px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:'+percent+'%;height:100%;border-radius:99px;background:#a78bfa"></div></div>'+
       '</article>';
   }).join('');
