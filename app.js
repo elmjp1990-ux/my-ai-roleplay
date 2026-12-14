@@ -9541,6 +9541,14 @@ async function loadWalletLedger(currency) {
   const { data: photoChatRows, error: photoChatError } = await client.rpc('get_my_memory_photo_transaction_chat_names');
   if (photoChatError) console.warn('讀取拍照交易聊天室名稱失敗：', photoChatError.message);
   const photoChatNames = new Map((photoChatRows || []).map(item => [item.reference_id, item.chat_name]));
+  // Heartbeat reward transactions store the task ID as reference_id; resolve it
+  // against the authenticated user's task catalog so the ledger shows a name.
+  let heartbeatTaskNames = new Map();
+  if (currency === 'silver' && walletRows.some(row => row.biz_type === 'heartbeat_task_reward')) {
+    const { data: heartbeatProgress, error: heartbeatProgressError } = await client.rpc('get_heartbeat_task_progress');
+    if (heartbeatProgressError) console.warn('讀取心動日常任務名稱失敗：', heartbeatProgressError.message);
+    heartbeatTaskNames = new Map((heartbeatProgress?.tasks || []).map(task => [String(task.id), String(task.title || '心動日常任務')]));
+  }
 
   const selectedType = currency === 'silver' ? 'silver_coins' : 'diamonds';
   let runningBalance = Number(currency === 'silver'
@@ -9566,6 +9574,7 @@ async function loadWalletLedger(currency) {
           purchase: '購買',
           test_diamond_purchase: '鑽石儲值',
           diamond_first_purchase_bonus: '首儲優惠贈鑽',
+          heartbeat_task_reward: heartbeatTaskNames.get(String(row.reference_id || '')) ? '心動日常｜' + heartbeatTaskNames.get(String(row.reference_id || '')) : '心動日常任務獎勵',
           admin_adjustment: '餘額調整'
         })[row.biz_type] || row.biz_type || '錢包交易';
         const characterName = roleNames.get(row.reference_id);
