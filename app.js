@@ -3780,7 +3780,7 @@ function render() {
   document.body.classList.toggle('encounter-mode-active', encounterRouteActive);
   if ($('modal').open) $('modal').close();
   const allowed = ['citymap','home','detail','session-detail','author','chat','conversation','group','create',
-    'editor','ai','notifications','favorites','followed-authors','shop','profile','album'];
+    'editor','ai','notifications','favorites','followed-authors','shop','profile','tasks','album'];
   if (!allowed.includes(route.page)) route = {page:'home'};
 
   if (!['citymap','home','detail','author','shop'].includes(route.page) && !currentUser()) {
@@ -3831,6 +3831,7 @@ function render() {
     case 'editor':renderEditor();break;
     case 'ai':renderAI();break;
     case 'notifications':renderNotifications();break;
+    case 'tasks':renderHeartbeatTasksPage();break;
     case 'favorites':renderFavorites();break;
     case 'followed-authors':void renderFollowedAuthors();break;
     case 'shop':renderShop();break;
@@ -9284,10 +9285,49 @@ function renderProfile() {
     <section class="panel stack" style="gap:14px"><div class="profile-account-header"><div class="row" style="align-items:center;min-width:0;gap:12px">${avatar(u)}<div style="min-width:0;padding-right:56px"><div class="small muted">個人帳號</div><h2 style="margin:3px 0;overflow-wrap:anywhere">${e(u.nickname)}</h2><button class="author-link" data-action="author" data-id="${e(u.uid)}">@${e(u.nickname)}</button><p class="small muted" style="margin:6px 0;overflow-wrap:anywhere">UID：${e(u.uid)}</p></div></div><button class="profile-edit-button" data-action="edit-profile">⚙ 編輯</button></div><div><h3 style="margin-bottom:4px">帳號簡介</h3><p class="prose muted bio-scroll" style="margin:0">${e(u.bio || '尚未填寫')}</p></div></section>
 
     <section class="panel stack" id="daily-checkin-card" style="gap:12px;min-height:190px">${getDailyCheckinStatusCache(state.account?.uid)?.data ? renderDailyCheckinMarkup(getDailyCheckinStatusCache(state.account?.uid).data) : '<div class="row between" style="align-items:center;gap:8px"><h2 style="margin:0">每日簽到</h2><span class="small muted" style="white-space:nowrap">讀取中…</span></div><div aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">'+Array.from({length:7},()=>'<div style="height:56px;border:1px solid var(--border);border-radius:10px;opacity:.35"></div>').join('')+'</div><button type="button" disabled aria-disabled="true" style="width:100%;min-height:44px;opacity:.55">讀取簽到狀態…</button><p class="small muted" style="margin:0">每日於台灣時間 00:00 更新簽到日。</p>'}</section>
+    <section class="panel stack heartbeat-daily-preview" aria-labelledby="heartbeat-daily-title" style="gap:12px">
+      <div class="row between" style="align-items:center;gap:10px">
+        <div><div class="explore-eyebrow">HEARTBEAT JOURNEY</div><h2 id="heartbeat-daily-title" style="margin:3px 0 0">心動日常</h2></div>
+        <span class="small muted">任務中心</span>
+      </div>
+      <p class="small muted" style="margin:0">完成每日互動、每週挑戰，累積專屬銀幣獎勵與永久成就。</p>
+      <div class="row between" style="align-items:center;gap:8px"><strong>今日任務進度</strong><span class="small muted">進度同步準備中</span></div>
+      <div role="progressbar" aria-label="今日任務進度尚未啟用" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:7px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:0;height:100%;border-radius:99px;background:#c4a36a"></div></div>
+      <button type="button" class="primary" data-action="heartbeat-tasks" style="width:100%;min-height:44px">查看全部任務　›</button>
+    </section>
     <section class="panel stack profile-wallet-panel" style="gap:12px">${renderTopupMembershipCard(u.totalTopupTwd,monthlyStatus)}<div class="row between"><span>鑽石數量</span><strong><img class="poyozz-diamond-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2F%25E7%25B4%25AB%25E7%25BE%2585%25E8%2598%25AD%25E5%25B9%25BB%25E5%25BD%25A9%25E9%2591%25BD%25E7%259F%25B3%25E6%25B0%25B4%25E6%2599%25B6.png&w=512&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.diamonds || 0).toLocaleString()}</strong></div><div class="row between"><span>銀幣數量</span><strong><img class="poyozz-silver-icon" src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async"> ${Number(u.silver || 0).toLocaleString()}</strong></div><button data-action="ledger" style="width:100%">花費日誌與交易紀錄</button></section>
     <section class="stack" style="gap:0"><button class="profile-setting" data-action="personas"><span><strong>人設管理</strong><small></small></span><span>›</span></button><button class="profile-setting" data-action="nav" data-page="followed-authors" aria-label="查看喜愛作者"><span><strong>喜愛作者</strong><small>查看追蹤的作者與最新角色</small></span><span>›</span></button><button class="profile-setting" data-action="theme-setting"><span><strong>版面顏色</strong><small>目前：${state.theme === 'day' ? '白天' : '黑夜'}</small></span><span>›</span></button><button class="profile-setting" data-action="birthdate"><span><strong>出生日期</strong><small>${e(u.birthdate || '尚未設定')}</small></span><span>›</span></button><button class="profile-setting" data-action="bug"><span><strong>BUG 回報</strong><small>回報網站問題</small></span><span>›</span></button><div style="padding:16px 0 8px"><button data-action="logout" class="primary" style="width:100%;min-height:46px">登出帳號</button><p style="margin:14px 0 0;text-align:center"><button type="button" data-action="delete-account" style="border:0;background:transparent;padding:6px 10px;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px">刪除帳號</button></p></div></section>
   </div>`;
   void refreshDailyCheckinCard();
+}
+function renderHeartbeatTasksPage() {
+  const daily = [
+    ['日常陪伴','成功完成 20 次 AI 聊天回覆',8],
+    ['留下心意','發表 1 則有效公開留言',2],
+    ['分享心動','成功分享 1 次角色或內容',2],
+    ['命運相遇','完成 1 次相遇互動',2]
+  ];
+  const weekly = [
+    ['陪伴不間斷','一週成功完成 100 次 AI 聊天回覆',20],
+    ['心意累積','在 3 個不同日期留下有效留言',10],
+    ['分享日常','成功分享 3 次',10],
+    ['每週相伴','完成 5 天每日任務',20]
+  ];
+  const achievements = [
+    ['初次心動','首次成功完成聊天',5],
+    ['熟悉彼此','累計聊天 100 次',20],
+    ['默契漸深','累計聊天 500 次',50],
+    ['心意相通','累計聊天 1,000 次',100],
+    ['初次留言','首次發表有效公開留言',10],
+    ['人氣創作者','累計發表 10 則有效留言',30],
+    ['分享心意','首次成功分享',10],
+    ['初次創作','首次成功建立並公開發布角色',100],
+    ['創作達人','累計成功公開發布 5 個角色',200]
+  ];
+  const rows = (items) => items.map(([name,description,reward]) =>
+    '<article class="panel" style="padding:13px 14px;display:grid;gap:6px"><div class="row between" style="gap:10px"><strong>'+e(name)+'</strong><strong style="white-space:nowrap;color:#c4a36a">+'+reward+' 銀幣</strong></div><p class="small muted" style="margin:0">'+e(description)+'</p><div class="row between"><span class="small muted">進度服務建置中</span><span class="small muted">尚未開放領取</span></div><div aria-hidden="true" style="height:6px;border-radius:99px;background:var(--panel2)"></div></article>'
+  ).join('');
+  $('view').innerHTML = '<div class="stack form-width" style="gap:16px"><div class="row between" style="align-items:center"><div><div class="explore-eyebrow">HEARTBEAT JOURNEY</div><h1 style="margin:4px 0 0">心動日常</h1></div><button type="button" data-action="nav" data-page="profile">返回我的</button></div><p class="small muted" style="margin:0">每天一點陪伴，累積每一份心意。</p><section class="stack" style="gap:10px"><h2 style="margin:0">每日任務</h2>'+rows(daily)+'</section><section class="stack" style="gap:10px"><h2 style="margin:0">每週挑戰</h2>'+rows(weekly)+'</section><section class="stack" style="gap:10px"><h2 style="margin:0">永久成就</h2>'+rows(achievements)+'</section><p class="small muted" style="margin:0">目前先完成任務介面與獎勵規格展示；進度統計、後端驗證及領獎功能尚未啟用，因此不會發放銀幣。</p></div>';
 }
 function getDailyCheckinStatusCache(uid) {
   if(!uid)return null;
@@ -11003,6 +11043,9 @@ document.addEventListener('click',async event => {
       }
       case 'fullscreen':
         await $('modal').querySelector('img')?.requestFullscreen?.();break;
+      case 'heartbeat-tasks':
+        go({page:'tasks'});
+        break;
       case 'daily-checkin': {
         if (!window.mySupabase || !state.account?.uid || state.account.uid === 'demo-local-account') {
           toast('請先登入已連線的測試帳號，再進行每日簽到。');
