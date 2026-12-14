@@ -48,6 +48,14 @@ BEGIN
     RAISE EXCEPTION 'claim_must_return_first_fenced_lease';
   END IF;
 
+  -- Legacy unfenced RPC overloads must fail closed for old worker versions.
+  IF public.complete_account_deletion_reference_cleanup_job(v_claim.id) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'legacy_unfenced_completion_must_be_rejected';
+  END IF;
+  IF public.fail_account_deletion_reference_cleanup_job(v_claim.id,'legacy_unfenced_failure') IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'legacy_unfenced_failure_must_be_rejected';
+  END IF;
+
   v_failed := public.fail_account_deletion_reference_cleanup_job(
     v_claim.id,v_claim.lease_token,v_claim.lease_generation,'synthetic_r2_failure'
   );
