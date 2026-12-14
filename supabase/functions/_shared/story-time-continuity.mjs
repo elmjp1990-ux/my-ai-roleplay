@@ -34,8 +34,15 @@ function storyTimeEvidence(...sources) {
   return sources.map(value => String(value || "").normalize("NFKC")).join("\n");
 }
 
+function removeClockTimeMentions(text) {
+  return String(text || "")
+    .replace(/(?:上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\\s*(?:\\d{1,2}|[零〇一二兩两三四五六七八九十]+)\\s*(?:點|点|時|时)\\s*(?:(?:\\d{1,2}|[零〇一二兩两三四五六七八九十]+)\\s*分)?/gu, " ")
+    .replace(/(?:上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\\s*\\d{1,2}\\s*[:：]\\s*\\d{2}/gu, " ");
+}
+
 function explicitDurationMinutes(text) {
-  const match = text.match(/(?:(?:大約|大概|約莫)?\s*(?:等了?|過了|經過|经过)?\s*)(十幾|十多|\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
+  const evidence = removeClockTimeMentions(text);
+  const match = evidence.match(/(?:(?:大約|大概|約莫)?\s*(?:等了?|過了|經過|经过)?\s*)(十幾|十多|\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
   if (!match) return 0;
   const amount = match[1] === "十幾" || match[1] === "十多" ? 15 : chineseNumber(match[1]);
   if (amount === null || amount <= 0) return 0;
@@ -56,7 +63,7 @@ function inferredEventMinimumMinutes(text) {
 }
 
 function allowedAdvanceMinutes(...sources) {
-  const text = storyTimeEvidence(...sources);
+  const text = removeClockTimeMentions(storyTimeEvidence(...sources));
   const explicitDuration = text.match(/(?:(?:大約|大概|約莫)?\s*(?:等了?|過了|經過|经过)?\s*)(十幾|十多|\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时|天|日)/u);
   if (explicitDuration) {
     const amount = explicitDuration[1] === "十幾" || explicitDuration[1] === "十多" ? 15 : chineseNumber(explicitDuration[1]);
@@ -143,8 +150,8 @@ function explicitPlayerDateAnchor(current, proposed, playerMessage) {
 function narratedClockMinutes(...sources) {
   const text = storyTimeEvidence(...sources);
   const patterns = [
-    /(上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\\s*(\\d{1,2})\\s*[:：]\\s*(\\d{2})/gu,
-    /(上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\\s*(\\d{1,2}|[零〇一二兩两三四五六七八九十]+)\\s*(?:點|点|時|时)\\s*(?:(\\d{1,2}|[零〇一二兩两三四五六七八九十]+)\\s*分)?/gu,
+    /(上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\s*(\d{1,2})\s*[:：]\s*(\d{2})/gu,
+    /(上午|早上|清晨|中午|下午|傍晚|晚上|凌晨)\s*(\d{1,2}|[零〇一二兩两三四五六七八九十]+)\s*(?:點|点|時|时)\s*(?:(\d{1,2}|[零〇一二兩两三四五六七八九十]+)\s*分)?/gu,
   ];
   for (const pattern of patterns) {
     for (const match of text.matchAll(pattern)) {
@@ -166,7 +173,7 @@ function narratedClockMinutes(...sources) {
 function proposedMatchesNarratedClock(proposed, proposedMs, ...sources) {
   const narratedMinutes = narratedClockMinutes(...sources);
   if (narratedMinutes === null) return false;
-  const offset = proposed.match(/([+-])(\\d{2}):(\\d{2})$/);
+  const offset = proposed.match(/([+-])(\d{2}):(\d{2})$/);
   const offsetMinutes = offset
     ? (offset[1] === "-" ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3]))
     : 0;
