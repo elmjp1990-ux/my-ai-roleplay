@@ -9360,7 +9360,7 @@ function renderHeartbeatTasksPage(options={}) {
     weekly:{title:'每週挑戰',description:'每週一台灣時間 00:00 重置'},
     permanent:{title:'永久成就',description:'達成後可領取一次性獎勵'}
   };
-  const rows=(period)=>tasks.filter(task=>task.period===period).map(task=>{
+  const rows=(period)=>tasks.filter(task=>task.period===period).sort((a,b)=>Number(a.claimed===true)-Number(b.claimed===true)).map(task=>{
     const target=Math.max(1,Number(task.target)||1);
     const value=Math.max(0,Number(task.progress)||0);
     const percent=Math.max(0,Math.min(100,Math.round(value/target*100)));
