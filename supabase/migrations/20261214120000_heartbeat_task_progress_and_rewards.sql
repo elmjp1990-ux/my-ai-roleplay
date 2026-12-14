@@ -228,9 +228,9 @@ begin
   end if;
 
   v_state := private.heartbeat_task_state(v_user_id);
-  select task into v_task
-  from pg_catalog.jsonb_array_elements(v_state->'tasks') as task
-  where task->>'id'=p_task_id
+  select x.task into v_task
+  from pg_catalog.jsonb_array_elements(v_state->'tasks') as x(task)
+  where x.task->>'id'=p_task_id
   limit 1;
 
   if v_task is null then
