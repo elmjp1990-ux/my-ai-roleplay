@@ -30,4 +30,4 @@ assert.match(worker, /reference_cleanup_failure_report_not_confirmed/, "worker m
 assert.match(worker, /fail_account_deletion_reference_cleanup_job/, "failed deletion must be retryable");
 assert.match(worker, /await cleanupAccountDeletionReferenceJobs\(admin\)/, "cleanup queue must run before generation-job claim");
 
-console.log("Account deletion R2 reference cleanup static invariants: 13 passed, 0 failed");
+console.log("Account deletion R2 reference cleanup static invariants: passed");
