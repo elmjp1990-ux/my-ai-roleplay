@@ -166,7 +166,43 @@ jobs:
         run: deno run --allow-net --allow-env scripts/test-account-deletion-request-cancel-e2e.ts
 
       - name: Run full account-deletion worker lifecycle against synthetic local Auth
-        run: deno run --allow-net --allow-env scripts/test-account-deletion-worker-local-e2e.ts
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(deno run --allow-net --allow-env scripts/test-account-deletion-worker-local-e2e.ts)"
+          printf '%s\\n' "$output"
+          user_id="$(printf '%s\\n' "$output" | sed -n 's/^ACCOUNT_DELETION_WORKER_E2E_USER_ID=//p' | tail -n 1)"
+          if [[ ! "$user_id" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "Local account-deletion E2E did not return its synthetic user ID."
+            exit 1
+          fi
+          psql_local() { docker exec -i -w /workspace "$LOCAL_DB_CONTAINER" psql -U postgres -d postgres "$@"; }
+          psql_local -v ON_ERROR_STOP=1 -v user_id="$user_id" <<'SQL'
+          SELECT set_config('test.account_deletion_user_id', :'user_id', false);
+          DO $verify$
+          DECLARE
+            v_user_id uuid := current_setting('test.account_deletion_user_id')::uuid;
+            v_batch_id uuid;
+          BEGIN
+            SELECT l.batch_id INTO v_batch_id
+            FROM public.account_deletion_work_leases AS l
+            WHERE l.target_user_id=v_user_id AND l.lease_status='completed';
+            IF NOT FOUND OR v_batch_id IS NULL THEN
+              RAISE EXCEPTION 'local_worker_lease_not_completed';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM public.account_deletion_archive_batches
+              WHERE id=v_batch_id AND status='completed'
+            ) THEN RAISE EXCEPTION 'local_worker_archive_batch_not_completed'; END IF;
+            IF EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id=v_user_id) THEN
+              RAISE EXCEPTION 'local_worker_deletion_request_not_cascaded';
+            END IF;
+            IF EXISTS (SELECT 1 FROM auth.users WHERE id=v_user_id) THEN
+              RAISE EXCEPTION 'local_worker_auth_user_still_exists';
+            END IF;
+          END;
+          $verify$;
+          SQL
 
       - name: Install Playwright and Chromium
         run: |
