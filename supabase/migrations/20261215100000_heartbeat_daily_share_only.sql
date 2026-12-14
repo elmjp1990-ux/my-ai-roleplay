@@ -176,7 +176,7 @@ begin
     'week_start',v_week_start,
     'daily_completed_count',v_completed,
     'daily_total',4,
-    'daily_progress_percent',pg_catalog.round((v_completed::numeric / 3) * 100)::integer,
+    'daily_progress_percent',pg_catalog.round((v_completed::numeric / 4) * 100)::integer,
     'tasks',v_tasks
   );
 end;
