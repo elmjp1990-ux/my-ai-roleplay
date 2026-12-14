@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync("supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql", "utf8");
+const fencingMigration = readFileSync("supabase/migrations/20261214234456_account_deletion_reference_cleanup_lease_fencing.sql", "utf8");
 const worker = readFileSync("supabase/functions/memory-album-worker/index.ts", "utf8");
 
 assert.match(migration, /BEFORE DELETE ON auth\.users/, "cleanup paths must be captured before Auth FK cascades");
@@ -10,12 +11,12 @@ assert.match(migration, /j\.user_reference_path ~ \([\s\S]*?OLD\.id::text \|\| '
 assert.match(migration, /'manual_review'/, "unrecognized non-URL paths must be quarantined");
 assert.match(migration, /j\.user_reference_path !~\* '\^https\?\:\/\//, "external HTTPS references must never enter R2 deletion");
 assert.match(migration, /FOR UPDATE SKIP LOCKED/, "cleanup claims must be concurrency safe");
-assert.match(migration, /lease_token uuid/, "each cleanup lease must have an unguessable token");
-assert.match(migration, /lease_generation bigint/, "each cleanup lease must have a monotonic generation");
-assert.match(migration, /lease_generation=j\.lease_generation\+1/, "reclaim must advance the fencing generation");
-assert.match(migration, /lease_token=pg_catalog\.gen_random_uuid\(\)/, "each claim must rotate the lease token");
-assert.match(migration, /p_lease_token uuid,p_lease_generation bigint/, "completion and failure RPCs must require lease credentials");
-assert.match(migration, /lease_until>pg_catalog\.clock_timestamp\(\)/, "expired workers must not write queue state");
+assert.match(fencingMigration, /lease_token uuid/, "each cleanup lease must have an unguessable token");
+assert.match(fencingMigration, /lease_generation bigint/, "each cleanup lease must have a monotonic generation");
+assert.match(fencingMigration, /lease_generation=j\.lease_generation\+1/, "reclaim must advance the fencing generation");
+assert.match(fencingMigration, /lease_token=pg_catalog\.gen_random_uuid\(\)/, "each claim must rotate the lease token");
+assert.match(fencingMigration, /p_lease_token uuid,p_lease_generation bigint/, "completion and failure RPCs must require lease credentials");
+assert.match(fencingMigration, /lease_until>pg_catalog\.clock_timestamp\(\)/, "expired workers must not write queue state");
 assert.match(migration, /status=CASE WHEN v_attempt >= 8 THEN 'dead_letter' ELSE 'retry' END/, "cleanup failures must retry then dead-letter");
 assert.match(migration, /attempt_count >= 8/, "expired final leases must be dead-lettered");
 
