@@ -380,11 +380,14 @@ for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-def
     'Required runtime asset must remain referenced: ' + required);
 }
 
-assert.match(appSource, /function renderHeartbeatTasksPage\(\)/, 'Heartbeat task center renderer must remain available.');
+assert.match(appSource, /function renderHeartbeatTasksPage\(options=\{\}\)/, 'Heartbeat task center renderer must remain available.');
 assert.match(appSource, /class="[^"]*heartbeat-daily-preview/, 'Profile must show the Heartbeat Daily preview below check-in.');
 assert.match(appSource, /data-action="heartbeat-tasks"/, 'Profile task preview must open the task center.');
 assert.match(appSource, /case 'tasks':renderHeartbeatTasksPage\(\);break;/, 'Task center route must be rendered by the main route switch.');
-assert.match(appSource, /進度統計、後端驗證及領獎功能尚未啟用/, 'Task UI must disclose that reward settlement is not active.');
+assert.match(appSource, /rpc\('get_heartbeat_task_progress'\)/, 'Task progress must come from the authenticated server RPC.');
+assert.match(appSource, /rpc\('claim_heartbeat_task'/, 'Task rewards must be claimed through the server RPC.');
+assert.match(appSource, /data-action="heartbeat-claim-task"/, 'Claimable tasks must expose the reward claim action.');
+assert.match(appSource, /分享功能尚未開放/, 'Unverified share rewards must remain disabled.');
 
 for (const file of expectedFiles) {
   const bytes = fs.statSync(path.join(outputDir, file)).size;
