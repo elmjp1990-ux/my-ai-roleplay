@@ -423,7 +423,7 @@ const releaseMigrationName = "20261212195000_account_deletion_preservation_and_c
 const historicalSql = fs.readdirSync(migrationsDir)
   // The 2026-12-12 release introduced the archive marker; earlier migrations
   // must remain immutable, while same-day incremental migrations may reference it.
-  .filter((name) => name.endsWith(".sql") && !name.startsWith("20261212"))
+  .filter((name) => name.endsWith(".sql") && !name.startsWith("20261212") && name < releaseMigrationName)
 .map((name) => fs.readFileSync(path.join(migrationsDir, name), "utf8"))
   .join("\n");
 assert.doesNotMatch(historicalSql, /archive_account_characters|account_archived_at/,
