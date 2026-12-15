@@ -19,6 +19,19 @@ export function countRoleplayChineseCharacters(value: string): number {
 
 export type RoleplaySuggestionSource = "current" | "mixed" | "partial" | "previous" | "missing";
 
+/** Preserve slot positions (including empty slots) for persistence and future fallback. */
+export function resolveRoleplaySuggestionSlots(current: unknown, previous: unknown): string[] {
+  const rawCurrent = Array.isArray(current) ? current : [];
+  const prior = Array.isArray(previous) ? previous : [];
+  const slots: string[] = [];
+  for (let index = 0; index < 3; index += 1) {
+    const fresh = typeof rawCurrent[index] === "string" ? rawCurrent[index].trim() : "";
+    const fallback = typeof prior[index] === "string" ? prior[index].trim() : "";
+    slots.push(fresh || fallback);
+  }
+  return slots;
+}
+
 /** Resolve each suggestion slot independently: any non-empty current AI text wins. */
 export function resolveRoleplaySuggestions(
   current: unknown,
