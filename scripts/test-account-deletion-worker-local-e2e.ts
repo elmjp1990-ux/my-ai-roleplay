@@ -47,13 +47,23 @@ try {
   if (requested.error) throw requested.error;
   assert(Array.isArray(requested.data) && requested.data.length === 1, "Synthetic deletion request was not created");
 
+  // Move both timestamps back while preserving the invariant that the
+  // scheduled deletion is later than the request timestamp. The photo retention
+  // clock is based on requested_at, independently of the worker grace period.
   const accelerated = await admin.from("account_deletion_requests")
-    .update({ scheduled_for: new Date(Date.now() - 60_000).toISOString() })
+    .update({
+      requested_at: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
+      scheduled_for: new Date(Date.now() - 60_000).toISOString(),
+    })
     .eq("user_id", userId)
     .select("user_id,requested_at,scheduled_for")
     .maybeSingle();
   if (accelerated.error) throw accelerated.error;
   assert(accelerated.data?.user_id === userId, "Could not accelerate the synthetic local deletion deadline");
+  assert(
+    Date.parse(accelerated.data.scheduled_for) > Date.parse(accelerated.data.requested_at),
+    "Synthetic deletion request must preserve the photo-retention window invariant",
+  );
 
   const claimed = await admin.rpc("claim_account_deletion_work_items", { p_limit: 1 });
   if (claimed.error) throw claimed.error;
