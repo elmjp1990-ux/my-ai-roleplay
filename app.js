@@ -11374,12 +11374,13 @@ document.addEventListener('click',async event => {
         if(platform==='line') target='https://social-plugins.line.me/lineit/share?url='+encodeURIComponent(url);
         if(platform==='facebook') target='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
         if(platform==='instagram') target='https://www.instagram.com/';
-        if(platform==='instagram' && navigator.clipboard && isSecureContext){
-          try{await navigator.clipboard.writeText(url);}catch(_){toast('無法自動複製連結，請在 POYOZZ 複製角色網址後再分享。');break;}
-        }
         const opened=window.open(target,'_blank');
         if(!opened){toast('平台視窗未能開啟，請允許此網站開啟新視窗後重試。');break;}
         try{opened.opener=null;}catch(_){}
+        if(platform==='instagram' && navigator.clipboard && isSecureContext){
+          try{await navigator.clipboard.writeText(url);}
+          catch(_){toast('Instagram 已開啟；若要分享角色網址，請先複製角色頁面連結。');}
+        }
         button.disabled=true;
         try{
           const {data,error}=await client.rpc('record_heartbeat_daily_share',{p_platform:platform});
