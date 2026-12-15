@@ -73,6 +73,56 @@ function allowedAdvanceMinutes(...sources) {
   return 5;
 }
 
+function narratedClockTime(current, assistantReply) {
+  const currentMs = parseTimestamp(current);
+  if (currentMs === null || !assistantReply) return "";
+  const currentClock = current.match(/T(\\d{2}):(\\d{2})/u);
+  const offset = current.match(/([+-])(\\d{2}):(\\d{2})$/u);
+  if (!currentClock || !offset) return "";
+  const currentMinutes = Number(currentClock[1]) * 60 + Number(currentClock[2]);
+  const source = String(assistantReply).normalize("NFKC");
+  const matches = [];
+  const chineseDigits = "零〇一二兩两三四五六七八九十";
+  const clockPattern = new RegExp("(上午|下午|晚上|凌晨|中午)?\\\\s*(\\\\d{1,2}|[" + chineseDigits + "]+)\\\\s*點(?:鐘)?\\\\s*(半|\\\\d{1,2}分|[" + chineseDigits + "]+分)?", "gu");
+  for (const match of source.matchAll(clockPattern)) {
+    const prefix = source.slice(Math.max(0, match.index - 8), match.index);
+    if (/(?:昨天|前天|去年|上週|上周|之前)/u.test(prefix)) continue;
+    const rawHour = chineseNumber(match[2]);
+    if (rawHour === null || rawHour < 0 || rawHour > 23) continue;
+    let hour = rawHour;
+    const period = match[1] || "";
+    if ((period === "下午" || period === "晚上") && hour < 12) hour += 12;
+    if ((period === "上午" || period === "凌晨") && hour === 12) hour = 0;
+    let minute = 0;
+    if (match[3] === "半") minute = 30;
+    else if (match[3]) minute = chineseNumber(match[3].replace(/分$/u, ""));
+    if (minute === null || minute < 0 || minute > 59) continue;
+    matches.push(hour * 60 + minute);
+  }
+  const numericPattern = /(?:上午|下午|晚上|凌晨|中午)?\\s*(\\d{1,2}):(\\d{2})/gu;
+  for (const match of source.matchAll(numericPattern)) {
+    const prefix = source.slice(Math.max(0, match.index - 8), match.index);
+    if (/(?:昨天|前天|去年|上週|上周|之前)/u.test(prefix)) continue;
+    let hour = Number(match[1]);
+    const period = match[0].match(/^(上午|下午|晚上|凌晨|中午)/u)?.[1] || "";
+    if ((period === "下午" || period === "晚上") && hour < 12) hour += 12;
+    if ((period === "上午" || period === "凌晨") && hour === 12) hour = 0;
+    const minute = Number(match[2]);
+    if (hour <= 23 && minute <= 59) matches.push(hour * 60 + minute);
+  }
+  if (!matches.length) return "";
+  const narratedMinutes = matches[matches.length - 1];
+  const elapsed = narratedMinutes - currentMinutes;
+  // An explicit same-day clock in the generated scene is stronger evidence
+  // than the generic per-turn cap, but must remain a plausible forward move.
+  if (elapsed <= 0 || elapsed > 12 * 60) return "";
+  const sign = offset[1] === "-" ? -1 : 1;
+  const offsetMinutes = sign * (Number(offset[2]) * 60 + Number(offset[3]));
+  const local = new Date(currentMs + elapsed * 60000);
+  const wallClock = local.toISOString().slice(0, 19);
+  return wallClock + offset[1] + offset[2] + ":" + offset[3];
+}
+
 function addMinutesPreservingOffset(value, minutes) {
   const timestamp = parseTimestamp(value);
   if (timestamp === null) return "";
@@ -150,6 +200,8 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   if (!current) return proposed;
   const currentMs = parseTimestamp(current);
   const evidence = storyTimeEvidence(playerMessage, assistantReply);
+  const narratedTime = narratedClockTime(current, assistantReply);
+  if (narratedTime) return narratedTime;
   const maxAdvance = allowedAdvanceMinutes(evidence);
   let minimumEventAdvance = inferredEventMinimumMinutes(evidence);
   // An active lunch-break phone state is a clock consistency signal. It may
