@@ -91,8 +91,8 @@ function narratedClockTime(current, assistantReply) {
     if (rawHour === null || rawHour < 0 || rawHour > 23) continue;
     let hour = rawHour;
     const period = match[1] || "";
-    if ((period === "下午" || period === "晚上") && hour < 12) hour += 12;
-    if ((period === "上午" || period === "凌晨") && hour === 12) hour = 0;
+    if ((period === "下午" || period === "晚上" || (!period && currentMinutes >= 12 * 60)) && hour < 12) hour += 12;
+    if ((period === "上午" || period === "凌晨" || (!period && currentMinutes < 12 * 60)) && hour === 12) hour = 0;
     let minute = 0;
     if (match[3] === "半") minute = 30;
     else if (match[3]) minute = chineseNumber(match[3].replace(/分$/u, ""));
@@ -105,8 +105,8 @@ function narratedClockTime(current, assistantReply) {
     if (/(?:昨天|前天|去年|上週|上周|之前)/u.test(prefix)) continue;
     let hour = Number(match[1]);
     const period = match[0].match(/^(上午|下午|晚上|凌晨|中午)/u)?.[1] || "";
-    if ((period === "下午" || period === "晚上") && hour < 12) hour += 12;
-    if ((period === "上午" || period === "凌晨") && hour === 12) hour = 0;
+    if ((period === "下午" || period === "晚上" || (!period && currentMinutes >= 12 * 60)) && hour < 12) hour += 12;
+    if ((period === "上午" || period === "凌晨" || (!period && currentMinutes < 12 * 60)) && hour === 12) hour = 0;
     const minute = Number(match[2]);
     if (hour <= 23 && minute <= 59) matches.push(hour * 60 + minute);
   }
