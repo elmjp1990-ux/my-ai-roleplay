@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { parseEncounterTurnOutput, resolveEncounterStoryTime } from "../supabase/functions/_shared/encounter-turn-output.mjs";
+import { formatTaipeiCurrentTime, parseEncounterTurnOutput } from "../supabase/functions/_shared/encounter-turn-output.mjs";
 
 const text = "相遇內容。".repeat(30);
 const illustrationId = "11111111-1111-4111-8111-111111111111";
@@ -14,17 +14,17 @@ assert.deepEqual(
 );
 const gameClock = parseEncounterTurnOutput(JSON.stringify({ reply: text, story_time: "星期三 13:15" }));
 assert.equal(gameClock.storyTime, "星期三 13:15", "Encounter must parse its persistent in-world clock");
-assert.equal(resolveEncounterStoryTime("星期三 13:15", "星期三 13:15"), "星期三 13:20",
-  "Ordinary Encounter turns advance the in-world clock by five minutes");
-assert.equal(
-  resolveEncounterStoryTime("星期三 09:10", "星期三 09:15", "", "*他買午餐回來，將便當放在桌上。*"),
-  "星期三 09:55",
-  "Encounter must include realistic time for a narrated lunch purchase and return.",
-);
-assert.equal(resolveEncounterStoryTime("星期三 13:15", "星期三 13:25", "", "大約過了十分鐘。"), "星期三 13:25",
-  "Explicit elapsed time in Encounter narration is preserved");
-assert.equal(resolveEncounterStoryTime("星期三 23:58", "星期三 23:58"), "星期四 00:03",
-  "Encounter clock advances across weekday boundaries");
+assert.equal(formatTaipeiCurrentTime(new Date("2026-12-16T04:30:00.000Z")), "2026-12-16T12:30:00+08:00",
+  "Encounter time is derived from the current Asia/Taipei wall clock");
+const encounterSource = fs.readFileSync("supabase/functions/encounter-turn/index.ts", "utf8");
+assert.match(encounterSource, /const currentGameTime = formatTaipeiCurrentTime\(\)/,
+  "Every Encounter turn obtains a fresh real-time clock");
+assert.match(encounterSource, /currentGameTime,\s+protectedContext/);
+assert.match(encounterSource, /parsedOutput\.storyTime = context\.currentGameTime/,
+  "Encounter persists the exact current real-time clock rather than model-invented story time");
+assert.match(encounterSource, /本回合提供的最新台灣現實時間/,
+  "Encounter prompt explicitly instructs the model to use real Taiwan time");
+
 const initialRelationship = parseEncounterTurnOutput(JSON.stringify({
   reply: text,
   relationship_initialization: {
@@ -161,8 +161,8 @@ assert.match(frontend, /Number\.isFinite\(score\)&&score>0/ , "Positive affinity
 assert.doesNotMatch(frontend, /progress\+'%'/, "Story relationship rendering must not reference a missing progress variable");
 assert.match(frontend, /encounterAffinity=affinityResult\.affinity/);
 assert.match(endpoint, /目前關係狀態：/);
-assert.match(endpoint, /目前遊戲內時間/);
-assert.match(endpoint, /13:00 是午後/);
+assert.match(endpoint, /目前台灣現實時間/);
+assert.match(endpoint, /Asia\/Taipei/);
 assert.match(endpoint, /story_time/);
 assert.doesNotMatch(endpoint, /【台灣日期】\\?\{CURRENT_DATE\}/);
 assert.ok(scene.includes("PoyozzRelationshipStatusUI?.hydrateEncounterChip(session,affinityChip)"), 'Encounter affinity chip must hydrate persistent relationship status.');

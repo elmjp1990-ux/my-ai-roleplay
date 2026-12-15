@@ -98,55 +98,20 @@ function normalizeEncounterDialogueSpeaker(reply, characterName) {
   }).join("\n");
 }
 
-export function resolveEncounterStoryTime(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "") {
-  const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
-  const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
-  if (!current) return proposed;
-  const match = current.match(/(\d{1,2}):(\d{2})/);
-  if (!match || Number(match[2]) > 59) return proposed || current;
-  const currentMinutes = Number(match[1]) * 60 + Number(match[2]);
-  const text = (String(playerMessage || "") + " " + String(assistantReply || "")).normalize("NFKC");
-  let advance = 5;
-  let minimumEventAdvance = 0;
-  const duration = text.match(/(?:(?:大約|大概|約莫)?\s*(?:等了?|過了|經過|经过)?\s*)(十幾|十多|\d+|[零〇一二兩两三四五六七八九十]+)\s*(?:個|个)?\s*(分鐘|分|小時|小时)/u);
-  if (duration) {
-    const amount = duration[1] === "十幾" || duration[1] === "十多" ? 15 : Number(duration[1]) || 10;
-    advance = Math.min(amount * (/(?:小時|小时)/u.test(duration[2]) ? 60 : 1), 10080);
-    minimumEventAdvance = advance;
-  } else if (/(?:睡了|睡著|睡着|睡醒|一覺醒來|一觉醒来)/u.test(text)) {
-    advance = 840; minimumEventAdvance = 0;
-  } else if (/(?:買|買了|買完|買好|買到|去買|買回|購買|购买).{0,16}(?:午餐|午飯|午饭|便當|便当|晚餐|早餐).{0,30}(?:回來|回到|帶回|拿回|返程|回家)?/u.test(text)) {
-    advance = minimumEventAdvance = 45;
-  } else if (/(?:午餐|午飯|午饭|晚餐|早餐).{0,24}(?:(?<!快)(?:吃完|用完)|回來|回到)|(?:(?<!快)(?:吃完|用完)).{0,12}(?:午餐|午飯|午饭|晚餐|早餐)/u.test(text)) {
-    advance = minimumEventAdvance = 30;
-  } else if (/(?:回家|到家|抵達|抵达|搭車|搭车|開車|开车|前往)/u.test(text)) {
-    advance = 180;
-  }
-  const proposedMatch = proposed.match(/(\d{1,2}):(\d{2})/);
-  if (proposedMatch && Number(proposedMatch[2]) <= 59) {
-    const elapsed = Number(proposedMatch[1]) * 60 + Number(proposedMatch[2]) - currentMinutes;
-    if (elapsed > 0 && elapsed <= advance) {
-      if (minimumEventAdvance > elapsed) {
-        const correctedMinutes = currentMinutes + minimumEventAdvance;
-        const correctedClock = String(Math.floor((correctedMinutes % 1440) / 60)).padStart(2, "0") + ":" +
-          String(correctedMinutes % 60).padStart(2, "0");
-        return current.replace(/(\d{1,2}):(\d{2})/, correctedClock);
-      }
-      return proposed;
-    }
-  }
-  const nextMinutes = currentMinutes + Math.max(advance, minimumEventAdvance);
-  const dayOffset = Math.floor(nextMinutes / 1440);
-  const clock = String(Math.floor((nextMinutes % 1440) / 60)).padStart(2, "0") + ":" +
-    String(nextMinutes % 60).padStart(2, "0");
-  let next = current.replace(/(\d{1,2}):(\d{2})/, clock);
-  const weekday = next.match(/(星期|週|周)(日|天|一|二|三|四|五|六)/u);
-  if (weekday && dayOffset > 0) {
-    const days = ["日", "一", "二", "三", "四", "五", "六"];
-    const day = weekday[2] === "天" ? "日" : weekday[2];
-    next = next.replace(weekday[0], weekday[1] + days[(days.indexOf(day) + dayOffset) % 7]);
-  }
-  return next;
+export function formatTaipeiCurrentTime(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Taipei",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day + "T" +
+    values.hour + ":" + values.minute + ":" + values.second + "+08:00";
 }
 
 export function parseEncounterTurnOutput(raw, characterName = "") {
