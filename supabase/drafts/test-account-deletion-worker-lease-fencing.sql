@@ -35,14 +35,24 @@ BEGIN
     RAISE EXCEPTION 'stale_worker_must_not_renew_reclaimed_lease';
   END IF;
 
-  v_finalized := public.finalize_account_deletion_leased(v_user_id, v_batch_id, v_old_token, 4);
+  BEGIN
+    v_finalized := public.finalize_account_deletion_leased(v_user_id, v_batch_id, v_old_token, 4);
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'account_deletion_lease_lost' THEN RAISE; END IF;
+    v_finalized := false;
+  END;
   IF v_finalized IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'stale_worker_must_not_finalize_reclaimed_lease';
   END IF;
 
-  v_failure_recorded := public.record_account_deletion_failure_leased(
-    v_user_id, v_batch_id, v_old_token, 4, 'stale_worker_failure'
-  );
+  BEGIN
+    v_failure_recorded := public.record_account_deletion_failure_leased(
+      v_user_id, v_batch_id, v_old_token, 4, 'stale_worker_failure'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'account_deletion_lease_lost' THEN RAISE; END IF;
+    v_failure_recorded := false;
+  END;
   IF v_failure_recorded IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'stale_worker_must_not_record_failure_for_reclaimed_lease';
   END IF;
@@ -62,14 +72,24 @@ BEGIN
     RAISE EXCEPTION 'expired_worker_must_not_renew_lease';
   END IF;
 
-  v_finalized := public.finalize_account_deletion_leased(v_user_id, v_batch_id, v_new_token, 5);
+  BEGIN
+    v_finalized := public.finalize_account_deletion_leased(v_user_id, v_batch_id, v_new_token, 5);
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'account_deletion_lease_lost' THEN RAISE; END IF;
+    v_finalized := false;
+  END;
   IF v_finalized IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'expired_worker_must_not_finalize_lease';
   END IF;
 
-  v_failure_recorded := public.record_account_deletion_failure_leased(
-    v_user_id, v_batch_id, v_new_token, 5, 'expired_worker_failure'
-  );
+  BEGIN
+    v_failure_recorded := public.record_account_deletion_failure_leased(
+      v_user_id, v_batch_id, v_new_token, 5, 'expired_worker_failure'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'account_deletion_lease_lost' THEN RAISE; END IF;
+    v_failure_recorded := false;
+  END;
   IF v_failure_recorded IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'expired_worker_must_not_record_failure';
   END IF;
