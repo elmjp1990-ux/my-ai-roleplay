@@ -9371,7 +9371,7 @@ function renderHeartbeatTasksPage(options={}) {
       : task.claimed?'<span class="small muted">已領取</span>':
         task.enabled===false?'<span class="small muted">尚未開放</span>':'<span class="small muted" style="color:#a78bfa">'+e(status)+'</span>';
     const taskTitle=String(task.title||'任務').replace(/AI 聊天/g,'角色聊天');
-    const taskDescription=String(task.description||'').replace(/AI 聊天/g,'角色聊天');
+    const taskDescription=task.id==='daily_share'?'任意分享 1 次':String(task.description||'').replace(/AI 聊天/g,'角色聊天');
     return '<article class="panel heartbeat-task-item" style="padding:13px 14px;display:grid;gap:8px">'+
       '<div class="row between" style="gap:10px;align-items:center"><strong>'+e(taskTitle)+'</strong><span class="heartbeat-reward-amount" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#a78bfa"><img src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="19" height="19" style="width:19px;height:19px;object-fit:contain"><span style="font-size:12px;font-weight:600;letter-spacing:.2px">×'+Number(task.reward||0)+'</span></span></div>'+
       '<p class="small muted" style="margin:0">'+e(taskDescription)+'</p>'+
@@ -9392,9 +9392,9 @@ function renderHeartbeatTasksPage(options={}) {
       '<button type="button" class="ghost" data-action="nav" data-page="profile" aria-label="返回我的" title="返回我的" style="flex:0 0 auto;padding:6px 8px;min-height:36px;margin-top:1px">'+ICON.back+'</button>'+
       '<div class="stack" style="gap:3px;min-width:0"><div class="explore-eyebrow">HEARTBEAT JOURNEY</div><h1 style="margin:0">心動日常</h1><p class="small muted" style="margin:0">每天一點陪伴，累積每一份心意。</p></div>'+
     '</div>'+
-    '<section class="panel stack" style="gap:8px"><div class="row between"><strong>今日任務進度</strong><strong style="color:#a78bfa">'+completed+'/'+total+'</strong></div><div role="progressbar" aria-label="今日任務完成比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" style="height:8px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:'+percent+'%;height:100%;border-radius:99px;background:#c4a36a"></div></div><span id="heartbeat-task-status" class="small muted">'+(progress?'已同步最新進度':'正在同步任務進度…')+'</span></section>'+
+    '<section class="panel stack" style="gap:8px"><div class="row between"><strong>今日任務進度</strong><strong style="color:#a78bfa">'+completed+'/'+total+'</strong></div><div role="progressbar" aria-label="今日任務完成比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" style="height:8px;border-radius:99px;background:var(--panel2);overflow:hidden"><div style="width:'+percent+'%;height:100%;border-radius:99px;background:#a78bfa"></div></div><span id="heartbeat-task-status" class="small muted">'+(progress?'已同步最新進度':'正在同步任務進度…')+'</span></section>'+
     sections+
-    '<p class="small muted" style="margin:0">任務依伺服器驗證的聊天、留言、相遇與公開角色紀錄計算。分享任務尚未開放，完成後不會提前發放獎勵。</p></div>';
+    '<p class="small muted" style="margin:0">任務進度由伺服器紀錄的聊天、留言、相遇、分享操作與公開角色紀錄計算。</p></div>';
   if(!options.skipRefresh)void refreshHeartbeatTaskProgress({silent:true,force:true});
 }
 function getDailyCheckinStatusCache(uid) {
@@ -11140,6 +11140,7 @@ document.addEventListener('click',async event => {
         if(result?.status==='granted'){
           state.account.silver=Number(result.silver_balance??state.account.silver??0);
           persist();
+          renderShell();
           toast('領取成功，獲得 '+Number(result.reward||0)+' 銀幣！');
           await loadWalletLedger('silver');
         }else{
@@ -11347,18 +11348,72 @@ document.addEventListener('click',async event => {
         openModal('report',{id:key,kind:button.dataset.kind});break;
       case 'share': {
         const kind=button.dataset.kind;
-        if (kind==='detail') {
-          const c=state.characters.find(c=>c.id===key);
-          if (c?.visibility!=='public') return toast('私密角色不能公開分享。');
-        }
+        const character=kind==='detail'?state.characters.find(item=>item.id===key):null;
+        if (kind==='detail' && character?.visibility!=='public') return toast('私密角色不能公開分享。');
         const url=routeURL({page:kind,id:key}).href;
-        if (navigator.share) await navigator.share({title:'PersonaX',url});
-        else if (navigator.clipboard && isSecureContext) {
-          await navigator.clipboard.writeText(url);
-          toast('分享網址已複製。本機角色尚未支援跨裝置讀取。');
-        } else {
-          showDialog('分享網址',`<input readonly value="${e(url)}">`);
-          $('modal').querySelector('input').select();
+        const uid=state.account?.uid;
+        const client=window.mySupabase;
+        if(!uid||!client||uid==='demo-local-account'){toast('請先登入後再分享。');break;}
+        if(state.account?.accountDeletionPending){toast('帳號刪除申請處理期間無法分享。');break;}
+        if(typeof navigator.share!=='function'){toast('目前裝置不支援系統分享選單，請使用支援分享功能的瀏覽器。');break;}
+        // Web Share API does not expose which target was selected. Wait for the
+        // browser to be backgrounded and then resumed after a third-party handoff.
+        // The chooser itself resolving is NOT sufficient (e.g. Copy / Cancel).
+        let hiddenAt=0;
+        let externalReturn=false;
+        let resolveExternalReturn;
+        const externalReturnSignal=new Promise(resolve=>{resolveExternalReturn=resolve;});
+        const onShareVisibilityChange=()=>{
+          if(document.visibilityState==='hidden'){
+            hiddenAt=Date.now();
+          }else if(hiddenAt){
+            const awayDuration=Date.now()-hiddenAt;
+            hiddenAt=0;
+            if(awayDuration>=1500){
+              externalReturn=true;
+              resolveExternalReturn(true);
+            }
+          }
+        };
+        document.addEventListener('visibilitychange',onShareVisibilityChange);
+        let shareResolved=false;
+        try{
+          await navigator.share({title:character?.name||'POYOZZ 角色',text:'分享我在 POYOZZ 遇見的角色',url});
+          shareResolved=true;
+        }catch(shareError){
+          if(shareError?.name!=='AbortError'){
+            console.error('系統分享選單開啟失敗：',shareError);
+            toast('無法開啟系統分享選單，請稍後再試。');
+          }
+        }
+        if(!shareResolved){
+          document.removeEventListener('visibilitychange',onShareVisibilityChange);
+          break;
+        }
+        // Some mobile browsers resolve navigator.share before the selected app
+        // finishes its handoff. Keep listening until the user returns or timeout.
+        if(!externalReturn){
+          await Promise.race([
+            externalReturnSignal,
+            new Promise(resolve=>setTimeout(resolve,5*60*1000))
+          ]);
+        }
+        document.removeEventListener('visibilitychange',onShareVisibilityChange);
+        if(!externalReturn){
+          // Intentionally stay silent: opening/copying/cancelling the chooser
+          // must not show a misleading failure toast or award task progress.
+          break;
+        }
+        try{
+          const {data,error}=await client.rpc('record_heartbeat_daily_share',{p_platform:'system_share'});
+          if(error)throw error;
+          const result=Array.isArray(data)?data[0]:data;
+          await refreshHeartbeatTaskProgress({force:true,silent:true});
+          if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
+          if(result?.status!=='already_recorded')toast('已完成分享，可領取今日銀幣獎勵！');
+        }catch(error){
+          console.error('系統分享任務紀錄失敗：',error);
+          toast(error?.message||'分享紀錄失敗，請稍後再試。');
         }
         break;
       }
