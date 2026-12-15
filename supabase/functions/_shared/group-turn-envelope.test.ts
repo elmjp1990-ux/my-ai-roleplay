@@ -190,12 +190,12 @@ Deno.test("group suggestion diagnostics distinguish current, reused and missing 
     "等你把現場狀況說清楚，我再和你一起重新安排今天剩下的時間與細節。",
   ];
   assertEquals(parseGroupSuggestedRepliesDetailed(JSON.stringify({ suggested_replies: fresh }), previous).source, "current");
-  assertEquals(parseGroupSuggestedRepliesDetailed(JSON.stringify({ suggested_replies: previous }), previous).source, "previous");
+  assertEquals(parseGroupSuggestedRepliesDetailed(JSON.stringify({ suggested_replies: previous }), previous).source, "current");
   assertEquals(parseGroupSuggestedRepliesDetailed('{"speeches":[]}', previous).source, "previous");
   assertEquals(parseGroupSuggestedRepliesDetailed('{"speeches":[]}', []).source, "missing");
 });
 
-Deno.test("group suggestions fill only missing slots and never invent choices without prior AI output", () => {
+Deno.test("group suggestions preserve non-empty current slots and backfill only empty slots", () => {
   const previous = [
     "我想先陪你到工地看看實際進度，再確認下午是否還有時間挑家具。",
     "我先問清楚今天現場遇到什麼問題，確認後再決定要不要調整原本安排。",
@@ -209,10 +209,10 @@ Deno.test("group suggestions fill only missing slots and never invent choices wi
   assertEquals(oneFresh.suggestions, [fresh, previous[0], previous[1]]);
 
   const twoFresh = parseGroupSuggestedRepliesDetailed(JSON.stringify({
-    suggested_replies: [fresh, previous[2]],
+    suggested_replies: [fresh, previous[2], ""],
   }), previous);
   assertEquals(twoFresh.source, "mixed");
-  assertEquals(twoFresh.suggestions.length, 3);
+  assertEquals(twoFresh.suggestions, [fresh, previous[2], previous[2]]);
 
   const noPrior = parseGroupSuggestedRepliesDetailed(JSON.stringify({
     suggested_replies: [fresh],
