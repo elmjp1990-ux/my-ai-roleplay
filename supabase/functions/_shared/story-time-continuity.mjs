@@ -80,7 +80,7 @@ function isHistoricalClockReference(source, index) {
     source.lastIndexOf("？", index - 1),
     source.lastIndexOf("!", index - 1),
     source.lastIndexOf("?", index - 1),
-    source.lastIndexOf("\\n", index - 1),
+    source.lastIndexOf("\n", index - 1),
   ) + 1;
   return /(?:昨天|前天|去年|上週|上周|之前)/u.test(source.slice(sentenceStart, index));
 }
@@ -112,11 +112,10 @@ function narratedClockTime(current, assistantReply) {
   }
   const numericPattern = /(?:上午|下午|晚上|凌晨|中午)?\s*(\d{1,2}):(\d{2})/gu;
   for (const match of source.matchAll(numericPattern)) {
-    const prefix = source.slice(Math.max(0, match.index - 8), match.index);
-    if (/(?:昨天|前天|去年|上週|上周|之前)/u.test(prefix)) continue;
+    if (isHistoricalClockReference(source, match.index)) continue;
     let hour = Number(match[1]);
     const period = match[0].match(/^(上午|下午|晚上|凌晨|中午)/u)?.[1] || "";
-    if ((period === "下午" || period === "晚上" || (!period && currentMinutes >= 12 * 60)) && hour < 12) hour += 12;
+    if ((period === "下午" || period === "晚上" || period === "中午" || (!period && currentMinutes >= 12 * 60)) && hour < 12) hour += 12;
     if ((period === "上午" || period === "凌晨" || (!period && currentMinutes < 12 * 60)) && hour === 12) hour = 0;
     const minute = Number(match[2]);
     if (hour <= 23 && minute <= 59) matches.push({ index: match.index, minutes: hour * 60 + minute });
