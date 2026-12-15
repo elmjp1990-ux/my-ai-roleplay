@@ -106,7 +106,7 @@ begin
     select * from (values
       ('daily_chat','daily','日常陪伴','成功完成 20 次 AI 聊天回覆',20,8,true),
       ('daily_comment','daily','留下心意','發表 1 則有效公開留言',1,2,true),
-      ('daily_share','daily','分享心動','分享角色或內容 1 次',1,2,true),
+      ('daily_share','daily','分享心動','從角色頁面選擇 LINE、Facebook 或 Instagram 分享 1 次',1,2,true),
       ('daily_encounter','daily','命運相遇','完成 1 次相遇互動',1,2,true),
       ('weekly_chat','weekly','陪伴不間斷','一週成功完成 100 次 AI 聊天回覆',100,20,true),
       ('weekly_comment_days','weekly','心意累積','在 3 個不同日期留下有效留言',3,10,true),
