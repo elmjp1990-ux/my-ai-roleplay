@@ -73,6 +73,18 @@ function allowedAdvanceMinutes(...sources) {
   return 5;
 }
 
+function isHistoricalClockReference(source, index) {
+  const sentenceStart = Math.max(
+    source.lastIndexOf("。", index - 1),
+    source.lastIndexOf("！", index - 1),
+    source.lastIndexOf("？", index - 1),
+    source.lastIndexOf("!", index - 1),
+    source.lastIndexOf("?", index - 1),
+    source.lastIndexOf("\\n", index - 1),
+  ) + 1;
+  return /(?:昨天|前天|去年|上週|上周|之前)/u.test(source.slice(sentenceStart, index));
+}
+
 function narratedClockTime(current, assistantReply) {
   const currentMs = parseTimestamp(current);
   if (currentMs === null || !assistantReply) return "";
@@ -85,13 +97,12 @@ function narratedClockTime(current, assistantReply) {
   const chineseDigits = "零〇一二兩两三四五六七八九十";
   const clockPattern = new RegExp("(上午|下午|晚上|凌晨|中午)?\\s*(\\d{1,2}|[" + chineseDigits + "]+)\\s*點(?:鐘)?\\s*(半|\\d{1,2}分|[" + chineseDigits + "]+分)?", "gu");
   for (const match of source.matchAll(clockPattern)) {
-    const prefix = source.slice(Math.max(0, match.index - 8), match.index);
-    if (/(?:昨天|前天|去年|上週|上周|之前)/u.test(prefix)) continue;
+    if (isHistoricalClockReference(source, match.index)) continue;
     const rawHour = chineseNumber(match[2]);
     if (rawHour === null || rawHour < 0 || rawHour > 23) continue;
     let hour = rawHour;
     const period = match[1] || "";
-    if ((period === "下午" || period === "晚上" || (!period && currentMinutes >= 12 * 60)) && hour < 12) hour += 12;
+    if ((period === "下午" || period === "晚上" || period === "中午" || (!period && currentMinutes >= 12 * 60)) && hour < 12) hour += 12;
     if ((period === "上午" || period === "凌晨" || (!period && currentMinutes < 12 * 60)) && hour === 12) hour = 0;
     let minute = 0;
     if (match[3] === "半") minute = 30;
