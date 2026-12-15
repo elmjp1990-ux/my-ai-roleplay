@@ -224,7 +224,10 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   const from = weekdayClock(current), to = weekdayClock(proposed);
   if (from !== null && to !== null) {
     if (from === to) return current;
-    return (to - from + 7 * 1440) % (7 * 1440) > 0 ? proposed : current;
+    const currentWeekday = Math.floor(from / 1440);
+    const proposedWeekday = Math.floor(to / 1440);
+    if (currentWeekday === proposedWeekday && to < from) return current;
+    return proposed;
   }
   // Unknown legacy formats cannot be ordered safely; preserve the saved value.
   return current;
