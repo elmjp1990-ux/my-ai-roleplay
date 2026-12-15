@@ -11356,30 +11356,52 @@ document.addEventListener('click',async event => {
         if(!uid||!client||uid==='demo-local-account'){toast('請先登入後再分享。');break;}
         if(state.account?.accountDeletionPending){toast('帳號刪除申請處理期間無法分享。');break;}
         if(typeof navigator.share!=='function'){toast('目前裝置不支援系統分享選單，請使用支援分享功能的瀏覽器。');break;}
-        let leftPageForExternalTarget=false;
-        const markExternalHandoff=()=>{
-          if(document.visibilityState==='hidden')leftPageForExternalTarget=true;
+        // Web Share API does not expose which target was selected. Wait for the
+        // browser to be backgrounded and then resumed after a third-party handoff.
+        // The chooser itself resolving is NOT sufficient (e.g. Copy / Cancel).
+        let hiddenAt=0;
+        let externalReturn=false;
+        let resolveExternalReturn;
+        const externalReturnSignal=new Promise(resolve=>{resolveExternalReturn=resolve;});
+        const onShareVisibilityChange=()=>{
+          if(document.visibilityState==='hidden'){
+            hiddenAt=Date.now();
+          }else if(hiddenAt){
+            const awayDuration=Date.now()-hiddenAt;
+            hiddenAt=0;
+            if(awayDuration>=1500){
+              externalReturn=true;
+              resolveExternalReturn(true);
+            }
+          }
         };
-        const markPageHide=()=>{leftPageForExternalTarget=true;};
-        document.addEventListener('visibilitychange',markExternalHandoff);
-        window.addEventListener('pagehide',markPageHide,{once:true});
+        document.addEventListener('visibilitychange',onShareVisibilityChange);
+        let shareResolved=false;
         try{
-          // Open the native OS share sheet. The Web Share promise also resolves for
-          // "Copy" targets, so completion additionally requires the browser page to
-          // become hidden / pagehide, indicating a real handoff away from POYOZZ.
           await navigator.share({title:character?.name||'POYOZZ 角色',text:'分享我在 POYOZZ 遇見的角色',url});
+          shareResolved=true;
         }catch(shareError){
           if(shareError?.name!=='AbortError'){
             console.error('系統分享選單開啟失敗：',shareError);
             toast('無法開啟系統分享選單，請稍後再試。');
           }
-          break;
-        }finally{
-          document.removeEventListener('visibilitychange',markExternalHandoff);
-          window.removeEventListener('pagehide',markPageHide);
         }
-        if(!leftPageForExternalTarget){
-          toast('尚未跳轉至第三方分享 App，因此不會計入任務。請在分享選單中選擇 LINE、Facebook 等第三方 App。');
+        if(!shareResolved){
+          document.removeEventListener('visibilitychange',onShareVisibilityChange);
+          break;
+        }
+        // Some mobile browsers resolve navigator.share before the selected app
+        // finishes its handoff. Keep listening until the user returns or timeout.
+        if(!externalReturn){
+          await Promise.race([
+            externalReturnSignal,
+            new Promise(resolve=>setTimeout(resolve,5*60*1000))
+          ]);
+        }
+        document.removeEventListener('visibilitychange',onShareVisibilityChange);
+        if(!externalReturn){
+          // Intentionally stay silent: opening/copying/cancelling the chooser
+          // must not show a misleading failure toast or award task progress.
           break;
         }
         try{
