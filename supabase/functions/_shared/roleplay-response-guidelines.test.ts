@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert";
 import {
   buildRoleplayResponseGuidelines,
   resolveRoleplaySuggestions,
+  resolveRoleplaySuggestionSlots,
   findLatestValidRoleplaySuggestions,
   POYOZZ_ROLEPLAY_MIN_REPLY_CHARS,
   countRoleplayChineseCharacters,
@@ -41,6 +42,15 @@ Deno.test("latest valid prior AI suggestion set skips newer malformed history en
   ];
   assertEquals(findLatestValidRoleplaySuggestions([["只剩一則", "", ""], ["", latestValid[1], ""], latestValid]), ["只剩一則", latestValid[1], latestValid[2]]);
   assertEquals(findLatestValidRoleplaySuggestions([["", "", ""], []]), []);
+});
+
+Deno.test("slot-preserving resolver keeps empty positions for Encounter persistence", () => {
+  const current = ["本輪第一則", "", "本輪第三則"];
+  const previous = ["舊第一則", "最近第二則", "舊第三則"];
+  assertEquals(resolveRoleplaySuggestionSlots(current, previous), ["本輪第一則", "最近第二則", "本輪第三則"]);
+  assertEquals(resolveRoleplaySuggestionSlots(["本輪第一則"], previous), ["本輪第一則", "最近第二則", "舊第三則"]);
+  assertEquals(resolveRoleplaySuggestionSlots([], previous), previous);
+  assertEquals(resolveRoleplaySuggestionSlots([], ["", "", ""]), ["", "", ""]);
 });
 
 Deno.test("every non-empty current suggestion wins and only empty slots fall back to latest prior values", () => {
