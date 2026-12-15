@@ -107,6 +107,7 @@ try {
       return { data: result.data, error: result.error };
     },
     markFailure: async (id, batchId, token, generation, code) => {
+      console.error("account deletion worker failure code:", code);
       const result = await admin.rpc("record_account_deletion_failure_leased", {
         p_user_id: id, p_batch_id: batchId, p_lease_token: token,
         p_lease_generation: generation, p_error_code: code,
@@ -116,6 +117,7 @@ try {
     },
   });
 
+  console.log("account deletion worker summary:", JSON.stringify(summary));
   assert(summary.claimed === 1 && summary.completed === 1 && summary.failed === 0 &&
     summary.failureReportFailed === 0, "Local account-deletion worker did not complete successfully: " + JSON.stringify(summary));
 
