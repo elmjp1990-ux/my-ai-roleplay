@@ -64,6 +64,7 @@ try {
     Date.parse(accelerated.data.scheduled_for) > Date.parse(accelerated.data.requested_at),
     "Synthetic deletion request must preserve the photo-retention window invariant",
   );
+  console.log("accelerated deletion timestamps:", JSON.stringify(accelerated.data));
 
   const claimed = await admin.rpc("claim_account_deletion_work_items", { p_limit: 1 });
   if (claimed.error) throw claimed.error;
@@ -82,6 +83,10 @@ try {
 
   const summary = await processAccountDeletionWorkItems([item], {
     prepare: async (id, token, generation) => {
+      const requestSnapshot = await admin.from("account_deletion_requests")
+        .select("user_id,requested_at,scheduled_for").eq("user_id", id).maybeSingle();
+      if (requestSnapshot.error) console.error("request snapshot failed:", requestSnapshot.error);
+      else console.log("request timestamps immediately before prepare:", JSON.stringify(requestSnapshot.data));
       const result = await admin.rpc("prepare_account_deletion_leased", {
         p_user_id: id, p_lease_token: token, p_lease_generation: generation,
       });
