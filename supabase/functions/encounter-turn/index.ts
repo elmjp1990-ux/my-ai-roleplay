@@ -66,7 +66,7 @@ async function buildEncounterMessages(
     admin.from("profiles").select("id,nickname,persona_presets").eq("id", userId).maybeSingle(),
     admin.from("chat_messages").select("id,role,content,created_at,suggested_replies")
       .eq("session_id", asText(session.id)).is("deleted_at", null)
-      .order("created_at", { ascending: false }).limit(10),
+      .order("created_at", { ascending: false }).limit(100),
     authorId
       ? admin.from("character_private_info").select("private_info,personality_profile")
         .eq("character_id", asText(session.character_id)).eq("author_id", authorId).maybeSingle()
