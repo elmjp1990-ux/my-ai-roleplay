@@ -18,6 +18,8 @@ BEGIN;
 
 \echo 'Applying account-preservation, character archival and chat-photo retention migration'
 \i supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql
+\echo 'Applying 30-day AI-generation archive content-retention migration'
+\i supabase/migrations/20261215080000_account_deletion_ai_content_retention.sql
 
 -- Disposable-only no-op wrapper for the schedule queue side effect invoked by
 -- active save_character_schedules() tests. The real worker queue is outside this
@@ -77,6 +79,8 @@ CREATE TABLE IF NOT EXISTS public.character_profile_organization_jobs (
 
 \echo 'Run account character/chat/media preservation and retention behavior against generated migration'
 \i supabase/drafts/test-account-deletion-character-preservation-behavior.sql
+\echo 'Run 30-day AI-generation archive content-retention behavior'
+\i supabase/drafts/test-account-deletion-ai-content-retention.sql
 
 \echo 'Generated migration behavior and security assertions passed; rolling back all test DDL/data'
 ROLLBACK;
