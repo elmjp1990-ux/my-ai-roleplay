@@ -161,7 +161,7 @@ assert.doesNotMatch(frontend, /progress\+'%'/, "Story relationship rendering mus
 assert.match(frontend, /encounterAffinity=affinityResult\.affinity/);
 assert.match(endpoint, /目前關係狀態：/);
 assert.match(endpoint, /目前台灣現實時間/);
-assert.match(endpoint, /Asia\\/Taipei/);
+assert.match(endpoint, /Asia\/Taipei/);
 assert.match(endpoint, /story_time/);
 assert.doesNotMatch(endpoint, /【台灣日期】\\?\{CURRENT_DATE\}/);
 assert.ok(scene.includes("PoyozzRelationshipStatusUI?.hydrateEncounterChip(session,affinityChip)"), 'Encounter affinity chip must hydrate persistent relationship status.');
