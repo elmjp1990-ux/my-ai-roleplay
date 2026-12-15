@@ -11410,7 +11410,7 @@ document.addEventListener('click',async event => {
           const result=Array.isArray(data)?data[0]:data;
           await refreshHeartbeatTaskProgress({force:true,silent:true});
           if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
-          toast(result?.status==='already_recorded'?'今天的分享任務已經計算過了。':'已完成分享，可領取今日銀幣獎勵！');
+          if(result?.status!=='already_recorded')toast('已完成分享，可領取今日銀幣獎勵！');
         }catch(error){
           console.error('系統分享任務紀錄失敗：',error);
           toast(error?.message||'分享紀錄失敗，請稍後再試。');
