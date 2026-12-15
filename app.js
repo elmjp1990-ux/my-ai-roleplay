@@ -9371,7 +9371,7 @@ function renderHeartbeatTasksPage(options={}) {
       : task.claimed?'<span class="small muted">已領取</span>':
         task.enabled===false?'<span class="small muted">尚未開放</span>':'<span class="small muted" style="color:#a78bfa">'+e(status)+'</span>';
     const taskTitle=String(task.title||'任務').replace(/AI 聊天/g,'角色聊天');
-    const taskDescription=task.id==='daily_share'?'從角色頁面選擇 LINE、Facebook 或 Instagram 分享 1 次':String(task.description||'').replace(/AI 聊天/g,'角色聊天');
+    const taskDescription=task.id==='daily_share'?'任意分享 1 次':String(task.description||'').replace(/AI 聊天/g,'角色聊天');
     return '<article class="panel heartbeat-task-item" style="padding:13px 14px;display:grid;gap:8px">'+
       '<div class="row between" style="gap:10px;align-items:center"><strong>'+e(taskTitle)+'</strong><span class="heartbeat-reward-amount" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#a78bfa"><img src="https://images.weserv.nl/?url=https%3A%2F%2Fraw.githubusercontent.com%2Felmjp1990-ux%2Fmy-ai-roleplay%2Fmain%2Fsilver.png&w=64&output=webp&q=82&maxage=1y" alt="" aria-hidden="true" width="19" height="19" style="width:19px;height:19px;object-fit:contain"><span style="font-size:12px;font-weight:600;letter-spacing:.2px">×'+Number(task.reward||0)+'</span></span></div>'+
       '<p class="small muted" style="margin:0">'+e(taskDescription)+'</p>'+
@@ -11356,14 +11356,30 @@ document.addEventListener('click',async event => {
         if(!uid||!client||uid==='demo-local-account'){toast('請先登入後再分享。');break;}
         if(state.account?.accountDeletionPending){toast('帳號刪除申請處理期間無法分享。');break;}
         if(typeof navigator.share!=='function'){toast('目前裝置不支援系統分享選單，請使用支援分享功能的瀏覽器。');break;}
+        let leftPageForExternalTarget=false;
+        const markExternalHandoff=()=>{
+          if(document.visibilityState==='hidden')leftPageForExternalTarget=true;
+        };
+        const markPageHide=()=>{leftPageForExternalTarget=true;};
+        document.addEventListener('visibilitychange',markExternalHandoff);
+        window.addEventListener('pagehide',markPageHide,{once:true});
         try{
-          // Native Web Share API opens the operating system share sheet (Android/iOS),
-          // allowing the player to choose LINE, Facebook, Instagram, Messages, etc.
+          // Open the native OS share sheet. The Web Share promise also resolves for
+          // "Copy" targets, so completion additionally requires the browser page to
+          // become hidden / pagehide, indicating a real handoff away from POYOZZ.
           await navigator.share({title:character?.name||'POYOZZ 角色',text:'分享我在 POYOZZ 遇見的角色',url});
         }catch(shareError){
-          if(shareError?.name==='AbortError')break;
-          console.error('系統分享選單開啟失敗：',shareError);
-          toast('無法開啟系統分享選單，請稍後再試。');
+          if(shareError?.name!=='AbortError'){
+            console.error('系統分享選單開啟失敗：',shareError);
+            toast('無法開啟系統分享選單，請稍後再試。');
+          }
+          break;
+        }finally{
+          document.removeEventListener('visibilitychange',markExternalHandoff);
+          window.removeEventListener('pagehide',markPageHide);
+        }
+        if(!leftPageForExternalTarget){
+          toast('尚未跳轉至第三方分享 App，因此不會計入任務。請在分享選單中選擇 LINE、Facebook 等第三方 App。');
           break;
         }
         try{
