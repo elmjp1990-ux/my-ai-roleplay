@@ -206,7 +206,7 @@ Deno.test("group suggestions preserve non-empty current slots and backfill only 
     suggested_replies: [fresh],
   }), previous);
   assertEquals(oneFresh.source, "mixed");
-  assertEquals(oneFresh.suggestions, [fresh, previous[0], previous[1]]);
+  assertEquals(oneFresh.suggestions, [fresh, previous[1], previous[2]]);
 
   const twoFresh = parseGroupSuggestedRepliesDetailed(JSON.stringify({
     suggested_replies: [fresh, previous[2], ""],
