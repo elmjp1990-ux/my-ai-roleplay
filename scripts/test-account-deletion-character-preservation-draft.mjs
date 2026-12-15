@@ -545,7 +545,7 @@ assert.match(assetProcessor, /asset_still_referenced/);
 assert.match(assetProcessor, /unsafe_asset_path/);
 assert.match(assetProcessor, /markJob[(]job[.]id, "failed"/);
 const indexHtml = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
-assert.match(indexHtml, /creator_display_name, account_archived_at/);
+assert.match(indexHtml, /creator_display_name, account_is_archived/);
 assert.match(indexHtml, /creatorDisplayName:row[.]creator_display_name/);
 assert.match(indexHtml, /archiveColumnsMissing/);
 assert.match(indexHtml, /selectAuthorPage[(]legacyColumns[)]/);
