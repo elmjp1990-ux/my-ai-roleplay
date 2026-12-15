@@ -312,8 +312,11 @@ assert.match(chatSessionSync, /session_encounter_summary:session_data->>encounte
 assert.match(endpoint, /玩家與現場角色關係/);
 assert.match(endpoint, /suggested_replies/);
 assert.match(endpoint, /suggested_replies: parsedOutput\.suggestedReplies/);
-assert.match(endpoint, /select\("id,content,role,affinity_delta,suggested_replies"\)/);
+assert.match(endpoint, /select\("id,role,content,created_at,suggested_replies"\)/);
 assert.match(endpoint, /saved\.suggested_replies/);
+assert.match(endpoint, /findLatestValidRoleplaySuggestions\(context\.priorSuggestionSets\)/);
+assert.match(endpoint, /resolveRoleplaySuggestionSlots/);
+assert.match(endpoint, /priorSuggestionSets: historyRows\.filter/);
 assert.match(scene, /const hasStarted=!!raw/);
 assert.match(frontend, /const encounterHasStarted = s\.encounterMode && \(s\.messages \|\| \[\]\)\.some\(message =>/);
 assert.match(frontend, /message\?\.role === 'user'/,
