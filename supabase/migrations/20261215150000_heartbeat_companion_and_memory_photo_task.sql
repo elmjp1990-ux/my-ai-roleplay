@@ -85,10 +85,10 @@ begin
     raise exception 'authentication_required' using errcode='28000';
   end if;
 
-  select count(*)::integer into v_chat_today
+  select count(distinct source_ref)::integer into v_chat_today
   from private.heartbeat_task_events
   where user_id=p_user_id
-    and event_type in ('chat_turn','group_chat_turn')
+    and event_type in ('chat_turn','group_chat_turn','encounter_interaction')
     and event_date_taipei=v_today;
 
   select count(*)::integer into v_encounter_today
@@ -131,7 +131,7 @@ begin
     where user_id=p_user_id
       and event_date_taipei between v_week_start and v_today
     group by event_date_taipei
-    having count(*) filter (
+    having count(distinct source_ref) filter (
       where event_type in ('chat_turn','group_chat_turn','encounter_interaction')
     ) >= 20
       and count(*) filter (where event_type='public_comment') >= 1
@@ -171,7 +171,7 @@ begin
     ) as tasks(task_id,period,title,description,target,reward,enabled)
   loop
     v_progress := case v_task.task_id
-      when 'daily_chat' then v_chat_today + v_encounter_today
+      when 'daily_chat' then v_chat_today
       when 'daily_comment' then v_comment_today
       when 'daily_share' then v_share_today
       when 'daily_memory_photo' then v_photo_today
