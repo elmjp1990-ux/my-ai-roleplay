@@ -79,6 +79,8 @@ on:
       - "scripts/test-account-deletion-memory-photo-race.sh"
       - "supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql"
       - "supabase/migrations/20261214234456_account_deletion_reference_cleanup_lease_fencing.sql"
+      - "supabase/migrations/20261215003100_account_deletion_ai_content_retention.sql"
+      - "supabase/drafts/test-account-deletion-ai-content-retention.sql"
       - "supabase/drafts/test-account-deletion-reference-cleanup.sql"
       - "scripts/test-account-deletion-reference-cleanup.mjs"
       - "supabase/functions/memory-album-worker/index.ts"
