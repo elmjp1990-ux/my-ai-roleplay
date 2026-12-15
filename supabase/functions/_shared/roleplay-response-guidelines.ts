@@ -55,15 +55,17 @@ export function resolveRoleplaySuggestions(
 /** Find the newest prior successful AI suggestion set, skipping empty/partial turns. */
 export function findLatestValidRoleplaySuggestions(candidateSets: unknown): string[] {
   if (!Array.isArray(candidateSets)) return [];
+  const latestBySlot = ["", "", ""];
   for (const candidate of candidateSets) {
     if (!Array.isArray(candidate)) continue;
-    const values = candidate.slice(0, 3).map((value) => typeof value === "string" ? value.trim() : "");
-    if (values.some(Boolean)) {
-      const complete = values.length === 3 ? values : [...values, ...Array(3 - values.length).fill("")];
-      if (complete.some(Boolean)) return complete;
+    for (let index = 0; index < 3; index += 1) {
+      if (latestBySlot[index]) continue;
+      const value = typeof candidate[index] === "string" ? candidate[index].trim() : "";
+      if (value) latestBySlot[index] = value;
     }
+    if (latestBySlot.every(Boolean)) break;
   }
-  return [];
+  return latestBySlot;
 }
 
 /** Canonical roleplay writing contract shared by single-character and group chats. */
