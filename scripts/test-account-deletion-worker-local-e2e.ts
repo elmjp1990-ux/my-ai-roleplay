@@ -25,6 +25,20 @@ try {
   if (created.error) throw created.error;
   userId = created.data.user.id;
 
+  // Some disposable schema snapshots omit the Auth profile-creation trigger.
+  // Ensure the synthetic user has the profile required by character archival.
+  const existingProfile = await admin.from("profiles").select("id").eq("id", userId).maybeSingle();
+  if (existingProfile.error) throw existingProfile.error;
+  if (!existingProfile.data) {
+    const profile = await admin.from("profiles").insert({
+      id: userId,
+      handle: "delete_e2e_" + userId.replaceAll("-", "").slice(0, 16),
+      nickname: "Deletion E2E",
+      persona_presets: [],
+    });
+    if (profile.error) throw profile.error;
+  }
+
   const signedIn = await browser.auth.signInWithPassword({ email, password });
   if (signedIn.error) throw signedIn.error;
   assert(signedIn.data.user?.id === userId, "Local Auth sign-in returned a different synthetic user");
@@ -61,16 +75,20 @@ try {
       const result = await admin.rpc("prepare_account_deletion_leased", {
         p_user_id: id, p_lease_token: token, p_lease_generation: generation,
       });
+      if (result.error) console.error("prepare_account_deletion_leased failed:", result.error);
+      else console.log("prepare_account_deletion_leased result:", JSON.stringify(result.data));
       return { data: result.data, error: result.error };
     },
     renew: async (id, token, generation) => {
       const result = await admin.rpc("renew_account_deletion_lease", {
         p_user_id: id, p_lease_token: token, p_lease_generation: generation,
       });
+      if (result.error || result.data !== true) console.error("renew_account_deletion_lease rejected:", result.error || result.data);
       return { data: result.data, error: result.error };
     },
     deleteAuthUser: async (id) => {
       const result = await admin.auth.admin.deleteUser(id);
+      if (result.error) console.error("Auth Admin deleteUser failed:", result.error);
       return { error: result.error };
     },
     isAuthUserAbsent: async (id) => {
@@ -85,6 +103,7 @@ try {
       const result = await admin.rpc("finalize_account_deletion_leased", {
         p_user_id: id, p_batch_id: batchId, p_lease_token: token, p_lease_generation: generation,
       });
+      if (result.error || result.data !== true) console.error("finalize_account_deletion_leased rejected:", result.error || result.data);
       return { data: result.data, error: result.error };
     },
     markFailure: async (id, batchId, token, generation, code) => {
@@ -92,6 +111,7 @@ try {
         p_user_id: id, p_batch_id: batchId, p_lease_token: token,
         p_lease_generation: generation, p_error_code: code,
       });
+      if (result.error || result.data !== true) console.error("record_account_deletion_failure_leased rejected:", result.error || result.data);
       return { data: result.data, error: result.error };
     },
   });
