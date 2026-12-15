@@ -6,8 +6,8 @@ begin
     'private.heartbeat_task_state(uuid)'::pg_catalog.regprocedure
   ) into v_definition;
 
-  if pg_catalog.strpos('聊天室與命運相遇累計成功互動 20 次' , v_definition) = 0 then
-    if pg_catalog.strpos('與角色聊天或相遇累積成功互動 20 次' , v_definition) > 0 then
+  if pg_catalog.strpos(v_definition, '聊天室與命運相遇累計成功互動 20 次') = 0 then
+    if pg_catalog.strpos(v_definition, '與角色聊天或相遇累積成功互動 20 次') > 0 then
       return;
     end if;
     raise exception 'Expected daily companion task description was not found';
