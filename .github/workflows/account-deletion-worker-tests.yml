@@ -39,8 +39,6 @@ on:
       - "supabase/migrations/20261212004311_fix_replace_character_schedules_from_editor_delete_order.sql"
       - "supabase/migrations/20261212190000_account_deletion_worker_durable_lease.sql"
       - "supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql"
-      - "supabase/migrations/20261215003100_account_deletion_ai_content_retention.sql"
-      - "supabase/drafts/test-account-deletion-ai-content-retention.sql"
       - "supabase/migrations/20261212002043_account_deletion_character_storage_write_freeze.sql"
       - "supabase/drafts/replay-account-deletion-release-migration.sql"
       - "supabase/drafts/test-account-deletion-character-storage-write-freeze.sql"
@@ -72,6 +70,7 @@ on:
       - "scripts/test-build-disposable-schema-fixture.mjs"
       - "supabase/drafts/account-deletion-worker-atomic-lease.sql"
       - "supabase/drafts/test-account-deletion-worker-lease-security.sql"
+      - "supabase/drafts/test-account-deletion-worker-lease-fencing.sql"
       - "supabase/drafts/replay-deletion-concurrency-setup.sql"
       - "scripts/test-deletion-concurrency.sh"
       - "supabase/migrations/20261212203000_account_deletion_memory_photo_generation_lock.sql"
@@ -79,6 +78,9 @@ on:
       - "scripts/test-character-chat-snapshot-races.sh"
       - "scripts/test-account-deletion-memory-photo-race.sh"
       - "supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql"
+      - "supabase/migrations/20261214234456_account_deletion_reference_cleanup_lease_fencing.sql"
+      - "supabase/migrations/20261215003100_account_deletion_ai_content_retention.sql"
+      - "supabase/drafts/test-account-deletion-ai-content-retention.sql"
       - "supabase/drafts/test-account-deletion-reference-cleanup.sql"
       - "scripts/test-account-deletion-reference-cleanup.mjs"
       - "supabase/functions/memory-album-worker/index.ts"
@@ -99,6 +101,10 @@ on:
       - "supabase/config.toml"
       - "supabase/functions/_shared/account-deletion-worker.test.ts"
       - "supabase/functions/account-deletion-worker/index.ts"
+      - "supabase/functions/memory-album-worker/index.ts"
+      - "supabase/migrations/20261214234456_account_deletion_reference_cleanup_lease_fencing.sql"
+      - "supabase/drafts/test-account-deletion-reference-cleanup.sql"
+      - "scripts/test-account-deletion-reference-cleanup.mjs"
       - "supabase/functions/character-profile-organization-worker/index.ts"
       - "supabase/functions/_shared/encounter-schedule-organizer-handler.ts"
       - "supabase/functions/_shared/encounter-schedule-organizer-handler.integration.test.ts"
@@ -268,6 +274,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202120000_memory_photo_async_jobs.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208083536_image_generation_vouchers.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261214234456_account_deletion_reference_cleanup_lease_fencing.sql
       - name: Verify durable R2 reference cleanup survives Auth cascade (rollback-only)
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/test-account-deletion-reference-cleanup.sql
       - name: Verify all deletion draft DDL and synthetic rows were rolled back
