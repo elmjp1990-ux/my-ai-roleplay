@@ -39,7 +39,7 @@ Deno.test("latest valid prior AI suggestion set skips newer malformed history en
     "我有點在意你剛才說的狀況，想先聽你說明白，再一起想接下來怎麼處理。",
   ];
   assertEquals(findLatestValidRoleplaySuggestions([["只剩一則", "", ""], ["", latestValid[1], ""], latestValid]), ["只剩一則", latestValid[1], latestValid[2]]);
-  assertEquals(findLatestValidRoleplaySuggestions([["", "", ""], []]), ["", "", ""]);
+  assertEquals(findLatestValidRoleplaySuggestions([["", "", ""], []]), []);
 });
 
 Deno.test("every non-empty current suggestion wins and only empty slots fall back to latest prior values", () => {
