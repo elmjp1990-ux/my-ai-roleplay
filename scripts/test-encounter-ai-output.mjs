@@ -19,7 +19,7 @@ assert.equal(formatTaipeiCurrentTime(new Date("2026-12-16T04:30:00.000Z")), "202
 const encounterSource = fs.readFileSync("supabase/functions/encounter-turn/index.ts", "utf8");
 assert.match(encounterSource, /const currentGameTime = formatTaipeiCurrentTime\(\)/,
   "Every Encounter turn obtains a fresh real-time clock");
-assert.match(encounterSource, /currentGameTime,\\n    protectedContext/);
+assert.match(encounterSource, /currentGameTime,\s+protectedContext/);
 assert.match(encounterSource, /parsedOutput\.storyTime = context\.currentGameTime/,
   "Encounter persists the exact current real-time clock rather than model-invented story time");
 assert.match(encounterSource, /本回合提供的最新台灣現實時間/,
