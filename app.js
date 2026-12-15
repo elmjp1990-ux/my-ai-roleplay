@@ -11348,10 +11348,8 @@ document.addEventListener('click',async event => {
         openModal('report',{id:key,kind:button.dataset.kind});break;
       case 'share': {
         const kind=button.dataset.kind;
-        if (kind==='detail') {
-          const c=state.characters.find(c=>c.id===key);
-          if (c?.visibility!=='public') return toast('私密角色不能公開分享。');
-        }
+        const character=kind==='detail'?state.characters.find(item=>item.id===key):null;
+        if (kind==='detail' && character?.visibility!=='public') return toast('私密角色不能公開分享。');
         const url=routeURL({page:kind,id:key}).href;
         const uid=state.account?.uid;
         const client=window.mySupabase;
@@ -11361,7 +11359,7 @@ document.addEventListener('click',async event => {
         try{
           // Native Web Share API opens the operating system share sheet (Android/iOS),
           // allowing the player to choose LINE, Facebook, Instagram, Messages, etc.
-          await navigator.share({title:c?.name||'POYOZZ 角色',text:'分享我在 POYOZZ 遇見的角色',url});
+          await navigator.share({title:character?.name||'POYOZZ 角色',text:'分享我在 POYOZZ 遇見的角色',url});
         }catch(shareError){
           if(shareError?.name==='AbortError')break;
           console.error('系統分享選單開啟失敗：',shareError);
