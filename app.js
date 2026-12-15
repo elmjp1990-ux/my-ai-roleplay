@@ -11140,6 +11140,7 @@ document.addEventListener('click',async event => {
         if(result?.status==='granted'){
           state.account.silver=Number(result.silver_balance??state.account.silver??0);
           persist();
+          renderShell();
           toast('領取成功，獲得 '+Number(result.reward||0)+' 銀幣！');
           await loadWalletLedger('silver');
         }else{
@@ -11352,48 +11353,32 @@ document.addEventListener('click',async event => {
           if (c?.visibility!=='public') return toast('私密角色不能公開分享。');
         }
         const url=routeURL({page:kind,id:key}).href;
-        const encoded=encodeURIComponent(url);
-        showDialog('分享角色',`
-          <p class="muted">選擇要分享的平台。點選平台並開啟後，才會計入今日分享任務。</p>
-          <div class="stack" style="gap:10px">
-            <button type="button" class="primary" data-action="social-share-target" data-platform="line" data-url="${e(url)}">LINE</button>
-            <button type="button" data-action="social-share-target" data-platform="facebook" data-url="${e(url)}">Facebook</button>
-            <button type="button" data-action="social-share-target" data-platform="instagram" data-url="${e(url)}">Instagram</button>
-          </div>`);
-        break;
-      }
-      case 'social-share-target': {
-        const platform=button.dataset.platform;
-        const url=button.dataset.url;
         const uid=state.account?.uid;
         const client=window.mySupabase;
         if(!uid||!client||uid==='demo-local-account'){toast('請先登入後再分享。');break;}
-        if(state.account?.accountDeletionPending){toast('帳號刪除申請處理期間無法進行此操作。');break;}
-        if(!url||!['line','facebook','instagram'].includes(platform)){toast('分享連結無效。');break;}
-        let target='';
-        if(platform==='line') target='https://social-plugins.line.me/lineit/share?url='+encodeURIComponent(url);
-        if(platform==='facebook') target='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
-        if(platform==='instagram') target='https://www.instagram.com/';
-        const opened=window.open(target,'_blank');
-        if(!opened){toast('平台視窗未能開啟，請允許此網站開啟新視窗後重試。');break;}
-        try{opened.opener=null;}catch(_){}
-        if(platform==='instagram' && navigator.clipboard && isSecureContext){
-          try{await navigator.clipboard.writeText(url);}
-          catch(_){toast('Instagram 已開啟；若要分享角色網址，請先複製角色頁面連結。');}
-        }
-        button.disabled=true;
+        if(state.account?.accountDeletionPending){toast('帳號刪除申請處理期間無法分享。');break;}
+        if(typeof navigator.share!=='function'){toast('目前裝置不支援系統分享選單，請使用支援分享功能的瀏覽器。');break;}
         try{
-          const {data,error}=await client.rpc('record_heartbeat_daily_share',{p_platform:platform});
+          // Native Web Share API opens the operating system share sheet (Android/iOS),
+          // allowing the player to choose LINE, Facebook, Instagram, Messages, etc.
+          await navigator.share({title:c?.name||'POYOZZ 角色',text:'分享我在 POYOZZ 遇見的角色',url});
+        }catch(shareError){
+          if(shareError?.name==='AbortError')break;
+          console.error('系統分享選單開啟失敗：',shareError);
+          toast('無法開啟系統分享選單，請稍後再試。');
+          break;
+        }
+        try{
+          const {data,error}=await client.rpc('record_heartbeat_daily_share',{p_platform:'system_share'});
           if(error)throw error;
+          const result=Array.isArray(data)?data[0]:data;
           await refreshHeartbeatTaskProgress({force:true,silent:true});
           if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
-          const result=Array.isArray(data)?data[0]:data;
-          toast(result?.status==='already_recorded'?'今天的分享任務已經計算過了。':'已開啟 '+({line:'LINE',facebook:'Facebook',instagram:'Instagram'}[platform])+'，今日分享任務已完成，可領取銀幣獎勵！');
-          if($('modal')?.open) $('modal').close();
+          toast(result?.status==='already_recorded'?'今天的分享任務已經計算過了。':'已完成分享，可領取今日銀幣獎勵！');
         }catch(error){
-          console.error('社群分享任務紀錄失敗：',error);
+          console.error('系統分享任務紀錄失敗：',error);
           toast(error?.message||'分享紀錄失敗，請稍後再試。');
-        }finally{button.disabled=false;}
+        }
         break;
       }
     }
