@@ -56,6 +56,26 @@ assert.equal(
   "Historical clock mentions must not override the current scene's later time.",
 );
 assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T12:10:00+08:00",
+    "2026-12-31T12:15:00+08:00",
+    "",
+    "*昨天我們在餐廳聊到很晚，晚上十點才回家。今天中午一點，我們準備出門。*",
+  ),
+  "2026-12-31T13:00:00+08:00",
+  "Historical clock mentions earlier in the same sentence must be ignored, and 中午一點 must resolve to 13:00.",
+);
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T12:10:00+08:00",
+    "2026-12-31T12:15:00+08:00",
+    "",
+    "*中午 1:25，我們抵達餐廳。*",
+  ),
+  "2026-12-31T13:25:00+08:00",
+  "Numeric noon times must resolve to the afternoon hour.",
+);
+assert.equal(
   resolveStoryTimeContinuity("2026-12-11T09:10:00+08:00", "2026-12-11T09:15:00+08:00", "", "*他出門買了午餐，回來時已接近午休。*"),
   "2026-12-11T09:55:00+08:00",
   "A narrated lunch purchase and return must account for realistic elapsed time even when the model only advances five minutes.",
