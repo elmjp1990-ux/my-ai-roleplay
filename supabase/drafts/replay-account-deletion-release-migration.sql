@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS public.character_profile_organization_jobs (
 
 \echo 'Verify effective lease table/RPC privileges'
 \i supabase/drafts/test-account-deletion-worker-lease-security.sql
+\echo 'Verify stale account-deletion worker lease fencing after reclaim and expiry'
+\i supabase/drafts/test-account-deletion-worker-lease-fencing.sql
 
 \echo 'Run account-deletion schedule read/write freeze behavior'
 \i supabase/drafts/test-account-deletion-character-schedule-write-freeze.sql
