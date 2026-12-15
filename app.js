@@ -9368,8 +9368,6 @@ function renderHeartbeatTasksPage(options={}) {
       task.claimed?'已領取':task.claimable?'完成！可領取':value+'/'+target+' · 進行中';
     const action=task.claimable
       ? '<button type="button" class="primary" data-action="heartbeat-claim-task" data-id="'+e(task.id)+'" style="min-height:36px;padding:7px 14px;white-space:nowrap">領取</button>'
-      : task.id==='daily_share' && value<target
-        ? '<button type="button" class="primary" data-action="heartbeat-share-task" style="min-height:36px;padding:7px 14px;white-space:nowrap">分享</button>'
       : task.claimed?'<span class="small muted">已領取</span>':
         task.enabled===false?'<span class="small muted">尚未開放</span>':'<span class="small muted" style="color:#a78bfa">'+e(status)+'</span>';
     const taskTitle=String(task.title||'任務').replace(/AI 聊天/g,'角色聊天');
@@ -11394,14 +11392,47 @@ document.addEventListener('click',async event => {
           if (c?.visibility!=='public') return toast('私密角色不能公開分享。');
         }
         const url=routeURL({page:kind,id:key}).href;
-        if (navigator.share) await navigator.share({title:'PersonaX',url});
-        else if (navigator.clipboard && isSecureContext) {
-          await navigator.clipboard.writeText(url);
-          toast('分享網址已複製。本機角色尚未支援跨裝置讀取。');
-        } else {
-          showDialog('分享網址',`<input readonly value="${e(url)}">`);
-          $('modal').querySelector('input').select();
+        const encoded=encodeURIComponent(url);
+        showDialog('分享角色',`
+          <p class="muted">選擇要分享的平台。點選平台並開啟後，才會計入今日分享任務。</p>
+          <div class="stack" style="gap:10px">
+            <button type="button" class="primary" data-action="social-share-target" data-platform="line" data-url="${e(url)}">LINE</button>
+            <button type="button" data-action="social-share-target" data-platform="facebook" data-url="${e(url)}">Facebook</button>
+            <button type="button" data-action="social-share-target" data-platform="instagram" data-url="${e(url)}">Instagram</button>
+          </div>`);
+        break;
+      }
+      case 'social-share-target': {
+        const platform=button.dataset.platform;
+        const url=button.dataset.url;
+        const uid=state.account?.uid;
+        const client=window.mySupabase;
+        if(!uid||!client||uid==='demo-local-account'){toast('請先登入後再分享。');break;}
+        if(state.account?.accountDeletionPending){toast('帳號刪除申請處理期間無法進行此操作。');break;}
+        if(!url||!['line','facebook','instagram'].includes(platform)){toast('分享連結無效。');break;}
+        let target='';
+        if(platform==='line') target='https://social-plugins.line.me/lineit/share?url='+encodeURIComponent(url);
+        if(platform==='facebook') target='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
+        if(platform==='instagram') target='https://www.instagram.com/';
+        if(platform==='instagram' && navigator.clipboard && isSecureContext){
+          try{await navigator.clipboard.writeText(url);}catch(_){toast('無法自動複製連結，請在 POYOZZ 複製角色網址後再分享。');break;}
         }
+        const opened=window.open(target,'_blank');
+        if(!opened){toast('平台視窗未能開啟，請允許此網站開啟新視窗後重試。');break;}
+        try{opened.opener=null;}catch(_){}
+        button.disabled=true;
+        try{
+          const {data,error}=await client.rpc('record_heartbeat_daily_share',{p_platform:platform});
+          if(error)throw error;
+          await refreshHeartbeatTaskProgress({force:true,silent:true});
+          if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
+          const result=Array.isArray(data)?data[0]:data;
+          toast(result?.status==='already_recorded'?'今天的分享任務已經計算過了。':'已開啟 '+({line:'LINE',facebook:'Facebook',instagram:'Instagram'}[platform])+'，今日分享任務已完成，可領取銀幣獎勵！');
+          if($('modal')?.open) $('modal').close();
+        }catch(error){
+          console.error('社群分享任務紀錄失敗：',error);
+          toast(error?.message||'分享紀錄失敗，請稍後再試。');
+        }finally{button.disabled=false;}
         break;
       }
     }
