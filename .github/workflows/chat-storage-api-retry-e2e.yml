@@ -15,6 +15,9 @@ on:
       - "scripts/test-account-deletion-stale-jwt-e2e.ts"
       - "scripts/test-account-deletion-request-cancel-e2e.ts"
       - "scripts/test-account-deletion-worker-local-e2e.ts"
+      - "supabase/migrations/20261202100000_memory_photo_generation_billing.sql"
+      - "supabase/migrations/20261202120000_memory_photo_async_jobs.sql"
+      - "supabase/migrations/20261208083536_image_generation_vouchers.sql"
       - "supabase/migrations/20261212190000_account_deletion_worker_durable_lease.sql"
       - "supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql"
       - "supabase/migrations/20261212002857_account_deletion_character_child_write_freeze_and_rpc_guards.sql"
@@ -147,6 +150,9 @@ jobs:
         run: |
           set -euo pipefail
           psql_local() { docker exec -i -w /workspace "$LOCAL_DB_CONTAINER" psql -U postgres -d postgres "$@"; }
+          psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261202100000_memory_photo_generation_billing.sql
+          psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261202120000_memory_photo_async_jobs.sql
+          psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261208083536_image_generation_vouchers.sql
           psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261212190000_account_deletion_worker_durable_lease.sql
           psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql
           psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261212203000_account_deletion_memory_photo_generation_lock.sql
