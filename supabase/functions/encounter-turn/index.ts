@@ -213,6 +213,7 @@ async function buildEncounterMessages(
   messages.push({ role: "user", content: currentMessageContent });
   return {
     messages: [{ role: "system", content: system }, ...messages],
+    currentGameTime,
     protectedContext: privateContext.protectedValues,
     priorAssistantOutputs: historyRows.filter((row: DbRow) => row.role === "assistant")
       .slice(-5).map((row: DbRow) => asText(row.content)).filter(Boolean),
@@ -631,10 +632,8 @@ Deno.serve(async (request) => {
       parsedOutput.suggestedReplies,
       findLatestValidRoleplaySuggestions(context.priorSuggestionSets),
     );
-    const encounterState = asRow(asRow(session.session_data).encounter);
-    // Encounter follows the real Taiwan clock because its schedule is real-time.
-    // Ignore any model-invented/fictional timestamp and persist the exact clock fed above.
-    parsedOutput.storyTime = currentGameTime;
+    // Persist the exact real-time clock that was included in the AI prompt.
+    parsedOutput.storyTime = context.currentGameTime;
   }
   if (!parsedOutput || !replyText || findPrivateContextLeak(providerResult.text, context.protectedContext, context.priorAssistantOutputs)) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_screening", failureCode: replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output", validationErrors: [replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output"] });
