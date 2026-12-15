@@ -156,7 +156,7 @@ begin
       ('daily_chat','daily','日常陪伴','聊天室與命運相遇累計成功互動 20 次',20,5,true),
       ('daily_comment','daily','留下心意','發表 1 則有效公開留言',1,2,true),
       ('daily_share','daily','分享心動','分享角色或內容 1 次',1,2,true),
-      ('daily_encounter','daily','珍藏瞬間','成功生成 1 張回憶圖片',1,5,true),
+      ('daily_memory_photo','daily','珍藏瞬間','成功生成 1 張回憶圖片',1,5,true),
       ('weekly_chat','weekly','陪伴不間斷','一週成功完成 100 次 AI 聊天回覆',100,20,true),
       ('weekly_comment_days','weekly','心意累積','在 3 個不同日期留下有效留言',3,10,true),
       ('weekly_active_days','weekly','每週相伴','完成 5 天每日任務',5,20,true),
@@ -174,7 +174,7 @@ begin
       when 'daily_chat' then v_chat_today + v_encounter_today
       when 'daily_comment' then v_comment_today
       when 'daily_share' then v_share_today
-      when 'daily_encounter' then v_photo_today
+      when 'daily_memory_photo' then v_photo_today
       when 'weekly_chat' then v_chat_week
       when 'weekly_comment_days' then v_comment_days_week
       when 'weekly_active_days' then v_active_days_week
