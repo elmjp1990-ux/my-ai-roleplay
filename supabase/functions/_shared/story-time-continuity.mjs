@@ -76,14 +76,14 @@ function allowedAdvanceMinutes(...sources) {
 function narratedClockTime(current, assistantReply) {
   const currentMs = parseTimestamp(current);
   if (currentMs === null || !assistantReply) return "";
-  const currentClock = current.match(/T(\\d{2}):(\\d{2})/u);
-  const offset = current.match(/([+-])(\\d{2}):(\\d{2})$/u);
+  const currentClock = current.match(/T(\d{2}):(\d{2})/u);
+  const offset = current.match(/([+-])(\d{2}):(\d{2})$/u);
   if (!currentClock || !offset) return "";
   const currentMinutes = Number(currentClock[1]) * 60 + Number(currentClock[2]);
   const source = String(assistantReply).normalize("NFKC");
   const matches = [];
   const chineseDigits = "零〇一二兩两三四五六七八九十";
-  const clockPattern = new RegExp("(上午|下午|晚上|凌晨|中午)?\\\\s*(\\\\d{1,2}|[" + chineseDigits + "]+)\\\\s*點(?:鐘)?\\\\s*(半|\\\\d{1,2}分|[" + chineseDigits + "]+分)?", "gu");
+  const clockPattern = new RegExp("(上午|下午|晚上|凌晨|中午)?\\s*(\\d{1,2}|[" + chineseDigits + "]+)\\s*點(?:鐘)?\\s*(半|\\d{1,2}分|[" + chineseDigits + "]+分)?", "gu");
   for (const match of source.matchAll(clockPattern)) {
     const prefix = source.slice(Math.max(0, match.index - 8), match.index);
     if (/(?:昨天|前天|去年|上週|上周|之前)/u.test(prefix)) continue;
@@ -99,7 +99,7 @@ function narratedClockTime(current, assistantReply) {
     if (minute === null || minute < 0 || minute > 59) continue;
     matches.push(hour * 60 + minute);
   }
-  const numericPattern = /(?:上午|下午|晚上|凌晨|中午)?\\s*(\\d{1,2}):(\\d{2})/gu;
+  const numericPattern = /(?:上午|下午|晚上|凌晨|中午)?\s*(\d{1,2}):(\d{2})/gu;
   for (const match of source.matchAll(numericPattern)) {
     const prefix = source.slice(Math.max(0, match.index - 8), match.index);
     if (/(?:昨天|前天|去年|上週|上周|之前)/u.test(prefix)) continue;
