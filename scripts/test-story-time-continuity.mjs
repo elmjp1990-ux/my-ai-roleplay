@@ -36,6 +36,26 @@ assert.equal(
   "Numeric narrated clock times must also synchronize the phone clock.",
 );
 assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T15:01:00+08:00",
+    "2026-12-31T15:06:00+08:00",
+    "",
+    "*下午 5:25，我整理好桌面。五點三十分，我準時推開辦公室的門。*",
+  ),
+  "2026-12-31T17:30:00+08:00",
+  "Mixed numeric and Chinese clock mentions must preserve the actual narrative order.",
+);
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T15:01:00+08:00",
+    "2026-12-31T15:06:00+08:00",
+    "",
+    "*昨天晚上十點我們聊了很久。今天下午五點半，我準時離開辦公室。*",
+  ),
+  "2026-12-31T17:30:00+08:00",
+  "Historical clock mentions must not override the current scene's later time.",
+);
+assert.equal(
   resolveStoryTimeContinuity("2026-12-11T09:10:00+08:00", "2026-12-11T09:15:00+08:00", "", "*他出門買了午餐，回來時已接近午休。*"),
   "2026-12-11T09:55:00+08:00",
   "A narrated lunch purchase and return must account for realistic elapsed time even when the model only advances five minutes.",
