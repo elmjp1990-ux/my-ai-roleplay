@@ -421,6 +421,8 @@ assert.doesNotMatch(purgeCronDraft, /sb_secret_[A-Za-z0-9_-]{20,}/);
 const migrationsDir = "supabase/migrations";
 const releaseMigrationName = "20261212195000_account_deletion_preservation_and_chat_retention.sql";
 const historicalSql = fs.readdirSync(migrationsDir)
+  // The 2026-12-12 release introduced the archive marker; earlier migrations
+  // must remain immutable, while same-day incremental migrations may reference it.
   .filter((name) => name.endsWith(".sql") && !name.startsWith("20261212") && name < releaseMigrationName)
   .map((name) => fs.readFileSync(path.join(migrationsDir, name), "utf8"))
   .join("\n");
