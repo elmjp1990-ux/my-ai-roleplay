@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { parseEncounterTurnOutput, resolveEncounterStoryTime } from "../supabase/functions/_shared/encounter-turn-output.mjs";
+import { findLatestValidRoleplaySuggestions, resolveRoleplaySuggestionSlots } from "../supabase/functions/_shared/roleplay-response-guidelines.ts";
 
 const text = "相遇內容。".repeat(30);
 const illustrationId = "11111111-1111-4111-8111-111111111111";
@@ -84,6 +85,28 @@ assert.deepEqual(suggestedOutput.suggestedReplies, contextualSuggestions);
 assert.deepEqual(parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: ["太短", "也太短", "還是太短"], affinity_delta: 1 })).suggestedReplies, ["太短", "也太短", "還是太短"], "Non-empty AI suggestions are preserved instead of silently discarded by a length gate");
 assert.deepEqual(parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: [validSuggestions[0], "太短", validSuggestions[1]], affinity_delta: 1 })).suggestedReplies, [validSuggestions[0], "太短", validSuggestions[1]], "Preserve every non-empty AI suggestion");
 assert.deepEqual(parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: [validSuggestions[0]], affinity_delta: 0 })).suggestedReplies, [validSuggestions[0]], "A single valid suggestion remains a single option");
+
+assert.deepEqual(
+  parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: [validSuggestions[0], "", validSuggestions[2]] })).suggestedReplies,
+  [validSuggestions[0], "", validSuggestions[2]],
+  "Encounter parser must preserve empty suggestion slot positions for history fallback",
+);
+const encounterHistory = [
+  ["較早第一則", "較早第二則", "較早第三則"],
+  ["最新第一則", "", "最新第三則"],
+];
+assert.deepEqual(findLatestValidRoleplaySuggestions(encounterHistory), ["最新第一則", "較早第二則", "最新第三則"]);
+assert.deepEqual(
+  resolveRoleplaySuggestionSlots(["本輪第一則", "", "本輪第三則"], findLatestValidRoleplaySuggestions(encounterHistory)),
+  ["本輪第一則", "較早第二則", "本輪第三則"],
+  "Encounter must preserve fresh non-empty slots and backfill only empty slots from the latest prior non-empty value",
+);
+assert.deepEqual(
+  resolveRoleplaySuggestionSlots(["", "", ""], findLatestValidRoleplaySuggestions([["", "", ""], ["更早第一則", "更早第二則", "更早第三則"]])),
+  ["更早第一則", "更早第二則", "更早第三則"],
+  "Encounter must continue searching older successful turns when the immediately previous turn is empty",
+);
+
 
 const failedUsageMigration = fs.readFileSync("supabase/migrations/20261119001300_ai_model_usage_failed_encounter_turns.sql", "utf8");
 const encounterScene = fs.readFileSync("encounter-scene.js", "utf8");
