@@ -106,8 +106,8 @@ Deno.test("Story suggestions preserve every non-empty current slot and backfill 
     reply: "江辰遠：明天我會先去工地確認進度，下午再陪妳去挑選家具。",
     suggested_replies: ["", "只有部分建議", ""],
   }), { previousSuggestedReplies: validSuggestions });
-  assertEquals(parsed.suggested_replies, validSuggestions);
-  assertEquals(parsed.suggested_replies_source, "previous");
+  assertEquals(parsed.suggested_replies, [validSuggestions[0], "只有部分建議", validSuggestions[2]]);
+  assertEquals(parsed.suggested_replies_source, "mixed");
 });
 
 Deno.test("recovers fresh Story suggestions from prose-wrapped JSON", () => {
@@ -156,8 +156,8 @@ Deno.test("Story suggestion contract accepts exactly three fresh suggestions or 
   const previous = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆", suggested_replies: ["第一則", "", null] }), {
     previousSuggestedReplies: validSuggestions,
   });
-  assertEquals(previous.suggested_replies, validSuggestions);
-  assertEquals(previous.suggested_replies_source, "previous");
+  assertEquals(previous.suggested_replies, ["第一則", validSuggestions[1], validSuggestions[2]]);
+  assertEquals(previous.suggested_replies_source, "mixed");
 
   const missing = parseStoryTurnEnvelope(JSON.stringify({ reply: "回覆" }));
   assertEquals(missing.suggested_replies, []);
