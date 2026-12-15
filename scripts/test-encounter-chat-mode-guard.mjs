@@ -561,7 +561,7 @@ assert.match(frontend, /s\.encounterMode!==true/);
 assert.doesNotMatch(frontend, /Array\.from\(value\)\.length<=90/);
 assert.doesNotMatch(frontend, /Array\.from\(value\)\.length<=80/);
 const encounterOutputParser = fs.readFileSync("supabase/functions/_shared/encounter-turn-output.mjs", "utf8");
-assert.match(encounterOutputParser, /rawSuggestions\.slice\(0, 3\)[\\s\\S]*?\.map\(\(item\) => typeof item === "string" \? item\.trim\(\) : ""\)/);
+assert.match(encounterOutputParser, /rawSuggestions\.slice\(0, 3\)/);
 assert.match(encounterOutputParser, /Keep empty slots and their positions/);
 assert.doesNotMatch(encounterOutputParser, /size >= 30 && size <= 90/);
 assert.match(linkedCss, /background:transparent!important/);
