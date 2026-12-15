@@ -160,8 +160,8 @@ assert.match(frontend, /Number\.isFinite\(score\)&&score>0/ , "Positive affinity
 assert.doesNotMatch(frontend, /progress\+'%'/, "Story relationship rendering must not reference a missing progress variable");
 assert.match(frontend, /encounterAffinity=affinityResult\.affinity/);
 assert.match(endpoint, /目前關係狀態：/);
-assert.match(endpoint, /目前遊戲內時間/);
-assert.match(endpoint, /13:00 是午後/);
+assert.match(endpoint, /目前台灣現實時間/);
+assert.match(endpoint, /Asia\\/Taipei/);
 assert.match(endpoint, /story_time/);
 assert.doesNotMatch(endpoint, /【台灣日期】\\?\{CURRENT_DATE\}/);
 assert.ok(scene.includes("PoyozzRelationshipStatusUI?.hydrateEncounterChip(session,affinityChip)"), 'Encounter affinity chip must hydrate persistent relationship status.');
