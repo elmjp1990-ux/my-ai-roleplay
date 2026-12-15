@@ -101,7 +101,7 @@ Deno.test("plain-text output preserves configured phone snapshots and marks the 
   assertEquals(parsed.phone_events.map((event) => event.field_id), ["field-thought", "field-todo"]);
 });
 
-Deno.test("missing or partial Story suggestions reuse the previous AI set without generating new copy", () => {
+Deno.test("Story suggestions preserve every non-empty current slot and backfill only empty slots", () => {
   const parsed = parseStoryTurnEnvelope(JSON.stringify({
     reply: "江辰遠：明天我會先去工地確認進度，下午再陪妳去挑選家具。",
     suggested_replies: ["", "只有部分建議", ""],
