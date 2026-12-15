@@ -65,7 +65,7 @@ export function findLatestValidRoleplaySuggestions(candidateSets: unknown): stri
     }
     if (latestBySlot.every(Boolean)) break;
   }
-  return latestBySlot;
+  return latestBySlot.some(Boolean) ? latestBySlot : [];
 }
 
 /** Canonical roleplay writing contract shared by single-character and group chats. */
