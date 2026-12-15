@@ -118,7 +118,7 @@ function narratedClockTime(current, assistantReply) {
   if (elapsed <= 0 || elapsed > 12 * 60) return "";
   const sign = offset[1] === "-" ? -1 : 1;
   const offsetMinutes = sign * (Number(offset[2]) * 60 + Number(offset[3]));
-  const local = new Date(currentMs + elapsed * 60000);
+  const local = new Date(currentMs + offsetMinutes * 60000 + elapsed * 60000);
   const wallClock = local.toISOString().slice(0, 19);
   return wallClock + offset[1] + offset[2] + ":" + offset[3];
 }
