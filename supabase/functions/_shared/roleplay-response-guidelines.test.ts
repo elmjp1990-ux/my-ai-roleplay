@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert";
 import {
   buildRoleplayResponseGuidelines,
   resolveRoleplaySuggestions,
+  resolveRoleplaySuggestionSlots,
   findLatestValidRoleplaySuggestions,
   POYOZZ_ROLEPLAY_MIN_REPLY_CHARS,
   countRoleplayChineseCharacters,
@@ -13,7 +14,8 @@ Deno.test("single and group prompts require one-shot 600+ character roleplay rep
   for (const mode of ["single", "group"] as const) {
     const prompt = buildRoleplayResponseGuidelines(mode);
     assertEquals(prompt.includes("至少 600 個中文字元"), true);
-    assertEquals(prompt.includes("只產生兩則有效建議，系統只補一則"), true);
+    assertEquals(prompt.includes("本輪每個非空字串都必須原樣使用"), true);
+    assertEquals(prompt.includes("繼續往更早回合尋找最近一次非空內容"), true);
     assertEquals(prompt.includes("續寫"), false);
     assertEquals(prompt.includes("再次呼叫"), false);
   }
@@ -38,11 +40,20 @@ Deno.test("latest valid prior AI suggestion set skips newer malformed history en
     "我先把手邊工作安排好，晚點再和你確認明天出發的時間與交通方式。",
     "我有點在意你剛才說的狀況，想先聽你說明白，再一起想接下來怎麼處理。",
   ];
-  assertEquals(findLatestValidRoleplaySuggestions([["只剩一則"], latestValid, []]), latestValid);
-  assertEquals(findLatestValidRoleplaySuggestions([["不完整"], []]), []);
+  assertEquals(findLatestValidRoleplaySuggestions([["只剩一則", "", ""], ["", latestValid[1], ""], latestValid]), ["只剩一則", latestValid[1], latestValid[2]]);
+  assertEquals(findLatestValidRoleplaySuggestions([["", "", ""], []]), []);
 });
 
-Deno.test("fresh suggestions win; missing slots are filled one-by-one from previous AI suggestions", () => {
+Deno.test("slot-preserving resolver keeps empty positions for Encounter persistence", () => {
+  const current = ["本輪第一則", "", "本輪第三則"];
+  const previous = ["舊第一則", "最近第二則", "舊第三則"];
+  assertEquals(resolveRoleplaySuggestionSlots(current, previous), ["本輪第一則", "最近第二則", "本輪第三則"]);
+  assertEquals(resolveRoleplaySuggestionSlots(["本輪第一則"], previous), ["本輪第一則", "最近第二則", "舊第三則"]);
+  assertEquals(resolveRoleplaySuggestionSlots([], previous), previous);
+  assertEquals(resolveRoleplaySuggestionSlots([], ["", "", ""]), ["", "", ""]);
+});
+
+Deno.test("every non-empty current suggestion wins and only empty slots fall back to latest prior values", () => {
   const fresh = [
     "我想先問清楚你剛才提到的工作安排，再決定是否一起過去看看現場。",
     "我把手邊的事情先收好，直接陪你去確認工地目前的進度與狀況，也順便確認明天的安排。",
@@ -54,11 +65,11 @@ Deno.test("fresh suggestions win; missing slots are filled one-by-one from previ
     "我有點在意你剛才說的狀況，想先聽你說明白，再一起想接下來怎麼處理。",
   ];
   assertEquals(resolveRoleplaySuggestions(fresh, previous), { suggestions: fresh, source: "current" });
-  assertEquals(resolveRoleplaySuggestions(["短句"], previous), { suggestions: previous, source: "previous" });
-  assertEquals(resolveRoleplaySuggestions(fresh.slice(0, 2), previous), { suggestions: [fresh[0], fresh[1], previous[0]], source: "mixed" });
-  assertEquals(resolveRoleplaySuggestions(fresh.slice(0, 1), previous), { suggestions: [fresh[0], previous[0], previous[1]], source: "mixed" });
+  assertEquals(resolveRoleplaySuggestions(["短句", "", ""], previous), { suggestions: ["短句", previous[1], previous[2]], source: "mixed" });
+  assertEquals(resolveRoleplaySuggestions([fresh[0], "", fresh[2]], previous), { suggestions: [fresh[0], previous[1], fresh[2]], source: "mixed" });
+  assertEquals(resolveRoleplaySuggestions(fresh.slice(0, 1), previous), { suggestions: [fresh[0], previous[1], previous[2]], source: "mixed" });
   assertEquals(resolveRoleplaySuggestions([], previous), { suggestions: previous, source: "previous" });
-  assertEquals(resolveRoleplaySuggestions(fresh, fresh), { suggestions: fresh, source: "previous" });
-  assertEquals(resolveRoleplaySuggestions([...fresh].reverse(), fresh).source, "previous");
+  assertEquals(resolveRoleplaySuggestions(fresh, fresh), { suggestions: fresh, source: "current" });
+  assertEquals(resolveRoleplaySuggestions([...fresh].reverse(), fresh).source, "current");
   assertEquals(resolveRoleplaySuggestions([], []), { suggestions: [], source: "missing" });
 });

@@ -8,6 +8,7 @@ import { recordChatModelUsage } from "../_shared/story-memory-summary.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
 import { buildEncounterResponseGuidelines } from "../_shared/encounter-response-guidelines.ts";
+import { findLatestValidRoleplaySuggestions, resolveRoleplaySuggestionSlots } from "../_shared/roleplay-response-guidelines.ts";
 import { buildRecentPlayerFormatGuidance } from "../_shared/roleplay-format-learning.mjs";
 import { parseEncounterTurnOutput, resolveEncounterStoryTime } from "../_shared/encounter-turn-output.mjs";
 
@@ -58,14 +59,14 @@ async function buildEncounterMessages(
   userId: string,
   userMessageId: string,
   currentUserMessage: DbRow,
-): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[] }> {
+): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; priorSuggestionSets: string[][] }> {
   const snapshot = asRow(session.character_snapshot);
   const authorId = asText(snapshot.authorId ?? snapshot.author_id);
   const [profileResult, historyResult, privateResult, relationshipStatusResult, relationshipEventsResult] = await Promise.all([
     admin.from("profiles").select("id,nickname,persona_presets").eq("id", userId).maybeSingle(),
-    admin.from("chat_messages").select("id,role,content,created_at")
+    admin.from("chat_messages").select("id,role,content,created_at,suggested_replies")
       .eq("session_id", asText(session.id)).is("deleted_at", null)
-      .order("created_at", { ascending: false }).limit(10),
+      .order("created_at", { ascending: false }).limit(100),
     authorId
       ? admin.from("character_private_info").select("private_info,personality_profile")
         .eq("character_id", asText(session.character_id)).eq("author_id", authorId).maybeSingle()
@@ -128,6 +129,7 @@ async function buildEncounterMessages(
   const historyRows = (Array.isArray(historyResult.data) ? historyResult.data : [])
     .slice().reverse().map((row: DbRow) => ({
       id: asText(row.id), role: asText(row.role),
+      suggestedReplies: Array.isArray(row.suggested_replies) ? row.suggested_replies.map((value: unknown) => asText(value)) : [],
       content: asText(row.content) === ENCOUNTER_DISCOVERY_SENTINEL
         ? ENCOUNTER_DISCOVERY_CONTEXT
         : asText(row.content) === ENCOUNTER_CONTINUE_SENTINEL
@@ -145,7 +147,7 @@ async function buildEncounterMessages(
   const openingMessage = asRow(asRow(session.session_data).openingMessage);
   const openingText = asText(openingMessage.text);
   if (openingText && !historyRows.some((row: DbRow) => row.role === "assistant" && row.content === openingText)) {
-    historyRows.unshift({ id: "opening-" + asText(session.id), role: "assistant", content: openingText });
+    historyRows.unshift({ id: "opening-" + asText(session.id), role: "assistant", content: openingText, suggestedReplies: [] });
   }
   if (!historyRows.some((row: DbRow) => row.id === userMessageId)) {
     historyRows.push({
@@ -214,6 +216,8 @@ async function buildEncounterMessages(
     protectedContext: privateContext.protectedValues,
     priorAssistantOutputs: historyRows.filter((row: DbRow) => row.role === "assistant")
       .slice(-5).map((row: DbRow) => asText(row.content)).filter(Boolean),
+    priorSuggestionSets: historyRows.filter((row: DbRow) => row.role === "assistant")
+      .slice().reverse().map((row: DbRow) => Array.isArray(row.suggestedReplies) ? row.suggestedReplies : []),
   };
 }
 
@@ -623,6 +627,10 @@ Deno.serve(async (request) => {
   const parsedOutput = parseEncounterTurnOutput(providerResult.text, asText(session.character_name) || asText(snapshot.name) || asText(snapshot.displayName) || asText(snapshot.display_name) || asText(snapshot.characterName) || "角色");
   const replyText = parsedOutput?.reply || "";
   if (parsedOutput) {
+    parsedOutput.suggestedReplies = resolveRoleplaySuggestionSlots(
+      parsedOutput.suggestedReplies,
+      findLatestValidRoleplaySuggestions(context.priorSuggestionSets),
+    );
     const encounterState = asRow(asRow(session.session_data).encounter);
     const schedule = asRow(asRow(session.character_snapshot).encounterSchedule);
     const currentStoryTime = asText(encounterState.storyTime) ||
@@ -692,5 +700,5 @@ Deno.serve(async (request) => {
       stage: "visual_persistence", error_code: "visual_metadata_write_failed",
     });
   }
-  return await settleAndRespond(reply, false, visuals, parsedOutput.suggestedReplies, parsedOutput.storyTime);
+  return await settleAndRespond(reply, false, visuals, parsedOutput.suggestedReplies.filter((value: unknown) => asText(value)), parsedOutput.storyTime);
 });

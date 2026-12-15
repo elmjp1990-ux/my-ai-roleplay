@@ -201,7 +201,7 @@ assert.match(eightFieldMigration, /event_index BETWEEN 0 AND 7/); // DB range su
 assert.match(edge, /最多 8 筆；不得自行改成公版五欄/);
 assert.match(edge, /每個設定欄位恰好一筆，數量與順序完全一致/);
 
-// Suggestions are generated fresh every turn. If omitted or repeated, reuse the latest valid AI set;
+// Every non-empty current suggestion wins; only empty slots use the latest earlier AI values.
 // never manufacture suggestions from narration or generic templates, and record stale turns.
 assert.match(edge, /suggested_replies 每回合必須提供 3 則/);
 assert.match(edge, /phone_events.*field_id.*field_index/s, 'Single Story model output must carry the stable field id as well as the current order');
@@ -245,7 +245,7 @@ assert.match(groupEdge, /group_chat_turn_suggestions_not_fresh/);
 assert.match(groupEdge, /最近已顯示的建議回覆（只供避重複，不可照抄或只換同義詞）/);
 assert.match(groupEdge, /suggested_replies 必須恰好提供 3 則非空/);
 assert.doesNotMatch(groupEdge, /fillMissingGroupSuggestedReplies/);
-assert.match(groupEnvelopeTests, /fill only missing slots and never invent choices/);
+assert.match(groupEnvelopeTests, /preserve non-empty current slots and backfill only empty slots/);
 assert.match(atomicGroupSuggestionMigration, /jsonb_array_length\(p_suggested_replies\) > 3/);
 assert.match(atomicGroupSuggestionMigration, /<> jsonb_array_length\(p_suggested_replies\)/);
 assert.match(atomicGroupSuggestionMigration, /complete_group_chat_turn\(uuid, uuid, jsonb, jsonb\)/);

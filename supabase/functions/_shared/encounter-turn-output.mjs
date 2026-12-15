@@ -176,10 +176,10 @@ export function parseEncounterTurnOutput(raw, characterName = "") {
 
   const rawSuggestions = Array.isArray(value.suggested_replies ?? value.suggestedReplies)
     ? (value.suggested_replies ?? value.suggestedReplies) : [];
-  const suggestedReplies = rawSuggestions.map((item) => typeof item === "string" ? item.trim() : "")
-    .filter(Boolean).slice(0, 3);
-  // Preserve every non-empty AI-generated suggestion. Minor length drift must not
-  // silently remove the entire suggestion panel; the prompt requests exactly three.
+  // Keep empty slots and their positions so Encounter can backfill only those
+  // slots from the most recent earlier successful AI turns.
+  const suggestedReplies = rawSuggestions.slice(0, 3)
+    .map((item) => typeof item === "string" ? item.trim() : "");
   const storyTime = typeof value.story_time === "string" ? value.story_time.trim().slice(0, 80) : "";
   const rawDelta = value.affinity_delta ?? value.affinityDelta;
   const affinityDelta = Number.isInteger(rawDelta) && rawDelta >= -3 && rawDelta <= 3 ? rawDelta : 0;

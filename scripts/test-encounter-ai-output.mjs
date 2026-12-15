@@ -85,6 +85,12 @@ assert.deepEqual(parseEncounterTurnOutput(JSON.stringify({ reply: text, suggeste
 assert.deepEqual(parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: [validSuggestions[0], "太短", validSuggestions[1]], affinity_delta: 1 })).suggestedReplies, [validSuggestions[0], "太短", validSuggestions[1]], "Preserve every non-empty AI suggestion");
 assert.deepEqual(parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: [validSuggestions[0]], affinity_delta: 0 })).suggestedReplies, [validSuggestions[0]], "A single valid suggestion remains a single option");
 
+assert.deepEqual(
+  parseEncounterTurnOutput(JSON.stringify({ reply: text, suggested_replies: [validSuggestions[0], "", validSuggestions[2]] })).suggestedReplies,
+  [validSuggestions[0], "", validSuggestions[2]],
+  "Encounter parser must preserve empty suggestion slot positions for history fallback",
+);
+
 const failedUsageMigration = fs.readFileSync("supabase/migrations/20261119001300_ai_model_usage_failed_encounter_turns.sql", "utf8");
 const encounterScene = fs.readFileSync("encounter-scene.js", "utf8");
 assert.match(encounterScene, /const processEncounterSpriteBackdrop=/);
@@ -306,8 +312,11 @@ assert.match(chatSessionSync, /session_encounter_summary:session_data->>encounte
 assert.match(endpoint, /玩家與現場角色關係/);
 assert.match(endpoint, /suggested_replies/);
 assert.match(endpoint, /suggested_replies: parsedOutput\.suggestedReplies/);
-assert.match(endpoint, /select\("id,content,role,affinity_delta,suggested_replies"\)/);
+assert.match(endpoint, /select\("id,role,content,created_at,suggested_replies"\)/);
 assert.match(endpoint, /saved\.suggested_replies/);
+assert.match(endpoint, /findLatestValidRoleplaySuggestions\(context\.priorSuggestionSets\)/);
+assert.match(endpoint, /resolveRoleplaySuggestionSlots/);
+assert.match(endpoint, /priorSuggestionSets: historyRows\.filter/);
 assert.match(scene, /const hasStarted=!!raw/);
 assert.match(frontend, /const encounterHasStarted = s\.encounterMode && \(s\.messages \|\| \[\]\)\.some\(message =>/);
 assert.match(frontend, /message\?\.role === 'user'/,
