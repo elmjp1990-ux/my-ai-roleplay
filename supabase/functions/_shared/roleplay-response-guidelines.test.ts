@@ -13,7 +13,7 @@ Deno.test("single and group prompts require one-shot 600+ character roleplay rep
   for (const mode of ["single", "group"] as const) {
     const prompt = buildRoleplayResponseGuidelines(mode);
     assertEquals(prompt.includes("至少 600 個中文字元"), true);
-    assertEquals(prompt.includes("只產生兩則有效建議，系統只補一則"), true);
+    assertEquals(prompt.includes("本輪每個非空字串都必須原樣使用"), true);\n    assertEquals(prompt.includes("繼續往更早回合尋找最近一次非空內容"), true);
     assertEquals(prompt.includes("續寫"), false);
     assertEquals(prompt.includes("再次呼叫"), false);
   }
