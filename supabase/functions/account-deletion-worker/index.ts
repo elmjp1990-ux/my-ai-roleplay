@@ -57,6 +57,19 @@ export default {
       return Response.json({ error: "worker_admin_context_missing" }, { status: 500 });
     }
 
+    // The normal scheduled worker invocation also drains expired AI-content
+    // archive redactions. This remains behind the same fail-closed release gate.
+    const { data: redactedCount, error: redactionError } = await supabase.rpc(
+      "purge_expired_account_deletion_ai_generation_content",
+      { p_limit: 500 },
+    );
+    if (redactionError) {
+      return Response.json({
+        error: "account_deletion_ai_archive_retention_failed",
+        code: errorCode(redactionError, "ai_archive_retention_failed"),
+      }, { status: 500 });
+    }
+
     // The database performs the atomic claim and returns a fresh fencing token.
     // An invocation that receives no row does not record a failure for that work.
     const { data, error } = await supabase.rpc("claim_account_deletion_work_items", {
@@ -136,6 +149,7 @@ export default {
     return Response.json({
       ok: summary.failed === 0 && summary.failureReportFailed === 0,
       summary,
+      aiArchiveRowsRedacted: Number(redactedCount ?? 0),
     }, { status: summary.failed === 0 && summary.failureReportFailed === 0 ? 200 : 207 });
   }),
 };
