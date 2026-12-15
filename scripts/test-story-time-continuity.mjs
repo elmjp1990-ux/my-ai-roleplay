@@ -12,6 +12,69 @@ assert.equal(resolveStoryTimeContinuity("2024-11-15 19:18", "2024-11-15 19:18", 
 
 // Ordinary turns advance by five minutes, including when the model repeats the prior timestamp.
 assert.equal(resolveStoryTimeContinuity(fridayNight, fridayNight, "我點點頭，繼續和你聊天。"), "2026-12-11T20:05:00+08:00");
+
+// Explicit clock times narrated in the same turn must advance the saved clock
+// even when the model's structured metadata remains stale.
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T15:01:00+08:00",
+    "2026-12-31T15:06:00+08:00",
+    "",
+    "*下午五點二十五分，我整理好桌面。五點三十分，我準時推開辦公室的門。*",
+  ),
+  "2026-12-31T17:30:00+08:00",
+  "The final explicit Chinese clock time in the narrative must synchronize the phone clock.",
+);
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T15:01:00+08:00",
+    "2026-12-31T15:06:00+08:00",
+    "",
+    "*下午 5:25，我整理好桌面。下午 5:30，我準時推開辦公室的門。*",
+  ),
+  "2026-12-31T17:30:00+08:00",
+  "Numeric narrated clock times must also synchronize the phone clock.",
+);
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T15:01:00+08:00",
+    "2026-12-31T15:06:00+08:00",
+    "",
+    "*下午 5:25，我整理好桌面。五點三十分，我準時推開辦公室的門。*",
+  ),
+  "2026-12-31T17:30:00+08:00",
+  "Mixed numeric and Chinese clock mentions must preserve the actual narrative order.",
+);
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T15:01:00+08:00",
+    "2026-12-31T15:06:00+08:00",
+    "",
+    "*昨天晚上十點我們聊了很久。今天下午五點半，我準時離開辦公室。*",
+  ),
+  "2026-12-31T17:30:00+08:00",
+  "Historical clock mentions must not override the current scene's later time.",
+);
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T12:10:00+08:00",
+    "2026-12-31T12:15:00+08:00",
+    "",
+    "*昨天我們在餐廳聊到很晚，晚上十點才回家。今天中午一點，我們準備出門。*",
+  ),
+  "2026-12-31T13:00:00+08:00",
+  "Historical clock mentions earlier in the same sentence must be ignored, and 中午一點 must resolve to 13:00.",
+);
+assert.equal(
+  resolveStoryTimeContinuity(
+    "2026-12-31T12:10:00+08:00",
+    "2026-12-31T12:15:00+08:00",
+    "",
+    "*中午 1:25，我們抵達餐廳。*",
+  ),
+  "2026-12-31T13:25:00+08:00",
+  "Numeric noon times must resolve to the afternoon hour.",
+);
 assert.equal(
   resolveStoryTimeContinuity("2026-12-11T09:10:00+08:00", "2026-12-11T09:15:00+08:00", "", "*他出門買了午餐，回來時已接近午休。*"),
   "2026-12-11T09:55:00+08:00",
