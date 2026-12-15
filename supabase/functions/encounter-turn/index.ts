@@ -59,7 +59,7 @@ async function buildEncounterMessages(
   userId: string,
   userMessageId: string,
   currentUserMessage: DbRow,
-): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; priorSuggestionSets: string[][] }> {
+): Promise<{ messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; protectedContext: string[]; priorAssistantOutputs: string[]; priorSuggestionSets: string[][]; currentGameTime: string }> {
   const snapshot = asRow(session.character_snapshot);
   const authorId = asText(snapshot.authorId ?? snapshot.author_id);
   const [profileResult, historyResult, privateResult, relationshipStatusResult, relationshipEventsResult] = await Promise.all([
