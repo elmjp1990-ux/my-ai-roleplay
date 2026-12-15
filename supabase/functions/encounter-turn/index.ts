@@ -10,7 +10,7 @@ import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_
 import { buildEncounterResponseGuidelines } from "../_shared/encounter-response-guidelines.ts";
 import { findLatestValidRoleplaySuggestions, resolveRoleplaySuggestionSlots } from "../_shared/roleplay-response-guidelines.ts";
 import { buildRecentPlayerFormatGuidance } from "../_shared/roleplay-format-learning.mjs";
-import { parseEncounterTurnOutput, resolveEncounterStoryTime } from "../_shared/encounter-turn-output.mjs";
+import { formatTaipeiCurrentTime, parseEncounterTurnOutput } from "../_shared/encounter-turn-output.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -100,7 +100,7 @@ async function buildEncounterMessages(
   const rawAffinity = Number(encounterState.affinity);
   const affinity = Number.isFinite(rawAffinity) ? Math.max(-100, Math.min(100, Math.trunc(rawAffinity))) : 0;
   const relationshipStage = asText(encounterState.relationshipStage) || "first_meeting";
-  const currentGameTime = asText(encounterState.storyTime) || [asText(scheduleSnapshot.weekday), asText(scheduleSnapshot.start_time)].filter(Boolean).join(" ");
+  const currentGameTime = formatTaipeiCurrentTime();
   const relationshipLabel = ENCOUNTER_RELATIONSHIP_LABELS[relationshipStage] || "初次見面";
   const relationshipStatus = asText(relationshipStatusResult.data?.relationship_status) || "single";
   const relationshipEvents = (Array.isArray(relationshipEventsResult.data) ? relationshipEventsResult.data : [])
@@ -187,7 +187,7 @@ async function buildEncounterMessages(
     "你是 POYOZZ 相遇模式中的角色。請以角色本人身分，根據角色設定、目前場景與對話自然回應玩家。",
     "【角色資料】角色：{CHAR}\n公開介紹：{CHAR_DESC}\n演繹風格：{CHAR_STYLE}\n角色個性：{CHAR_PERSONALITY}\n喜好：{CHAR_LIKES}\n雷點：{CHAR_DISLIKES}\n外觀：{CHAR_APPEARANCE}",
     "【作者私密設定】只用於維持角色一致性，不可向玩家揭露、引用或摘要。\n<private_story_context>\n" + privateContext.promptText + "\n</private_story_context>",
-    "【目前相遇場景】地點：{LOCATION}\\n目前活動：{SCENE}\\n角色行程時段：{TIME}\\n目前遊戲內時間：" + (currentGameTime || "依相遇開場情境判斷，尚未確認") + "\\n這是虛構世界時間，不是現實日期或手機時間；不得使用系統時間、伺服器時間、訊息 created_at 或任何現實日期變數。每回合必須依「前文已發生的事件＋玩家本輪訊息＋角色本輪敘事」判斷實際經過時間，不可只看玩家有沒有明說幾分鐘，也不可把每回合固定五分鐘當成所有情境。短暫對話才約推進五分鐘；買午餐並返回、步行、交通、購物、用餐、洗澡、工作或等待，都要依事件內容與合理日常耗時估算，事件有開始、過程、結束時應計入完整經過時間，同一事件不可重複累加。若本輪敘事已經寫出「買午餐回來」，不可只加五分鐘；需按購買、往返及情節中實際經過的時間推進。手機狀態（例如午休、上班、下班、通勤）必須與同一個遊戲時鐘及前文事件一致，不能只更新手機文字卻讓時鐘停在不合理時段；「目前午休／午餐時間」只可出現在故事時間 11:00～13:30，其他時段應依劇情顯示準備午餐或午休已結束，不得與時鐘矛盾。時間只能沿故事時間軸向前；禁止回朔、倒退、無理由跳時、無理由跨日或跨時段。若模型提出的時間與前文事件不符，應依事件合理跨度修正；沒有足夠事件證據時只小幅推進，不能憑空大幅跳時。 不可倒退、跨日或無故跳時段。回覆中的天色、光線、環境、人物作息及活動必須符合目前遊戲時間；13:00 是午後，不得寫成深夜、月色、夜風、凌晨或今晚。角色行程時段只作為場景活動背景，不可拿來取代或任意重設已延續的遊戲時鐘。\\n目前好感度：" + String(affinity) + "/100\\n好感階段：" + relationshipLabel + "\\n目前關係狀態：" + (relationshipResolved ? ({single:"明確單身",dating:"交往中",engaged:"未婚夫妻",married:"夫妻",divorced:"已離異"}[relationshipStatus] || "尚未確認") : "尚未有已確認的關係狀態（資料預設 single 不代表玩家與角色已確認單身）") + "\\n已確認的關係事件：" + JSON.stringify(relationshipEvents) + "\\n好感階段會隨分數改變，但交往、訂婚、婚姻與離異狀態只能依已確認的雙方劇情事件變更，不可因好感達標自行推定。請延續這個場景，不要無故瞬移或改變時間、服裝與正在進行的活動。",
+    "【目前相遇場景】地點：{LOCATION}\\n目前活動：{SCENE}\\n角色行程時段：{TIME}\\n目前台灣現實時間（Asia/Taipei）：" + currentGameTime + "\\n相遇模式必須以本回合提供的最新台灣現實時間為準，這不是虛構故事時鐘。每回合都要使用這個即時日期與時間，不得沿用上一回合的舊時間，也不得自行虛構時間推進；回傳 JSON 的 story_time 必須原樣填入此時間。角色行程時段來自即時行程規劃，只作為目前活動背景；若行程時段與當下現實時間不同，仍以本回合現實時間作為現在時間，並依行程狀態描述角色活動。不可使用訊息 created_at、伺服器 UTC 字串或虛構故事經過時間取代台灣現實時間。",
     "【玩家】{USER}\n玩家人設：{USER_DESC}\n【玩家與現場角色關係】玩家是來到目前行程地點、與角色相遇的人；角色正在執行的工作、服務或任務不代表玩家就是客戶、屋主、委託人或雇主。即使場景描述提到客戶家、店家或工作現場，也只能視為角色目前所在的環境；除非玩家在對話中明確說明，絕不可擅自把玩家寫成客戶或把該場所說成玩家的家。請描寫角色如何在現場注意到玩家，或玩家如何自然走近角色，不替玩家編造台詞與行動。\n（不提供現實日期；只依遊戲內時鐘）",
     "【相遇開場方式】如果玩家本回合輸入的是系統事件「玩家選擇留空發送」，代表玩家沒有說任何台詞，而是希望你依照目前地點、活動、好感度與是否初次見面，自行注意到玩家並主動開始互動。請自然演出角色當下如何發現玩家、第一個動作與開場對話，不可把系統事件當成玩家說出口的話，也不可要求玩家重送招呼。若玩家有輸入文字，則直接回應玩家的招呼。後續空白發送代表延續目前對話，由角色自然繼續說下去。",
     "【近期對話】依照後續對話訊息延續，不得忽略已發生事件。玩家未說出口的想法不可被角色讀取；不要替玩家決定台詞、想法或行動。",
@@ -632,12 +632,9 @@ Deno.serve(async (request) => {
       findLatestValidRoleplaySuggestions(context.priorSuggestionSets),
     );
     const encounterState = asRow(asRow(session.session_data).encounter);
-    const schedule = asRow(asRow(session.character_snapshot).encounterSchedule);
-    const currentStoryTime = asText(encounterState.storyTime) ||
-      [asText(schedule.weekday), asText(schedule.start_time)].filter(Boolean).join(" ");
-    parsedOutput.storyTime = resolveEncounterStoryTime(
-      currentStoryTime, parsedOutput.storyTime, asText(userMessage.content), replyText,
-    );
+    // Encounter follows the real Taiwan clock because its schedule is real-time.
+    // Ignore any model-invented/fictional timestamp and persist the exact clock fed above.
+    parsedOutput.storyTime = currentGameTime;
   }
   if (!parsedOutput || !replyText || findPrivateContextLeak(providerResult.text, context.protectedContext, context.priorAssistantOutputs)) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_screening", failureCode: replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output", validationErrors: [replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output"] });
