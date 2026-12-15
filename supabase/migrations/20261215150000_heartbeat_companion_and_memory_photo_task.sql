@@ -153,7 +153,7 @@ begin
 
   for v_task in
     select * from (values
-      ('daily_chat','daily','日常陪伴','聊天室與命運相遇累計成功互動 20 次',20,5,true),
+      ('daily_chat','daily','日常陪伴','與角色聊天或相遇累積成功互動 20 次',20,5,true),
       ('daily_comment','daily','留下心意','發表 1 則有效公開留言',1,2,true),
       ('daily_share','daily','分享心動','分享角色或內容 1 次',1,2,true),
       ('daily_memory_photo','daily','珍藏瞬間','成功生成 1 張回憶圖片',1,5,true),
