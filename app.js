@@ -11124,46 +11124,6 @@ document.addEventListener('click',async event => {
       case 'heartbeat-tasks':
         go({page:'tasks'});
         break;
-      case 'heartbeat-share-task': {
-        const uid=state.account?.uid;
-        const client=window.mySupabase;
-        if(!uid||!client||uid==='demo-local-account'){toast('請先登入後再分享。');break;}
-        if(state.account?.accountDeletionPending){toast('帳號刪除申請處理期間無法進行此操作。');break;}
-        button.disabled=true;
-        const shareUrl=window.location.origin;
-        let shareStarted=false;
-        try{
-          if(typeof navigator.share==='function'){
-            try{
-              await navigator.share({title:'POYOZZ｜心動日常',url:shareUrl});
-              shareStarted=true;
-            }catch(shareError){
-              if(shareError?.name==='AbortError')shareStarted=true;
-              else throw shareError;
-            }
-          }else if(navigator.clipboard&&isSecureContext){
-            await navigator.clipboard.writeText(shareUrl);
-            shareStarted=true;
-            toast('分享連結已複製！');
-          }else{
-            throw new Error('目前裝置不支援系統分享或安全複製連結。');
-          }
-          if(shareStarted){
-            const {data,error}=await client.rpc('record_heartbeat_daily_share');
-            if(error)throw error;
-            await refreshHeartbeatTaskProgress({force:true,silent:true});
-            if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
-            const result=Array.isArray(data)?data[0]:data;
-            toast(result?.status==='already_recorded'?'今天的分享任務已經計算過了。':'分享任務已完成，可領取銀幣獎勵！');
-          }
-        }catch(error){
-          console.error('心動日常分享任務失敗：',error);
-          toast(error?.message||'分享未成功，請稍後再試。');
-        }finally{
-          button.disabled=false;
-        }
-        break;
-      }
       case 'heartbeat-claim-task': {
         const taskId=button.dataset.id;
         const uid=state.account?.uid;
