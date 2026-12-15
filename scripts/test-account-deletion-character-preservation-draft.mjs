@@ -421,7 +421,9 @@ assert.doesNotMatch(purgeCronDraft, /sb_secret_[A-Za-z0-9_-]{20,}/);
 const migrationsDir = "supabase/migrations";
 const releaseMigrationName = "20261212195000_account_deletion_preservation_and_chat_retention.sql";
 const historicalSql = fs.readdirSync(migrationsDir)
-  .filter((name) => name.endsWith(".sql") && name !== releaseMigrationName)
+  // The 2026-12-12 release introduced the archive marker; earlier migrations
+  // must remain immutable, while same-day incremental migrations may reference it.
+  .filter((name) => name.endsWith(".sql") && !name.startsWith("20261212") && name < releaseMigrationName)
   .map((name) => fs.readFileSync(path.join(migrationsDir, name), "utf8"))
   .join("\n");
 assert.doesNotMatch(historicalSql, /archive_account_characters|account_archived_at/,
@@ -545,7 +547,7 @@ assert.match(assetProcessor, /asset_still_referenced/);
 assert.match(assetProcessor, /unsafe_asset_path/);
 assert.match(assetProcessor, /markJob[(]job[.]id, "failed"/);
 const indexHtml = fs.readFileSync("index.html", "utf8") + "\n" + fs.readFileSync("app.js", "utf8");
-assert.match(indexHtml, /creator_display_name, account_archived_at/);
+assert.match(indexHtml, /creator_display_name, account_is_archived/);
 assert.match(indexHtml, /creatorDisplayName:row[.]creator_display_name/);
 assert.match(indexHtml, /archiveColumnsMissing/);
 assert.match(indexHtml, /selectAuthorPage[(]legacyColumns[)]/);
