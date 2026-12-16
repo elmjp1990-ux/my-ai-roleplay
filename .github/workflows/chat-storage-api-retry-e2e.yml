@@ -182,6 +182,7 @@ jobs:
           psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261212004311_fix_replace_character_schedules_from_editor_delete_order.sql
           psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261212002043_account_deletion_character_storage_write_freeze.sql
           psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261214234456_account_deletion_reference_cleanup_lease_fencing.sql
+          psql_local -v ON_ERROR_STOP=1 < supabase/migrations/20261216140000_account_deletion_requests_service_role_read_only.sql
 
       - name: Install local-only synthetic account-deletion deadline fixture
         shell: bash
