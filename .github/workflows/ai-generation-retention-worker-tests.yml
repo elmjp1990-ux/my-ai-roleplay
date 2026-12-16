@@ -1,0 +1,37 @@
+name: AI generation retention worker tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/ai-generation-retention-worker.ts"
+      - "supabase/functions/_shared/ai-generation-retention-worker.test.ts"
+      - "supabase/functions/purge-expired-ai-generation-content/index.ts"
+      - "supabase/config.toml"
+      - ".github/workflows/ai-generation-retention-worker-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/_shared/ai-generation-retention-worker.ts"
+      - "supabase/functions/_shared/ai-generation-retention-worker.test.ts"
+      - "supabase/functions/purge-expired-ai-generation-content/index.ts"
+      - "supabase/config.toml"
+      - ".github/workflows/ai-generation-retention-worker-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ai-generation-retention-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+      - name: Type-check the retention Edge Function
+        run: deno check supabase/functions/purge-expired-ai-generation-content/index.ts
+      - name: Run isolated retention worker tests
+        run: deno test supabase/functions/_shared/ai-generation-retention-worker.test.ts
