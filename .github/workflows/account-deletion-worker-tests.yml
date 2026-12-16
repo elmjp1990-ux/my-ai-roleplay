@@ -84,6 +84,9 @@ on:
       - "supabase/drafts/test-account-deletion-reference-cleanup.sql"
       - "scripts/test-account-deletion-reference-cleanup.mjs"
       - "supabase/functions/memory-album-worker/index.ts"
+      - "supabase/functions/_shared/ai-generation-retention-worker.ts"
+      - "supabase/functions/_shared/ai-generation-retention-worker.test.ts"
+      - "supabase/functions/purge-expired-ai-generation-content/index.ts"
       - ".github/workflows/account-deletion-worker-tests.yml"
   push:
     branches:
@@ -102,6 +105,9 @@ on:
       - "supabase/functions/_shared/account-deletion-worker.test.ts"
       - "supabase/functions/account-deletion-worker/index.ts"
       - "supabase/functions/memory-album-worker/index.ts"
+      - "supabase/functions/_shared/ai-generation-retention-worker.ts"
+      - "supabase/functions/_shared/ai-generation-retention-worker.test.ts"
+      - "supabase/functions/purge-expired-ai-generation-content/index.ts"
       - "supabase/migrations/20261214234456_account_deletion_reference_cleanup_lease_fencing.sql"
       - "supabase/drafts/test-account-deletion-reference-cleanup.sql"
       - "scripts/test-account-deletion-reference-cleanup.mjs"
@@ -168,6 +174,10 @@ jobs:
           deno-version: v2.x
       - name: Type-check account deletion Edge Function
         run: deno check supabase/functions/account-deletion-worker/index.ts
+      - name: Type-check independent AI generation retention Edge Function
+        run: deno check supabase/functions/purge-expired-ai-generation-content/index.ts
+      - name: Run independent AI generation retention worker tests
+        run: deno test supabase/functions/_shared/ai-generation-retention-worker.test.ts
       - name: Type-check memory album worker
         run: deno check supabase/functions/memory-album-worker/index.ts
       - name: Type-check character profile organization worker
