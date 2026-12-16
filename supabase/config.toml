@@ -12,6 +12,10 @@ verify_jwt = false
 # The handler validates the named Supabase Secret Key via @supabase/server.
 verify_jwt = false
 
+[functions.purge-expired-ai-generation-content]
+# The handler validates the named Supabase Secret Key via @supabase/server.
+verify_jwt = false
+
 [functions.encounter-weather-sync]
 # The handler validates the service-role bearer and syncs the shared weekly Taipei forecast.
 verify_jwt = false
