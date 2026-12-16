@@ -266,9 +266,9 @@
       "additionalProperties": false,
       "required": ["opening_message", "phone_content", "suggested_replies"],
       "properties": {
-        "opening_message": {"type": "string", "minLength": 120},
-        "phone_content": {"type": "string", "minLength": 1},
-        "suggested_replies": {"type": "array", "minItems": 15, "maxItems": 15, "items": {"type": "string", "minLength": 1}}
+        "opening_message": {"type": "string", "minLength": 120, "maxLength": 2000},
+        "phone_content": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "suggested_replies": {"type": "array", "minItems": 15, "maxItems": 15, "items": {"type": "string", "minLength": 1, "maxLength": 800}}
       }
     },
     "life_context": {
