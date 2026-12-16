@@ -175,9 +175,9 @@ assert.match(worker, /prompt_tokens:[\s\S]*completion_tokens:[\s\S]*total_tokens
   "Profile usage ledger must capture provider token and cost fields");
 assert.match(workerCore, /validateCharacterAiProfile/, "Worker output must pass strict profile validation");
 assert.match(workerCore, /source_refs/, "Every derived statement must cite allowlisted source paths");
-assert.match(workerCore, /initial_roleplay[\\s\\S]*opening_message[\\s\\S]*phone_content[\\s\\S]*suggested_replies[\\s\\S]*15/, "Organizer must generate one bundled opening, phone starter content and exactly 15 initial suggestions in its existing profile result");
+assert.match(workerCore, /initial_roleplay[\s\S]*opening_message[\s\S]*phone_content[\s\S]*suggested_replies[\s\S]*15/, "Organizer must generate one bundled opening, phone starter content and exactly 15 initial suggestions in its existing profile result");
 assert.match(workerCore, /initial_roleplay_invalid/, "Initial roleplay bundle must be validated before profile persistence");
-assert.match(roleplayGuidelines, /禁止全形破折號[\\s\\S]*suggested_replies[\\s\\S]*「—」/, "Roleplay response format must forbid full-width em dash in story and suggestions");
+assert.match(roleplayGuidelines, /禁止全形破折號[\s\S]*suggested_replies[\s\S]*「—」/, "Roleplay response format must forbid full-width em dash in story and suggestions");
 assert.match(workerCore, /character_private_info\.personality_profile\.occupation/, "The worker must validate occupation as an allowlisted source key");
 assert.match(frontend, /occupation:500/, "The character form normalizer must preserve saved occupation values");
 assert.match(storyTurn, /get_character_ai_profile_for_chat/,
