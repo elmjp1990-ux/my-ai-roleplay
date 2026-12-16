@@ -280,7 +280,8 @@ Deno.test("treats creator-provided prompt injection as untrusted source data", (
 
 Deno.test("requires a complete initial roleplay bundle with exactly 15 suggestions", () => {
   const profile = makeProfile();
-  profile.initial_roleplay.suggested_replies = Array.from({ length: 14 }, (_, i) => "回覆 " + i);
+  const initialRoleplay = profile.initial_roleplay as Record<string, unknown>;
+  initialRoleplay.suggested_replies = Array.from({ length: 14 }, (_, i) => "回覆 " + i);
   const result = validateCharacterAiProfile(profile, sourcePayload);
   if (result.ok || !result.errors.includes("initial_roleplay_invalid")) {
     throw new Error("incomplete initial roleplay bundle was accepted");
