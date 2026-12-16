@@ -17,6 +17,7 @@
     "speech_style",
     "appearance_markers",
     "life_context",
+    "initial_roleplay",
     "author_private_context",
     "ooc_rules",
     "unknowns",
@@ -258,6 +259,16 @@
             "const": "needs_author_clarification"
           }
         }
+      }
+    },
+    "initial_roleplay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["opening_message", "phone_content", "suggested_replies"],
+      "properties": {
+        "opening_message": {"type": "string", "minLength": 120},
+        "phone_content": {"type": "string", "minLength": 1},
+        "suggested_replies": {"type": "array", "minItems": 15, "maxItems": 15, "items": {"type": "string", "minLength": 1}}
       }
     },
     "life_context": {
