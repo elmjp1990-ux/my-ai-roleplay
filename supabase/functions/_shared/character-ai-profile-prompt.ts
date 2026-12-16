@@ -69,12 +69,6 @@ export const formatCharacterAiProfilePrompt = (value: unknown): string => {
     appearance_markers: "外觀辨識特徵",
   };
   const lines: string[] = [];
-  const initialRoleplay = asDbRow(profile.initial_roleplay);
-  if (asString(initialRoleplay.opening_message)) lines.push("[角色建立時生成的開場白素材] " + asString(initialRoleplay.opening_message));
-  if (asString(initialRoleplay.phone_content)) lines.push("[角色手機初始內容素材，僅供角色設定參考] " + asString(initialRoleplay.phone_content));
-  if (Array.isArray(initialRoleplay.suggested_replies)) {
-    lines.push("[角色建立時生成的15則初始建議回覆，僅供前端初始選項使用，不是角色說出的台詞] " + initialRoleplay.suggested_replies.map(asString).filter(Boolean).join(" | "));
-  }
   for (const [key, label] of Object.entries(sectionLabels)) {
     const section = asDbRow(profile[key]);
     const items = Array.isArray(section.items) ? section.items : [];
