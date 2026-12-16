@@ -14,7 +14,8 @@ const schedulerMigration = fs.readFileSync("supabase/migrations/20261107123000_s
 const worker = fs.readFileSync("supabase/functions/character-profile-organization-worker/index.ts", "utf8");
 const supabaseConfig = fs.readFileSync("supabase/config.toml", "utf8");
 const providerPolicy = fs.readFileSync("supabase/functions/_shared/openrouter-provider-policy.ts", "utf8");
-const roleplayGuidelines = read("supabase/functions/_shared/roleplay-response-guidelines.ts");\nconst workerCore = fs.readFileSync("supabase/functions/_shared/character-profile-organization.ts", "utf8");
+const roleplayGuidelines = fs.readFileSync("supabase/functions/_shared/roleplay-response-guidelines.ts", "utf8");
+const workerCore = fs.readFileSync("supabase/functions/_shared/character-profile-organization.ts", "utf8");
 const coreUtils = fs.readFileSync("core-utils.js", "utf8");
 const storyTurn = fs.readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
 const scheduleGeneration = fs.readFileSync("supabase/functions/_shared/encounter-schedule-generation.ts", "utf8");
@@ -29,7 +30,7 @@ for (const key of [
   "identity_background", "core_personality", "inner_motivations",
   "emotional_response_patterns", "relationship_dynamics", "behavior_and_agency",
   "knowledge_boundaries", "speech_style", "appearance_markers",
-  "life_context", "author_private_context", "ooc_rules", "unknowns", "source_conflicts",
+  "life_context", "initial_roleplay", "author_private_context", "ooc_rules", "unknowns", "source_conflicts",
 ]) assert.ok(required.has(key), `Profile schema must require ${key}`);
 assert.ok(!required.has("life_schedule_context"), "Schedules must remain runtime context, not stale derived profile data");
 for (const key of ["work_environment", "residence_environment", "daily_routines", "interests_and_leisure", "social_circles", "recurring_places", "environmental_constraints"]) assert.ok(schema.properties.life_context.properties[key], "Missing life context section " + key);
