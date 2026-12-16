@@ -47,24 +47,25 @@ try {
   if (requested.error) throw requested.error;
   assert(Array.isArray(requested.data) && requested.data.length === 1, "Synthetic deletion request was not created");
 
-  // Move both timestamps back while preserving the invariant that the
-  // scheduled deletion is later than the request timestamp. The photo retention
-  // clock is based on requested_at, independently of the worker grace period.
+  // The disposable local CI database installs a narrowly scoped BEFORE INSERT
+  // fixture for this synthetic email namespace. The test client remains read-only
+  // against account_deletion_requests, matching the production service_role ACL.
   const accelerated = await admin.from("account_deletion_requests")
-    .update({
-      requested_at: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
-      scheduled_for: new Date(Date.now() - 60_000).toISOString(),
-    })
-    .eq("user_id", userId)
     .select("user_id,requested_at,scheduled_for")
+    .eq("user_id", userId)
     .maybeSingle();
   if (accelerated.error) throw accelerated.error;
-  assert(accelerated.data?.user_id === userId, "Could not accelerate the synthetic local deletion deadline");
+  assert(accelerated.data?.user_id === userId, "Local-only deadline fixture did not create the synthetic deletion request");
   assert(
+    Date.parse(accelerated.data.scheduled_for) <= Date.now() &&
     Date.parse(accelerated.data.scheduled_for) > Date.parse(accelerated.data.requested_at),
-    "Synthetic deletion request must preserve the photo-retention window invariant",
+    "Local-only fixture must make the synthetic request due while preserving the retention-window invariant",
   );
-  console.log("accelerated deletion timestamps:", JSON.stringify(accelerated.data));
+  assert(
+    Date.parse(accelerated.data.requested_at) <= Date.now() - 30 * 24 * 60 * 60 * 1000,
+    "Local-only fixture must age the synthetic request beyond the AI content retention period",
+  );
+  console.log("local-only accelerated deletion timestamps:", JSON.stringify(accelerated.data));
 
   const claimed = await admin.rpc("claim_account_deletion_work_items", { p_limit: 1 });
   if (claimed.error) throw claimed.error;
