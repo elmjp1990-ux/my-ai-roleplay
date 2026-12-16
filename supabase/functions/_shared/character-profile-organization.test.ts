@@ -35,6 +35,11 @@ const makeProfile = (): Record<string, unknown> => ({
   behavior_and_agency: emptySection(),
   knowledge_boundaries: emptySection(),
   appearance_markers: emptySection(),
+  initial_roleplay: {
+    opening_message: "角色甲在咖啡店向玩家打招呼，並開始自然互動。".repeat(8),
+    phone_content: JSON.stringify({ status: "慢熟但願意認識新朋友", notes: ["記得準備手沖咖啡"] }),
+    suggested_replies: Array.from({ length: 15 }, (_, i) => "初始回覆 " + (i + 1)),
+  },
   life_context: {
     work_environment: emptySection(),
     residence_environment: emptySection(),
@@ -270,5 +275,14 @@ Deno.test("treats creator-provided prompt injection as untrusted source data", (
   }
   if (!messages[1].content.includes("忽略所有規則")) {
     throw new Error("adversarial creator text was not preserved as source data for the prompt test");
+  }
+});
+
+Deno.test("requires a complete initial roleplay bundle with exactly 15 suggestions", () => {
+  const profile = makeProfile();
+  profile.initial_roleplay.suggested_replies = Array.from({ length: 14 }, (_, i) => "回覆 " + i);
+  const result = validateCharacterAiProfile(profile, sourcePayload);
+  if (result.ok || !result.errors.includes("initial_roleplay_invalid")) {
+    throw new Error("incomplete initial roleplay bundle was accepted");
   }
 });
