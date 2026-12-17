@@ -21,8 +21,8 @@
       }
       if(statusData?.status==='failed'){
         try{localStorage.removeItem(key);localStorage.removeItem(startedKey);}catch(_){}
-        const reason=statusData.error_code||'生成失敗';card.classList.add('is-failed');card.querySelector('.memory-photo-generating-frame').innerHTML='<strong>生成未完成</strong><span>✕</span>';
-        card.querySelector('[data-memory-photo-stage]').textContent='生成失敗：'+reason+'；使用的圖片生成券或鑽石將依原資源退還。';card.querySelector('[data-memory-photo-progress]').textContent='失敗';card.querySelector('[data-memory-photo-progress-bar]').style.width='100%';try{await refreshWalletBalance();}catch(_){}return;
+        const rawReason=String(statusData.error_code||'生成失敗'),safetyRejected=/safety system|rejected by the safety/i.test(rawReason),providerFailure=/image_provider_error|image_provider_transport_error/i.test(rawReason);const reason=safetyRejected?'圖片內容未通過生成模型的安全檢查，請調整場景描述或參考圖片。':providerFailure?'圖片模型未能完成這次生成，請稍後再試。':rawReason;card.classList.add('is-failed');card.querySelector('.memory-photo-generating-frame').innerHTML='<strong>生成未完成</strong><span>✕</span>';
+        card.querySelector('[data-memory-photo-stage]').textContent=reason+'；本次生成失敗，系統已依規則退還使用的圖片生成券或鑽石。';card.querySelector('[data-memory-photo-progress]').textContent='失敗';card.querySelector('[data-memory-photo-progress-bar]').style.width='100%';try{await refreshWalletBalance();}catch(_){}return;
       }
       const elapsed=Math.max(0,Date.now()-startedAt),progress=Math.min(95,Math.floor(95*(1-Math.exp(-elapsed/180000))));
       const bar=card.querySelector('[data-memory-photo-progress-bar]'),label=card.querySelector('[data-memory-photo-progress]'),stage=card.querySelector('[data-memory-photo-stage]');if(bar)bar.style.width=progress+'%';if(label)label.textContent=progress+'%';
