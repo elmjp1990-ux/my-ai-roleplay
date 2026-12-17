@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://poyozz.invalid/schemas/character-ai-profile-v1.1.schema.json",
   "title": "POYOZZ Character AI Profile v1.1",
-  "description": "Backend-only derived roleplay profile. Author source fields remain authoritative. Runtime schedules and phone settings are loaded separately at turn time and are intentionally excluded from this long-lived profile. This schema validates the model-generated payload, not database metadata.",
+  "description": "Backend-only derived roleplay profile. Author source fields remain authoritative. Runtime schedules remain separate. Phone field settings are also loaded at turn time, while their stable IDs are included as generation sources for the one-time initial Story Phone starter stored in initial_roleplay. This schema validates the model-generated payload, not database metadata.",
   "type": "object",
   "additionalProperties": false,
   "required": [
