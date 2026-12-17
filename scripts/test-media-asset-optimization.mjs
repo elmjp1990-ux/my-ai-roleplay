@@ -122,7 +122,7 @@ assert.ok(memoryPhotoGeneration.includes("本次使用的 1 張圖片生成券�
   "terminal failures must name the exact refunded resource when the payment method is known");
 assert.ok(memoryPhotoGeneration.includes("paymentMethodKey=key+':payment-method:'+requestId"),
   "polling must recover the exact payment method saved for this request");
-assert.ok(memoryAlbumEdge.includes('.select("payment_method").eq("owner_id",userId).eq("request_id",requestId)') &&
+assert.ok(memoryAlbumEdge.includes('.select("payment_method,status,cost").eq("owner_id",userId).eq("request_id",requestId)') &&
   memoryAlbumEdge.includes("payment_method:charge?.payment_method||null"),
   "status API must return the server-confirmed payment method for cross-device refund messaging");
 assert.ok(memoryPhotoCapture.includes("payment-method:'+activeRequestId") &&
