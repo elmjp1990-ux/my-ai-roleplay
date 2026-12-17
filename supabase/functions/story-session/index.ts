@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { buildStoryPhoneFieldConfigs, resolveStoryPhoneFieldTitle } from "../_shared/story-phone-fields.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +15,7 @@ const isUuid = (value: unknown): value is string =>
   typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
-type InitialRoleplayStarter = { openingMessage: string; suggestedReplies: string[]; phoneContent: string };
+type InitialRoleplayStarter = { openingMessage: string; suggestedReplies: string[]; phoneContent: Array<{ field_id: string; body: string }> };
 
 async function loadInitialRoleplayStarter(admin: ReturnType<typeof createClient>, characterId: string, authorId: string): Promise<InitialRoleplayStarter | null> {
   const { data, error } = await admin.rpc("get_character_ai_profile_for_chat", { p_character_id: characterId, p_author_id: authorId });
@@ -25,10 +26,31 @@ async function loadInitialRoleplayStarter(admin: ReturnType<typeof createClient>
   const value = initial as Record<string, unknown>;
   const openingMessage = typeof value.opening_message === "string" ? value.opening_message.trim() : "";
   const suggestedReplies = Array.isArray(value.suggested_replies) ? value.suggested_replies.map((item) => typeof item === "string" ? item.trim() : "").filter(Boolean) : [];
-  const phoneContent = typeof value.phone_content === "string" ? value.phone_content.trim() : "";
-  return { openingMessage: openingMessage.slice(0, 2000), suggestedReplies: suggestedReplies.length === 15 ? suggestedReplies.slice(0, 15) : [], phoneContent: phoneContent.slice(0, 2000) };
+  const phoneContent = Array.isArray(value.phone_content) ? value.phone_content.flatMap((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const row = item as Record<string, unknown>;
+    const fieldId = typeof row.field_id === "string" ? row.field_id.trim() : "";
+    const body = typeof row.body === "string" ? row.body.trim() : "";
+    return fieldId && body ? [{ field_id: fieldId.slice(0, 120), body: body.slice(0, 600) }] : [];
+  }).slice(0, 8) : [];
+  return { openingMessage: openingMessage.slice(0, 2000), suggestedReplies: suggestedReplies.length === 15 ? suggestedReplies.slice(0, 15) : [], phoneContent };
 }
 
+async function persistInitialStoryPhoneState(admin: ReturnType<typeof createClient>, character: Record<string, unknown>, sessionId: string, userId: string, phoneContent: Array<{ field_id: string; body: string }>): Promise<void> {
+  if (!phoneContent.length) return;
+  const settings = character.phone_settings && typeof character.phone_settings === "object" && !Array.isArray(character.phone_settings) ? character.phone_settings as Record<string, unknown> : {};
+  const configuredRows = Array.isArray(settings.noticePrompts) ? settings.noticePrompts : Array.isArray(settings.notices) ? settings.notices : [];
+  const fields = buildStoryPhoneFieldConfigs(configuredRows);
+  const contentById = new Map(phoneContent.map((item) => [item.field_id, item.body]));
+  const rows = fields.flatMap((field, index) => {
+    const body = contentById.get(field.id);
+    if (!body) return [];
+    return [{ session_id: sessionId, user_id: userId, character_id: String(character.id), field_index: index, field_id: field.id, title: resolveStoryPhoneFieldTitle(field.prompt, String(character.name || "角色"), "玩家"), body: body.slice(0, 600), source_turn_id: null, updated_at: new Date().toISOString() }];
+  });
+  if (!rows.length) return;
+  const { error } = await admin.from("story_phone_states").upsert(rows, { onConflict: "session_id,field_index", ignoreDuplicates: true });
+  if (error) throw new Error("initial_story_phone_state_persist_failed");
+}
 function chooseInitialSuggestedReplies(values: string[]): string[] {
   const pool = [...new Set(values.map((value) => value.trim()).filter(Boolean))];
   for (let index = pool.length - 1; index > 0; index -= 1) {
@@ -159,6 +181,8 @@ Deno.serve(async (request: Request) => {
       const initialSuggestedReplies = Array.isArray(sessionData.initialSuggestedReplies) && sessionData.initialSuggestedReplies.length === 3
         ? sessionData.initialSuggestedReplies
         : chooseInitialSuggestedReplies(initialStarter?.suggestedReplies || []);
+      try { await persistInitialStoryPhoneState(admin, character, sessionId, user.id, initialStarter?.phoneContent || []); }
+      catch (error) { console.error("Story phone starter persistence failed:", error); return json({ error: "initial_story_phone_state_persist_failed" }, 503); }
       const refreshedSnapshot = {
         id: character.id,
         name: character.name,
@@ -390,6 +414,8 @@ Deno.serve(async (request: Request) => {
     console.error("Story session creation failed:", createError?.message || "invalid_rpc_result");
     return json({ error: "story_session_create_failed" }, 503);
   }
+  try { await persistInitialStoryPhoneState(admin, character, sessionId, user.id, initialStarter?.phoneContent || []); }
+  catch (error) { console.error("Story phone starter persistence failed:", error); return json({ error: "initial_story_phone_state_persist_failed" }, 503); }
   const { data: createdSessionMetadata, error: metadataReadError } = await admin.from("chat_sessions")
     .select("session_data").eq("id", sessionId).eq("user_id", user.id).eq("chat_mode", "story").maybeSingle();
   if (metadataReadError || !createdSessionMetadata) return json({ error: "story_affinity_mode_metadata_unavailable" }, 503);
