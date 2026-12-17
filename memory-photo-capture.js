@@ -61,15 +61,13 @@
         const customScene=mode==='custom'?dialog.querySelector('#memoryCaptureDescription').value.trim():'';
         const requestId=dialog.dataset.generationRequestId||'';
         const captureStatus=dialog.querySelector('[data-capture-status]');
-        const showCaptureValidation=(message,target)=>{if(captureStatus){captureStatus.textContent=message;captureStatus.classList.add('is-validation-error');captureStatus.setAttribute('role','alert');captureStatus.setAttribute('aria-live','assertive');captureStatus.hidden=false;}target?.focus();captureStatus?.scrollIntoView({block:'nearest',behavior:'smooth'});};
-        if(captureStatus){captureStatus.textContent='';captureStatus.classList.remove('is-validation-error');captureStatus.setAttribute('role','status');captureStatus.setAttribute('aria-live','polite');}
+        const showCaptureValidation=(message,target)=>{captureStatus.textContent=message;captureStatus.classList.add('is-validation-error');captureStatus.setAttribute('role','alert');captureStatus.setAttribute('aria-live','assertive');target?.focus();captureStatus.scrollIntoView({block:'nearest'});};
+        captureStatus.textContent='';captureStatus.classList.remove('is-validation-error');captureStatus.setAttribute('role','status');captureStatus.setAttribute('aria-live','polite');
         if(!requestId&&!selected.length){showCaptureValidation('請至少選擇一位要入鏡的角色。',dialog.querySelector('[data-capture-role]'));return;}
         if(!requestId&&mode==='custom'&&!customScene){showCaptureValidation('請先描述想要的場景構圖，再開始生成。',dialog.querySelector('#memoryCaptureDescription'));return;}
         if(!client||!uid||!chatId){toast('請先登入並開啟有效的聊天。');return;}
         const selectedIds=selected.map(index=>roles[index]?.id).filter(Boolean);
         if(!requestId&&selectedIds.length!==selected.length){toast('人物資料不完整，請重新開啟拍照視窗。');return;}
-        // Show the album cue immediately on the user's confirmed Generate click,
-        // before image compression or any network request can introduce latency.
         setUnread();
         dialog.close();
         let reference='';if(!requestId){try{reference=await readCaptureReference(dialog);}catch(error){clearUnread();toast(error.message);return;}}
