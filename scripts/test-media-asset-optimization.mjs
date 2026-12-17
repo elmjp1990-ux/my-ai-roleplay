@@ -303,6 +303,10 @@ console.log("Mobile image standards, video transcode, encounter-only media, and 
 
 const memoryPhotoBilling=fs.readFileSync("supabase/migrations/20261202100000_memory_photo_generation_billing.sql","utf8");
 assert.ok(memoryPhotoCapture.includes('data-action="memory-photo-generate-submit"'));
+assert.ok(memoryPhotoCapture.includes("showCaptureValidation('請先描述想要的場景構圖，再開始生成。'"), "empty custom scene must show an inline validation message inside the capture dialog");
+assert.ok(memoryPhotoCapture.includes("captureStatus.classList.add('is-validation-error')"), "capture validation must use the visible dialog status instead of a global toast hidden behind showModal()");
+assert.ok(memoryPhotoCapture.includes("dialog.querySelector('#memoryCaptureDescription'));return;}"), "empty custom scene must stop before the generation request");
+assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("[data-capture-status].is-validation-error"), "capture validation message must have visible dialog-level styling");
 assert.ok(memoryPhotoCapture.includes("selected_character_ids:selectedIds"));
 assert.ok(memoryPhotoCapture.includes("user_reference:reference"));
 assert.ok(memoryPhotoCapture.includes("window.PoyozzImageCompression"));
