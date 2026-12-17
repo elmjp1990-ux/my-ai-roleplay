@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { deleteR2Object, getR2Object, putR2Object } from "../_shared/r2-memory-storage.ts";
 
 const headers = { "Content-Type": "application/json" };
-const models = ["openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.6-flare"];
+const models = ["meta/muse-image-2", "openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.6-flare"];
 
 const asRow = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -212,7 +212,10 @@ async function runOne(admin: any) {
     const apiKey = Deno.env.get("OPENROUTER_API_KEY");
     if (!apiKey) throw new Error("openrouter_key_missing");
     const prompt = await buildPrompt(admin, job);
-    const body: Record<string, unknown> = { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1, response_format: "b64_json" };
+    const isMuseImage = model === "meta/muse-image-2";
+    const body: Record<string, unknown> = isMuseImage
+      ? { model, prompt, aspect_ratio: "3:4", n: 1, output_format: "png" }
+      : { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1, response_format: "b64_json" };
     if (job.user_reference_path) {
       const referencePath = String(job.user_reference_path);
       if (referencePath.startsWith("https://")) {
@@ -251,7 +254,7 @@ async function runOne(admin: any) {
     if (typeof data.b64_json !== "string" || !data.b64_json) throw new Error("image_provider_returned_no_base64_data");
     const bytes = decodeBase64(data.b64_json);
     if (!bytes.byteLength || bytes.byteLength > 10 * 1024 * 1024) throw new Error("image_size_out_of_range");
-    const contentType = asText(data.media_type, 80) || "image/png";
+    const contentType = asText(data.mime_type || data.media_type || data.content_type, 80) || "image/png";
     // Derive the photo ID from the idempotency key. If a worker is terminated
     // after R2 upload or metadata insert, its lease retry reuses the same object
     // key and row instead of creating orphaned duplicate images.
@@ -297,7 +300,8 @@ async function runOne(admin: any) {
   } catch (error) {
     const errorName = error instanceof Error ? error.name : "";
     const message = (error instanceof Error ? error.message : "unknown_worker_error").slice(0, 240);
-    const retry = modelIndex === 0 && (
+    const isSafetyRejection = /safety|policy|moderation|content.?filter|sexual.?content|nsfw|blocked prompt/i.test(message);
+    const retry = modelIndex < models.length - 1 && !isSafetyRejection && (
       message.startsWith("image_provider_error:") || message.startsWith("image_provider_transport_error:") || errorName === "AbortError" ||
       message.includes("image_provider_returned_no_base64_data") ||
       message.includes("image_output_type_unsupported") || message.includes("image_size_out_of_range")
