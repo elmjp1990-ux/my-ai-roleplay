@@ -63,7 +63,7 @@
         card.dataset.chatType=type;card.dataset.chatId=chatId;
         card.classList.add('is-failed');card.querySelector('.memory-photo-generating-frame').innerHTML='<strong>生成未完成</strong><span>✕</span>';
         const details=card.querySelector('.memory-photo-generating-details');
-        if(details)details.innerHTML='<strong>生成未完成</strong><span class="small muted" data-memory-photo-stage>'+e(reason)+'</span><span class="small muted">'+e(refundMessage)+'</span><button type="button" class="button secondary" data-action="memory-photo-failed-delete">刪除</button>';
+        if(details)details.innerHTML='<strong>生成未完成</strong><span class="small muted" data-memory-photo-stage>'+e(reason)+'</span><span class="small muted">'+e(refundMessage)+'</span>'+(statusData.charge_status==='refunded'?'<button type="button" class="button secondary" data-action="memory-photo-failed-delete">刪除</button>':'<span class="small muted">退款確認後即可刪除</span>');
         card.querySelector('[data-memory-photo-progress]').textContent='失敗';card.querySelector('[data-memory-photo-progress-bar]').style.width='100%';try{await refreshWalletBalance();}catch(_){}return;
       }
       const elapsed=Math.max(0,Date.now()-startedAt),progress=Math.min(95,Math.floor(95*(1-Math.exp(-elapsed/180000))));
