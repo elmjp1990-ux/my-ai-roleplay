@@ -293,7 +293,7 @@ export function validateCharacterAiProfile(
     !nonEmpty(initialRoleplay.opening_message) || initialRoleplay.opening_message.length < 120 || initialRoleplay.opening_message.length > 2000 || initialRoleplay.opening_message.includes("—") ||
     !phoneContentMatches ||
     !Array.isArray(initialRoleplay.suggested_replies) || initialRoleplay.suggested_replies.length !== 15 ||
-    !initialRoleplay.suggested_replies.every((reply) => nonEmpty(reply) && reply.length <= 800 && !reply.includes("—")) ) {
+    !initialRoleplay.suggested_replies.every((reply) => nonEmpty(reply) && reply.length <= 800 && !reply.includes("—"))) {
     errors.push("initial_roleplay_invalid");
   }
 
