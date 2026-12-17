@@ -241,7 +241,7 @@ assert.match(coreUtils, /const compareSource = \(key, a, b\)/,
   'Source fields must distinguish content changes from format-only changes');
 assert.match(coreUtils, /const fields = \['coreTraits','values','speechStyle','behaviorRules','likes','dislikes','boundaries','relationshipPacing','occupation'\]/,
   'Personality source fields must be diffed individually');
-assert.match(coreUtils, /compareSource\\('phone_settings'/,
+assert.match(coreUtils, /compareSource\('phone_settings'/,
   'Author-defined phone fields must trigger regeneration of the field-addressed initial phone starter');
 assert.match(coreUtils, /compare\(nonAi, 'personality_profile\.primaryIllustrationName'/,
   'Illustration naming must remain display metadata, not a personality refresh trigger');
