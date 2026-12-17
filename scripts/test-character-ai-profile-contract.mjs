@@ -177,6 +177,9 @@ assert.match(workerCore, /validateCharacterAiProfile/, "Worker output must pass 
 assert.match(workerCore, /source_refs/, "Every derived statement must cite allowlisted source paths");
 assert.match(workerCore, /initial_roleplay[\s\S]*opening_message[\s\S]*phone_content[\s\S]*suggested_replies[\s\S]*15/, "Organizer must generate one bundled opening, phone starter content and exactly 15 initial suggestions in its existing profile result");
 assert.match(workerCore, /initial_roleplay_invalid/, "Initial roleplay bundle must be validated before profile persistence");
+assert.match(worker, /findPrivateContextLeak\(JSON\.stringify\(profileRecord\.initial_roleplay\), privateSourceValues\)/, "Player-visible initial roleplay content must be screened against creator-private source values before persistence");
+assert.match(workerCore, /initialRoleplay\.opening_message\.length < 120/, "Opening message validator must enforce the schema minimum");
+assert.match(workerCore, /initialRoleplay\.phone_content\.length > 2000/, "Phone starter validator must match the 2,000-character schema maximum");
 assert.match(roleplayGuidelines, /禁止全形破折號[\s\S]*suggested_replies[\s\S]*「—」/, "Roleplay response format must forbid full-width em dash in story and suggestions");
 assert.match(workerCore, /character_private_info\.personality_profile\.occupation/, "The worker must validate occupation as an allowlisted source key");
 assert.match(frontend, /occupation:500/, "The character form normalizer must preserve saved occupation values");
