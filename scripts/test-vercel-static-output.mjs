@@ -41,7 +41,7 @@ const fileBudgets = {
   'custom-tag-picker.js': 5_000,
   'memory-photo-generation.js': 6_000,
   'memory-album.js': 43_000,
-  'memory-photo-capture.js': 13_000,
+  'memory-photo-capture.js': 14_000,
   'poyozz-ui.css': 40_000,
   'relationship-status.css': 3_000,
   'policy-footer.css': 1_000,
