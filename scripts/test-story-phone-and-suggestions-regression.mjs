@@ -5,6 +5,7 @@ import vm from "node:vm";
 const html = readFileSync("index.html", "utf8") + "\n" + readFileSync("app.js", "utf8") + "\n" + readFileSync("chat-session-messages.js", "utf8");
 const app = readFileSync("app.js", "utf8");
 const chatMessages = readFileSync("chat-session-messages.js", "utf8");
+const storySession = readFileSync("supabase/functions/story-session/index.ts", "utf8");
 const phone = readFileSync("phone-modal.js", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
@@ -55,6 +56,12 @@ assert.match(html, /select\('id,session_id,role,content,created_at,suggested_rep
 assert.match(html, /message\.suggested_replies/);
 assert.match(html, /result\.suggestedReplies\).*result\.suggested_replies/s);
 assert.match(html, /function conversationSuggestionsHTML\(s\)/);
+assert.match(storySession, /get_character_ai_profile_for_chat/, "Story bootstrap must read the generated starter on the trusted server");
+assert.match(storySession, /initialStarter\?\.openingMessage/, "Generated opening must be used as fallback when no authored Story opening exists");
+assert.match(storySession, /chooseInitialSuggestedReplies\(initialStarter\?\.suggestedReplies \|\| \[\]\)/, "Initial suggestions must be sampled once from the generated set");
+assert.match(storySession, /initialSuggestedReplies/, "Three initial suggestions must persist in existing session_data");
+assert.match(chatMessages, /session\.initialSuggestedReplies=Array\.isArray\(data\.initialSuggestedReplies\)/, "Initial suggestions must hydrate from cloud session metadata");
+assert.match(app, /initialReplies=!hasPlayerMessage&&s\.storyMode===true/, "Initial Story suggestions must appear before the first player message");
 assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = \{\}\)/,
   'single and group chat must share the supplementary-speaker parser');
 assert.match(html,/options\.allowActiveAlias && roles\.length === 1/,
