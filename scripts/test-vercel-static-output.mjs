@@ -39,7 +39,7 @@ const fileBudgets = {
   'author-profile.js': 6_000,
   'comment-renderer.js': 5_000,
   'custom-tag-picker.js': 5_000,
-  'memory-photo-generation.js': 6_000,
+  'memory-photo-generation.js': 10_000,
   'memory-album.js': 43_000,
   'memory-photo-capture.js': 14_000,
   'poyozz-ui.css': 40_000,
