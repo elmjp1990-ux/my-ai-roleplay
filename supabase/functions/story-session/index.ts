@@ -17,7 +17,7 @@ const isUuid = (value: unknown): value is string =>
 
 type InitialRoleplayStarter = { openingMessage: string; suggestedReplies: string[]; phoneContent: Array<{ field_id: string; body: string }> };
 
-async function loadInitialRoleplayStarter(admin: ReturnType<typeof createClient>, characterId: string, authorId: string): Promise<InitialRoleplayStarter | null> {
+async function loadInitialRoleplayStarter(admin: any, characterId: string, authorId: string): Promise<InitialRoleplayStarter | null> {
   const { data, error } = await admin.rpc("get_character_ai_profile_for_chat", { p_character_id: characterId, p_author_id: authorId });
   if (error) { console.warn("Character initial roleplay profile unavailable:", error.message); return null; }
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
@@ -36,7 +36,7 @@ async function loadInitialRoleplayStarter(admin: ReturnType<typeof createClient>
   return { openingMessage: openingMessage.slice(0, 2000), suggestedReplies: suggestedReplies.length === 15 ? suggestedReplies.slice(0, 15) : [], phoneContent };
 }
 
-async function persistInitialStoryPhoneState(admin: ReturnType<typeof createClient>, character: Record<string, unknown>, sessionId: string, userId: string, phoneContent: Array<{ field_id: string; body: string }>): Promise<void> {
+async function persistInitialStoryPhoneState(admin: any, character: Record<string, unknown>, sessionId: string, userId: string, phoneContent: Array<{ field_id: string; body: string }>): Promise<void> {
   if (!phoneContent.length) return;
   const settings = character.phone_settings && typeof character.phone_settings === "object" && !Array.isArray(character.phone_settings) ? character.phone_settings as Record<string, unknown> : {};
   const configuredRows = Array.isArray(settings.noticePrompts) ? settings.noticePrompts : Array.isArray(settings.notices) ? settings.notices : [];
