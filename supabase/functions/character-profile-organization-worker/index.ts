@@ -11,6 +11,7 @@ import {
   type CharacterProfileSourcePayload,
 } from "../_shared/character-profile-organization.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
+import { findPrivateContextLeak } from "../_shared/private-context-guard.ts";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_BATCH = 1;
@@ -346,6 +347,26 @@ async function generateProfile(
       const validation = validateCharacterAiProfile(parsed, item.source_payload);
       if (!validation.ok) {
         throw new ProfileGenerationError("profile_schema_invalid_" + validation.errors[0], metadata);
+      }
+      // Initial roleplay material is player-visible. The organizer sees creator-private
+      // source data for the private Profile, so screen this public bundle against every
+      // private source value before it can be persisted or returned to the author.
+      const privateSourceValues: string[] = [];
+      const collectPrivateStrings = (value: unknown): void => {
+        if (typeof value === "string") {
+          if (value.trim()) privateSourceValues.push(value.trim());
+        } else if (Array.isArray(value)) {
+          for (const item of value) collectPrivateStrings(item);
+        } else if (value && typeof value === "object") {
+          for (const item of Object.values(value as Record<string, unknown>)) collectPrivateStrings(item);
+        }
+      };
+      for (const [key, value] of Object.entries(item.source_payload)) {
+        if (key.startsWith("character_private_info.")) collectPrivateStrings(value);
+      }
+      const profileRecord = parsed as Record<string, unknown>;
+      if (findPrivateContextLeak(JSON.stringify(profileRecord.initial_roleplay), privateSourceValues)) {
+        throw new ProfileGenerationError("profile_schema_invalid_initial_roleplay_private_source_leak", metadata);
       }
       await trace("output_validated", provider);
       metadata.requestTrace = requestTrace;
