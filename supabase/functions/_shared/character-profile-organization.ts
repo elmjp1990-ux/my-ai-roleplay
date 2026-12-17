@@ -290,10 +290,10 @@ export function validateCharacterAiProfile(
     isRecord(item) && hasExactKeys(item, ["field_id", "body"]) && item.field_id === expectedPhoneFields[index].id &&
     nonEmpty(item.body) && item.body.length <= 600);
   if (!hasExactKeys(initialRoleplay, ["opening_message", "phone_content", "suggested_replies"]) ||
-    !nonEmpty(initialRoleplay.opening_message) || initialRoleplay.opening_message.length < 120 || initialRoleplay.opening_message.length > 2000 ||
+    !nonEmpty(initialRoleplay.opening_message) || initialRoleplay.opening_message.length < 120 || initialRoleplay.opening_message.length > 2000 || initialRoleplay.opening_message.includes("—") ||
     !phoneContentMatches ||
     !Array.isArray(initialRoleplay.suggested_replies) || initialRoleplay.suggested_replies.length !== 15 ||
-    !initialRoleplay.suggested_replies.every((reply) => nonEmpty(reply) && reply.length <= 800)) {
+    !initialRoleplay.suggested_replies.every((reply) => nonEmpty(reply) && reply.length <= 800 && !reply.includes("—")) ) {
     errors.push("initial_roleplay_invalid");
   }
 
@@ -393,7 +393,7 @@ export function buildCharacterProfileMessages(sourcePayload: CharacterProfileSou
     "除了整理可引用來源的角色 Profile 外，必須在同一次 AI 呼叫中額外生成 initial_roleplay 初始角色內容包，不能再呼叫第二次 AI。這個內容包是創作型初始素材，需忠於來源角色設定，不得創造與來源矛盾的身份、重大背景、秘密或能力；細節不足時以自然、低風險的日常互動創作補足。",
     "initial_roleplay 必須且只包含 opening_message（完整、可直接放入角色聊天室的開場白，120～2000 字元，建立具體場景、角色動作與對白，不替玩家決定反應）、phone_content（必須是陣列，依 characters.phone_settings.noticePrompts 或 notices 的設定逐欄產生；沒有自訂欄位時依系統預設欄位產生；每項只能是 {field_id,body}，field_id 必須逐字沿用設定中的穩定 id，數量與順序完全一致；body 為 1～600 字元的初始狀態）、suggested_replies（恰好 15 則不同、可直接送出的玩家初始回應，涵蓋自然聊天、追問、幽默、關心、保留距離、主動互動等多方向；不能重複或只換同義詞，每則不代替角色台詞）。",
     "【初始內容公開資料隔離】initial_roleplay 是會提供給一般玩家的公開內容，只能依據 characters.name、gender、age、intro、race、style 等角色公開資料創作。絕對不得使用、影射、改寫或洩漏 character_private_info.private_info 或 personality_profile 的任何私密內容；不得把私密設定轉成開場白、手機內容或建議回覆。即使私密設定能讓內容更有戲劇性，也必須忽略。",
-    "initial_roleplay 的三個欄位必須全部非空，15 則建議回覆不可少給；這些是生成內容，不需要 source_refs，但必須遵守角色來源與玩家控制權。",
+    "initial_roleplay 的三個欄位必須全部非空，15 則建議回覆不可少給；opening_message 與 suggested_replies 絕對禁止使用全形破折號「—」，改用逗號、句號、省略號或換行；這些是生成內容，不需要 source_refs，但必須遵守角色來源與玩家控制權。",
     "不整理即時位置或即時狀態；它們每回合由對話程式另外載入。initial_roleplay.phone_content 是角色建立時依作者設定欄位生成的手機初始狀態，不代表即時手機狀態。",
     "所有 section 都必須符合 schema：{status,items}；status 只能是 populated、not_provided、conflict，not_provided 的 items 必須為空，populated 的 items 不可為空。",
     "每個 evidence item 必須是 {content:string,source_type:author_explicit|ai_inference,source_refs:string[],confidence:high|medium|low}，不可加入任何其他 key。",
