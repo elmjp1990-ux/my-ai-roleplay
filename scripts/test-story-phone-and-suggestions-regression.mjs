@@ -334,6 +334,7 @@ assert.match(env,/resolveRoleplaySuggestions\(rawSuggestions, options\.previousS
 assert.match(groupEnvelope,/resolveRoleplaySuggestions\(suggestions, previousSuggestions\)/,'Group chat must use fresh AI suggestions or the previous valid AI set');
 assert.match(groupEnvelope,/stablePrior/,'Group phone state must resolve by persistent field_id before legacy title matching');
 assert.match(storySession, /persistInitialStoryPhoneState[\s\S]*?ignoreDuplicates: true/, "Initial phone content must initialize missing stable-field snapshots without overwriting existing player state");
+assert.match(storySession, /phoneContent\[index\]\?\.field_id !== field\.id/, "Initial phone state must fail closed when generated field IDs or order do not match the author configuration");
 assert.match(phoneInitialMigration, /ALTER COLUMN source_turn_id DROP NOT NULL/, "Initial phone snapshots must not fabricate a turn-charge reference");
 assert.match(phoneFields,/const idIndex = state\?\.field_id[\s\S]*?matchingTitleIndex/,'Single Story phone state must resolve by persistent field_id before title fallback');
 assert.match(phoneEditor,/phoneFieldId/,'Author editor must preserve the same field id when a title or order changes');
