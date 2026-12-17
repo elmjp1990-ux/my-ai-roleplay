@@ -279,6 +279,14 @@ Deno.test("treats creator-provided prompt injection as untrusted source data", (
   }
 });
 
+Deno.test("rejects full-width em dashes in player-visible opening and initial suggestions", () => {
+  const profile = makeProfile();
+  const initialRoleplay = profile.initial_roleplay as Record<string, unknown>;
+  initialRoleplay.opening_message = String(initialRoleplay.opening_message).replace("，", "—");
+  const result = validateCharacterAiProfile(profile, sourcePayload);
+  if (result.ok || !result.errors.includes("initial_roleplay_invalid")) throw new Error("opening with full-width em dash was accepted");
+});
+
 Deno.test("requires phone starter rows to match configured stable field IDs and order", () => {
   const profile = makeProfile();
   const initialRoleplay = profile.initial_roleplay as Record<string, unknown>;
