@@ -5416,7 +5416,8 @@ async function createStorySession(characterId, originMode, sourceEncounterSessio
   persist();
   // The Edge Function has already created the trusted Story row. This sync stores
   // the local opening message and UI metadata; the database row remains authoritative.
-  if(selectedPersona){session.persona=String(selectedPersona.text||'').trim();session.personaCustom=true;session.playerPersonaPresetId=selectedPersona.id||null;session.playerPersonaPresetName=String(selectedPersona.name||'').trim();}\n  const saved = await saveChatSessionSafely(session);
+  if(selectedPersona){session.persona=String(selectedPersona.text||'').trim();session.personaCustom=true;session.playerPersonaPresetId=selectedPersona.id||null;session.playerPersonaPresetName=String(selectedPersona.name||'').trim();}
+  const saved = await saveChatSessionSafely(session);
   if (!saved) throw new Error('新故事已建立，但聊天室資料同步未完成；請勿重複建立，重新整理後再從「開始聊天」進入。');
   $('modal')?.close();
   go({page:'conversation',id:session.id});
