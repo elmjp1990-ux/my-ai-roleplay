@@ -20,7 +20,7 @@
         card.remove();try{await refreshWalletBalance();}catch(_){}await loadAlbum(type,chatId);toast('回憶相片已生成，請在相簿中查看。');return;
       }
       if(statusData?.status==='failed'){
-        let paymentMethod='';try{paymentMethod=localStorage.getItem(paymentMethodKey)||'';}catch(_){}
+        let paymentMethod=statusData.payment_method||'';try{paymentMethod=paymentMethod||localStorage.getItem(paymentMethodKey)||'';}catch(_){}
         try{localStorage.removeItem(key);localStorage.removeItem(startedKey);localStorage.removeItem(paymentMethodKey);}catch(_){}
         const rawReason=String(statusData.error_code||'生成失敗');
         const policyRejected=/image_provider_error:400:.*(filtered|content management policy)/i.test(rawReason);
