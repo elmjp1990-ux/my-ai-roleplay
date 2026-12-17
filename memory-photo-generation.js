@@ -21,13 +21,19 @@
       }
       if(statusData?.status==='failed'){
         let paymentMethod=statusData.payment_method||'';try{paymentMethod=paymentMethod||localStorage.getItem(paymentMethodKey)||'';}catch(_){}
-        try{localStorage.removeItem(key);localStorage.removeItem(startedKey);localStorage.removeItem(paymentMethodKey);}catch(_){}
+        try{localStorage.removeItem(startedKey);}catch(_){}
         const rawReason=String(statusData.error_code||'生成失敗');
-        const policyRejected=/image_provider_error:400:.*(filtered|content management policy)/i.test(rawReason);
-        const reason=policyRejected?'場景提示詞因安全政策無法生成，請更換提示詞再試一次。':rawReason.startsWith('image_models_exhausted:')?'目前圖片模型都無法完成生成，請稍後再試。':rawReason.startsWith('image_provider_error:')?'圖片服務暫時無法完成生成，請稍後再試。':rawReason;
-        const refundMessage=paymentMethod==='voucher'?'本次圖片生成已退還使用的 1 張圖片生成券。':paymentMethod==='diamonds'?'本次圖片生成已退還使用的 20 顆鑽石。':'本次圖片生成已退還使用的資源。';
+        const policyRejected=/image_provider_error:400:.*(filtered|content management policy|safety system)/i.test(rawReason);
+        const networkFailure=/(network|fetch failed|connection|timeout|timed out|連線)/i.test(rawReason);
+        const serverFailure=/(internal_server_error|server_error|5\\d\\d|service_unavailable)/i.test(rawReason);
+        const modelFailure=rawReason.startsWith('image_models_exhausted:')||rawReason.startsWith('image_provider_error:');
+        const reason=policyRejected?'因安全規範無法生成該圖片，請嘗試修改場景或提示詞。':networkFailure?'網路連線異常，暫時無法完成生成，請確認網路後再試。':serverFailure?'圖片生成伺服器暫時發生問題，請稍後再試。':modelFailure?'圖片模型暫時無法完成生成，請稍後再試。':'圖片生成未完成，請稍後再試；若持續發生，請聯絡客服。';
+        const refundMessage=paymentMethod==='voucher'?'本次使用的 1 張圖片生成券已退還。':paymentMethod==='diamonds'?'本次使用的 20 顆鑽石已退還。':'本次使用的鑽石或圖片生成券已退還。';
+        card.dataset.chatType=type;card.dataset.chatId=chatId;
         card.classList.add('is-failed');card.querySelector('.memory-photo-generating-frame').innerHTML='<strong>生成未完成</strong><span>✕</span>';
-        card.querySelector('[data-memory-photo-stage]').textContent=(policyRejected?reason:'生成失敗：'+reason)+' '+refundMessage;card.querySelector('[data-memory-photo-progress]').textContent='失敗';card.querySelector('[data-memory-photo-progress-bar]').style.width='100%';try{await refreshWalletBalance();}catch(_){}return;
+        const details=card.querySelector('.memory-photo-generating-details');
+        if(details)details.innerHTML='<strong>生成未完成</strong><span class="small muted" data-memory-photo-stage>'+e(reason)+'</span><span class="small muted">'+e(refundMessage)+'</span><button type="button" class="button secondary" data-action="memory-photo-failed-delete">刪除</button>';
+        card.querySelector('[data-memory-photo-progress]').textContent='失敗';card.querySelector('[data-memory-photo-progress-bar]').style.width='100%';try{await refreshWalletBalance();}catch(_){}return;
       }
       const elapsed=Math.max(0,Date.now()-startedAt),progress=Math.min(95,Math.floor(95*(1-Math.exp(-elapsed/180000))));
       const bar=card.querySelector('[data-memory-photo-progress-bar]'),label=card.querySelector('[data-memory-photo-progress]'),stage=card.querySelector('[data-memory-photo-stage]');if(bar)bar.style.width=progress+'%';if(label)label.textContent=progress+'%';
