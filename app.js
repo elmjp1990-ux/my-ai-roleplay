@@ -2443,6 +2443,7 @@ function chatSessionData(s) {
     pinned:!!s.pinned, persona:s.persona || '', personaCustom:s.personaCustom === true || (s.personaCustom !== false && !!s.persona),
     suggestions:s.suggestions !== false,
     suggestedReplies:Array.isArray(s.suggestedReplies) ? s.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3) : [],
+    initialSuggestedReplies:Array.isArray(s.initialSuggestedReplies) ? s.initialSuggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3) : [],
     background:s.background || 'avatar',
     startedAt:s.startedAt || Date.now(), archivedAt:s.archivedAt || null,
     hasUserMessage:s.cloudHasUserMessage===true ||
