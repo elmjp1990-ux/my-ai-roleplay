@@ -364,6 +364,19 @@ async function generateProfile(
       for (const [key, value] of Object.entries(item.source_payload)) {
         if (key.startsWith("character_private_info.")) collectPrivateStrings(value);
       }
+      const phoneSettingsSource = item.source_payload["characters.phone_settings"];
+      if (phoneSettingsSource && typeof phoneSettingsSource === "object" && !Array.isArray(phoneSettingsSource)) {
+        const phoneSettingsRecord = phoneSettingsSource as Record<string, unknown>;
+        const phoneRows = Array.isArray(phoneSettingsRecord.noticePrompts) ? phoneSettingsRecord.noticePrompts
+          : Array.isArray(phoneSettingsRecord.notices) ? phoneSettingsRecord.notices : [];
+        for (const phoneRow of phoneRows) {
+          if (!phoneRow || typeof phoneRow !== "object" || Array.isArray(phoneRow)) continue;
+          const phoneRowRecord = phoneRow as Record<string, unknown>;
+          for (const instructionKey of ["instruction", "author_instruction", "authorInstruction", "private_instruction", "prompt"]) {
+            collectPrivateStrings(phoneRowRecord[instructionKey]);
+          }
+        }
+      }
       const profileRecord = parsed as Record<string, unknown>;
       if (findPrivateContextLeak(JSON.stringify(profileRecord.initial_roleplay), privateSourceValues)) {
         throw new ProfileGenerationError("profile_schema_invalid_initial_roleplay_private_source_leak", metadata);
