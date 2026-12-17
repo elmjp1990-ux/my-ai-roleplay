@@ -14,6 +14,29 @@ const isUuid = (value: unknown): value is string =>
   typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
+type InitialRoleplayStarter = { openingMessage: string; suggestedReplies: string[]; phoneContent: string };
+
+async function loadInitialRoleplayStarter(admin: ReturnType<typeof createClient>, characterId: string, authorId: string): Promise<InitialRoleplayStarter | null> {
+  const { data, error } = await admin.rpc("get_character_ai_profile_for_chat", { p_character_id: characterId, p_author_id: authorId });
+  if (error) { console.warn("Character initial roleplay profile unavailable:", error.message); return null; }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const initial = (data as Record<string, unknown>).initial_roleplay;
+  if (!initial || typeof initial !== "object" || Array.isArray(initial)) return null;
+  const value = initial as Record<string, unknown>;
+  const openingMessage = typeof value.opening_message === "string" ? value.opening_message.trim() : "";
+  const suggestedReplies = Array.isArray(value.suggested_replies) ? value.suggested_replies.map((item) => typeof item === "string" ? item.trim() : "").filter(Boolean) : [];
+  const phoneContent = typeof value.phone_content === "string" ? value.phone_content.trim() : "";
+  return { openingMessage: openingMessage.slice(0, 2000), suggestedReplies: suggestedReplies.length === 15 ? suggestedReplies.slice(0, 15) : [], phoneContent: phoneContent.slice(0, 2000) };
+}
+
+function chooseInitialSuggestedReplies(values: string[]): string[] {
+  const pool = [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+  for (let index = pool.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [pool[index], pool[swapIndex]] = [pool[swapIndex], pool[index]];
+  }
+  return pool.slice(0, 3);
+}
 const stages = new Set([
   "hostile", "dislike", "wary", "first_meeting",
   "acquaintance", "close", "intimate", "special",
@@ -108,6 +131,7 @@ Deno.serve(async (request: Request) => {
       if (characterError) return json({ error: "character_lookup_failed" }, 503);
       if (!character) return json({ error: "character_unavailable_for_story" }, 403);
 
+      const initialStarter = await loadInitialRoleplayStarter(admin, character.id, character.author_id);
       const { data: primaryIllustration, error: illustrationError } = await admin
         .from("character_illustrations")
         .select("storage_path")
@@ -129,9 +153,12 @@ Deno.serve(async (request: Request) => {
         .maybeSingle();
       if (storyError) return json({ error: "character_story_lookup_failed" }, 503);
 
-      const openingMessage = typeof characterStory?.opening_message === "string"
+      const openingMessage = typeof characterStory?.opening_message === "string" && characterStory.opening_message.trim()
         ? characterStory.opening_message
-        : "";
+        : (initialStarter?.openingMessage || "");
+      const initialSuggestedReplies = Array.isArray(sessionData.initialSuggestedReplies) && sessionData.initialSuggestedReplies.length === 3
+        ? sessionData.initialSuggestedReplies
+        : chooseInitialSuggestedReplies(initialStarter?.suggestedReplies || []);
       const refreshedSnapshot = {
         id: character.id,
         name: character.name,
@@ -160,6 +187,7 @@ Deno.serve(async (request: Request) => {
             openingMessage: openingMessage
               ? { text: openingMessage, at: Date.now() }
               : null,
+            ...(initialSuggestedReplies.length === 3 ? { initialSuggestedReplies } : {}),
           },
         })
         .eq("id", sessionId)
@@ -220,6 +248,8 @@ Deno.serve(async (request: Request) => {
   if (characterError) return json({ error: "character_lookup_failed" }, 503);
   if (!character) return json({ error: "character_unavailable_for_story" }, 403);
 
+  const initialStarter = await loadInitialRoleplayStarter(admin, character.id, character.author_id);
+
   // Prefer a stable private Storage path over embedding image bytes in every chat snapshot.
   const { data: primaryIllustration, error: illustrationError } = await admin
     .from("character_illustrations")
@@ -247,9 +277,10 @@ Deno.serve(async (request: Request) => {
     .maybeSingle();
   if (storyError) return json({ error: "character_story_lookup_failed" }, 503);
 
-  const openingMessage = typeof characterStory?.opening_message === "string"
+  const openingMessage = typeof characterStory?.opening_message === "string" && characterStory.opening_message.trim()
     ? characterStory.opening_message
-    : "";
+    : (initialStarter?.openingMessage || "");
+  const initialSuggestedReplies = chooseInitialSuggestedReplies(initialStarter?.suggestedReplies || []);
 
   const snapshot = {
     id: character.id,
@@ -365,7 +396,13 @@ Deno.serve(async (request: Request) => {
   const existingSessionData = createdSessionMetadata.session_data && typeof createdSessionMetadata.session_data === "object" && !Array.isArray(createdSessionMetadata.session_data)
     ? createdSessionMetadata.session_data as Record<string, unknown> : {};
   const { error: affinityModeError } = await admin.from("chat_sessions").update({
-    session_data: { ...existingSessionData, affinityMode, affinitySyncVersion: 1 },
+    session_data: {
+      ...existingSessionData,
+      affinityMode,
+      affinitySyncVersion: 1,
+      ...(initialSuggestedReplies.length === 3 ? { initialSuggestedReplies } : {}),
+      openingMessage: openingMessage ? { text: openingMessage, at: Date.now() } : null,
+    },
   }).eq("id", sessionId).eq("user_id", user.id).eq("chat_mode", "story");
   if (affinityModeError) return json({ error: "story_affinity_mode_persistence_failed" }, 503);
 
