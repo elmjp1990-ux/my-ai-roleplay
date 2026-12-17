@@ -92,6 +92,7 @@ BEGIN
     'characters.intro', COALESCE(c.intro, ''),
     'characters.race', COALESCE(c.race, ''),
     'characters.style', COALESCE(c.style, ''),
+    'characters.phone_settings', COALESCE(c.phone_settings, '{}'::jsonb),
     'character_private_info.private_info', COALESCE(pi.private_info, ''),
     'character_private_info.personality_profile.coreTraits', COALESCE(pi.personality_profile -> 'coreTraits', 'null'::jsonb),
     'character_private_info.personality_profile.values', COALESCE(pi.personality_profile -> 'values', 'null'::jsonb),
