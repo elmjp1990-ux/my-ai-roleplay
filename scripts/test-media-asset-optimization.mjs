@@ -107,8 +107,16 @@ assert.ok(memoryPhotoGeneration.includes("statusError.context.clone()"),
   "status polling must inspect the structured error body before treating an HTTP 404 as a missing job");
 assert.ok(memoryPhotoGeneration.includes("if(httpStatus===404){console.warn"),
   "unclassified 404 responses must retain the idempotency key and retry instead of telling users to retake a photo");
-assert.ok(memoryPhotoGeneration.includes("已依原付款方式退還資源"),
-  "terminal generation failures must explain that the original payment method was refunded");
+assert.ok(memoryPhotoGeneration.includes("場景提示詞因安全政策無法生成，請更換提示詞再試一次。"),
+  "provider content-policy HTTP 400 failures must tell users to change the scene prompt");
+assert.ok(memoryPhotoGeneration.includes("本次圖片生成已退還使用的 1 張圖片生成券。") &&
+  memoryPhotoGeneration.includes("本次圖片生成已退還使用的 20 顆鑽石。"),
+  "terminal failures must name the exact refunded resource when the payment method is known");
+assert.ok(memoryPhotoGeneration.includes("paymentMethodKey=key+':payment-method:'+requestId"),
+  "polling must recover the exact payment method saved for this request");
+assert.ok(memoryPhotoCapture.includes("payment-method:'+activeRequestId") &&
+  memoryPhotoCapture.includes("startData.payment_method"),
+  "generation submission must persist the server-confirmed payment method for refund messaging");
 assert.ok(memoryPhotoGeneration.includes("if([401,403].includes(httpStatus))throw statusError"),
   "authorization errors must stop polling while retaining the pending request ID");
 assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
