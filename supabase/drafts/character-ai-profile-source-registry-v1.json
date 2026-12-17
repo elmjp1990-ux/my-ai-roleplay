@@ -109,7 +109,7 @@
     },
     {
       "path": "characters.phone_settings",
-      "visibility": "public_character_source",
+      "visibility": "server_runtime_config",
       "categories": [
         "initial_roleplay"
       ],
