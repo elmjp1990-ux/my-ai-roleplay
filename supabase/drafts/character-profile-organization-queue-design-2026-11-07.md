@@ -272,13 +272,13 @@ Schema 只驗證資料形狀，不能單獨證明 source_refs 真實存在或使
 ### 不觸發長期 Profile 重整的即時／展示資料
 
 - `characters.name`、`gender`、`age`：作為當回合角色識別／背景欄位直接提供，不因改名或這些即時欄位變動而重建衍生 Profile。
-- `characters.phone_settings`：每回合由對話流程即時讀取。
+- `characters.phone_settings`：每回合仍由對話流程即時讀取，作為最新欄位設定的權威來源；同時因角色整理 AI 會依穩定 `field_id` 生成一次初始 Story Phone 內容，欄位設定變更也會觸發初始內容包重新整理。既有聊天室的手機狀態仍以 `story_phone_states` 為準，不因 Profile 重新生成而覆蓋。
 - `character_schedules`、`character_schedule_descriptions`：保留原始結構與作者文字為權威來源，依相遇／故事模式需要即時載入；不複製成長期 Profile，避免排程更新後摘要過期。
 - tags、圖片／影片、立繪 metadata、`personality_profile.primaryIllustrationName`：展示或搜尋用途，不觸發重整。
 
 ### Schema 修正
 
-`character-ai-profile-v1.schema.json` 已移除 `life_schedule_context`。行程與手機都是 runtime context，不是長期人格衍生資料；正式對話組裝時應獨立讀取最新資料。Profile 保留 `appearance_markers`，但只能根據本次工作提供的作者來源歸納，不得推測補完。
+`character-ai-profile-v1.schema.json` 已移除 `life_schedule_context`。行程仍是 runtime context，不複製成長期 Profile；手機欄位設定仍於每回合即時讀取，但 Profile 另外保存依欄位穩定 ID 生成的初始手機狀態素材，僅供新 Story session 初始化，既有 session 狀態不覆蓋。Profile 保留 `appearance_markers`，但只能根據本次工作提供的作者來源歸納，不得推測補完。
 
 ### 已核對的程式現況與限制
 
