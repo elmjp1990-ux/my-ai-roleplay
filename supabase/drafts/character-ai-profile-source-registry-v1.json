@@ -158,12 +158,6 @@
       "provided_to_profile_organizer": true
     },
     {
-      "path": "characters.phone_settings",
-      "visibility": "server_runtime_config",
-      "refresh_on_change": false,
-      "reason": "Loaded on every turn; not a long-lived personality fact."
-    },
-    {
       "path": "character_schedules",
       "visibility": "server_runtime_context",
       "refresh_on_change": false,
