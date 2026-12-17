@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { deleteR2Object, getR2Object, putR2Object } from "../_shared/r2-memory-storage.ts";
 
 const headers = { "Content-Type": "application/json" };
-const models = ["meta/muse-image-2", "openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.6-flare"];
+const models = ["openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.6-flare"];
 
 const asRow = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
