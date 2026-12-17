@@ -181,6 +181,7 @@ assert.match(workerCore, /source_refs/, "Every derived statement must cite allow
 assert.match(workerCore, /initial_roleplay[\s\S]*opening_message[\s\S]*phone_content[\s\S]*suggested_replies[\s\S]*15/, "Organizer must generate one bundled opening, phone starter content and exactly 15 initial suggestions in its existing profile result");
 assert.match(workerCore, /initial_roleplay_invalid/, "Initial roleplay bundle must be validated before profile persistence");
 assert.match(worker, /findPrivateContextLeak\(JSON\.stringify\(profileRecord\.initial_roleplay\), privateSourceValues\)/, "Player-visible initial roleplay content must be screened against creator-private source values before persistence");
+assert.match(worker, /phoneRowRecord\[instructionKey\]/, "Private author phone-field instructions must also be screened from player-visible initial phone content");
 assert.match(workerCore, /initialRoleplay\.opening_message\.length < 120/, "Opening message validator must enforce the schema minimum");
 assert.match(workerCore, /expectedPhoneFields\[index\]\.id/, "Phone starter validator must enforce the exact configured field_id and order");
 assert.match(migration, /characters\.phone_settings/, "Profile source hash must include author-defined phone fields");
