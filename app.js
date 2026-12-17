@@ -5395,6 +5395,7 @@ async function createStorySession(characterId, originMode, sourceEncounterSessio
     initialOpeningMessage:openingText ? {text:openingText,at:openingAt} : null,
     initialSuggestedReplies:Array.isArray(payload.session.session_data?.initialSuggestedReplies)
       ? payload.session.session_data.initialSuggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3) : [],
+    suggestions:true,
     cloudUpdatedAt:payload.session.updated_at || null,
     storyMode:true,
     storyAffinityMode:affinityMode,
