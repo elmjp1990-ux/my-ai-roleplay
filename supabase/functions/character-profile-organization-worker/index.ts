@@ -370,6 +370,11 @@ async function generateProfile(
         const phoneRows = Array.isArray(phoneSettingsRecord.noticePrompts) ? phoneSettingsRecord.noticePrompts
           : Array.isArray(phoneSettingsRecord.notices) ? phoneSettingsRecord.notices : [];
         for (const phoneRow of phoneRows) {
+          if (typeof phoneRow === "string") {
+            const separator = phoneRow.indexOf("|");
+            if (separator >= 0) collectPrivateStrings(phoneRow.slice(separator + 1));
+            continue;
+          }
           if (!phoneRow || typeof phoneRow !== "object" || Array.isArray(phoneRow)) continue;
           const phoneRowRecord = phoneRow as Record<string, unknown>;
           for (const instructionKey of ["instruction", "author_instruction", "authorInstruction", "private_instruction", "prompt"]) {
