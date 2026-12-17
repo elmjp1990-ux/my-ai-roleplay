@@ -11,6 +11,7 @@ import {
   type CharacterProfileSourcePayload,
 } from "../_shared/character-profile-organization.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
+import { findPrivateContextLeak } from "../_shared/private-context-guard.ts";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_BATCH = 1;
@@ -343,9 +344,66 @@ async function generateProfile(
       } catch {
         throw new ProfileGenerationError("model_json_invalid", metadata);
       }
+      // Normalize the one harmless legacy alias emitted by some models:
+      // phone_content items may include both the canonical `body` and a
+      // duplicate `content` field. Remove only that known duplicate before
+      // strict schema validation; all other unexpected keys remain rejected.
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const profileRecord = parsed as Record<string, unknown>;
+        const initialRoleplay = profileRecord.initial_roleplay;
+        if (initialRoleplay && typeof initialRoleplay === "object" && !Array.isArray(initialRoleplay)) {
+          const roleplayRecord = initialRoleplay as Record<string, unknown>;
+          if (Array.isArray(roleplayRecord.phone_content)) {
+            roleplayRecord.phone_content = roleplayRecord.phone_content.map((phoneItem) => {
+              if (!phoneItem || typeof phoneItem !== "object" || Array.isArray(phoneItem)) return phoneItem;
+              const phoneRecord = { ...(phoneItem as Record<string, unknown>) };
+              delete phoneRecord.content;
+              return phoneRecord;
+            });
+          }
+        }
+      }
       const validation = validateCharacterAiProfile(parsed, item.source_payload);
       if (!validation.ok) {
         throw new ProfileGenerationError("profile_schema_invalid_" + validation.errors[0], metadata);
+      }
+      // Initial roleplay material is player-visible. The organizer sees creator-private
+      // source data for the private Profile, so screen this public bundle against every
+      // private source value before it can be persisted or returned to the author.
+      const privateSourceValues: string[] = [];
+      const collectPrivateStrings = (value: unknown): void => {
+        if (typeof value === "string") {
+          if (value.trim()) privateSourceValues.push(value.trim());
+        } else if (Array.isArray(value)) {
+          for (const item of value) collectPrivateStrings(item);
+        } else if (value && typeof value === "object") {
+          for (const item of Object.values(value as Record<string, unknown>)) collectPrivateStrings(item);
+        }
+      };
+      for (const [key, value] of Object.entries(item.source_payload)) {
+        if (key.startsWith("character_private_info.")) collectPrivateStrings(value);
+      }
+      const phoneSettingsSource = item.source_payload["characters.phone_settings"];
+      if (phoneSettingsSource && typeof phoneSettingsSource === "object" && !Array.isArray(phoneSettingsSource)) {
+        const phoneSettingsRecord = phoneSettingsSource as Record<string, unknown>;
+        const phoneRows = Array.isArray(phoneSettingsRecord.noticePrompts) ? phoneSettingsRecord.noticePrompts
+          : Array.isArray(phoneSettingsRecord.notices) ? phoneSettingsRecord.notices : [];
+        for (const phoneRow of phoneRows) {
+          if (typeof phoneRow === "string") {
+            const separator = phoneRow.indexOf("|");
+            if (separator >= 0) collectPrivateStrings(phoneRow.slice(separator + 1));
+            continue;
+          }
+          if (!phoneRow || typeof phoneRow !== "object" || Array.isArray(phoneRow)) continue;
+          const phoneRowRecord = phoneRow as Record<string, unknown>;
+          for (const instructionKey of ["instruction", "author_instruction", "authorInstruction", "private_instruction", "prompt"]) {
+            collectPrivateStrings(phoneRowRecord[instructionKey]);
+          }
+        }
+      }
+      const profileRecord = parsed as Record<string, unknown>;
+      if (findPrivateContextLeak(JSON.stringify(profileRecord.initial_roleplay), privateSourceValues)) {
+        throw new ProfileGenerationError("profile_schema_invalid_initial_roleplay_private_source_leak", metadata);
       }
       await trace("output_validated", provider);
       metadata.requestTrace = requestTrace;

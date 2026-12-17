@@ -27,6 +27,7 @@ CREATE TABLE public.characters (
   intro text,
   race text,
   style text,
+  phone_settings jsonb,
   deleted_at timestamptz
 );
 CREATE TABLE public.character_private_info (
@@ -45,13 +46,14 @@ VALUES ('22222222-2222-4222-8222-222222222222');
 \i supabase/migrations/20261107120000_character_ai_profile_organization_queue.sql
 \i supabase/migrations/20261107123000_schedule_character_profile_organization_worker.sql
 
-INSERT INTO public.characters (id, author_id, intro, race, style)
+INSERT INTO public.characters (id, author_id, intro, race, style, phone_settings)
 VALUES (
   '11111111-1111-4111-8111-111111111111',
   '22222222-2222-4222-8222-222222222222',
   '在台北工作的咖啡師。',
   '人類',
-  '慢熟、謹慎'
+  '慢熟、謹慎',
+  '{"noticePrompts":[{"id":"phone-status","display":"角色狀態","instruction":"簡述最新狀態"}]}'::jsonb
 );
 INSERT INTO public.character_private_info (character_id, author_id, private_info, personality_profile)
 VALUES (

@@ -35,11 +35,11 @@
     const fields = ['coreTraits','values','speechStyle','behaviorRules','likes','dislikes','boundaries','relationshipPacing','occupation'];
     for (const key of fields) compare(ai, 'personality_profile.' + key, prev[key] ?? '', next[key] ?? '');
     compare(nonAi, 'personality_profile.primaryIllustrationName', prev.primaryIllustrationName, next.primaryIllustrationName);
-    compare(runtime, 'phone_settings', existingCharacter?.phone_settings || {}, rowPhoneSettingsForDiff(character.phoneSettings));
+    compareSource('phone_settings', existingCharacter?.phone_settings || {}, rowPhoneSettingsForDiff(character.phoneSettings));
     compare(nonAi, 'tags', existingCharacter?.tags || [], character.tags || []);
     const isNew = !existingCharacter, refresh = ai.length > 0;
     return {
-      version: 4,
+      version: 5,
       status: refresh ? 'needs_review' : 'not_needed',
       reason: refresh ? (isNew ? 'new_character_ai_source_present' : 'ai_source_fields_changed')
         : (isNew ? 'new_character_source_fields_available' : 'no_ai_relevant_change'),

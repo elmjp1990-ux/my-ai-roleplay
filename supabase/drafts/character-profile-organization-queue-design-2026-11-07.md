@@ -19,7 +19,7 @@
 
 不觸發衍生資料重整：
 - 角色名稱、標籤、立繪名稱、圖片／影片、排版等展示或搜尋資料。
-- `phone_settings`：這是每回合即時使用的 AI 執行設定，不是角色摘要來源。
+- `phone_settings`：每回合仍是即時使用的 AI 執行設定；另外作為初始 Story Phone 內容包的欄位契約來源，欄位設定變更會觸發初始內容包重整，不代表將即時手機狀態複製進 Profile。
 - 空白的新角色不因建立本身觸發整理。
 
 角色原始欄位永遠是權威資料；AI 產生的衍生資料只作輔助提示，不得覆蓋原始角色卡或私密設定。
@@ -98,7 +98,7 @@
 
 ### D. 明確排除：即時執行設定
 
-- `phone_settings`／手機通知揭露指示屬於每回合執行時讀取的設定，必須由對話流程即時載入；不納入長期角色摘要，也不因修改手機通知而觸發本整理佇列。
+- `phone_settings`／手機通知揭露指示每回合仍由對話流程即時載入；欄位穩定 ID 與欄位說明同時提供給一次性的初始 Story Phone 生成，因此欄位設定變更會觸發初始內容包重整，但不會把即時狀態寫入 Profile，也不會覆蓋既有 session 的手機狀態。
 - 角色名稱、標籤、立繪名稱、圖片／影片、排版等展示或搜尋欄位仍不觸發整理。
 
 ## 整理結果的可信度與衝突規則
@@ -272,13 +272,13 @@ Schema 只驗證資料形狀，不能單獨證明 source_refs 真實存在或使
 ### 不觸發長期 Profile 重整的即時／展示資料
 
 - `characters.name`、`gender`、`age`：作為當回合角色識別／背景欄位直接提供，不因改名或這些即時欄位變動而重建衍生 Profile。
-- `characters.phone_settings`：每回合由對話流程即時讀取。
+- `characters.phone_settings`：每回合仍由對話流程即時讀取，作為最新欄位設定的權威來源；同時因角色整理 AI 會依穩定 `field_id` 生成一次初始 Story Phone 內容，欄位設定變更也會觸發初始內容包重新整理。既有聊天室的手機狀態仍以 `story_phone_states` 為準，不因 Profile 重新生成而覆蓋。
 - `character_schedules`、`character_schedule_descriptions`：保留原始結構與作者文字為權威來源，依相遇／故事模式需要即時載入；不複製成長期 Profile，避免排程更新後摘要過期。
 - tags、圖片／影片、立繪 metadata、`personality_profile.primaryIllustrationName`：展示或搜尋用途，不觸發重整。
 
 ### Schema 修正
 
-`character-ai-profile-v1.schema.json` 已移除 `life_schedule_context`。行程與手機都是 runtime context，不是長期人格衍生資料；正式對話組裝時應獨立讀取最新資料。Profile 保留 `appearance_markers`，但只能根據本次工作提供的作者來源歸納，不得推測補完。
+`character-ai-profile-v1.schema.json` 已移除 `life_schedule_context`。行程仍是 runtime context，不複製成長期 Profile；手機欄位設定仍於每回合即時讀取，但 Profile 另外保存依欄位穩定 ID 生成的初始手機狀態素材，僅供新 Story session 初始化，既有 session 狀態不覆蓋。Profile 保留 `appearance_markers`，但只能根據本次工作提供的作者來源歸納，不得推測補完。
 
 ### 已核對的程式現況與限制
 
@@ -292,7 +292,7 @@ Schema 只驗證資料形狀，不能單獨證明 source_refs 真實存在或使
 - 將 classifier 的 changedFields 與 registry 對照，避免兩份 allowlist 漂移。
 - worker 讀取來源時以欄位 allowlist、角色 author_id、私密資料權限共同驗證。
 - source hash 必須涵蓋本次全部 AI 來源欄位的正規化值；runtime-only 欄位不納入。
-- schedule／phone 每回合按需即時讀取，絕不可使用 Profile 內舊副本。
+- schedule 每回合按需即時讀取，絕不可使用 Profile 內舊副本；phone 欄位設定每回合仍即時讀取，Profile 僅保存依穩定欄位 ID 生成的一次性新 session 初始狀態素材。
 
 
 ## 最新實作狀態覆蓋更新（2026-11-07）

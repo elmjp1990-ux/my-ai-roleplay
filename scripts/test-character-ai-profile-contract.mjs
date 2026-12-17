@@ -14,6 +14,7 @@ const schedulerMigration = fs.readFileSync("supabase/migrations/20261107123000_s
 const worker = fs.readFileSync("supabase/functions/character-profile-organization-worker/index.ts", "utf8");
 const supabaseConfig = fs.readFileSync("supabase/config.toml", "utf8");
 const providerPolicy = fs.readFileSync("supabase/functions/_shared/openrouter-provider-policy.ts", "utf8");
+const roleplayGuidelines = fs.readFileSync("supabase/functions/_shared/roleplay-response-guidelines.ts", "utf8");
 const workerCore = fs.readFileSync("supabase/functions/_shared/character-profile-organization.ts", "utf8");
 const coreUtils = fs.readFileSync("core-utils.js", "utf8");
 const storyTurn = fs.readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
@@ -29,7 +30,7 @@ for (const key of [
   "identity_background", "core_personality", "inner_motivations",
   "emotional_response_patterns", "relationship_dynamics", "behavior_and_agency",
   "knowledge_boundaries", "speech_style", "appearance_markers",
-  "life_context", "author_private_context", "ooc_rules", "unknowns", "source_conflicts",
+  "life_context", "initial_roleplay", "author_private_context", "ooc_rules", "unknowns", "source_conflicts",
 ]) assert.ok(required.has(key), `Profile schema must require ${key}`);
 assert.ok(!required.has("life_schedule_context"), "Schedules must remain runtime context, not stale derived profile data");
 for (const key of ["work_environment", "residence_environment", "daily_routines", "interests_and_leisure", "social_circles", "recurring_places", "environmental_constraints"]) assert.ok(schema.properties.life_context.properties[key], "Missing life context section " + key);
@@ -47,13 +48,16 @@ assert.equal(
   "author_explicit",
   "Catchphrases must only come from explicit author sources",
 );
+assert.equal(schema.properties.initial_roleplay.properties.phone_content.type, "array", "Phone starter must be field-addressed structured content");
+assert.match(workerCore, /initialRoleplay\.opening_message\.includes\("—"\)/, "Initial opening must follow the no-em-dash roleplay format rule");
+assert.match(workerCore, /!reply\.includes\("—"\)/, "Initial suggestions must follow the no-em-dash roleplay format rule");
 assert.equal(schema.properties.author_private_context.properties.visibility.const, "server_only",
   "Author private context must be backend-only");
 
 const refreshPaths = new Set(registry.profile_refresh_sources.map(item => item.path));
 const runtimePaths = new Set(registry.runtime_only_sources.map(item => item.path));
 for (const path of [
-  "characters.intro", "characters.race", "characters.style",
+  "characters.intro", "characters.race", "characters.style", "characters.phone_settings",
   "character_private_info.private_info",
   "character_private_info.personality_profile.coreTraits",
   "character_private_info.personality_profile.values",
@@ -67,7 +71,7 @@ for (const path of [
 ]) assert.ok(refreshPaths.has(path), `Missing AI refresh source ${path}`);
 
 for (const path of [
-  "characters.phone_settings", "character_schedules", "character_schedule_descriptions",
+  "character_schedules", "character_schedule_descriptions",
   "characters.name", "characters.gender", "characters.age",
 ]) {
   assert.ok(runtimePaths.has(path), `Missing runtime-only source ${path}`);
@@ -106,8 +110,8 @@ assert.equal(classify({ personalityProfile: { coreTraits: ["冷靜"], values: ["
   "A saved occupation change must trigger life-context regeneration");
 assert.equal(classify({ intro: "一名不生活在城市中的角色" }).requiresDerivedRefresh, true,
   "A substantive background change must trigger profile regeneration");
-assert.equal(classify({ phoneSettings: { noticePrompts: ["新通知規則"] } }).requiresDerivedRefresh, false,
-  "Runtime phone settings must not regenerate the durable profile");
+assert.equal(classify({ phoneSettings: { noticePrompts: [{ id: "field-1", display: "角色狀態", instruction: "最新狀態" }] } }).requiresDerivedRefresh, true,
+  "Changing author-defined phone fields must regenerate the field-addressed initial phone starter");
 
 const aiProfileFields = coreUtils.slice(coreUtils.indexOf("const fields"), coreUtils.indexOf("for (const key of fields)"));
 assert.ok(aiProfileFields.length > 0, "Character save classifier must define its personality field allowlist");
@@ -118,8 +122,8 @@ for (const key of ["intro", "race", "style", "private_info"]) {
   assert.ok(coreUtils.includes(`compareSource('${key}'`),
     `Classifier must diff AI source field ${key}`);
 }
-assert.match(coreUtils, /compare\(runtime, 'phone_settings'/,
-  "Phone settings must stay in runtime AI configuration changes");
+assert.match(coreUtils, /compareSource\('phone_settings'/,
+  "Author-defined phone fields must trigger a refreshed field-addressed phone starter");
 assert.match(coreUtils, /compare\(nonAi, 'name'/,
   "Character renaming must not trigger profile generation");
 assert.match(coreUtils, /shouldCallModel: false/,
@@ -174,6 +178,14 @@ assert.match(worker, /prompt_tokens:[\s\S]*completion_tokens:[\s\S]*total_tokens
   "Profile usage ledger must capture provider token and cost fields");
 assert.match(workerCore, /validateCharacterAiProfile/, "Worker output must pass strict profile validation");
 assert.match(workerCore, /source_refs/, "Every derived statement must cite allowlisted source paths");
+assert.match(workerCore, /initial_roleplay[\s\S]*opening_message[\s\S]*phone_content[\s\S]*suggested_replies[\s\S]*15/, "Organizer must generate one bundled opening, phone starter content and exactly 15 initial suggestions in its existing profile result");
+assert.match(workerCore, /initial_roleplay_invalid/, "Initial roleplay bundle must be validated before profile persistence");
+assert.match(worker, /findPrivateContextLeak\(JSON\.stringify\(profileRecord\.initial_roleplay\), privateSourceValues\)/, "Player-visible initial roleplay content must be screened against creator-private source values before persistence");
+assert.match(worker, /phoneRowRecord\[instructionKey\]/, "Private author phone-field instructions must also be screened from player-visible initial phone content");
+assert.match(workerCore, /initialRoleplay\.opening_message\.length < 120/, "Opening message validator must enforce the schema minimum");
+assert.match(workerCore, /expectedPhoneFields\[index\]\.id/, "Phone starter validator must enforce the exact configured field_id and order");
+assert.match(migration, /characters\.phone_settings/, "Profile source hash must include author-defined phone fields");
+assert.match(roleplayGuidelines, /禁止全形破折號[\s\S]*suggested_replies[\s\S]*「—」/, "Roleplay response format must forbid full-width em dash in story and suggestions");
 assert.match(workerCore, /character_private_info\.personality_profile\.occupation/, "The worker must validate occupation as an allowlisted source key");
 assert.match(frontend, /occupation:500/, "The character form normalizer must preserve saved occupation values");
 assert.match(storyTurn, /get_character_ai_profile_for_chat/,
@@ -375,6 +387,7 @@ assert.match(runtimeIdentityMigration, /p_source_changed IS NOT TRUE[\s\S]*not_e
   "A runtime-only save with no existing profile job must not create a pending job");
 assert.match(runtimeIdentityMigration, /character_profile_source_hash_payload[\s\S]*characters\.age/,
   "Runtime identity facts must be excluded from the refresh hash");
+assert.match(runtimeIdentityMigration, /characters\.phone_settings[\s\S]*character_private_info\.private_info/, "Final source payload function must include configured phone fields");
 assert.match(runtimeIdentityMigration, /characters\.age[\s\S]*character_profile_source_payload/,
   "The organizer source payload must include the author-set age");
 console.log("Character AI Profile schema, queue, Worker, scheduling, save enqueue, Story integration and privacy contracts passed.");

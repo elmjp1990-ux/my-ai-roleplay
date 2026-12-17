@@ -171,7 +171,7 @@ assert.match(emptyEncounterMigration, /v_relationship_stage:='stranger'/);
 assert.match(emptyEncounterMigration, /v_stage := 'stranger'/);
 const sessionCreator = fs.readFileSync("supabase/functions/encounter-session/index.ts", "utf8");
 const storySession = fs.readFileSync("supabase/functions/story-session/index.ts", "utf8");
-assert.match(storySession, /\.\.\.existingSessionData, affinityMode, affinitySyncVersion: 1/);
+assert.ok(storySession.includes("...existingSessionData,") && storySession.includes("affinityMode,") && storySession.includes("affinitySyncVersion: 1"), "Story session must preserve affinity metadata while persisting starter content");
 assert.match(affinityMigration, /affinityMode.*shared/);
 assert.match(affinityMigration, /v_mode<>'shared'/);
 const pipeline = fs.readFileSync("supabase/drafts/encounter-schedule-pipeline.sql", "utf8");

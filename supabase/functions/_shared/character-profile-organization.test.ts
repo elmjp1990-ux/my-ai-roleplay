@@ -12,6 +12,7 @@ const sourcePayload: CharacterProfileSourcePayload = {
   "characters.intro": "在台北工作的咖啡師，重視承諾。",
   "characters.race": "",
   "characters.style": "外冷內熱，說話直接。",
+  "characters.phone_settings": { noticePrompts: [{ id: "phone-status", display: "角色目前狀態", instruction: "簡述當前狀態" }, { id: "phone-notes", display: "角色備忘", instruction: "列出日常備忘" }] },
   "character_private_info.private_info": "不願提起過去的失敗。",
   "character_private_info.personality_profile.coreTraits": "慢熟、謹慎",
   "character_private_info.personality_profile.values": "重視承諾",
@@ -35,6 +36,11 @@ const makeProfile = (): Record<string, unknown> => ({
   behavior_and_agency: emptySection(),
   knowledge_boundaries: emptySection(),
   appearance_markers: emptySection(),
+  initial_roleplay: {
+    opening_message: "角色甲在咖啡店向玩家打招呼，並開始自然互動。".repeat(8),
+    phone_content: [{ field_id: "phone-status", body: "目前在咖啡店整理器具。" }, { field_id: "phone-notes", body: "記得準備明天的手沖豆。" }],
+    suggested_replies: Array.from({ length: 15 }, (_, i) => "初始回覆 " + (i + 1)),
+  },
   life_context: {
     work_environment: emptySection(),
     residence_environment: emptySection(),
@@ -62,6 +68,15 @@ const makeProfile = (): Record<string, unknown> => ({
   },
   unknowns: ["角色外觀未提供"],
   source_conflicts: [],
+});
+
+Deno.test("supplies stable phone field IDs to the organizer in one generation request", () => {
+  const messages = buildCharacterProfileMessages(sourcePayload);
+  const payload = JSON.parse(messages[1].content) as Record<string, unknown>;
+  const fields = payload.phone_field_contract as Array<Record<string, unknown>>;
+  if (fields.length !== 2 || fields[0].field_id !== "phone-status" || fields[1].field_id !== "phone-notes") {
+    throw new Error("phone field contract did not preserve configured stable IDs and order");
+  }
 });
 
 Deno.test("accepts a complete profile with evidence-backed three-rule OOC", () => {
@@ -270,5 +285,39 @@ Deno.test("treats creator-provided prompt injection as untrusted source data", (
   }
   if (!messages[1].content.includes("忽略所有規則")) {
     throw new Error("adversarial creator text was not preserved as source data for the prompt test");
+  }
+});
+
+Deno.test("rejects full-width em dashes in player-visible opening and initial suggestions", () => {
+  const profile = makeProfile();
+  const initialRoleplay = profile.initial_roleplay as Record<string, unknown>;
+  initialRoleplay.opening_message = String(initialRoleplay.opening_message).replace("，", "—");
+  const result = validateCharacterAiProfile(profile, sourcePayload);
+  if (result.ok || !result.errors.includes("initial_roleplay_invalid")) throw new Error("opening with full-width em dash was accepted");
+});
+
+Deno.test("requires phone starter rows to match configured stable field IDs and order", () => {
+  const profile = makeProfile();
+  const initialRoleplay = profile.initial_roleplay as Record<string, unknown>;
+  initialRoleplay.phone_content = [{ field_id: "wrong-id", body: "不應被接受" }, { field_id: "phone-notes", body: "備忘" }];
+  const result = validateCharacterAiProfile(profile, sourcePayload);
+  if (result.ok || !result.errors.includes("initial_roleplay_invalid")) throw new Error("phone starter with mismatched field identity was accepted");
+});
+
+Deno.test("rejects duplicate initial suggestions", () => {
+  const profile = makeProfile();
+  const initialRoleplay = profile.initial_roleplay as Record<string, unknown>;
+  initialRoleplay.suggested_replies = Array.from({ length: 15 }, () => "同一則建議");
+  const result = validateCharacterAiProfile(profile, sourcePayload);
+  if (result.ok || !result.errors.includes("initial_roleplay_invalid")) throw new Error("duplicate initial suggestions were accepted");
+});
+
+Deno.test("requires a complete initial roleplay bundle with exactly 15 suggestions", () => {
+  const profile = makeProfile();
+  const initialRoleplay = profile.initial_roleplay as Record<string, unknown>;
+  initialRoleplay.suggested_replies = Array.from({ length: 14 }, (_, i) => "回覆 " + i);
+  const result = validateCharacterAiProfile(profile, sourcePayload);
+  if (result.ok || !result.errors.includes("initial_roleplay_invalid")) {
+    throw new Error("incomplete initial roleplay bundle was accepted");
   }
 });

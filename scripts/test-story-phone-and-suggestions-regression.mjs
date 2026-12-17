@@ -5,6 +5,8 @@ import vm from "node:vm";
 const html = readFileSync("index.html", "utf8") + "\n" + readFileSync("app.js", "utf8") + "\n" + readFileSync("chat-session-messages.js", "utf8");
 const app = readFileSync("app.js", "utf8");
 const chatMessages = readFileSync("chat-session-messages.js", "utf8");
+const chatSync = readFileSync("chat-session-sync.js", "utf8");
+const storySession = readFileSync("supabase/functions/story-session/index.ts", "utf8");
 const phone = readFileSync("phone-modal.js", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
 const css = readFileSync("poyozz-ui.css", "utf8");
@@ -19,6 +21,7 @@ const env = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "u
 const groupEnvelope = readFileSync("supabase/functions/_shared/group-turn-envelope.ts", "utf8");
 const groupEnvelopeTests = readFileSync("supabase/functions/_shared/group-turn-envelope.test.ts", "utf8");
 const phoneStatePreservationMigration = readFileSync("supabase/migrations/20261206115631_preserve_story_phone_state_on_omitted_metadata.sql", "utf8");
+const phoneInitialMigration = readFileSync("supabase/migrations/20261217090000_story_phone_initial_snapshot.sql", "utf8");
 const phoneMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
 const stablePhoneIdentityMigration = readFileSync("supabase/migrations/20261207090000_story_phone_stable_field_identity.sql", "utf8");
 const atomicGroupSuggestionMigration = readFileSync("supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql", "utf8");
@@ -55,6 +58,17 @@ assert.match(html, /select\('id,session_id,role,content,created_at,suggested_rep
 assert.match(html, /message\.suggested_replies/);
 assert.match(html, /result\.suggestedReplies\).*result\.suggested_replies/s);
 assert.match(html, /function conversationSuggestionsHTML\(s\)/);
+assert.match(storySession, /get_character_ai_profile_for_chat/, "Story bootstrap must read the generated starter on the trusted server");
+assert.match(storySession, /initialStarter\?\.openingMessage/, "Generated opening must be used as fallback when no authored Story opening exists");
+assert.match(storySession, /chooseInitialSuggestedReplies\(initialStarter\?\.suggestedReplies \|\| \[\]\)/, "Initial suggestions must be sampled once from the generated set");
+assert.match(storySession, /initialSuggestedReplies/, "Three initial suggestions must persist in existing session_data");
+assert.match(storySession, /refreshedSession[\s\S]*?return json\(\{ session: refreshedSession/, "Story bootstrap must return the session after initial suggestions are persisted");
+assert.match(app, /initialSuggestedReplies:Array\.isArray\(payload\.session\.session_data\?\.initialSuggestedReplies\)/, "New Story local state must hydrate initial suggestions before its first autosave");
+assert.match(app, /suggestions:true/, "New Story sessions must display the generated initial suggestions by default");
+assert.match(chatMessages, /session\.initialSuggestedReplies=Array\.isArray\(data\.initialSuggestedReplies\)/, "Initial suggestions must hydrate from cloud session metadata");
+assert.match(chatSync, /session_initial_suggested_replies:session_data->initialSuggestedReplies/, "Chat-list hydration must preserve initial suggestions before message hydration");
+assert.match(app, /initialSuggestedReplies:Array\.isArray\(s\.initialSuggestedReplies\)/, "Session autosave must preserve the initial suggestion set");
+assert.match(app, /initialReplies=!hasPlayerMessage&&s\.storyMode===true/, "Initial Story suggestions must appear before the first player message");
 assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = \{\}\)/,
   'single and group chat must share the supplementary-speaker parser');
 assert.match(html,/options\.allowActiveAlias && roles\.length === 1/,
@@ -322,6 +336,9 @@ assert.match(readFileSync('supabase/functions/_shared/roleplay-response-guidelin
 assert.match(env,/resolveRoleplaySuggestions\(rawSuggestions, options\.previousSuggestedReplies\)/,'Single Story must use fresh AI suggestions or the previous valid AI set');
 assert.match(groupEnvelope,/resolveRoleplaySuggestions\(suggestions, previousSuggestions\)/,'Group chat must use fresh AI suggestions or the previous valid AI set');
 assert.match(groupEnvelope,/stablePrior/,'Group phone state must resolve by persistent field_id before legacy title matching');
+assert.match(storySession, /persistInitialStoryPhoneState[\s\S]*?ignoreDuplicates: true/, "Initial phone content must initialize missing stable-field snapshots without overwriting existing player state");
+assert.match(storySession, /phoneContent\[index\]\?\.field_id !== field\.id/, "Initial phone state must fail closed when generated field IDs or order do not match the author configuration");
+assert.match(phoneInitialMigration, /ALTER COLUMN source_turn_id DROP NOT NULL/, "Initial phone snapshots must not fabricate a turn-charge reference");
 assert.match(phoneFields,/const idIndex = state\?\.field_id[\s\S]*?matchingTitleIndex/,'Single Story phone state must resolve by persistent field_id before title fallback');
 assert.match(phoneEditor,/phoneFieldId/,'Author editor must preserve the same field id when a title or order changes');
 assert.match(stablePhoneIdentityMigration,/ADD COLUMN IF NOT EXISTS field_id text/,'Story phone state rows must persist a stable field id');
