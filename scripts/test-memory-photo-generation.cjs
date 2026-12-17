@@ -110,6 +110,7 @@ test('stale missing job refreshes album without showing a failure or deleting a 
   assert.equal(card.removed, true);
   assert.equal(card.classes.includes('is-failed'), false);
   assert.equal(values.get('pending-key'), 'newer-request');
+  assert.equal(values.get('pending-key:started-at'), '1000');
   assert.equal(calls.albums, 1);
   assert.equal(calls.balance, 0);
   assert.equal(calls.messages.length, 0);
