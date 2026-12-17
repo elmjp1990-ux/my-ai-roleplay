@@ -391,7 +391,7 @@ export function buildCharacterProfileMessages(sourcePayload: CharacterProfileSou
     "life_context 是角色既有資料整理的一部分，與人格摘要同一次生成，不得另行產生第二次 AI 呼叫。行程生成只讀取已保存的 life_context，不應在行程請求中重新分析角色。",
     "author_private_context.visibility 必須是 server_only；只整理私密來源中明確存在的內容。此欄位永遠只供伺服器內部 prompt 使用。",
     "除了整理可引用來源的角色 Profile 外，必須在同一次 AI 呼叫中額外生成 initial_roleplay 初始角色內容包，不能再呼叫第二次 AI。這個內容包是創作型初始素材，需忠於來源角色設定，不得創造與來源矛盾的身份、重大背景、秘密或能力；細節不足時以自然、低風險的日常互動創作補足。",
-    "initial_roleplay 必須且只包含 opening_message（完整、可直接放入角色聊天室的開場白，120～2000 字元，建立具體場景、角色動作與對白，不替玩家決定反應）、phone_content（必須是陣列，依 characters.phone_settings.noticePrompts 或 notices 的設定逐欄產生；沒有自訂欄位時，必須使用五個預設欄位且依序為 default-0「💭 {CHAR}目前的想法」、default-1「📨 最近收到的訊息」、default-2「👔 {CHAR}衣著/姿勢」、default-3「👗 {USER}衣著/姿勢」、default-4「🗒️ {CHAR}代辦事項」；每項只能是 {field_id,body}，field_id 必須逐字沿用設定中的穩定 id，數量與順序完全一致；body 為 1～600 字元的初始狀態）、suggested_replies（恰好 15 則不同、可直接送出的玩家初始回應，涵蓋自然聊天、追問、幽默、關心、保留距離、主動互動等多方向；不能重複或只換同義詞，每則不代替角色台詞）。",
+    "initial_roleplay 必須且只包含 opening_message（完整、可直接放入角色聊天室的開場白，120～2000 字元，建立具體場景、角色動作與對白，不替玩家決定反應）、phone_content（必須是陣列，逐項遵循 user message 中伺服器產生的 phone_field_contract 欄位清單；依 characters.phone_settings.noticePrompts 或 notices 的設定逐欄產生；沒有自訂欄位時，必須使用五個預設欄位且依序為 default-0「💭 {CHAR}目前的想法」、default-1「📨 最近收到的訊息」、default-2「👔 {CHAR}衣著/姿勢」、default-3「👗 {USER}衣著/姿勢」、default-4「🗒️ {CHAR}代辦事項」；每項只能是 {field_id,body}，field_id 必須逐字沿用設定中的穩定 id，數量與順序完全一致；body 為 1～600 字元的初始狀態）、suggested_replies（恰好 15 則不同、可直接送出的玩家初始回應，涵蓋自然聊天、追問、幽默、關心、保留距離、主動互動等多方向；不能重複或只換同義詞，每則不代替角色台詞）。",
     "【初始內容公開資料隔離】initial_roleplay 是會提供給一般玩家的公開內容，只能依據 characters.name、gender、age、intro、race、style 等角色公開資料創作。絕對不得使用、影射、改寫或洩漏 character_private_info.private_info 或 personality_profile 的任何私密內容；不得把私密設定轉成開場白、手機內容或建議回覆。即使私密設定能讓內容更有戲劇性，也必須忽略。",
     "initial_roleplay 的三個欄位必須全部非空，15 則建議回覆不可少給；opening_message 與 suggested_replies 絕對禁止使用全形破折號「—」，改用逗號、句號、省略號或換行；這些是生成內容，不需要 source_refs，但必須遵守角色來源與玩家控制權。",
     "不整理即時位置或即時狀態；它們每回合由對話程式另外載入。initial_roleplay.phone_content 是角色建立時依作者設定欄位生成的手機初始狀態，不代表即時手機狀態。",
@@ -400,12 +400,23 @@ export function buildCharacterProfileMessages(sourcePayload: CharacterProfileSou
     "speech_style 必須是 {status,tendencies:[evidence item],creator_defined_quirks:[evidence item],example_lines:[]}；author_private_context 必須是 {visibility:server_only,status,items:[evidence item]}。",
     "ooc_rules 必須是 {status:ready|insufficient_source,rules:[{rule,why_it_matters,prohibited_deviation,allowed_growth,source_refs}],insufficient_source_reason:string|null}；ready 至少 3 條且 reason 為 null；insufficient_source 最多 2 條且 reason 不可為空。",
     "source_conflicts 每項必須是 {topic,conflicting_source_refs:[至少兩個來源路徑],description,resolution_status:needs_author_clarification}。unknowns 是字串陣列。",
+    "phone_field_contract 是伺服器依現有 Story Phone 欄位計算的權威欄位清單，field_id、數量、順序和 prompt 必須逐項遵守；不得自行計算、改寫或創造 field_id。",
     "每個物件只允許 schema 明列的 key，不得新增其他欄位。initial_roleplay 必須是 {opening_message:string,phone_content:[{field_id:string,body:string}],suggested_replies:string[15]}。",
     "life_context 必須完整包含 work_environment, residence_environment, daily_routines, interests_and_leisure, social_circles, recurring_places, environmental_constraints 七個 {status,items} 區塊。",
     "輸出 root keys 必須完整且僅包含：schema_version, identity_background, core_personality, inner_motivations, emotional_response_patterns, relationship_dynamics, behavior_and_agency, knowledge_boundaries, speech_style, appearance_markers, life_context, author_private_context, ooc_rules, unknowns, source_conflicts, initial_roleplay。schema_version 必須是字串 \"1.1\"（JSON 格式為 \"schema_version\": \"1.1\"），不可輸出數字 1.1。",
   ].join("\n");
+  const phoneSettings = isRecord(sourcePayload["characters.phone_settings"])
+    ? sourcePayload["characters.phone_settings"] as Record<string, unknown>
+    : {};
+  const configuredPhoneRows = Array.isArray(phoneSettings.noticePrompts)
+    ? phoneSettings.noticePrompts
+    : Array.isArray(phoneSettings.notices) ? phoneSettings.notices : [];
+  const phoneFieldContract = buildStoryPhoneFieldConfigs(configuredPhoneRows).map((field) => ({
+    field_id: field.id,
+    prompt: field.prompt,
+  }));
   return [
     { role: "system", content: system },
-    { role: "user", content: JSON.stringify({ source_payload: sourcePayload }) },
+    { role: "user", content: JSON.stringify({ source_payload: sourcePayload, phone_field_contract: phoneFieldContract }) },
   ];
 }
