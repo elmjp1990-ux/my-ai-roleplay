@@ -62,6 +62,8 @@ assert.match(storySession, /get_character_ai_profile_for_chat/, "Story bootstrap
 assert.match(storySession, /initialStarter\?\.openingMessage/, "Generated opening must be used as fallback when no authored Story opening exists");
 assert.match(storySession, /chooseInitialSuggestedReplies\(initialStarter\?\.suggestedReplies \|\| \[\]\)/, "Initial suggestions must be sampled once from the generated set");
 assert.match(storySession, /initialSuggestedReplies/, "Three initial suggestions must persist in existing session_data");
+assert.match(storySession, /refreshedSession[\s\S]*?return json\(\{ session: refreshedSession/, "Story bootstrap must return the session after initial suggestions are persisted");
+assert.match(app, /initialSuggestedReplies:Array\.isArray\(payload\.session\.session_data\?\.initialSuggestedReplies\)/, "New Story local state must hydrate initial suggestions before its first autosave");
 assert.match(chatMessages, /session\.initialSuggestedReplies=Array\.isArray\(data\.initialSuggestedReplies\)/, "Initial suggestions must hydrate from cloud session metadata");
 assert.match(chatSync, /session_initial_suggested_replies:session_data->initialSuggestedReplies/, "Chat-list hydration must preserve initial suggestions before message hydration");
 assert.match(app, /initialSuggestedReplies:Array\.isArray\(s\.initialSuggestedReplies\)/, "Session autosave must preserve the initial suggestion set");
