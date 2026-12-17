@@ -6,6 +6,26 @@
     const memoryPhotoPendingKey=pendingKey;
   function memoryPhotoPendingCardMarkup(requestId){return '<article class="memory-photo-generating-card" data-memory-photo-pending="'+e(requestId)+'"><div class="memory-photo-generating-frame" aria-label="圖片生成中"><div class="memory-photo-generating-orbit">✦</div><div class="memory-photo-generating-spark">✧</div><strong>AI 正在繪製</strong><div class="memory-photo-generating-meter"><span data-memory-photo-progress-bar style="width:0%"></span></div><span class="memory-photo-generating-percent" data-memory-photo-progress>0%</span></div><div class="memory-photo-generating-details"><strong>正在生成回憶相片</strong><span class="small muted" data-memory-photo-stage>正在排隊，請稍候…</span><span class="small muted">完成後會自動出現在這裡</span></div></article>';}
   const activeMemoryPhotoPolls=new Map();
+  if(global.document&&!global.__poyozzMemoryPhotoFailedDeleteBound){
+    global.__poyozzMemoryPhotoFailedDeleteBound=true;
+    global.document.addEventListener('click',event=>{
+      const button=event.target.closest('[data-action="memory-photo-failed-delete"]');
+      if(!button)return;
+      const card=button.closest('[data-memory-photo-pending]');
+      const requestId=card?.getAttribute('data-memory-photo-pending');
+      const type=card?.dataset.chatType,chatId=card?.dataset.chatId,uid=currentUser()?.uid;
+      if(!requestId)return;
+      if(type&&chatId&&uid){
+        const key=memoryPhotoPendingKey(type,chatId,uid);
+        try{
+          if(global.localStorage.getItem(key)===requestId)global.localStorage.removeItem(key);
+          global.localStorage.removeItem(key+':started-at');
+          global.localStorage.removeItem(key+':payment-method:'+requestId);
+        }catch(_){}
+      }
+      card.remove();
+    });
+  }
   async function watchMemoryPhotoGeneration(type,chatId,requestId,mount){
     const uid=currentUser()?.uid,key=memoryPhotoPendingKey(type,chatId,uid);if(!uid||!mount||activeMemoryPhotoPolls.has(requestId))return;
     const startedKey=key+':started-at',paymentMethodKey=key+':payment-method:'+requestId;let startedAt=0;try{startedAt=Number(localStorage.getItem(startedKey))||0;}catch(_){}if(!startedAt){startedAt=Date.now();try{localStorage.setItem(startedKey,String(startedAt));}catch(_){}}
