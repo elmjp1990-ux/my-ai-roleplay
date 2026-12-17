@@ -101,8 +101,14 @@ assert.ok(memoryPhotoCapture.includes("setPendingMemoryPhotoRequest(dialog,reque
 assert.ok(memoryPhotoCapture.includes("clearPendingMemoryPhotoRequest(dialog)"));
 assert.ok(memoryPhotoCapture.includes("if([400,402,403,404].includes(Number(startError.context?.status)))"),
   "ambiguous start errors must preserve the idempotency key");
-assert.ok(memoryPhotoGeneration.includes("if(Number(statusError.context?.status)===404)"),
-  "temporary auth/status errors must not clear a possibly charged request ID");
+assert.ok(memoryPhotoGeneration.includes("errorPayload?.error==='generation_job_not_found'"),
+  "only an explicit generation_job_not_found response may clear a pending photo request");
+assert.ok(memoryPhotoGeneration.includes("statusError.context.clone()"),
+  "status polling must inspect the structured error body before treating an HTTP 404 as a missing job");
+assert.ok(memoryPhotoGeneration.includes("if(httpStatus===404){console.warn"),
+  "unclassified 404 responses must retain the idempotency key and retry instead of telling users to retake a photo");
+assert.ok(memoryPhotoGeneration.includes("已依原付款方式退還資源"),
+  "terminal generation failures must explain that the original payment method was refunded");
 assert.ok(memoryPhotoGeneration.includes("if([401,403].includes(Number(statusError.context?.status)))throw statusError"),
   "authorization errors must stop polling while retaining the pending request ID");
 assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
