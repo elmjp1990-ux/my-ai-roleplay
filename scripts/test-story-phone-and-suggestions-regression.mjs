@@ -21,6 +21,7 @@ const env = readFileSync("supabase/functions/_shared/story-turn-envelope.ts", "u
 const groupEnvelope = readFileSync("supabase/functions/_shared/group-turn-envelope.ts", "utf8");
 const groupEnvelopeTests = readFileSync("supabase/functions/_shared/group-turn-envelope.test.ts", "utf8");
 const phoneStatePreservationMigration = readFileSync("supabase/migrations/20261206115631_preserve_story_phone_state_on_omitted_metadata.sql", "utf8");
+const phoneInitialMigration = readFileSync("supabase/migrations/20261217090000_story_phone_initial_snapshot.sql", "utf8");
 const phoneMigration = readFileSync("supabase/migrations/20261110120000_story_phone_state_and_memory_summary_read.sql", "utf8");
 const stablePhoneIdentityMigration = readFileSync("supabase/migrations/20261207090000_story_phone_stable_field_identity.sql", "utf8");
 const atomicGroupSuggestionMigration = readFileSync("supabase/migrations/20261207110000_group_turn_atomic_suggestions.sql", "utf8");
@@ -332,6 +333,8 @@ assert.match(readFileSync('supabase/functions/_shared/roleplay-response-guidelin
 assert.match(env,/resolveRoleplaySuggestions\(rawSuggestions, options\.previousSuggestedReplies\)/,'Single Story must use fresh AI suggestions or the previous valid AI set');
 assert.match(groupEnvelope,/resolveRoleplaySuggestions\(suggestions, previousSuggestions\)/,'Group chat must use fresh AI suggestions or the previous valid AI set');
 assert.match(groupEnvelope,/stablePrior/,'Group phone state must resolve by persistent field_id before legacy title matching');
+assert.match(storySession, /persistInitialStoryPhoneState[\s\S]*?ignoreDuplicates: true/, "Initial phone content must initialize missing stable-field snapshots without overwriting existing player state");
+assert.match(phoneInitialMigration, /ALTER COLUMN source_turn_id DROP NOT NULL/, "Initial phone snapshots must not fabricate a turn-charge reference");
 assert.match(phoneFields,/const idIndex = state\?\.field_id[\s\S]*?matchingTitleIndex/,'Single Story phone state must resolve by persistent field_id before title fallback');
 assert.match(phoneEditor,/phoneFieldId/,'Author editor must preserve the same field id when a title or order changes');
 assert.match(stablePhoneIdentityMigration,/ADD COLUMN IF NOT EXISTS field_id text/,'Story phone state rows must persist a stable field id');
