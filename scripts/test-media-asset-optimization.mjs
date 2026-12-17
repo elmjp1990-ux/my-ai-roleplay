@@ -99,6 +99,8 @@ assert.ok(memoryAlbum.includes("data-memory-photo-failed-delete") || memoryAlbum
 assert.ok(memoryPhotoGeneration.includes("action:'delete_failed',request_id:requestId"), "failed job deletion must be owner-scoped through the album API");
 assert.ok(memoryAlbumEdge.includes('if (action === "list_failed")') && memoryAlbumEdge.includes('if (action === "delete_failed")'), "album API must provide durable failed-job listing and deletion");
 assert.ok(memoryAlbumEdge.includes('.eq("owner_id",user.id)') && memoryAlbumEdge.includes('generation_refund_not_confirmed'), "failed-job deletion must verify ownership and completed refund");
+assert.ok(memoryPhotoGeneration.includes("charge_status==='refunded'"), "failed card must not claim a refund until the backend confirms settlement");
+assert.ok(memoryAlbumEdge.includes('select("payment_method,status,cost")'), "generation status must include the refund settlement state");
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup") && memoryAlbum.includes("watchMemoryPhotoGeneration"), "generation work must continue from the album without holding the capture dialog open");
 assert.ok(memoryAlbum.includes("poyozz-memory-photo-pending:"),
   "pending photo request IDs must survive dialog close/reopen and page reload");
