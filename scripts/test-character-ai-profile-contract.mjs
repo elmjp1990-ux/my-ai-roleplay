@@ -120,8 +120,8 @@ for (const key of ["intro", "race", "style", "private_info"]) {
   assert.ok(coreUtils.includes(`compareSource('${key}'`),
     `Classifier must diff AI source field ${key}`);
 }
-assert.match(coreUtils, /compare\(runtime, 'phone_settings'/,
-  "Phone settings must stay in runtime AI configuration changes");
+assert.match(coreUtils, /compareSource\('phone_settings'/,
+  "Author-defined phone fields must trigger a refreshed field-addressed phone starter");
 assert.match(coreUtils, /compare\(nonAi, 'name'/,
   "Character renaming must not trigger profile generation");
 assert.match(coreUtils, /shouldCallModel: false/,
@@ -384,6 +384,7 @@ assert.match(runtimeIdentityMigration, /p_source_changed IS NOT TRUE[\s\S]*not_e
   "A runtime-only save with no existing profile job must not create a pending job");
 assert.match(runtimeIdentityMigration, /character_profile_source_hash_payload[\s\S]*characters\.age/,
   "Runtime identity facts must be excluded from the refresh hash");
+assert.match(runtimeIdentityMigration, /characters\.phone_settings[\s\S]*character_private_info\.private_info/, "Final source payload function must include configured phone fields");
 assert.match(runtimeIdentityMigration, /characters\.age[\s\S]*character_profile_source_payload/,
   "The organizer source payload must include the author-set age");
 console.log("Character AI Profile schema, queue, Worker, scheduling, save enqueue, Story integration and privacy contracts passed.");
