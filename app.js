@@ -5343,7 +5343,13 @@ async function openNewStoryDialog(characterId, latest = null) {
   showDialog('選擇故事開始方式', '<p class="small muted">新故事會建立獨立聊天室。好感度可預設與相遇共用，或選擇只在本故事累積。</p><div class="stack" style="gap:12px;margin-top:14px">'+(latest?.session_id?choices('encounter_snapshot',latest.session_id,'承接相遇','承接最近一次相遇：'+e(window.PoyozzAffinityUI?.labels?.[latest.relationship_stage]||'相遇日記')+'，並帶入已保存的關係記憶。'):'<div class="profile-setting" aria-disabled="true" style="opacity:.55;cursor:not-allowed"><span><strong>承接相遇</strong><small>目前沒有已結算的相遇紀錄，暫時無法承接。</small></span><span>—</span></div>')+choices('fresh_story',null,'開啟全新故事','從初次見面開始，初始好感度為 0。')+'</div>');
 }
 
-async function createStorySession(characterId, originMode, sourceEncounterSessionId = null, affinityMode = 'shared') {
+function openStoryPersonaDialog(characterId,originMode,sourceEncounterSessionId,affinityMode) {
+  const personas=Array.isArray(state.account?.personas)?state.account.personas:[];
+  const choice=(persona)=>'<button type="button" class="profile-setting" data-action="story-persona-choice" data-character-id="'+e(characterId)+'" data-origin-mode="'+e(originMode)+'" data-source-encounter-session-id="'+e(sourceEncounterSessionId||'')+'" data-affinity-mode="'+e(affinityMode)+'" data-persona-id="'+e(persona?.id||'')+'"><span><strong>'+e(persona?.name||'不使用玩家人設')+(persona?.isDefault?'｜預設':'')+'</strong><small>'+e(persona?.text||'以一般玩家身份開始本次故事。')+'</small></span><span>›</span></button>';
+  showDialog('選擇本次聊天人設','<p class="small muted">選擇要套用到這段新故事的玩家人設。此選擇只影響本次聊天室，不會修改已保存的人設。</p><div class="stack" style="gap:10px;margin-top:14px">'+choice(null)+personas.map(choice).join('')+'</div>');
+}
+
+async function createStorySession(characterId, originMode, sourceEncounterSessionId = null, affinityMode = 'shared', selectedPersona = null) {
   const character = state.characters.find(item => item.id === characterId);
   if (!accessible(character)) throw new Error('此角色目前無法開啟新故事。');
   const client = window.mySupabase;
@@ -5410,6 +5416,7 @@ async function createStorySession(characterId, originMode, sourceEncounterSessio
   persist();
   // The Edge Function has already created the trusted Story row. This sync stores
   // the local opening message and UI metadata; the database row remains authoritative.
+  if(selectedPersona){session.persona=String(selectedPersona.text||'').trim();session.personaCustom=true;session.playerPersonaPresetId=selectedPersona.id||null;session.playerPersonaPresetName=String(selectedPersona.name||'').trim();}
   const saved = await saveChatSessionSafely(session);
   if (!saved) throw new Error('新故事已建立，但聊天室資料同步未完成；請勿重複建立，重新整理後再從「開始聊天」進入。');
   $('modal')?.close();
@@ -10499,7 +10506,19 @@ document.addEventListener('click',async event => {
         const affinityMode=button.dataset.affinityMode==='independent'?'independent':'shared';
         if(mode==='encounter_snapshot'&&!isUuid(sourceId)){toast('找不到可承接的相遇紀錄。');break;}
         $('modal')?.close();
-        try{await createStorySession(characterId,mode,sourceId,affinityMode);}
+        openStoryPersonaDialog(characterId,mode,sourceId,affinityMode);
+        break;
+      }
+      case 'story-persona-choice': {
+        const characterId=button.dataset.characterId;
+        const mode=button.dataset.originMode;
+        const sourceId=button.dataset.sourceEncounterSessionId||null;
+        const affinityMode=button.dataset.affinityMode==='independent'?'independent':'shared';
+        const personaId=button.dataset.personaId||'';
+        const persona=personaId?(Array.isArray(state.account?.personas)?state.account.personas.find(item=>item.id===personaId):null):null;
+        if(personaId&&!persona){toast('找不到這組人設，請重新整理後再選。');break;}
+        $('modal')?.close();
+        try{await createStorySession(characterId,mode,sourceId,affinityMode,persona);}
         catch(error){console.error('建立新故事失敗：',error);toast(error?.message||'新故事建立失敗，請稍後再試。');}
         break;
       }
