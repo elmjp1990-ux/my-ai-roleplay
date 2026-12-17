@@ -44,7 +44,7 @@
       'session_background:session_data->>background','session_has_user_message:session_data->>hasUserMessage',
       'session_last_message_preview:session_data->>lastMessagePreview','session_last_message_at:session_data->>lastMessageAt',
       'session_last_assistant_message_at:session_data->>lastAssistantMessageAt','session_last_read_at:session_data->>lastReadAt',
-      'session_opening_message:session_data->openingMessage','session_pending_turn:session_data->pendingTurn','session_story_world_state:session_data->storyWorldState'
+      'session_opening_message:session_data->openingMessage','session_initial_suggested_replies:session_data->initialSuggestedReplies','session_pending_turn:session_data->pendingTurn','session_story_world_state:session_data->storyWorldState'
     ].join(',');
     // Chat-list rows need only compact display metadata; the full session payload
     // is selected only when a specific session is requested for hydration.
@@ -232,6 +232,7 @@
         pendingTurn:pending && isUuid(pending.turnId) && isUuid(pending.userMessageId) && isUuid(pending.assistantMessageId)
           ? {turnId:pending.turnId,userMessageId:pending.userMessageId,assistantMessageId:pending.assistantMessageId,createdAt:Number(pending.createdAt)||Date.now()} : null,
         initialOpeningMessage:opening && String(opening.text || '').trim() ? {text:String(opening.text),at:Number(opening.at)||Date.now()} : null,
+        initialSuggestedReplies:Array.isArray(row.session_initial_suggested_replies)?row.session_initial_suggested_replies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):(existing?.initialSuggestedReplies||[]),
         messages:Array.isArray(existing?.messages) ? existing.messages : [],
         cloudHasUserMessage, cloudSessionDataLoaded:false, cloudMessagesLoaded:false,
         cloudHasMoreMessages:false, cloudOldestMessageCursor:null,
