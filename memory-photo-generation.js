@@ -15,15 +15,26 @@
       const requestId=card?.getAttribute('data-memory-photo-pending');
       const type=card?.dataset.chatType,chatId=card?.dataset.chatId,uid=currentUser()?.uid;
       if(!requestId)return;
-      if(type&&chatId&&uid){
-        const key=memoryPhotoPendingKey(type,chatId,uid);
+      button.disabled=true;
+      void (async()=>{
         try{
-          if(global.localStorage.getItem(key)===requestId)global.localStorage.removeItem(key);
-          global.localStorage.removeItem(key+':started-at');
-          global.localStorage.removeItem(key+':payment-method:'+requestId);
-        }catch(_){}
-      }
-      card.remove();
+          const {data,error}=await window.mySupabase.functions.invoke('memory-album-r2',{body:{action:'delete_failed',request_id:requestId}});
+          if(error||!data?.deleted)throw error||new Error(data?.error||'failed_job_delete_failed');
+          if(type&&chatId&&uid){
+            const key=memoryPhotoPendingKey(type,chatId,uid);
+            try{
+              if(global.localStorage.getItem(key)===requestId)global.localStorage.removeItem(key);
+              global.localStorage.removeItem(key+':started-at');
+              global.localStorage.removeItem(key+':payment-method:'+requestId);
+            }catch(_){}
+          }
+          card.remove();
+        }catch(error){
+          button.disabled=false;
+          toast('目前無法刪除這筆失敗紀錄，請稍後再試。');
+          console.warn('刪除失敗的回憶相片工作紀錄失敗',error?.message);
+        }
+      })();
     });
   }
   async function watchMemoryPhotoGeneration(type,chatId,requestId,mount){
