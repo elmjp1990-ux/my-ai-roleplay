@@ -49,6 +49,8 @@ assert.equal(
   "Catchphrases must only come from explicit author sources",
 );
 assert.equal(schema.properties.initial_roleplay.properties.phone_content.type, "array", "Phone starter must be field-addressed structured content");
+assert.match(workerCore, /initialRoleplay\.opening_message\.includes\("—"\)/, "Initial opening must follow the no-em-dash roleplay format rule");
+assert.match(workerCore, /!reply\.includes\("—"\)/, "Initial suggestions must follow the no-em-dash roleplay format rule");
 assert.equal(schema.properties.author_private_context.properties.visibility.const, "server_only",
   "Author private context must be backend-only");
 
