@@ -267,7 +267,7 @@
       "required": ["opening_message", "phone_content", "suggested_replies"],
       "properties": {
         "opening_message": {"type": "string", "minLength": 120, "maxLength": 2000},
-        "phone_content": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "phone_content": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "object", "additionalProperties": false, "required": ["field_id", "body"], "properties": {"field_id": {"type": "string", "minLength": 1, "maxLength": 120}, "body": {"type": "string", "minLength": 1, "maxLength": 600}}}},
         "suggested_replies": {"type": "array", "minItems": 15, "maxItems": 15, "items": {"type": "string", "minLength": 1, "maxLength": 800}}
       }
     },
