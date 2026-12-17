@@ -36,3 +36,5 @@
 .memory-photo-unread-hint:after{content:"👆";position:absolute;left:var(--memory-photo-pointer-offset,50%);bottom:calc(100% + 5px);transform:translateX(-50%);font-size:15px;line-height:1;filter:drop-shadow(0 1px 2px #0005)}
 @keyframes memory-album-notice-float{0%,100%{translate:0 0;opacity:.94}50%{translate:0 3px;opacity:1}}
 @media(max-width:520px){.memory-photo-unread-hint{font-size:10px}}
+/* Keep capture validation visible inside the native dialog top layer; global toasts render behind showModal(). */
+.memory-photo-capture-dialog [data-capture-status].is-validation-error { display:block; margin:10px 0 0; padding:10px 12px; border:1px solid color-mix(in srgb,#c65b68 48%,var(--border)); border-radius:10px; background:color-mix(in srgb,var(--panel) 84%,#c65b68 16%); color:var(--text); font-size:13px; font-weight:600; line-height:1.5; }
