@@ -70,6 +70,15 @@ const makeProfile = (): Record<string, unknown> => ({
   source_conflicts: [],
 });
 
+Deno.test("supplies stable phone field IDs to the organizer in one generation request", () => {
+  const messages = buildCharacterProfileMessages(sourcePayload);
+  const payload = JSON.parse(messages[1].content) as Record<string, unknown>;
+  const fields = payload.phone_field_contract as Array<Record<string, unknown>>;
+  if (fields.length !== 2 || fields[0].field_id !== "phone-status" || fields[1].field_id !== "phone-notes") {
+    throw new Error("phone field contract did not preserve configured stable IDs and order");
+  }
+});
+
 Deno.test("accepts a complete profile with evidence-backed three-rule OOC", () => {
   const profile = makeProfile();
   const item = (content: string, ref: string) => ({
