@@ -3,6 +3,99 @@
   "purpose": "Allowlisted creator-source registry for one combined Character AI Profile generation, including personality and life-context extraction. Runtime-only sources never trigger derived profile regeneration. Runtime identity facts (name, gender, age) are supplied as factual context to the organizer but excluded from the refresh hash.",
   "profile_refresh_sources": [
     {
+      "path": "character_private_info.personality_profile.behaviorRules",
+      "visibility": "server_only",
+      "categories": [
+        "behavior_and_agency",
+        "ooc_rules"
+      ],
+      "refresh_on_change": true
+    },
+    {
+      "path": "character_private_info.personality_profile.boundaries",
+      "visibility": "server_only",
+      "categories": [
+        "relationship_dynamics",
+        "ooc_rules"
+      ],
+      "refresh_on_change": true
+    },
+    {
+      "path": "character_private_info.personality_profile.coreTraits",
+      "visibility": "server_only",
+      "categories": [
+        "core_personality",
+        "emotional_response_patterns"
+      ],
+      "refresh_on_change": true
+    },
+    {
+      "path": "character_private_info.personality_profile.dislikes",
+      "visibility": "server_only",
+      "categories": [
+        "behavior_and_agency",
+        "relationship_dynamics"
+      ],
+      "refresh_on_change": true
+    },
+    {
+      "path": "character_private_info.personality_profile.likes",
+      "visibility": "server_only",
+      "categories": [
+        "behavior_and_agency"
+      ],
+      "refresh_on_change": true
+    },
+    {
+      "path": "character_private_info.personality_profile.occupation",
+      "visibility": "server_only",
+      "categories": [
+        "work_environment",
+        "identity_background"
+      ],
+      "refresh_on_change": true
+    },
+    {
+      "path": "character_private_info.personality_profile.relationshipPacing",
+      "visibility": "server_only",
+      "categories": [
+        "relationship_dynamics",
+        "emotional_response_patterns"
+      ],
+      "refresh_on_change": true
+    },
+    {
+      "path": "character_private_info.personality_profile.speechStyle",
+      "visibility": "server_only",
+      "categories": [
+        "speech_style"
+      ],
+      "refresh_on_change": true,
+      "constraints": [
+        "Do not invent catchphrases or example dialogue."
+      ]
+    },
+    {
+      "path": "character_private_info.personality_profile.values",
+      "visibility": "server_only",
+      "categories": [
+        "core_personality",
+        "inner_motivations"
+      ],
+      "refresh_on_change": true
+    },
+    {
+      "path": "character_private_info.private_info",
+      "visibility": "server_only",
+      "categories": [
+        "author_private_context",
+        "identity_background",
+        "core_personality",
+        "knowledge_boundaries"
+      ],
+      "refresh_on_change": true
+    },
+    {
       "path": "characters.intro",
       "visibility": "public_character_source",
       "categories": [
@@ -11,6 +104,14 @@
         "inner_motivations",
         "behavior_and_agency",
         "knowledge_boundaries"
+      ],
+      "refresh_on_change": true
+    },
+    {
+      "path": "characters.phone_settings",
+      "visibility": "public_character_source",
+      "categories": [
+        "initial_roleplay"
       ],
       "refresh_on_change": true
     },
@@ -30,99 +131,6 @@
         "core_personality",
         "speech_style",
         "behavior_and_agency"
-      ],
-      "refresh_on_change": true
-    },
-    {
-      "path": "character_private_info.private_info",
-      "visibility": "server_only",
-      "categories": [
-        "author_private_context",
-        "identity_background",
-        "core_personality",
-        "knowledge_boundaries"
-      ],
-      "refresh_on_change": true
-    },
-    {
-      "path": "character_private_info.personality_profile.coreTraits",
-      "visibility": "server_only",
-      "categories": [
-        "core_personality",
-        "emotional_response_patterns"
-      ],
-      "refresh_on_change": true
-    },
-    {
-      "path": "character_private_info.personality_profile.values",
-      "visibility": "server_only",
-      "categories": [
-        "core_personality",
-        "inner_motivations"
-      ],
-      "refresh_on_change": true
-    },
-    {
-      "path": "character_private_info.personality_profile.occupation",
-      "visibility": "server_only",
-      "categories": [
-        "work_environment",
-        "identity_background"
-      ],
-      "refresh_on_change": true
-    },
-    {
-      "path": "character_private_info.personality_profile.speechStyle",
-      "visibility": "server_only",
-      "categories": [
-        "speech_style"
-      ],
-      "refresh_on_change": true,
-      "constraints": [
-        "Do not invent catchphrases or example dialogue."
-      ]
-    },
-    {
-      "path": "character_private_info.personality_profile.behaviorRules",
-      "visibility": "server_only",
-      "categories": [
-        "behavior_and_agency",
-        "ooc_rules"
-      ],
-      "refresh_on_change": true
-    },
-    {
-      "path": "character_private_info.personality_profile.likes",
-      "visibility": "server_only",
-      "categories": [
-        "behavior_and_agency"
-      ],
-      "refresh_on_change": true
-    },
-    {
-      "path": "character_private_info.personality_profile.dislikes",
-      "visibility": "server_only",
-      "categories": [
-        "behavior_and_agency",
-        "relationship_dynamics"
-      ],
-      "refresh_on_change": true
-    },
-    {
-      "path": "character_private_info.personality_profile.boundaries",
-      "visibility": "server_only",
-      "categories": [
-        "relationship_dynamics",
-        "ooc_rules"
-      ],
-      "refresh_on_change": true
-    },
-    {
-      "path": "character_private_info.personality_profile.relationshipPacing",
-      "visibility": "server_only",
-      "categories": [
-        "relationship_dynamics",
-        "emotional_response_patterns"
       ],
       "refresh_on_change": true
     }
