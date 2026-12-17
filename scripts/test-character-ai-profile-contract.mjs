@@ -108,8 +108,8 @@ assert.equal(classify({ personalityProfile: { coreTraits: ["冷靜"], values: ["
   "A saved occupation change must trigger life-context regeneration");
 assert.equal(classify({ intro: "一名不生活在城市中的角色" }).requiresDerivedRefresh, true,
   "A substantive background change must trigger profile regeneration");
-assert.equal(classify({ phoneSettings: { noticePrompts: ["新通知規則"] } }).requiresDerivedRefresh, false,
-  "Runtime phone settings must not regenerate the durable profile");
+assert.equal(classify({ phoneSettings: { noticePrompts: [{ id: "field-1", display: "角色狀態", instruction: "最新狀態" }] } }).requiresDerivedRefresh, true,
+  "Changing author-defined phone fields must regenerate the field-addressed initial phone starter");
 
 const aiProfileFields = coreUtils.slice(coreUtils.indexOf("const fields"), coreUtils.indexOf("for (const key of fields)"));
 assert.ok(aiProfileFields.length > 0, "Character save classifier must define its personality field allowlist");
