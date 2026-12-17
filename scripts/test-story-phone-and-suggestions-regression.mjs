@@ -5,6 +5,7 @@ import vm from "node:vm";
 const html = readFileSync("index.html", "utf8") + "\n" + readFileSync("app.js", "utf8") + "\n" + readFileSync("chat-session-messages.js", "utf8");
 const app = readFileSync("app.js", "utf8");
 const chatMessages = readFileSync("chat-session-messages.js", "utf8");
+const chatSync = readFileSync("chat-session-sync.js", "utf8");
 const storySession = readFileSync("supabase/functions/story-session/index.ts", "utf8");
 const phone = readFileSync("phone-modal.js", "utf8");
 const chatFormatSpec = readFileSync("docs/CHAT_FORMATTING_SPEC.md", "utf8");
@@ -61,6 +62,8 @@ assert.match(storySession, /initialStarter\?\.openingMessage/, "Generated openin
 assert.match(storySession, /chooseInitialSuggestedReplies\(initialStarter\?\.suggestedReplies \|\| \[\]\)/, "Initial suggestions must be sampled once from the generated set");
 assert.match(storySession, /initialSuggestedReplies/, "Three initial suggestions must persist in existing session_data");
 assert.match(chatMessages, /session\.initialSuggestedReplies=Array\.isArray\(data\.initialSuggestedReplies\)/, "Initial suggestions must hydrate from cloud session metadata");
+assert.match(chatSync, /session_initial_suggested_replies:session_data->initialSuggestedReplies/, "Chat-list hydration must preserve initial suggestions before message hydration");
+assert.match(app, /initialSuggestedReplies:Array\.isArray\(s\.initialSuggestedReplies\)/, "Session autosave must preserve the initial suggestion set");
 assert.match(app, /initialReplies=!hasPlayerMessage&&s\.storyMode===true/, "Initial Story suggestions must appear before the first player message");
 assert.match(html,/function parseRoleplaySegments\(raw, roles = \[\], options = \{\}\)/,
   'single and group chat must share the supplementary-speaker parser');
