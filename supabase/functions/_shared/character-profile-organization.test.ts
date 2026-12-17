@@ -304,6 +304,14 @@ Deno.test("requires phone starter rows to match configured stable field IDs and 
   if (result.ok || !result.errors.includes("initial_roleplay_invalid")) throw new Error("phone starter with mismatched field identity was accepted");
 });
 
+Deno.test("rejects duplicate initial suggestions", () => {
+  const profile = makeProfile();
+  const initialRoleplay = profile.initial_roleplay as Record<string, unknown>;
+  initialRoleplay.suggested_replies = Array.from({ length: 15 }, () => "同一則建議");
+  const result = validateCharacterAiProfile(profile, sourcePayload);
+  if (result.ok || !result.errors.includes("initial_roleplay_invalid")) throw new Error("duplicate initial suggestions were accepted");
+});
+
 Deno.test("requires a complete initial roleplay bundle with exactly 15 suggestions", () => {
   const profile = makeProfile();
   const initialRoleplay = profile.initial_roleplay as Record<string, unknown>;
