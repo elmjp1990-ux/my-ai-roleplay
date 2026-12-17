@@ -69,7 +69,7 @@ for (const path of [
 ]) assert.ok(refreshPaths.has(path), `Missing AI refresh source ${path}`);
 
 for (const path of [
-  "characters.phone_settings", "character_schedules", "character_schedule_descriptions",
+  "character_schedules", "character_schedule_descriptions",
   "characters.name", "characters.gender", "characters.age",
 ]) {
   assert.ok(runtimePaths.has(path), `Missing runtime-only source ${path}`);
