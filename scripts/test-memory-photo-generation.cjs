@@ -109,6 +109,7 @@ test('stale missing job refreshes album without showing a failure or deleting a 
   await generation.watch('single', 'chat-1', 'old-request', mount);
   assert.equal(card.removed, true);
   assert.equal(card.classes.includes('is-failed'), false);
+  assert.equal(card.values['[data-memory-photo-stage]'].textContent, '正在同步最新生成狀態，請稍候…');
   assert.equal(values.get('pending-key'), 'newer-request');
   assert.equal(values.get('pending-key:started-at'), '1000');
   assert.equal(calls.albums, 1);
