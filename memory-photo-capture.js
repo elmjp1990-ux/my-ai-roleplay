@@ -79,7 +79,7 @@
             startData=data;
             if(startError){if([400,402,403,404].includes(Number(startError.context?.status)))clearPendingMemoryPhotoRequest(dialog);throw startError;}
             if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){clearPendingMemoryPhotoRequest(dialog);throw new Error(startData?.error||'無法建立圖片生成工作。');}
-            const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
+            const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));if(['voucher','diamonds'].includes(startData.payment_method))localStorage.setItem(pendingKey+':payment-method:'+activeRequestId,startData.payment_method);}catch(_){}
           }
           void refreshWalletBalance().catch(walletRefreshError=>console.warn('拍照扣款後錢包畫面稍後更新',walletRefreshError));
         }catch(error){
