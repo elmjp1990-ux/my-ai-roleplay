@@ -179,7 +179,7 @@ Deno.serve(async (req: Request) => {
       const {data:charge,error:chargeError}=await admin.from("memory_photo_generation_charges")
         .select("status").eq("request_id",requestId).eq("owner_id",user.id).maybeSingle();
       if(chargeError)throw new Error("generation_history_unavailable");
-      if(charge&&charge.status!=="refunded")return json({error:"generation_refund_not_confirmed"},409);
+      if(!charge||charge.status!=="refunded")return json({error:"generation_refund_not_confirmed"},409);
       const {error:deleteError}=await admin.from("memory_photo_generation_jobs").delete()
         .eq("request_id",requestId).eq("owner_id",user.id).eq("status","failed");
       if(deleteError)throw new Error("generation_history_delete_failed");
