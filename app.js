@@ -7785,13 +7785,15 @@ function conversationSuggestionsHTML(s) {
   const latestAssistantMessage=[...(s.messages||[])].reverse().find(message=>
     message.role==='assistant'&&Array.isArray(message.suggestedReplies)
   );
+  const initialReplies=!hasPlayerMessage&&s.storyMode===true&&Array.isArray(s.initialSuggestedReplies)
+    ?s.initialSuggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[];
   const replies=latestAssistantMessage
     ?latestAssistantMessage.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3)
-    :(Array.isArray(s.suggestedReplies)?s.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[]);
+    :(initialReplies.length?initialReplies:(Array.isArray(s.suggestedReplies)?s.suggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3):[]));
   return `<div class="suggestions">
     <details class="suggestions-panel"${replies.length>0?' open':''}>
       <summary>建議回覆 <span class="suggestions-count">${replies.length>0?`${replies.length} 則可選・點選卡片即可帶入`:'尚無建議回覆'}</span></summary>
-      ${(!hasPlayerMessage&&s.encounterMode!==true)||replies.length===0
+      ${(!hasPlayerMessage&&s.encounterMode!==true&&initialReplies.length===0)||replies.length===0
         ? '<p class="suggestion-first-message-hint">本回合沒有建議回覆。</p>'
         : `<div class="suggestion-options" aria-label="選擇建議回覆">
             ${replies.map((_,index)=>`<button type="button" class="suggestion-light" data-action="suggestion-select" data-index="${index}" aria-label="第 ${index+1} 則建議" aria-pressed="${index===0?'true':'false'}"></button>`).join('')}
