@@ -41,12 +41,19 @@ async function persistInitialStoryPhoneState(admin: ReturnType<typeof createClie
   const settings = character.phone_settings && typeof character.phone_settings === "object" && !Array.isArray(character.phone_settings) ? character.phone_settings as Record<string, unknown> : {};
   const configuredRows = Array.isArray(settings.noticePrompts) ? settings.noticePrompts : Array.isArray(settings.notices) ? settings.notices : [];
   const fields = buildStoryPhoneFieldConfigs(configuredRows);
-  const contentById = new Map(phoneContent.map((item) => [item.field_id, item.body]));
-  const rows = fields.flatMap((field, index) => {
-    const body = contentById.get(field.id);
-    if (!body) return [];
-    return [{ session_id: sessionId, user_id: userId, character_id: String(character.id), field_index: index, field_id: field.id, title: resolveStoryPhoneFieldTitle(field.prompt, String(character.name || "角色"), "玩家"), body: body.slice(0, 600), source_turn_id: null, updated_at: new Date().toISOString() }];
-  });
+  if (phoneContent.length !== fields.length || fields.some((field, index) =>
+    phoneContent[index]?.field_id !== field.id || !String(phoneContent[index]?.body || "").trim())) return;
+  const rows = fields.map((field, index) => ({
+    session_id: sessionId,
+    user_id: userId,
+    character_id: String(character.id),
+    field_index: index,
+    field_id: field.id,
+    title: resolveStoryPhoneFieldTitle(field.prompt, String(character.name || "角色"), "玩家"),
+    body: phoneContent[index].body.slice(0, 600),
+    source_turn_id: null,
+    updated_at: new Date().toISOString(),
+  }));
   if (!rows.length) return;
   const { error } = await admin.from("story_phone_states").upsert(rows, { onConflict: "session_id,field_index", ignoreDuplicates: true });
   if (error) throw new Error("initial_story_phone_state_persist_failed");
