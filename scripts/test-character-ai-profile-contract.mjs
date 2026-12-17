@@ -48,13 +48,14 @@ assert.equal(
   "author_explicit",
   "Catchphrases must only come from explicit author sources",
 );
+assert.equal(schema.properties.initial_roleplay.properties.phone_content.type, "array", "Phone starter must be field-addressed structured content");
 assert.equal(schema.properties.author_private_context.properties.visibility.const, "server_only",
   "Author private context must be backend-only");
 
 const refreshPaths = new Set(registry.profile_refresh_sources.map(item => item.path));
 const runtimePaths = new Set(registry.runtime_only_sources.map(item => item.path));
 for (const path of [
-  "characters.intro", "characters.race", "characters.style",
+  "characters.intro", "characters.race", "characters.style", "characters.phone_settings",
   "character_private_info.private_info",
   "character_private_info.personality_profile.coreTraits",
   "character_private_info.personality_profile.values",
@@ -179,7 +180,8 @@ assert.match(workerCore, /initial_roleplay[\s\S]*opening_message[\s\S]*phone_con
 assert.match(workerCore, /initial_roleplay_invalid/, "Initial roleplay bundle must be validated before profile persistence");
 assert.match(worker, /findPrivateContextLeak\(JSON\.stringify\(profileRecord\.initial_roleplay\), privateSourceValues\)/, "Player-visible initial roleplay content must be screened against creator-private source values before persistence");
 assert.match(workerCore, /initialRoleplay\.opening_message\.length < 120/, "Opening message validator must enforce the schema minimum");
-assert.match(workerCore, /initialRoleplay\.phone_content\.length > 2000/, "Phone starter validator must match the 2,000-character schema maximum");
+assert.match(workerCore, /expectedPhoneFields\[index\]\.id/, "Phone starter validator must enforce the exact configured field_id and order");
+assert.match(migration, /characters\.phone_settings/, "Profile source hash must include author-defined phone fields");
 assert.match(roleplayGuidelines, /禁止全形破折號[\s\S]*suggested_replies[\s\S]*「—」/, "Roleplay response format must forbid full-width em dash in story and suggestions");
 assert.match(workerCore, /character_private_info\.personality_profile\.occupation/, "The worker must validate occupation as an allowlisted source key");
 assert.match(frontend, /occupation:500/, "The character form normalizer must preserve saved occupation values");
