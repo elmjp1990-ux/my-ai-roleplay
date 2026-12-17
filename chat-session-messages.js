@@ -65,6 +65,9 @@ async function loadCloudSessionMessages(sessionId, options = {}) {
         : null;
       session.initialOpeningMessage=data.openingMessage&&String(data.openingMessage.text||'').trim()
         ? {text:String(data.openingMessage.text),at:Number(data.openingMessage.at)||Date.now()} : session.initialOpeningMessage||null;
+      session.initialSuggestedReplies=Array.isArray(data.initialSuggestedReplies)
+        ? data.initialSuggestedReplies.map(value=>String(value||'').trim()).filter(Boolean).slice(0,3)
+        : session.initialSuggestedReplies||[];
       session.cloudRoleplayMeta=data.roleplayMeta&&typeof data.roleplayMeta==='object'?data.roleplayMeta:{};
       session.cloudSessionDataLoaded=true;
       if(session.cloudHasUserMessage==null&&typeof data.hasUserMessage==='boolean')session.cloudHasUserMessage=data.hasUserMessage;
