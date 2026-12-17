@@ -93,3 +93,24 @@ test('does not start duplicate polls for the same request', async () => {
   await pending;
   assert.equal(calls.invoke, 1);
 });
+
+test('stale missing job refreshes album without showing a failure or deleting a newer request', async () => {
+  const { generation, card, mount, calls, values } = setup(null, async () => ({
+    data: null,
+    error: {
+      context: {
+        status: 404,
+        clone: () => ({ json: async () => ({ error: 'generation_job_not_found' }) }),
+      },
+    },
+  }));
+  values.set('pending-key', 'newer-request');
+  values.set('pending-key:started-at', '1000');
+  await generation.watch('single', 'chat-1', 'old-request', mount);
+  assert.equal(card.removed, true);
+  assert.equal(card.classes.includes('is-failed'), false);
+  assert.equal(values.get('pending-key'), 'newer-request');
+  assert.equal(calls.albums, 1);
+  assert.equal(calls.balance, 0);
+  assert.equal(calls.messages.length, 0);
+});
