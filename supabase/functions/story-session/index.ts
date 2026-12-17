@@ -447,5 +447,9 @@ Deno.serve(async (request: Request) => {
     .maybeSingle();
   if (stateError || !relationshipState) return json({ error: "relationship_state_lookup_failed" }, 503);
 
-  return json({ session, relationship: relationshipState, affinityMode, idempotent: false }, 201);
+  const { data: refreshedSession, error: refreshedSessionError } = await admin.from("chat_sessions")
+    .select("id,user_id,character_id,character_name,character_snapshot,session_data,chat_mode,status,created_at,updated_at")
+    .eq("id", sessionId).eq("user_id", user.id).eq("chat_mode", "story").maybeSingle();
+  if (refreshedSessionError || !refreshedSession) return json({ error: "story_session_final_read_failed" }, 503);
+  return json({ session: refreshedSession, relationship: relationshipState, affinityMode, idempotent: false }, 201);
 });
