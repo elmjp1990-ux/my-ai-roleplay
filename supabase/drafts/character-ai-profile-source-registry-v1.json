@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "purpose": "Allowlisted creator-source registry for one combined Character AI Profile generation, including personality and life-context extraction. Runtime-only sources never trigger derived profile regeneration. Runtime identity facts (name, gender, age) are supplied as factual context to the organizer but excluded from the refresh hash.",
+  "purpose": "Allowlisted creator-source registry for one combined Character AI Profile generation, including personality, life-context extraction, and the public initial roleplay starter (opening, field-addressed Story Phone content, and 15 suggested replies). Runtime-only sources never trigger derived profile regeneration. Runtime identity facts (name, gender, age) are supplied as factual context to the organizer but excluded from the refresh hash.",
   "profile_refresh_sources": [
     {
       "path": "character_private_info.personality_profile.behaviorRules",
