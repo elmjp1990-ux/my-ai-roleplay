@@ -120,8 +120,8 @@ async function getMemoryPhotoGenerationStatus(admin:any,userId:string,requestId:
   if(error)throw new Error("generation_status_unavailable");
   if(!job)throw new Error("generation_job_not_found");
   const {data:charge}=await admin.from("memory_photo_generation_charges")
-    .select("payment_method").eq("owner_id",userId).eq("request_id",requestId).maybeSingle();
-  const statusWithPayment={...job,payment_method:charge?.payment_method||null};
+    .select("payment_method,status,cost").eq("owner_id",userId).eq("request_id",requestId).maybeSingle();
+  const statusWithPayment={...job,payment_method:charge?.payment_method||null,charge_status:charge?.status||null,charge_cost:charge?.cost||null};
   if(statusWithPayment.status==="succeeded"&&statusWithPayment.photo_id){
     const {data:photo,error:photoError}=await admin.from("chat_memory_photos")
       .select("id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at,status")
