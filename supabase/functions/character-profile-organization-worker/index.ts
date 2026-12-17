@@ -344,6 +344,25 @@ async function generateProfile(
       } catch {
         throw new ProfileGenerationError("model_json_invalid", metadata);
       }
+      // Normalize the one harmless legacy alias emitted by some models:
+      // phone_content items may include both the canonical `body` and a
+      // duplicate `content` field. Remove only that known duplicate before
+      // strict schema validation; all other unexpected keys remain rejected.
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const profileRecord = parsed as Record<string, unknown>;
+        const initialRoleplay = profileRecord.initial_roleplay;
+        if (initialRoleplay && typeof initialRoleplay === "object" && !Array.isArray(initialRoleplay)) {
+          const roleplayRecord = initialRoleplay as Record<string, unknown>;
+          if (Array.isArray(roleplayRecord.phone_content)) {
+            roleplayRecord.phone_content = roleplayRecord.phone_content.map((phoneItem) => {
+              if (!phoneItem || typeof phoneItem !== "object" || Array.isArray(phoneItem)) return phoneItem;
+              const phoneRecord = { ...(phoneItem as Record<string, unknown>) };
+              delete phoneRecord.content;
+              return phoneRecord;
+            });
+          }
+        }
+      }
       const validation = validateCharacterAiProfile(parsed, item.source_payload);
       if (!validation.ok) {
         throw new ProfileGenerationError("profile_schema_invalid_" + validation.errors[0], metadata);
