@@ -91,8 +91,8 @@ async function buildPrompt(admin: any, job: any) {
     "生成一張符合人物既有設定、並依照目前現有場景產出的場景圖片。",
     "人物設定：" + names.join("、") + (cues.length ? "；" + cues.join("；") : ""),
     job.user_reference_path ? "玩家頭像參考圖已提供，請一併依照頭像呈現玩家人物。" : "",
-    job.custom_scene ? "目前場景：" + asText(job.custom_scene, 1200) : "目前場景與劇情：\\n" + context.join("\\n").slice(-5200),
-  ].filter(Boolean).join("\\n\\n");
+    job.custom_scene ? "目前場景：" + asText(job.custom_scene, 1200) : "目前場景與劇情：\n" + context.join("\n").slice(-5200),
+  ].filter(Boolean).join("\n\n");
 }
 
 async function cleanupTemporaryReference(admin: any, job: any): Promise<boolean> {
