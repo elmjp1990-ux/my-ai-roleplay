@@ -628,10 +628,12 @@ Deno.serve(async (request) => {
   const parsedOutput = parseEncounterTurnOutput(providerResult.text, asText(session.character_name) || asText(snapshot.name) || asText(snapshot.displayName) || asText(snapshot.display_name) || asText(snapshot.characterName) || "角色");
   let replyText = parsedOutput?.reply || "";
   if (parsedOutput) {
+    parsedOutput.reply = normalizeRoleplayPunctuation(parsedOutput.reply);
+    replyText = parsedOutput.reply;
     parsedOutput.suggestedReplies = resolveRoleplaySuggestionSlots(
       parsedOutput.suggestedReplies,
       findLatestValidRoleplaySuggestions(context.priorSuggestionSets),
-    );
+    ).map(normalizeRoleplayPunctuation);
     // Persist the exact real-time clock that was included in the AI prompt.
     parsedOutput.storyTime = context.currentGameTime;
   }
