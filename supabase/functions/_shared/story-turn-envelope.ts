@@ -1,3 +1,4 @@
+import { normalizeRoleplayPunctuation } from "./roleplay-response-guidelines.ts";
 import { resolveRoleplaySuggestions, type RoleplaySuggestionSource } from "./roleplay-response-guidelines.ts";
 import { resolveStoryTimeContinuity } from "./story-time-continuity.mjs";
 
@@ -302,7 +303,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   if (!value) return fallback;
   const rawReply = boundedText(value.reply, 12000);
   const cleanedReply = stripEmbeddedTurnMetadata(rawReply);
-  const reply = normalizeStoryDialogueSpeaker(cleanedReply.text, options.characterName || "");
+  const reply = normalizeRoleplayPunctuation(normalizeStoryDialogueSpeaker(cleanedReply.text, options.characterName || ""));
   if (!reply) return { ...fallback, reply: "" };
 
   const rawRelationshipEvent = asObject(value.relationship_event);
@@ -454,7 +455,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
     : [];
   // Keep this turn's fresh suggestions and fill only missing slots from the previous AI set.
   const suggestionResolution = resolveRoleplaySuggestions(rawSuggestions, options.previousSuggestedReplies);
-  const suggestedReplies = suggestionResolution.suggestions;
+  const suggestedReplies = suggestionResolution.suggestions.map(normalizeRoleplayPunctuation);
 
   const rawWorldState = asObject(value.story_world_state);
   const proposedStoryTime = boundedText(rawWorldState?.story_time, 80);

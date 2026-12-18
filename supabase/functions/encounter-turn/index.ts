@@ -8,7 +8,7 @@ import { recordChatModelUsage } from "../_shared/story-memory-summary.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
 import { buildEncounterResponseGuidelines } from "../_shared/encounter-response-guidelines.ts";
-import { findLatestValidRoleplaySuggestions, resolveRoleplaySuggestionSlots } from "../_shared/roleplay-response-guidelines.ts";
+import { findLatestValidRoleplaySuggestions, normalizeRoleplayPunctuation, resolveRoleplaySuggestionSlots } from "../_shared/roleplay-response-guidelines.ts";
 import { buildRecentPlayerFormatGuidance } from "../_shared/roleplay-format-learning.mjs";
 import { formatTaipeiCurrentTime, parseEncounterTurnOutput } from "../_shared/encounter-turn-output.mjs";
 
@@ -626,12 +626,14 @@ Deno.serve(async (request) => {
   }
 
   const parsedOutput = parseEncounterTurnOutput(providerResult.text, asText(session.character_name) || asText(snapshot.name) || asText(snapshot.displayName) || asText(snapshot.display_name) || asText(snapshot.characterName) || "角色");
-  const replyText = parsedOutput?.reply || "";
+  let replyText = parsedOutput?.reply || "";
   if (parsedOutput) {
+    parsedOutput.reply = normalizeRoleplayPunctuation(parsedOutput.reply);
+    replyText = parsedOutput.reply;
     parsedOutput.suggestedReplies = resolveRoleplaySuggestionSlots(
       parsedOutput.suggestedReplies,
       findLatestValidRoleplaySuggestions(context.priorSuggestionSets),
-    );
+    ).map(normalizeRoleplayPunctuation);
     // Persist the exact real-time clock that was included in the AI prompt.
     parsedOutput.storyTime = context.currentGameTime;
   }

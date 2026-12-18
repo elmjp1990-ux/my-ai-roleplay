@@ -103,3 +103,8 @@ export function buildRoleplayResponseGuidelines(mode: RoleplayResponseMode): str
   return shared.join("\n\n");
 }
 
+
+/** Enforce the no-fullwidth-em-dash style rule on persisted and returned AI text. */
+export function normalizeRoleplayPunctuation(value: unknown): string {
+  return (typeof value === "string" ? value : "").replace(/—/gu, "，");
+}
