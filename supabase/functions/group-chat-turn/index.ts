@@ -8,7 +8,7 @@ import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
-import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLatestValidRoleplaySuggestions, POYOZZ_PLAYER_AGENCY_BOUNDARY, POYOZZ_REPLY_FORMAT_PRIORITY } from "../_shared/roleplay-response-guidelines.ts";
+import { normalizeRoleplayPunctuation, buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLatestValidRoleplaySuggestions, POYOZZ_PLAYER_AGENCY_BOUNDARY, POYOZZ_REPLY_FORMAT_PRIORITY } from "../_shared/roleplay-response-guidelines.ts";
 import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
@@ -533,7 +533,7 @@ Deno.serve(async (request) => {
     ? parsed.speeches.reduce((total, speech) => total + countRoleplayChineseCharacters(speech.content), 0)
     : 0;
   const suggestionResolution = parseGroupSuggestedRepliesDetailed(provider.result.text, previousAiGroupSuggestions);
-  const suggestedReplies = suggestionResolution.suggestions;
+  const suggestedReplies = suggestionResolution.suggestions.map(normalizeRoleplayPunctuation);
   if (!parsed) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_parsing", failureCode: envelopeResult.errorCode || "invalid_group_turn_envelope", validationErrors: [envelopeResult.errorCode || "invalid_group_turn_envelope"] });
     console.warn("group_chat_turn_envelope_rejected", {
@@ -571,7 +571,7 @@ Deno.serve(async (request) => {
       finish_reason: provider.finishReason || null,
     },
   });
-  const speeches = parsed.speeches.map(item => ({ speaker_id: item.speakerId, content: item.content }));
+  const speeches = parsed.speeches.map(item => ({ speaker_id: item.speakerId, content: normalizeRoleplayPunctuation(item.content) }));
   const phoneUpdatesForRpc = serializeGroupPhoneUpdatesForRpc(parsed.phoneUpdates);
   const { data: completed, error: completeError } = await admin.rpc("complete_group_chat_turn", {
     p_user_id: user.id, p_turn_id: turnId, p_speeches: speeches, p_phone_updates: phoneUpdatesForRpc,
