@@ -60,13 +60,14 @@
         const mode=dialog.querySelector('[name="memoryCaptureMode"]:checked')?.value||'story';
         const customScene=mode==='custom'?dialog.querySelector('#memoryCaptureDescription').value.trim():'';
         const requestId=dialog.dataset.generationRequestId||'';
-        if(!requestId&&!selected.length){toast('請至少選擇一位要入鏡的角色。');return;}
-        if(!requestId&&mode==='custom'&&!customScene){toast('請先描述想要的場景構圖。');return;}
+        const captureStatus=dialog.querySelector('[data-capture-status]');
+        const showCaptureValidation=(message,target)=>{captureStatus.textContent=message;captureStatus.classList.add('is-validation-error');captureStatus.setAttribute('role','alert');captureStatus.setAttribute('aria-live','assertive');target?.focus();captureStatus.scrollIntoView({block:'nearest'});};
+        captureStatus.textContent='';captureStatus.classList.remove('is-validation-error');captureStatus.setAttribute('role','status');captureStatus.setAttribute('aria-live','polite');
+        if(!requestId&&!selected.length){showCaptureValidation('請至少選擇一位要入鏡的角色。',dialog.querySelector('[data-capture-role]'));return;}
+        if(!requestId&&mode==='custom'&&!customScene){showCaptureValidation('請先描述想要的場景構圖，再開始生成。',dialog.querySelector('#memoryCaptureDescription'));return;}
         if(!client||!uid||!chatId){toast('請先登入並開啟有效的聊天。');return;}
         const selectedIds=selected.map(index=>roles[index]?.id).filter(Boolean);
         if(!requestId&&selectedIds.length!==selected.length){toast('人物資料不完整，請重新開啟拍照視窗。');return;}
-        // Show the album cue immediately on the user's confirmed Generate click,
-        // before image compression or any network request can introduce latency.
         setUnread();
         dialog.close();
         let reference='';if(!requestId){try{reference=await readCaptureReference(dialog);}catch(error){clearUnread();toast(error.message);return;}}
@@ -79,7 +80,7 @@
             startData=data;
             if(startError){if([400,402,403,404].includes(Number(startError.context?.status)))clearPendingMemoryPhotoRequest(dialog);throw startError;}
             if(!startData?.request_id||!['queued','processing','succeeded'].includes(startData.status)){clearPendingMemoryPhotoRequest(dialog);throw new Error(startData?.error||'無法建立圖片生成工作。');}
-            const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));}catch(_){}
+            const pendingKey=memoryPhotoPendingKey(type,chatId,uid);try{localStorage.setItem(pendingKey+':started-at',String(Date.now()));if(['voucher','diamonds'].includes(startData.payment_method))localStorage.setItem(pendingKey+':payment-method:'+activeRequestId,startData.payment_method);}catch(_){}
           }
           void refreshWalletBalance().catch(walletRefreshError=>console.warn('拍照扣款後錢包畫面稍後更新',walletRefreshError));
         }catch(error){

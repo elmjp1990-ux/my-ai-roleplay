@@ -119,15 +119,18 @@ async function getMemoryPhotoGenerationStatus(admin:any,userId:string,requestId:
   const {data:job,error}=await admin.rpc("get_memory_photo_generation_job",{p_user_id:userId,p_request_id:requestId});
   if(error)throw new Error("generation_status_unavailable");
   if(!job)throw new Error("generation_job_not_found");
-  if(job.status==="succeeded"&&job.photo_id){
+  const {data:charge}=await admin.from("memory_photo_generation_charges")
+    .select("payment_method,status,cost").eq("owner_id",userId).eq("request_id",requestId).maybeSingle();
+  const statusWithPayment={...job,payment_method:charge?.payment_method||null,charge_status:charge?.status||null,charge_cost:charge?.cost||null};
+  if(statusWithPayment.status==="succeeded"&&statusWithPayment.photo_id){
     const {data:photo,error:photoError}=await admin.from("chat_memory_photos")
       .select("id,owner_id,chat_type,session_id,group_id,storage_path,caption,created_at,expires_at,status")
       .eq("id",job.photo_id).eq("owner_id",userId).maybeSingle();
     if(photoError||!photo)throw new Error("generated_photo_unavailable");
     const urls=await signPhotoUrls(admin,userId,[photo.storage_path]);
-    return { ...job, photo:{...photo,image_url:urls[photo.storage_path]||null} };
+    return { ...statusWithPayment, photo:{...photo,image_url:urls[photo.storage_path]||null} };
   }
-  return job;
+  return statusWithPayment;
 }
 
 Deno.serve(async (req: Request) => {
@@ -147,6 +150,40 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "status") {
       return json(await getMemoryPhotoGenerationStatus(admin,user.id,body.request_id));
+    }
+    if (action === "list_failed") {
+      const chatType=asText(body.chat_type,12),chatId=body.chat_id;
+      if(!isUuid(chatId)||!["single","group"].includes(chatType))return json({error:"invalid_chat_scope"},400);
+      const parent=chatType==="single"
+        ? await admin.from("chat_sessions").select("id").eq("id",chatId).eq("user_id",user.id).is("deleted_at",null).maybeSingle()
+        : await admin.from("chat_groups").select("id").eq("id",chatId).eq("owner_id",user.id).is("archived_at",null).is("deleted_at",null).maybeSingle();
+      if(parent.error||!parent.data)return json({error:"chat_not_available"},404);
+      const {data:jobs,error:jobsError}=await admin.from("memory_photo_generation_jobs")
+        .select("request_id,chat_type,chat_id,status,error_code,created_at,completed_at")
+        .eq("owner_id",user.id).eq("chat_type",chatType).eq("chat_id",chatId).eq("status","failed")
+        .order("created_at",{ascending:false}).limit(30);
+      if(jobsError)throw new Error("generation_history_unavailable");
+      const ids=(jobs||[]).map((job:any)=>job.request_id);
+      const {data:charges,error:chargesError}=ids.length?await admin.from("memory_photo_generation_charges")
+        .select("request_id,payment_method,status,cost").eq("owner_id",user.id).in("request_id",ids):{data:[],error:null};
+      if(chargesError)throw new Error("generation_history_unavailable");
+      const chargeById=new Map((charges||[]).map((charge:any)=>[charge.request_id,charge]));
+      return json({jobs:(jobs||[]).map((job:any)=>({...job,payment_method:chargeById.get(job.request_id)?.payment_method||null,charge_status:chargeById.get(job.request_id)?.status||null,cost:chargeById.get(job.request_id)?.cost||null}))});
+    }
+    if (action === "delete_failed") {
+      const requestId=body.request_id;
+      if(!isUuid(requestId))return json({error:"invalid_generation_request_id"},400);
+      const {data:job,error:jobError}=await admin.from("memory_photo_generation_jobs")
+        .select("request_id,status,photo_id").eq("request_id",requestId).eq("owner_id",user.id).maybeSingle();
+      if(jobError||!job||job.status!=="failed"||job.photo_id)return json({error:"failed_job_not_available"},404);
+      const {data:charge,error:chargeError}=await admin.from("memory_photo_generation_charges")
+        .select("status").eq("request_id",requestId).eq("owner_id",user.id).maybeSingle();
+      if(chargeError)throw new Error("generation_history_unavailable");
+      if(!charge||charge.status!=="refunded")return json({error:"generation_refund_not_confirmed"},409);
+      const {error:deleteError}=await admin.from("memory_photo_generation_jobs").delete()
+        .eq("request_id",requestId).eq("owner_id",user.id).eq("status","failed");
+      if(deleteError)throw new Error("generation_history_delete_failed");
+      return json({deleted:true,request_id:requestId});
     }
     if (action === "download") {
       const photoId = body.photo_id;

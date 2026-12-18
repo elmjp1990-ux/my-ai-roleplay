@@ -105,3 +105,13 @@ No TEST migration, Edge Function deployment, Cron activation, PR merge, or produ
 - Verify that a fresh queued/processing job is never refunded by the 15-minute stale-charge sweep, while a job with no update for 15 minutes is atomically marked failed before its reservation is refunded. Verify the status-poll RPC performs the same recovery when the scheduled worker is offline.
 - Replaying the same request ID after success must return the durable `succeeded` job status; request IDs are globally unique across owners.
 - Worker lease recovery reuses the request ID as the photo ID/object key, preventing duplicate metadata rows or orphaned image objects after a crash between R2 upload, metadata insert and charge settlement. Terminal job records clear custom scene, selected character IDs and temporary reference paths; old terminal records are pruned after 30 days.
+
+
+## Meta Muse Image 2 — TEST first-run evaluation
+
+- The memory album worker tries `meta/muse-image-2` first through the existing OpenRouter Images API and keeps GPT Image 2.5/2.6 as technical-failure fallbacks.
+- Muse requests use `output_format: "png"`, portrait `aspect_ratio: "3:4"`, and the same bounded story prompt and optional player-avatar reference input.
+- Provider safety/policy refusals are terminal for that job; they must not fall through to another image model. The normal idempotent failure/refund path remains responsible for settlement.
+- No new API secret is required if the existing TEST `OPENROUTER_API_KEY` is active. Verify the key's OpenRouter account has access to `meta/muse-image-2`.
+- TEST acceptance: run one existing single-chat photo scene and one group-chat scene; verify generated image, model slug, provider-reported cost when available, R2 object, album visibility and exactly-once wallet settlement/refund.
+- This model route is a TEST evaluation change; do not promote it to production or change the production model route until quality, safety behavior and actual billed cost are reviewed.

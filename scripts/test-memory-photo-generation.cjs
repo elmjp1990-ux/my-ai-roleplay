@@ -8,9 +8,11 @@ function makeCard() {
     '[data-memory-photo-progress]': { textContent: '' },
     '[data-memory-photo-stage]': { textContent: '' },
     '.memory-photo-generating-frame': { innerHTML: '' },
+    '.memory-photo-generating-details': { innerHTML: '' },
   };
   return {
     values,
+    dataset: {},
     classes: [],
     removed: false,
     classList: { add(value) { this.owner.classes.push(value); }, owner: null },
@@ -70,7 +72,7 @@ test('failed generation preserves the failure reason and refreshes wallet once',
   const { generation, card, mount, calls } = setup({ status: 'failed', error_code: 'provider_timeout' });
   await generation.watch('group', 'group-1', 'request-2', mount);
   assert.ok(card.classes.includes('is-failed'));
-  assert.match(card.values['[data-memory-photo-stage]'].textContent, /provider_timeout/);
+  assert.match(card.values['.memory-photo-generating-details'].innerHTML, /生成未完成/);
   assert.equal(card.values['[data-memory-photo-progress]'].textContent, '失敗');
   assert.equal(calls.balance, 1);
   assert.equal(calls.albums, 0);
@@ -92,4 +94,27 @@ test('does not start duplicate polls for the same request', async () => {
   release();
   await pending;
   assert.equal(calls.invoke, 1);
+});
+
+test('stale missing job refreshes album without showing a failure or deleting a newer request', async () => {
+  const { generation, card, mount, calls, values } = setup(null, async () => ({
+    data: null,
+    error: {
+      context: {
+        status: 404,
+        clone: () => ({ json: async () => ({ error: 'generation_job_not_found' }) }),
+      },
+    },
+  }));
+  values.set('pending-key', 'newer-request');
+  values.set('pending-key:started-at', '1000');
+  await generation.watch('single', 'chat-1', 'old-request', mount);
+  assert.equal(card.removed, true);
+  assert.equal(card.classes.includes('is-failed'), false);
+  assert.equal(card.values['[data-memory-photo-stage]'].textContent, '正在同步最新生成狀態，請稍候…');
+  assert.equal(values.get('pending-key'), 'newer-request');
+  assert.equal(values.get('pending-key:started-at'), '1000');
+  assert.equal(calls.albums, 1);
+  assert.equal(calls.balance, 0);
+  assert.equal(calls.messages.length, 0);
 });

@@ -51,7 +51,7 @@ async function buildPrompt(admin: any, job: any) {
     const cue = characterCue(snapshot); if (cue) cues.push(name + "：" + cue);
     const { data: messages, error: messageError } = await admin.from("chat_messages")
       .select("role,content").eq("session_id", job.chat_id).is("deleted_at", null)
-      .order("created_at", { ascending: false }).limit(12);
+      .order("created_at", { ascending: false }).limit(6);
     if (messageError) throw new Error("chat_history_unavailable");
     context.push(...(messages || []).reverse().map((m: any) =>
       (m.role === "user" ? "玩家" : name) + "：" + asText(m.content, 700)).filter((line: string) => !line.endsWith("：")));
@@ -75,7 +75,7 @@ async function buildPrompt(admin: any, job: any) {
     }
     const { data: messages, error: messageError } = await admin.from("chat_group_messages")
       .select("speaker_type,speaker_snapshot,content").eq("group_id", job.chat_id).is("deleted_at", null)
-      .order("created_at", { ascending: false }).limit(12);
+      .order("created_at", { ascending: false }).limit(6);
     if (messageError) throw new Error("group_chat_history_unavailable");
     context.push(...(messages || []).reverse().map((m: any) => {
       const speaker = asRow(m.speaker_snapshot);
@@ -88,14 +88,10 @@ async function buildPrompt(admin: any, job: any) {
   } else throw new Error("invalid_chat_type");
   if (!context.length) throw new Error("not_enough_story_context");
   return [
-    "Create one highly detailed Korean-style polished semi-realistic digital painting (韓系精緻厚塗), with refined facial features, delicate layered brushwork, luminous skin shading, richly rendered hair and fabric, cinematic romantic lighting, sophisticated color grading, and emotionally expressive eyes. This art direction is mandatory.",
-    job.custom_scene ? "Follow this player-requested scene and composition as the primary direction: " + asText(job.custom_scene, 1200) + ". Keep selected characters recognizable." : "Choose the most visually meaningful moment supported by the conversation below. Preserve character identity and relationships without inventing a different event.",
-    "Characters: " + names.join("、") + ". Only depict these selected characters; do not add other characters from the conversation transcript.",
-    cues.length ? "Character appearance cues from saved snapshots: " + cues.join("；") + ". Preserve these cues." : "",
-    job.user_reference_path ? "Use the supplied player-avatar reference image only to preserve the player's facial identity and visual traits; depict the player naturally as part of the scene." : "",
-    "Render a coherent scene with expressive faces, natural body language, atmospheric lighting and detailed environment.",
-    "No lettering, captions, logos, watermarks, UI, collage panels or comic layout. Keep the depiction non-explicit and do not depict anyone as a minor.",
-    "Conversation context (use as visual context only; do not render this text):\n" + context.join("\n").slice(-5200),
+    "生成一張符合人物既有設定、並依照目前現有場景產出的場景圖片。",
+    "人物設定：" + names.join("、") + (cues.length ? "；" + cues.join("；") : ""),
+    job.user_reference_path ? "玩家頭像參考圖已提供，請一併依照頭像呈現玩家人物。" : "",
+    job.custom_scene ? "目前場景：" + asText(job.custom_scene, 1200) : "目前場景與劇情：\n" + context.join("\n").slice(-5200),
   ].filter(Boolean).join("\n\n");
 }
 
@@ -212,7 +208,10 @@ async function runOne(admin: any) {
     const apiKey = Deno.env.get("OPENROUTER_API_KEY");
     if (!apiKey) throw new Error("openrouter_key_missing");
     const prompt = await buildPrompt(admin, job);
-    const body: Record<string, unknown> = { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1, response_format: "b64_json" };
+    const isMuseImage = model === "meta/muse-image-2";
+    const body: Record<string, unknown> = isMuseImage
+      ? { model, prompt, aspect_ratio: "3:4", n: 1, output_format: "png" }
+      : { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1, response_format: "b64_json" };
     if (job.user_reference_path) {
       const referencePath = String(job.user_reference_path);
       if (referencePath.startsWith("https://")) {
@@ -251,7 +250,7 @@ async function runOne(admin: any) {
     if (typeof data.b64_json !== "string" || !data.b64_json) throw new Error("image_provider_returned_no_base64_data");
     const bytes = decodeBase64(data.b64_json);
     if (!bytes.byteLength || bytes.byteLength > 10 * 1024 * 1024) throw new Error("image_size_out_of_range");
-    const contentType = asText(data.media_type, 80) || "image/png";
+    const contentType = asText(data.mime_type || data.media_type || data.content_type, 80) || "image/png";
     // Derive the photo ID from the idempotency key. If a worker is terminated
     // after R2 upload or metadata insert, its lease retry reuses the same object
     // key and row instead of creating orphaned duplicate images.
@@ -297,7 +296,8 @@ async function runOne(admin: any) {
   } catch (error) {
     const errorName = error instanceof Error ? error.name : "";
     const message = (error instanceof Error ? error.message : "unknown_worker_error").slice(0, 240);
-    const retry = modelIndex === 0 && (
+    const isSafetyRejection = /safety|policy|moderation|content.?filter|sexual.?content|nsfw|blocked prompt/i.test(message);
+    const retry = modelIndex < models.length - 1 && !isSafetyRejection && (
       message.startsWith("image_provider_error:") || message.startsWith("image_provider_transport_error:") || errorName === "AbortError" ||
       message.includes("image_provider_returned_no_base64_data") ||
       message.includes("image_output_type_unsupported") || message.includes("image_size_out_of_range")
