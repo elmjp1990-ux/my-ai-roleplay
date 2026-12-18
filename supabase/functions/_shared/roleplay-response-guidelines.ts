@@ -109,5 +109,5 @@ export function normalizeRoleplayPunctuation(value: unknown): string {
   return (typeof value === "string" ? value : "")
     .replace(/—/gu, "，")
     // Collapse punctuation doubled by replacement, e.g. "，，" or "。。".
-    .replace(/([，。！？、；：…])\1+/gu, "$1");
+    .replace(/[，。！？、；：…]{2,}/gu, (run) => run.slice(-1));
 }
