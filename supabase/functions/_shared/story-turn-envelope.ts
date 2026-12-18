@@ -303,7 +303,7 @@ export function parseStoryTurnEnvelope(raw: string, options: StoryTurnEnvelopeOp
   if (!value) return fallback;
   const rawReply = boundedText(value.reply, 12000);
   const cleanedReply = stripEmbeddedTurnMetadata(rawReply);
-  const reply = normalizeStoryDialogueSpeaker(cleanedReply.text, options.characterName || "");
+  const reply = normalizeRoleplayPunctuation(normalizeStoryDialogueSpeaker(cleanedReply.text, options.characterName || ""));
   if (!reply) return { ...fallback, reply: "" };
 
   const rawRelationshipEvent = asObject(value.relationship_event);
