@@ -94,6 +94,14 @@ assert.equal((appHtml.match(/data-action="chat-overlay" data-kind="album" aria-l
   "single and group chat headers must retain their album photo entry");
 assert.ok(memoryPhotoCapture.includes("action:'start',chat_type:type,chat_id:chatId"));
 assert.ok(memoryPhotoGeneration.includes("action:'status',request_id:requestId"));
+assert.ok(memoryAlbum.includes("action:'list_failed',chat_type:type,chat_id:chatId"), "album must restore failed generation jobs from server history");
+assert.ok(memoryAlbum.includes('data-action="memory-photo-failed-delete"'), "failed history cards must expose an explicit delete action");
+assert.ok(memoryPhotoGeneration.includes("action:'delete_failed',request_id:requestId"), "failed job deletion must be owner-scoped through the album API");
+assert.ok(memoryAlbumEdge.includes('if (action === "list_failed")') && memoryAlbumEdge.includes('if (action === "delete_failed")'), "album API must provide durable failed-job listing and deletion");
+assert.ok(memoryAlbumEdge.includes('.eq("owner_id",user.id)') && memoryAlbumEdge.includes('generation_refund_not_confirmed'), "failed-job deletion must verify ownership and completed refund");
+assert.ok(memoryPhotoGeneration.includes("charge_status==='refunded'"), "failed card must not claim a refund until the backend confirms settlement");
+assert.ok(memoryAlbum.includes("job.charge_status==='refunded'") && memoryPhotoGeneration.includes("statusData.charge_status==='refunded'"), "failed-card deletion must stay unavailable until refund confirmation");
+assert.ok(memoryAlbumEdge.includes('select("payment_method,status,cost")'), "generation status must include the refund settlement state");
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup") && memoryAlbum.includes("watchMemoryPhotoGeneration"), "generation work must continue from the album without holding the capture dialog open");
 assert.ok(memoryAlbum.includes("poyozz-memory-photo-pending:"),
   "pending photo request IDs must survive dialog close/reopen and page reload");
@@ -107,14 +115,14 @@ assert.ok(memoryPhotoGeneration.includes("statusError.context.clone()"),
   "status polling must inspect the structured error body before treating an HTTP 404 as a missing job");
 assert.ok(memoryPhotoGeneration.includes("if(httpStatus===404){console.warn"),
   "unclassified 404 responses must retain the idempotency key and retry instead of telling users to retake a photo");
-assert.ok(memoryPhotoGeneration.includes("場景提示詞因安全政策無法生成，請更換提示詞再試一次。"),
+assert.ok(memoryPhotoGeneration.includes("因安全規範無法生成該圖片，請嘗試修改場景或提示詞。"),
   "provider content-policy HTTP 400 failures must tell users to change the scene prompt");
-assert.ok(memoryPhotoGeneration.includes("本次圖片生成已退還使用的 1 張圖片生成券。") &&
-  memoryPhotoGeneration.includes("本次圖片生成已退還使用的 20 顆鑽石。"),
+assert.ok(memoryPhotoGeneration.includes("本次使用的 1 張圖片生成券已退還。") &&
+  memoryPhotoGeneration.includes("本次使用的 20 顆鑽石已退還。"),
   "terminal failures must name the exact refunded resource when the payment method is known");
 assert.ok(memoryPhotoGeneration.includes("paymentMethodKey=key+':payment-method:'+requestId"),
   "polling must recover the exact payment method saved for this request");
-assert.ok(memoryAlbumEdge.includes('.select("payment_method").eq("owner_id",userId).eq("request_id",requestId)') &&
+assert.ok(memoryAlbumEdge.includes('.select("payment_method,status,cost").eq("owner_id",userId).eq("request_id",requestId)') &&
   memoryAlbumEdge.includes("payment_method:charge?.payment_method||null"),
   "status API must return the server-confirmed payment method for cross-device refund messaging");
 assert.ok(memoryPhotoCapture.includes("payment-method:'+activeRequestId") &&
@@ -144,7 +152,10 @@ assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.5-sunburst"));
 assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.6-flare"));
 assert.ok(memoryPhotoWorker.includes("image_provider_transport_error:"),
   "primary network failures must be recorded and sent through the fallback model");
-assert.ok(memoryPhotoWorker.includes("韓系精緻厚塗"));
+assert.ok(memoryPhotoWorker.includes("符合人物既有設定、並依照目前現有場景產出的場景圖片"), "AI prompt must only require character consistency and current-scene image generation");
+assert.equal((memoryPhotoWorker.match(/\.order\("created_at", \{ ascending: false \}\)\.limit\(6\);/g)||[]).length,2, "single and group prompts must use only the latest six chat messages");
+assert.doesNotMatch(memoryPhotoWorker,/non-explicit|No lettering|do not depict anyone as a minor|mandatory|Only depict these selected characters/, "worker prompt must not add unsolicited content restrictions");
+assert.ok(memoryPhotoWorker.includes("玩家頭像參考圖已提供") && memoryPhotoWorker.includes("body.input_references"), "provided player avatar must be used as a visual reference for image generation");
 assert.ok(memoryPhotoWorker.includes("input_references"));
 assert.ok(memoryPhotoWorker.includes('response_format: "b64_json"'),
   "image output must be returned inline and copied directly to private R2");
