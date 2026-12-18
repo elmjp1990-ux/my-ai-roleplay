@@ -11,6 +11,7 @@ function makeCard() {
   };
   return {
     values,
+    dataset: {},
     classes: [],
     removed: false,
     classList: { add(value) { this.owner.classes.push(value); }, owner: null },
