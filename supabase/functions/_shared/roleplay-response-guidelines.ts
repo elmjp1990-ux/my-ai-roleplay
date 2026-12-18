@@ -106,5 +106,8 @@ export function buildRoleplayResponseGuidelines(mode: RoleplayResponseMode): str
 
 /** Enforce the no-fullwidth-em-dash style rule on persisted and returned AI text. */
 export function normalizeRoleplayPunctuation(value: unknown): string {
-  return (typeof value === "string" ? value : "").replace(/—/gu, "，");
+  return (typeof value === "string" ? value : "")
+    .replace(/—/gu, "，")
+    // Collapse punctuation doubled by replacement, e.g. "，，" or "。。".
+    .replace(/[，。！？、；：…]{2,}/gu, (run) => run.slice(-1));
 }
