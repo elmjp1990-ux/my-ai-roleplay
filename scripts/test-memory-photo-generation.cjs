@@ -8,6 +8,7 @@ function makeCard() {
     '[data-memory-photo-progress]': { textContent: '' },
     '[data-memory-photo-stage]': { textContent: '' },
     '.memory-photo-generating-frame': { innerHTML: '' },
+    '.memory-photo-generating-details': { innerHTML: '' },
   };
   return {
     values,
@@ -71,7 +72,7 @@ test('failed generation preserves the failure reason and refreshes wallet once',
   const { generation, card, mount, calls } = setup({ status: 'failed', error_code: 'provider_timeout' });
   await generation.watch('group', 'group-1', 'request-2', mount);
   assert.ok(card.classes.includes('is-failed'));
-  assert.match(card.values['[data-memory-photo-stage]'].textContent, /圖片生成未完成/);
+  assert.match(card.values['.memory-photo-generating-details'].innerHTML, /圖片生成未完成/);
   assert.equal(card.values['[data-memory-photo-progress]'].textContent, '失敗');
   assert.equal(calls.balance, 1);
   assert.equal(calls.albums, 0);
