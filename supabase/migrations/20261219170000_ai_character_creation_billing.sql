@@ -44,7 +44,7 @@ BEGIN
  IF NOT FOUND THEN RETURN jsonb_build_object('status','not_charged'); END IF;
  IF v_charge.status='refunded' OR (p_refund_images AND v_charge.status='image_refunded') THEN RETURN jsonb_build_object('status',v_charge.status,'replayed',true); END IF;
  IF v_charge.status='completed' THEN RETURN jsonb_build_object('status','completed','refunded',false); END IF;
- v_refund:=CASE WHEN p_refund_images THEN v_charge.image_cost ELSE 30+v_charge.image_cost END;
+ v_refund:=CASE WHEN p_refund_images THEN v_charge.image_cost WHEN v_charge.status='image_refunded' THEN 30 ELSE 30+v_charge.image_cost END;
  IF v_refund=0 THEN UPDATE public.ai_character_creation_charges SET status='completed',updated_at=now() WHERE request_id=p_request_id; RETURN jsonb_build_object('status','completed','refund',0); END IF;
  UPDATE public.wallet_accounts SET diamonds=diamonds+v_refund,updated_at=now() WHERE user_id=p_user_id;
  INSERT INTO public.wallet_transactions(user_id,currency_type,amount,biz_type,reference_id) VALUES(p_user_id,'diamonds',v_refund,CASE WHEN p_refund_images THEN 'ai_character_creation_image_refund' ELSE 'ai_character_creation_refund' END,p_request_id::text);
