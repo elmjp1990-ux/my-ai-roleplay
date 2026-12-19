@@ -18,7 +18,7 @@ assert.match(edge,/auth\.getUser\(\)/);
 assert.match(edge,/begin_ai_character_creation/);
 assert.match(edge,/POYOZZ_DEFAULT_CHAT_MODEL/);
 assert.match(edge,/responseFormat:\{type:"json_object"\}/);
-assert.match(edge,/openrouter\.ai\/v1\/images/);
+assert.match(edge,/openrouter\\.ai\\/api\\/v1\\/images/);
 assert.match(edge,/refund\(true\)/);
 assert.match(edge,/complete_ai_character_creation/);
 assert.match(billing,/base_cost integer NOT NULL CHECK \(base_cost=30\)/);
