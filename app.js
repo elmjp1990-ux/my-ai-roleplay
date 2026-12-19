@@ -5027,6 +5027,7 @@ function renderEditor() {
             <input id="characterImage" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"><input name="primaryIllustrationName" maxlength="40" placeholder="名稱，例如：主要角色" value="${e(c.personalityProfile?.primaryIllustrationName||'主要角色')}">
             <small>角色圖片原始檔上限 5 MB，壓縮目標 700 KB、硬上限 1 MB，長邊 1440px；也可上傳 10 秒內、15 MB 以下的 MP4、WebM 或 MOV 影片。若上傳影片，會自動使用影片封面作為主要角色圖。請確認你擁有素材使用權。</small>
           </label>
+          <div id="imageMissingPlaceholder" class="MISSING_IMAGE_PLACEHOLDER_CLASS" role="img" aria-label="尚未上傳圖片" style="width:160px;height:220px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:rgba(120,110,140,.10);color:var(--muted);filter:grayscale(1);opacity:.62;text-align:center;font-size:13px;margin-bottom:10px">尚未上傳圖片</div>
           <img id="imagePreview" ${draftImage ? `src="${e(safeImage(draftImage))}"` : ''}
                class="${draftImage && !draftVideoPath ? '' : 'hidden'}"
                alt="主要角色圖預覽" style="width:160px;max-height:240px;object-fit:contain;object-position:center;border-radius:13px;margin-bottom:10px;background:rgba(120,110,140,.08)">
@@ -5117,8 +5118,8 @@ function updateAICost() {
   if (!$('aiImages')) return;
   const enabled = $('aiImages').checked;
   $('aiImageCountArea').classList.toggle('hidden',!enabled);
-  const cost = 30 + (enabled ? Number($('aiImageCount').value)*2 : 0);
-  $('aiCost').textContent = `預計${cost}鑽石：角色30鑽石，每張圖片2鑽石。`;
+  const cost = 30 + (enabled ? Number($('aiImageCount').value)*4 : 0);
+  $('aiCost').textContent = `預計${cost}鑽石：角色30鑽石，每張圖片4鑽石。`;
   $('aiSubmit').disabled = Number(currentUser()?.diamonds || 0) < cost;
 }
 async function compressProfileImage(file) {
@@ -11636,21 +11637,40 @@ document.addEventListener('submit',async event => {
       case 'ai': {
         const name=String(f.get('name')).trim();
         const outline=String(f.get('outline')).trim();
+        const generateImages=$('aiImages')?.checked===true;
+        const imageCount=generateImages?Math.max(1,Math.min(4,Number($('aiImageCount')?.value)||1)):0;
+        const cost=30+imageCount*4;
+        if (!currentUser()?.uid || !window.mySupabase) return toast('請先登入 POYOZZ 帳號。');
         if (!validName(name)) return toast('角色名稱不符合規則。'+NAME_HELP);
         if (!outline) return toast('請輸入故事大綱。');
+        if (Number(currentUser()?.diamonds||0)<cost) return toast('鑽石不足，請先補充鑽石。');
         try { draftTags=validateCharacterTags(draftTags); }
         catch (error) { return toast(error.message); }
-        if (!confirm('AI尚未串接，這次只建立可編輯草稿，不生成圖片、不扣鑽石。繼續嗎？')) return;
-        state.characters.unshift({
-          id:id(),name,gender:'ambiguous',age:'',race:'',aiGeneratedDraft:true,isNSFW:false,
-          intro:outline.slice(0,2000),
-          opening:'**新的故事開始了。**\n「你好。」',
-          privateInfo:outline,style:'',tags:[...draftTags],
-          image:state.characters.find(c=>c.id==='seed-1')?.image || '',
-          authorId:currentUser().uid,owner:true,visibility:'private',rightsConfirmed:false,
-          chats:'0',users:null,createdAt:Date.now()
-        });
-        persist();go({page:'create'});break;
+        const submit=$('aiSubmit');if(submit){submit.disabled=true;submit.textContent='AI 正在創作…';}
+        try{
+          const {data,error}=await window.mySupabase.functions.invoke('ai-character-create',{body:{name,outline,tags:[...draftTags],generate_images:generateImages,image_count:imageCount}});
+          if(error)throw new Error(data?.error||error.message||'AI 角色創作失敗。');
+          if(!data?.character||typeof data.character!=='object')throw new Error('AI 回傳的角色資料不完整。');
+          const generated=data.character;
+          draftCharacter={
+            id:id(),name:generated.name||name,gender:generated.gender||'ambiguous',age:generated.age||'',race:generated.race||'',
+            worldviewTags:Array.isArray(generated.worldview_tags)?generated.worldview_tags:[],
+            intro:generated.intro||'',opening:generated.opening||'',privateInfo:generated.private_info||outline,
+            style:generated.style||'',tags:[...draftTags],personalityProfile:generated.personality_profile||{},
+            encounterScheduleDescription:generated.encounter_schedule_description||'',
+            phoneSettings:generated.phone_settings||{noticePrompts:[]},isNSFW:false,aiGeneratedDraft:true,
+            image:'',authorId:currentUser().uid,owner:true,visibility:'private',rightsConfirmed:false,
+            chats:'0',users:null,createdAt:Date.now()
+          };
+          draftImage='';draftVideoFile=null;draftVideoPath='';draftPrimaryIllustrationPath='';
+          const generatedImages=Array.isArray(data.images)?data.images.slice(0,4):[];
+          if(generatedImages.length){draftImage=generatedImages[0];draftIllustrations=generatedImages.slice(1).map((src,index)=>({src,path:'',id:'',sortOrder:index}));}
+          else draftIllustrations=[];
+          saveEditorDraft();go({page:'editor'});toast('AI 角色已生成，請檢查內容、補齊圖片後再儲存。');
+          void refreshWalletBalance();
+        }catch(error){toast(error.message||'AI 角色創作失敗，請稍後再試。');}
+        finally{if(submit){submit.disabled=false;submit.textContent='建立草稿';}updateAICost();}
+        break;
       }
       case 'tags': {
         const chosen=f.getAll('tag').map(value => String(value).trim());
