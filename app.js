@@ -5027,7 +5027,7 @@ function renderEditor() {
             <input id="characterImage" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"><input name="primaryIllustrationName" maxlength="40" placeholder="名稱，例如：主要角色" value="${e(c.personalityProfile?.primaryIllustrationName||'主要角色')}">
             <small>角色圖片原始檔上限 5 MB，壓縮目標 700 KB、硬上限 1 MB，長邊 1440px；也可上傳 10 秒內、15 MB 以下的 MP4、WebM 或 MOV 影片。若上傳影片，會自動使用影片封面作為主要角色圖。請確認你擁有素材使用權。</small>
           </label>
-          <div id="imageMissingPlaceholder" class="MISSING_IMAGE_PLACEHOLDER_CLASS" role="img" aria-label="尚未上傳圖片" style="width:160px;height:220px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:rgba(120,110,140,.10);color:var(--muted);filter:grayscale(1);opacity:.62;text-align:center;font-size:13px;margin-bottom:10px">尚未上傳圖片</div>
+          <div id="imageMissingPlaceholder" class="${draftImage||draftPrimaryIllustrationPath||draftVideoPath ? "hidden" : ""}" role="img" aria-label="尚未上傳圖片" style="width:160px;height:220px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:rgba(120,110,140,.10);color:var(--muted);filter:grayscale(1);opacity:.62;text-align:center;font-size:13px;margin-bottom:10px">尚未上傳圖片</div>
           <img id="imagePreview" ${draftImage ? `src="${e(safeImage(draftImage))}"` : ''}
                class="${draftImage && !draftVideoPath ? '' : 'hidden'}"
                alt="主要角色圖預覽" style="width:160px;max-height:240px;object-fit:contain;object-position:center;border-radius:13px;margin-bottom:10px;background:rgba(120,110,140,.08)">
@@ -12378,7 +12378,7 @@ document.addEventListener('change',async event => {
           if(requestId!==characterImageCompressionRequest){URL.revokeObjectURL(url);return;}
           const canvas=document.createElement('canvas');canvas.width=Math.min(1200,meta.width);canvas.height=Math.max(1,Math.round(canvas.width*meta.height/meta.width));
           const ctx=canvas.getContext('2d');if(!ctx)throw new Error('無法產生影片封面。');ctx.drawImage(frame,0,0,canvas.width,canvas.height);
-          draftImage=canvas.toDataURL('image/jpeg',.82);draftVideoFile=file;draftVideoPath='';draftPrimaryIllustrationPath='';
+          draftImage=canvas.toDataURL('image/jpeg',.82);draftVideoFile=file;draftVideoPath='';draftPrimaryIllustrationPath='';$('imageMissingPlaceholder')?.classList.add('hidden');
           if(draftVideoPreviewUrl)URL.revokeObjectURL(draftVideoPreviewUrl);draftVideoPreviewUrl=url;
           $('imagePreview').src=draftImage;$('imagePreview').classList.add('hidden');
           const preview=$('characterVideoPreview');preview.src=url;preview.classList.remove('hidden');
@@ -12393,7 +12393,7 @@ document.addEventListener('change',async event => {
           toast('正在壓縮角色圖片，請稍候…');
           const compressed=await compressUploadImage(file,{maxEdge:1440,targetBytes:700*1024,maxInputBytes:5*1024*1024,preserveAlpha:true});
           if(requestId!==characterImageCompressionRequest)return;
-          draftImage=compressed.dataUrl;$('imagePreview').src=draftImage;$('imagePreview').classList.remove('hidden');
+          draftImage=compressed.dataUrl;$('imagePreview').src=draftImage;$('imagePreview').classList.remove('hidden');$('imageMissingPlaceholder')?.classList.add('hidden');
           toast('角色頭像已自動壓縮。');saveEditorDraft();
         }
       }catch(error){if(requestId!==characterImageCompressionRequest)return;target.value='';throw error;}
