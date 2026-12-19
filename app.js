@@ -11666,7 +11666,7 @@ document.addEventListener('submit',async event => {
           const generatedImages=Array.isArray(data.images)?data.images.slice(0,4):[];
           if(generatedImages.length){draftImage=generatedImages[0];draftIllustrations=generatedImages.slice(1).map((src,index)=>({src,path:'',id:'',sortOrder:index}));}
           else draftIllustrations=[];
-          saveEditorDraft();go({page:'editor'});toast('AI 角色已生成，請檢查內容、補齊圖片後再儲存。');
+          saveEditorDraft();go({page:'editor'});toast(data.image_generation_failed?'角色文字已生成；圖片生成失敗，圖片費用已退還。請檢查內容並自行補圖。':'AI 角色已生成，請檢查內容、補齊圖片後再儲存。');
           void refreshWalletBalance();
         }catch(error){toast(error.message||'AI 角色創作失敗，請稍後再試。');}
         finally{if(submit){submit.disabled=false;submit.textContent='建立草稿';}updateAICost();}
