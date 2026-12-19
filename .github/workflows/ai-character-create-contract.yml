@@ -1,0 +1,25 @@
+name: AI Character Creation Contract
+on:
+  pull_request:
+    paths:
+      - "app.js"
+      - "supabase/functions/ai-character-create/**"
+      - "supabase/migrations/20261219170000_ai_character_creation_billing.sql"
+      - "scripts/test-ai-character-create-contract.mjs"
+      - ".github/workflows/ai-character-create-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "supabase/functions/ai-character-create/**"
+      - "supabase/migrations/20261219170000_ai_character_creation_billing.sql"
+      - "scripts/test-ai-character-create-contract.mjs"
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/test-ai-character-create-contract.mjs
