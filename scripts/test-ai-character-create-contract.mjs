@@ -13,12 +13,15 @@ assert.match(app,/encounterScheduleDescription:generated\.encounter_schedule_des
 assert.match(app,/phoneSettings:generated\.phone_settings/);
 assert.match(app,/尚未上傳圖片/);
 assert.match(app,/imageMissingPlaceholder/);
+assert.match(app,/圖片生成失敗，圖片費用已退還/);
 assert.doesNotMatch(app,/AI尚未串接，這次只建立可編輯草稿/);
 assert.match(edge,/auth\.getUser\(\)/);
 assert.match(edge,/begin_ai_character_creation/);
 assert.match(edge,/POYOZZ_DEFAULT_CHAT_MODEL/);
 assert.match(edge,/responseFormat:\{type:"json_object"\}/);
 assert.ok(edge.includes("https://openrouter.ai/api/v1/images"));
+assert.match(edge,/aspect_ratio:"3:4",output_format:"png"/);
+assert.doesNotMatch(edge,/resolution:"1K"/);
 assert.match(edge,/refund\(true\)/);
 assert.match(edge,/complete_ai_character_creation/);
 assert.match(billing,/base_cost integer NOT NULL CHECK \(base_cost=30\)/);
