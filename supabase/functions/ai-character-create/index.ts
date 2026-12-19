@@ -29,8 +29,8 @@ Deno.serve(async(req)=>{
   charged=true;
   const system=`你是 POYOZZ 的角色創作編輯。請依照下列角色資料欄位一次生成完整、可直接編輯的角色草稿。只輸出 JSON，不要 Markdown。角色名需保留輸入名稱。生成內容必須彼此一致且適合長期互動扮演；不要把玩家寫成角色，不要代替玩家做決定或說話。故事大綱是創作依據，不可忽略。公開介紹 2000 字內，開場白 3000 字內，私密設定 10000 字內。手機通知最多 8 則，每則有 display 和 instruction。日常行程以自由描述為主。若大綱沒提供的細節，可合理補足但不要矛盾。JSON keys: name, gender(male/female/ambiguous), age, race, worldview_tags(array), intro, opening, personality_profile(object with coreTraits,values,speechStyle,behaviorRules,likes,dislikes,boundaries,relationshipPacing,occupation), encounter_schedule_description, private_info, style, phone_settings(object with noticePrompts array of {display,instruction}).`;
   const result=await requestOpenRouterChatCompletion({apiKey,model:POYOZZ_DEFAULT_CHAT_MODEL,temperature:0.75,timeoutMs:80000,messages:[{role:"system",content:system},{role:"user",content:`角色名稱：${name}\n故事大綱：\n${outline}\n作者標籤：${tags.join("、")}`}],responseFormat:{type:"json_object"},disableProviderFallback:true});
-  if(result.result.kind!=="success"||!result.rawOutputText)throw new Error("AI 角色文字生成失敗："+(result.result.kind==="provider_error"?result.result.code:"empty_output"));
-  let character:Record<string,unknown>;try{character=row(JSON.parse(result.rawOutputText));}catch{throw new Error("AI 回傳格式不是有效 JSON。");}
+  if(result.result.kind!=="generated"||!result.result.text)throw new Error("AI 角色文字生成失敗："+(result.result.kind==="provider_error"?result.result.code:result.result.kind));
+  let character:Record<string,unknown>;try{character=row(JSON.parse(result.result.text));}catch{throw new Error("AI 回傳格式不是有效 JSON。");}
   if(!text(character.name,25)||!text(character.intro,2000)||!text(character.opening,3000))throw new Error("AI 生成資料缺少角色名稱、公開介紹或開場白。");
   character.name=name;
   let images:string[]=[];
