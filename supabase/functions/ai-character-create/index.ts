@@ -37,7 +37,7 @@ Deno.serve(async(req)=>{
   if(imageCount>0){
    try{
     const imagePrompt=`Create ${imageCount} separate character portrait illustrations for a premium romantic roleplay character. Character name: ${name}. Background and personality: ${text(character.intro,700)}. Appearance and outfit: ${text(row(character.personality_profile).appearance,500)}. Consistent character design, tasteful cinematic anime-realism, vertical 3:4 portrait, full upper-body, elegant light, neutral clean background, no text, no watermark, no collage, adult character only. Preserve story and character identity.`;
-    const imageResponse=await fetch("https://openrouter.ai/api/v1/images",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","X-Title":"POYOZZ"},body:JSON.stringify({model:"openai/gpt-image-2.6-flare",prompt:imagePrompt,n:imageCount,aspect_ratio:"3:4",resolution:"1K",response_format:"b64_json"}),signal:AbortSignal.timeout(120000)});
+    const imageResponse=await fetch("https://openrouter.ai/api/v1/images",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","X-Title":"POYOZZ"},body:JSON.stringify({model:"openai/gpt-image-2.6-flare",prompt:imagePrompt,n:imageCount,aspect_ratio:"3:4",output_format:"png"}),signal:AbortSignal.timeout(120000)});
     const imagePayload=row(await imageResponse.json());
     if(!imageResponse.ok)throw new Error("image_provider_http_"+imageResponse.status);
     const imageRows=Array.isArray(imagePayload.data)?imagePayload.data:[];
