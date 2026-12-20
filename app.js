@@ -11653,7 +11653,7 @@ document.addEventListener('submit',async event => {
           if(!data?.character||typeof data.character!=='object')throw new Error('AI 回傳的角色資料不完整。');
           const generated=data.character;
           draftCharacter={
-            id:id(),name:generated.name||name,gender:generated.gender||'ambiguous',age:generated.age||'',race:generated.race||'',
+            id:data.character_id||id(),name:generated.name||name,gender:generated.gender||'ambiguous',age:generated.age||'',race:generated.race||'',
             worldviewTags:Array.isArray(generated.worldview_tags)?generated.worldview_tags:[],
             intro:generated.intro||'',opening:generated.opening||'',privateInfo:generated.private_info||outline,
             style:generated.style||'',tags:[...draftTags],personalityProfile:generated.personality_profile||{},
@@ -11663,8 +11663,8 @@ document.addEventListener('submit',async event => {
             chats:'0',users:null,createdAt:Date.now()
           };
           draftImage='';draftVideoFile=null;draftVideoPath='';draftPrimaryIllustrationPath='';
-          const generatedImages=Array.isArray(data.images)?data.images.slice(0,4):[];
-          if(generatedImages.length){draftImage=generatedImages[0];draftIllustrations=generatedImages.slice(1).map((src,index)=>({src,path:'',id:'',sortOrder:index}));}
+          const generatedImages=Array.isArray(data.images)?data.images.slice(0,4).filter(item=>item&&typeof item.url==='string'&&typeof item.path==='string'):[];
+          if(generatedImages.length){draftImage=generatedImages[0].url;draftPrimaryIllustrationPath=generatedImages[0].path;draftIllustrations=generatedImages.slice(1).map((item,index)=>({src:item.url,path:item.path,id:'',sortOrder:index}));}
           else draftIllustrations=[];
           saveEditorDraft();go({page:'editor'});toast(data.image_generation_failed?'角色文字已生成；圖片生成失敗，圖片費用已退還。請檢查內容並自行補圖。':'AI 角色已生成，請檢查內容、補齊圖片後再儲存。');
           void refreshWalletBalance();
