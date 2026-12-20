@@ -4557,7 +4557,7 @@ async function loadCloudComments(characterId,{force=false,loadMore=false}={}) {
   }
 }
 
-document.addEventListener('click',event=>{
+document.addEventListener('click',async event=>{
   const select=event.target.closest('[data-ai-image-select]');
   const remove=event.target.closest('[data-ai-image-delete]');
   const preview=event.target.closest('[data-ai-image-preview]');
@@ -4579,6 +4579,16 @@ document.addEventListener('click',event=>{
     toast('已設定主要角色圖片。');return;
   }
   if(remove){
+    if(item?.path&&draftCharacter.id){
+      const client=window.mySupabase,user=currentUser();
+      if(!client||!user?.uid){toast('請登入後再刪除 AI 圖片。');return;}
+      remove.disabled=true;
+      try{
+        const {data,error}=await client.functions.invoke('ai-character-image-delete',{body:{character_id:draftCharacter.id,image_path:item.path}});
+        if(error||data?.deleted!==true)throw error||new Error(data?.error||'雲端圖片刪除未確認。');
+      }catch(error){remove.disabled=false;toast('雲端圖片刪除失敗，圖片仍保留：'+String(error?.message||'請稍後再試'));return;}
+    }
+    if($('modal')?.open)$('modal').close();
     images.splice(index,1);
     if(url===draftImage){draftImage=images[0]?.url||'';draftPrimaryIllustrationPath=images[0]?.path||'';draftCharacter.image=draftImage;draftCharacter.primaryIllustrationPath=draftPrimaryIllustrationPath;images.forEach((image,i)=>image.isPrimary=i===0);}
     saveEditorDraft();
