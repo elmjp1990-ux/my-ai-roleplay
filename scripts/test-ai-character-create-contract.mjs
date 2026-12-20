@@ -36,7 +36,7 @@ assert.match(billing,/image_cost integer NOT NULL CHECK \(image_cost=image_count
 assert.match(billing,/FOR UPDATE/);
 assert.match(billing,/REVOKE ALL ON FUNCTION public\.begin_ai_character_creation/);
 assert.match(billing,/GRANT EXECUTE ON FUNCTION public\.begin_ai_character_creation\(uuid,uuid,integer\) TO service_role/);
-assert.match(app,/draftPrimaryIllustrationPath=generatedImages\[0\]\.path/);
+assert.match(app,/draftPrimaryIllustrationPath=generatedImages\[0\]\?\.path/);
 assert.match(app,/角色正在生成中/);
 assert.match(app,/請稍後回來查看/);
 assert.match(app,/state\.characters\.unshift\(\{\.\.\.draftCharacter,image:draftImage/);
