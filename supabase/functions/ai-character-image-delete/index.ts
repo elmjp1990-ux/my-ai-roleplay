@@ -31,9 +31,8 @@ Deno.serve(async request=>{
     const validPath=safeCharacterId&&path.startsWith(expectedPrefix)&&
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.png$/i.test(path.slice(expectedPrefix.length));
     if(!validPath)return new Response(JSON.stringify({error:"invalid_image_path"}),{status:400,headers:corsHeaders});
-    const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
-    const {data:character,error:characterError}=await admin.from("characters").select("id,author_id").eq("id",characterId).eq("author_id",user.id).is("deleted_at",null).maybeSingle();
-    if(characterError||!character)return new Response(JSON.stringify({error:"character_not_owned"}),{status:403,headers:corsHeaders});
+    // AI-generated drafts may not have a characters row until the user saves.
+    // Ownership is enforced by the verified JWT plus the exact account-scoped R2 prefix.
     await deleteR2Object(path);
     return new Response(JSON.stringify({deleted:true}),{status:200,headers:corsHeaders});
   }catch(error){
