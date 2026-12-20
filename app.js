@@ -11566,7 +11566,7 @@ document.addEventListener('submit',async event => {
         try { draftTags=validateCharacterTags(draftTags); }
         catch (error) { return toast(error.message); }
         const c={
-          id:old?.id || id(),name,
+          id:old?.id || (draftCharacter?.aiGeneratedDraft ? draftCharacter.id : id()),name,
           gender:String(f.get('gender')),age:String(f.get('age')).trim(),
           race:String(f.get('race')).trim(),
           worldviewTags:window.PoyozzCityMap.readWorldviewTags(f),
