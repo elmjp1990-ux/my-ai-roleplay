@@ -34,4 +34,4 @@ assert.match(billing,/image_cost integer NOT NULL CHECK \(image_cost=image_count
 assert.match(billing,/FOR UPDATE/);
 assert.match(billing,/REVOKE ALL ON FUNCTION public\.begin_ai_character_creation/);
 assert.match(billing,/GRANT EXECUTE ON FUNCTION public\.begin_ai_character_creation\(uuid,uuid,integer\) TO service_role/);
-assert.match(app,/draftPrimaryIllustrationPath=generatedImages\[0\]\.path/);\nassert.match(edge,/character-illustrations/);\nassert.match(edge,/createSignedUrl\(path,604800\)/);\nassert.match(edge,/character_id:characterId/);\nassert.doesNotMatch(edge,/data:image\/png;base64/);\nconsole.log("AI character creation contract checks passed.");
+assert.match(app,/draftPrimaryIllustrationPath=generatedImages\[0\]\.path/);\nassert.match(app,/old\\?\\.id \\|\\| \\(draftCharacter\\?\\.aiGeneratedDraft \\?\\? draftCharacter\\.id : id\\(\\)\\)/);\nassert.match(edge,/character-illustrations/);\nassert.match(edge,/createSignedUrl\(path,604800\)/);\nassert.match(edge,/character_id:characterId/);\nassert.doesNotMatch(edge,/data:image\/png;base64/);\nconsole.log("AI character creation contract checks passed.");
