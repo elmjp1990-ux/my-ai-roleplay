@@ -4558,6 +4558,40 @@ async function loadCloudComments(characterId,{force=false,loadMore=false}={}) {
 }
 
 document.addEventListener('click',event=>{
+  const select=event.target.closest('[data-ai-image-select]');
+  const remove=event.target.closest('[data-ai-image-delete]');
+  const preview=event.target.closest('[data-ai-image-preview]');
+  if(!select&&!remove&&!preview)return;
+  if(route.page!=='editor'||!draftCharacter?.aiGeneratedDraft||!Array.isArray(draftCharacter.aiGeneratedImages))return;
+  const index=Number((select||remove||preview).dataset.aiImageSelect??(remove||preview).dataset.aiImageDelete??(preview).dataset.aiImagePreview);
+  if(!Number.isInteger(index)||index<0||index>=draftCharacter.aiGeneratedImages.length)return;
+  const images=draftCharacter.aiGeneratedImages;
+  const item=images[index],url=String(item?.url||item?.src||'');
+  if(select){
+    draftImage=url;draftPrimaryIllustrationPath=String(item?.path||'');
+    draftCharacter.image=draftImage;draftCharacter.primaryIllustrationPath=draftPrimaryIllustrationPath;
+    images.forEach((image,i)=>image.isPrimary=i===index);
+    saveEditorDraft();
+    const gallery=$('aiGeneratedImagesGallery');if(gallery)gallery.innerHTML=renderAIGeneratedImagesGallery(images,draftImage);
+    const previewImage=$('imagePreview'),placeholder=$('imageMissingPlaceholder');
+    if(previewImage){previewImage.src=safeImage(draftImage);previewImage.classList.remove('hidden');}
+    if(placeholder)placeholder.classList.add('hidden');
+    toast('已設定主要角色圖片。');return;
+  }
+  if(remove){
+    images.splice(index,1);
+    if(url===draftImage){draftImage=images[0]?.url||'';draftPrimaryIllustrationPath=images[0]?.path||'';draftCharacter.image=draftImage;draftCharacter.primaryIllustrationPath=draftPrimaryIllustrationPath;images.forEach((image,i)=>image.isPrimary=i===0);}
+    saveEditorDraft();
+    const gallery=$('aiGeneratedImagesGallery');if(gallery)gallery.innerHTML=renderAIGeneratedImagesGallery(images,draftImage);
+    const previewImage=$('imagePreview'),placeholder=$('imageMissingPlaceholder');
+    if(draftImage&&previewImage){previewImage.src=safeImage(draftImage);previewImage.classList.remove('hidden');}
+    else if(previewImage)previewImage.classList.add('hidden');
+    if(placeholder)placeholder.classList.toggle('hidden',!!draftImage);
+    toast('已移除這張 AI 生成圖片。');return;
+  }
+  showDialog('AI 角色圖片','<div class="ai-image-lightbox"><img src="'+e(safeImage(url))+'" alt="AI 生成角色圖片大圖"><div class="row between"><a class="button secondary" href="'+e(url)+'" download="poyozz-character-image-'+(index+1)+'.png" target="_blank" rel="noopener">下載圖片</a><button type="button" class="danger" data-ai-image-delete="'+index+'">🗑 刪除圖片</button></div></div>');
+});
+document.addEventListener('click',event=>{
   const button=event.target.closest('[data-action="comments-load-more"]');
   if(!button)return;
   button.disabled=true;
