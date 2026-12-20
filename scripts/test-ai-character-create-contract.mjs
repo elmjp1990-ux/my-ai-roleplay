@@ -20,7 +20,7 @@ assert.match(edge,/begin_ai_character_creation/);
 assert.match(edge,/POYOZZ_DEFAULT_CHAT_MODEL/);
 assert.match(edge,/responseFormat:\{type:"json_object"\}/);
 assert.ok(edge.includes("https://openrouter.ai/api/v1/images"));
-assert.match(edge,/aspect_ratio:"3:4",output_format:"png"/);
+assert.match(edge,/aspect_ratio:'3:4',output_format:'png'/);
 assert.match(edge,/Korean-style semi-realistic anime illustration/);
 assert.match(edge,/luxurious detailed painterly rendering/);
 assert.match(edge,/polished thick-paint brushwork and layered soft shading/);
