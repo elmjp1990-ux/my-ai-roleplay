@@ -5109,7 +5109,7 @@ function renderAI() {
       <p id="aiCost" class="muted small" style="margin-top:20px"></p>
       <div class="row">
         <button type="button" data-action="back">取消</button>
-        <button class="primary" id="aiSubmit">建立草稿</button>
+        <button class="primary" id="aiSubmit">確認生成</button>
       </div>
     </form></div>`;
   updateAICost();
@@ -11646,7 +11646,13 @@ document.addEventListener('submit',async event => {
         if (Number(currentUser()?.diamonds||0)<cost) return toast('鑽石不足，請先補充鑽石。');
         try { draftTags=validateCharacterTags(draftTags); }
         catch (error) { return toast(error.message); }
-        const submit=$('aiSubmit');if(submit){submit.disabled=true;submit.textContent='AI 正在創作…';}
+        const submit=$('aiSubmit');if(submit){submit.disabled=true;submit.textContent='角色正在生成…';}
+        const generationOverlay=document.createElement('div');generationOverlay.id='aiCharacterGenerationOverlay';generationOverlay.setAttribute('role','status');generationOverlay.setAttribute('aria-live','polite');
+        generationOverlay.innerHTML='<div class="ai-generation-card"><div class="ai-generation-orbit"><span></span><span></span><span></span></div><strong>角色正在生成中</strong><p>請稍後回來查看</p><small>正在整理角色設定與圖片素材…</small></div>';
+        generationOverlay.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,12,20,.72);backdrop-filter:blur(8px);';
+        document.body.appendChild(generationOverlay);
+        const generationStyle=document.createElement('style');generationStyle.id='aiCharacterGenerationStyle';generationStyle.textContent='@keyframes poyozz-ai-orbit{to{transform:rotate(360deg)}}@keyframes poyozz-ai-pulse{50%{opacity:.35;transform:scale(.82)}}.ai-generation-card{width:min(360px,100%);padding:32px 24px;text-align:center;border:1px solid rgba(255,255,255,.2);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.06));color:#fff;box-shadow:0 20px 70px rgba(0,0,0,.35)}.ai-generation-card strong{display:block;font-size:20px;margin:12px 0}.ai-generation-card p{margin:0 0 10px;font-size:16px}.ai-generation-card small{opacity:.72}.ai-generation-orbit{width:58px;height:58px;margin:0 auto 14px;border:2px solid rgba(255,255,255,.22);border-top-color:#e9c9f5;border-radius:50%;animation:poyozz-ai-orbit 1.4s linear infinite;position:relative}.ai-generation-orbit span{position:absolute;width:8px;height:8px;border-radius:50%;background:#f2d4ff;animation:poyozz-ai-pulse 1s ease-in-out infinite}.ai-generation-orbit span:nth-child(1){top:5px;left:8px}.ai-generation-orbit span:nth-child(2){right:3px;top:25px;animation-delay:.2s}.ai-generation-orbit span:nth-child(3){bottom:5px;left:24px;animation-delay:.4s}';
+        document.head.appendChild(generationStyle);
         try{
           const {data,error}=await window.mySupabase.functions.invoke('ai-character-create',{body:{name,outline,tags:[...draftTags],generate_images:generateImages,image_count:imageCount}});
           if(error)throw new Error(data?.error||error.message||'AI 角色創作失敗。');
@@ -11664,12 +11670,16 @@ document.addEventListener('submit',async event => {
           };
           draftImage='';draftVideoFile=null;draftVideoPath='';draftPrimaryIllustrationPath='';
           const generatedImages=Array.isArray(data.images)?data.images.slice(0,4).filter(item=>item&&typeof item.url==='string'&&typeof item.path==='string'):[];
-          if(generatedImages.length){draftImage=generatedImages[0].url;draftPrimaryIllustrationPath=generatedImages[0].path;draftIllustrations=generatedImages.slice(1).map((item,index)=>({src:item.url,path:item.path,id:'',sortOrder:index}));}
-          else draftIllustrations=[];
-          saveEditorDraft();go({page:'editor'});toast(data.image_generation_failed?'角色文字已生成；圖片生成失敗，圖片費用已退還。請檢查內容並自行補圖。':'AI 角色已生成，請檢查內容、補齊圖片後再儲存。');
+          draftImage=generatedImages[0]?.url||'';draftPrimaryIllustrationPath=generatedImages[0]?.path||'';
+          draftIllustrations=[];
+          draftCharacter.aiGeneratedImages=generatedImages.map((item,index)=>({...item,index,isPrimary:index===0}));
+          state.characters=state.characters.filter(character=>character.id!==draftCharacter.id);
+          state.characters.unshift({...draftCharacter,image:draftImage,primaryIllustrationPath:draftPrimaryIllustrationPath,aiGeneratedImages:draftCharacter.aiGeneratedImages,visibility:'private',aiGeneratedDraft:true});
+          persist();go({page:'create'});
+          toast(data.image_generation_failed?'角色文字已生成；圖片生成失敗，圖片費用已退還。已保存為私密草稿，可稍後編輯補圖。':'AI 角色已生成，已放入創建角色列表並預設私密；點擊「修改」可檢查草稿與整理圖片。');
           void refreshWalletBalance();
         }catch(error){toast(error.message||'AI 角色創作失敗，請稍後再試。');}
-        finally{if(submit){submit.disabled=false;submit.textContent='建立草稿';}updateAICost();}
+        finally{generationOverlay.remove();generationStyle.remove();if(submit){submit.disabled=false;submit.textContent='確認生成';}updateAICost();}
         break;
       }
       case 'tags': {
