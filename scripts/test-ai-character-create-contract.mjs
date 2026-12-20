@@ -59,7 +59,7 @@ assert.match(edge,/ai-character-illustrations\//);
 assert.doesNotMatch(edge,/admin\.storage\.from\(/);
 assert.match(app,/functions\.invoke\('ai-character-image-delete'/);
 assert.match(imageDelete,/auth\.getUser\(token\)/);
-assert.match(imageDelete,/character_not_owned/);
+assert.match(imageDelete,/exact account-scoped R2 prefix/);
 assert.match(imageDelete,/ai-character-illustrations\//);
 assert.match(imageDelete,/deleteR2Object\(path\)/);
 assert.match(supabaseConfig,/\[functions\.ai-character-image-delete\]/);
