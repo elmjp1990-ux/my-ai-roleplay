@@ -36,8 +36,12 @@ assert.match(billing,/REVOKE ALL ON FUNCTION public\.begin_ai_character_creation
 assert.match(billing,/GRANT EXECUTE ON FUNCTION public\.begin_ai_character_creation\(uuid,uuid,integer\) TO service_role/);
 assert.match(app,/draftPrimaryIllustrationPath=generatedImages\[0\]\.path/);
 assert.ok(app.includes("id:old?.id || (draftCharacter?.aiGeneratedDraft ? draftCharacter.id : id()),name,"));
-assert.match(edge,/character-illustrations/);
-assert.match(edge,/createSignedUrl\(path,604800\)/);
+assert.match(edge,/r2-memory-storage\.ts/);
+assert.match(edge,/putR2Object\(path,bytes,'image\/png'\)/);
+assert.match(edge,/signR2ReadUrl\(path,604800\)/);
+assert.match(edge,/deleteR2Object\(path\)/);
+assert.match(edge,/ai-character-illustrations\//);
+assert.doesNotMatch(edge,/admin\.storage\.from\(/);
 assert.match(edge,/character_id:characterId/);
 assert.doesNotMatch(edge,/data:image\/png;base64/);
 console.log("AI character creation contract checks passed.");
