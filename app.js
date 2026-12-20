@@ -4855,6 +4855,7 @@ function saveEditorDraft() {
     isNSFW:values.get('isNSFW') === 'on',
     tags:[...draftTags],
     image:draftImage,
+    aiGeneratedImages:draftCharacter?.aiGeneratedDraft&&Array.isArray(draftCharacter.aiGeneratedImages)?draftCharacter.aiGeneratedImages.slice(0,4):[],
     avatarVideoPath:draftVideoPath,
     illustrations:draftIllustrations.slice(0,5).map((item,index)=>({...((typeof item==='object'&&item)?item:{src:item}),name:String(form.querySelector('[data-illustration-name="'+index+'"]')?.value||'').slice(0,40)})),
     primaryIllustrationPath:draftPrimaryIllustrationPath,
@@ -4896,6 +4897,7 @@ function startEditor(c = null) {
   draftTags = normalizeCharacterTagsForRead(c?.tags || []);
   draftImage = c?.image || '';
   draftIllustrations = [];
+  if(c?.aiGeneratedDraft&&Array.isArray(c.aiGeneratedImages))draftCharacter.aiGeneratedImages=clone(c.aiGeneratedImages);
   draftPrimaryIllustrationPath = '';
   editorIllustrationHydration = {characterId:c?.id||null,status:'idle',promise:null,error:null};
   draftVideoFile = null;
@@ -4940,6 +4942,18 @@ function renderCharacterIllustrationGallery(items = []) {
   }).join('') + '</div>';
 }
 
+function renderAIGeneratedImagesGallery(items=[],primaryUrl=''){
+  if(!Array.isArray(items)||!items.length)return '<div class="ai-generated-image-empty">尚未生成圖片</div>';
+  return items.slice(0,4).map((item,index)=>{
+    const src=safeImage(item?.url||item?.src||'');
+    const selected=(item?.url||item?.src||'')===primaryUrl;
+    return '<div class="ai-generated-image-tile '+(selected?'is-primary':'')+'">'+
+      '<button type="button" class="ai-generated-image-preview" data-ai-image-preview="'+index+'" aria-label="展開圖片 '+(index+1)+'"><img src="'+e(src)+'" alt="AI 生成角色圖 '+(index+1)+'"></button>'+
+      '<button type="button" class="ai-generated-image-delete" data-ai-image-delete="'+index+'" aria-label="刪除圖片 '+(index+1)+'">×</button>'+
+      '<button type="button" class="ai-generated-image-select" data-ai-image-select="'+index+'" '+(selected?'disabled':'')+'>'+(selected?'主要角色圖':'設為主要圖')+'</button>'+
+    '</div>';
+  }).join('');
+}
 function renderEditor() {
   if(route.id){
     const cloudState=editorCloudRefreshController.getState();
@@ -4957,6 +4971,7 @@ function renderEditor() {
   const c = savedDraft ? {...original, ...savedDraft} : original;
   const phoneSettingsEditor = renderPhoneSettingsFields(c, savedDraft);
   if (savedDraft) {
+    if(c.aiGeneratedDraft&&Array.isArray(savedDraft.aiGeneratedImages))draftCharacter.aiGeneratedImages=savedDraft.aiGeneratedImages.slice(0,4);
     draftTags = Array.isArray(savedDraft.tags) ? normalizeCharacterTagsForRead(savedDraft.tags) : draftTags;
     draftImage = savedDraft.image || draftImage || '';
     draftIllustrations = Array.isArray(savedDraft.illustrations) ? savedDraft.illustrations.slice(0,5) : draftIllustrations;
@@ -5032,6 +5047,7 @@ function renderEditor() {
                class="${draftImage && !draftVideoPath ? '' : 'hidden'}"
                alt="主要角色圖預覽" style="width:160px;max-height:240px;object-fit:contain;object-position:center;border-radius:13px;margin-bottom:10px;background:rgba(120,110,140,.08)">
           <video id="characterVideoPreview" class="${draftVideoPath ? '' : 'hidden'}" controls muted playsinline style="width:180px;max-height:240px;object-fit:contain;border-radius:13px;margin-bottom:18px;background:#000"></video>
+          ${c.aiGeneratedDraft?`<div class="ai-generated-image-manager"><strong>AI 生成圖片（最多 4 張）</strong><p class="small muted">點圖片可展開檢視；選一張作為主要角色圖，其他圖片請按右上角紅色 × 移除。儲存時只能保留 1 張。</p><div id="aiGeneratedImagesGallery" class="ai-generated-images-grid">${renderAIGeneratedImagesGallery(c.aiGeneratedImages||[],draftImage)}</div></div>`:''}
         </section>
         <section class="memory-item stack" style="gap:12px">
           <strong>相遇模式立繪（最多 5 張）</strong>
@@ -11551,7 +11567,11 @@ document.addEventListener('submit',async event => {
         }
         const name=String(f.get('name')).trim();
         if (!validName(name)) return toast('角色名字不符合規則。'+NAME_HELP);
-        if (!draftImage) return toast('請上傳角色頭像。');
+        if (!draftImage && !draftCharacter?.aiGeneratedDraft) return toast('請上傳角色頭像。');
+        if(draftCharacter?.aiGeneratedDraft&&Array.isArray(draftCharacter.aiGeneratedImages)&&draftCharacter.aiGeneratedImages.length>1){
+          showDialog('主要角色圖片尚未整理完成','<p>主要角色圖片目前只開放1張</p><p>請先選擇一張作為主要角色圖片，再移除其他圖片後重新儲存。</p><div class="row" style="justify-content:flex-end"><button type="button" data-action="dialog-close">返回修改</button></div>');
+          return;
+        }
         const intro=String(f.get('intro')).trim();
         const opening=String(f.get('opening')).trim();
         if (!intro || !opening) return toast('公開介紹與開場白不能留空。');
