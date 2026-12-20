@@ -3969,8 +3969,8 @@ function card(c,owner = false) {
   return `
     <article class="card" data-character-card-id="${e(c.id)}">
       <div class="card-image">
-        <button class="image-button" data-action="detail" data-id="${e(c.id)}"
-                aria-label="查看${e(c.name)}">
+        <button class="image-button" data-action="${c.aiGeneratedDraft?'edit-character':'detail'}" data-id="${e(c.id)}"
+                aria-label="${c.aiGeneratedDraft?'查看並修改草稿':'查看'+e(c.name)}">
           ${c.avatarVideoPath ? `<video data-character-video="${e(c.avatarVideoPath)}" poster="${e(safeImage(c.image))}" autoplay muted loop playsinline preload="none" aria-label="${e(c.name)}影片預覽"></video>` : `<img src="${e(safeImage(c.image))}" ${c.primaryIllustrationPath ? 'data-character-illustration-path="'+e(c.primaryIllustrationPath)+'"' : ''} ${c.cloudPublic===true&&!c.owner&&c.publicIllustrationsLoaded!==true ? 'data-character-primary-illustration="'+e(c.id)+'"' : ''} alt="${e(c.name)}" loading="lazy">`}
         </button>
         ${c.deletedAt ? '' : `<span class="card-chat-count" data-character-turn-count="${e(c.id)}" aria-label="對話回合數 ${e(initialTurnCount)}" title="對話回合數">
@@ -3980,7 +3980,7 @@ function card(c,owner = false) {
         <button class="heart ${favorite ? 'on' : ''}" data-action="favorite"
                 data-id="${e(c.id)}" aria-label="切換喜愛角色"
                 aria-pressed="${favorite}">♥</button>
-        <button class="card-chat" data-action="start-chat" data-id="${e(c.id)}">開始聊天</button>
+        ${c.aiGeneratedDraft?'<button class="card-chat" data-action="edit-character" data-id="'+e(c.id)+'">查看／修改草稿</button>':'<button class="card-chat" data-action="start-chat" data-id="'+e(c.id)+'">開始聊天</button>'}
       </div>
       <div class="card-body">
         <h3>${e(c.name)}</h3>
