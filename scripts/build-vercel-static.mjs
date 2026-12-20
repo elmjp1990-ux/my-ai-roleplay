@@ -92,6 +92,7 @@ const runtimeFiles = [
   'group-author-forms.css',
   'group-wizard.css',
   'character-illustration-gallery.css',
+  'ai-generated-character-images.css',
   'chat-composer-states.css',
   'city-map-ui.css',
   'city-location-panel.css',
