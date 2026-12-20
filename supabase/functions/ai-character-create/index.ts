@@ -33,20 +33,35 @@ Deno.serve(async(req)=>{
   let character:Record<string,unknown>;try{character=row(JSON.parse(result.result.text));}catch{throw new Error("AI 回傳格式不是有效 JSON。");}
   if(!text(character.name,25)||!text(character.intro,2000)||!text(character.opening,3000))throw new Error("AI 生成資料缺少角色名稱、公開介紹或開場白。");
   character.name=name;
-  let images:string[]=[];
+  const characterId=uuid();
+  let images:Array<{path:string,url:string}>=[];
+  let uploadedImagePaths:string[]=[];
   if(imageCount>0){
    try{
-    const imagePrompt=`Create ${imageCount} separate premium POYOZZ character portrait illustrations. Match POYOZZ's existing scene-art direction: refined Korean-style semi-realistic anime illustration with luxurious detailed painterly rendering (high-end Korean webtoon/game character art), polished thick-paint brushwork and layered soft shading, dimensional facial features and expressive eyes, beautifully rendered hair strands and fabric textures, cinematic soft lighting, subtle atmospheric depth, elegant romantic mood, rich but harmonious colors, high visual finish. The portrait must feel like it belongs to the same visual world as POYOZZ scene illustrations, not a different art style. Character name: ${name}. Background and personality: ${text(character.intro,700)}. Appearance and outfit: ${text(row(character.personality_profile).appearance,500)}. Maintain consistent character identity and story details. Vertical 3:4 composition, refined upper-body/three-quarter portrait, attractive natural pose, clean softly atmospheric background. Adult character only. Avoid flat cel-shading, chibi, simplistic anime, cartoon outlines, western comic style, photorealistic photography, rough sketch, low-detail rendering, text, watermark, collage, multiple panels.`;
-    const imageResponse=await fetch("https://openrouter.ai/api/v1/images",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","X-Title":"POYOZZ"},body:JSON.stringify({model:"openai/gpt-image-2.6-flare",prompt:imagePrompt,n:imageCount,aspect_ratio:"3:4",output_format:"png"}),signal:AbortSignal.timeout(120000)});
+    const imagePrompt='Create '+imageCount+' separate premium POYOZZ character portrait illustrations. Match POYOZZ existing scene-art direction: refined Korean-style semi-realistic anime illustration with luxurious detailed painterly rendering, polished thick-paint brushwork and layered soft shading, dimensional facial features and expressive eyes, beautifully rendered hair and fabric textures, cinematic soft lighting, subtle atmospheric depth, elegant romantic mood, rich harmonious colors. Same visual world as POYOZZ scene illustrations. Character name: '+name+'. Background and personality: '+text(character.intro,700)+'. Appearance and outfit: '+text(row(character.personality_profile).appearance,500)+'. Maintain identity and story details. Vertical 3:4 composition, refined upper-body portrait, clean softly atmospheric background. Adult character only. Avoid flat cel-shading, chibi, simplistic anime, cartoon, western comic, photorealistic photography, rough sketch, low detail, text, watermark, collage.';
+    const imageResponse=await fetch('https://openrouter.ai/api/v1/images',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json','X-Title':'POYOZZ'},body:JSON.stringify({model:'openai/gpt-image-2.6-flare',prompt:imagePrompt,n:imageCount,aspect_ratio:'3:4',output_format:'png'}),signal:AbortSignal.timeout(120000)});
     const imagePayload=row(await imageResponse.json());
-    if(!imageResponse.ok)throw new Error("image_provider_http_"+imageResponse.status);
+    if(!imageResponse.ok)throw new Error('image_provider_http_'+imageResponse.status);
     const imageRows=Array.isArray(imagePayload.data)?imagePayload.data:[];
-    images=imageRows.map(v=>text(row(v).b64_json,4_000_000)).filter(Boolean).map(v=>"data:image/png;base64,"+v).slice(0,imageCount);
-    if(images.length!==imageCount)throw new Error("image_output_incomplete");
-   }catch(error){await refund(true);images=[];console.warn("ai_character_image_generation_failed",String(error));}
+    const encoded=imageRows.map(v=>text(row(v).b64_json,4000000)).filter(Boolean).slice(0,imageCount);
+    if(encoded.length!==imageCount)throw new Error('image_output_incomplete');
+    for(const b64 of encoded){
+      const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+      const path=user.id+'/'+characterId+'/'+uuid()+'.png';
+      const {error:uploadError}=await admin.storage.from('character-illustrations').upload(path,bytes,{upsert:false,contentType:'image/png',cacheControl:'3600'});
+      if(uploadError)throw new Error('generated_image_storage_upload_failed:'+uploadError.message);
+      uploadedImagePaths.push(path);
+      const {data:signed,error:signedError}=await admin.storage.from('character-illustrations').createSignedUrl(path,604800);
+      if(signedError||!signed?.signedUrl)throw new Error('generated_image_signed_url_failed');
+      images.push({path,url:signed.signedUrl});
+    }
+   }catch(error){
+    if(uploadedImagePaths.length)await admin.storage.from('character-illustrations').remove(uploadedImagePaths);
+    await refund(true);images=[];console.warn('ai_character_image_generation_failed',String(error));
+   }
   }
   const {error:completeError}=await admin.rpc("complete_ai_character_creation",{p_user_id:user.id,p_request_id:requestId});
   if(completeError)throw new Error("AI 已完成但扣款結算驗證失敗，請聯絡客服："+completeError.message);
-  return json({character,images,cost:30+(images.length===imageCount?imageCount*4:0),image_generation_failed:imageCount>0&&images.length===0});
+  return json({character,character_id:characterId,images,cost:30+(images.length===imageCount?imageCount*4:0),image_generation_failed:imageCount>0&&images.length===0});
  }catch(error){if(charged)await refund(false);return json({error:text(error instanceof Error?error.message:"ai_character_creation_failed",500)},500);}
 });
