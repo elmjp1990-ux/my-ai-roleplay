@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
+import { putR2Object, signR2ReadUrl, deleteR2Object } from "../_shared/r2-memory-storage.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
@@ -47,16 +48,15 @@ Deno.serve(async(req)=>{
     if(encoded.length!==imageCount)throw new Error('image_output_incomplete');
     for(const b64 of encoded){
       const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
-      const path=user.id+'/'+characterId+'/'+uuid()+'.png';
-      const {error:uploadError}=await admin.storage.from('character-illustrations').upload(path,bytes,{upsert:false,contentType:'image/png',cacheControl:'3600'});
-      if(uploadError)throw new Error('generated_image_storage_upload_failed:'+uploadError.message);
+      const path='ai-character-illustrations/'+user.id+'/'+characterId+'/'+uuid()+'.png';
+      await putR2Object(path,bytes,'image/png');
       uploadedImagePaths.push(path);
-      const {data:signed,error:signedError}=await admin.storage.from('character-illustrations').createSignedUrl(path,604800);
-      if(signedError||!signed?.signedUrl)throw new Error('generated_image_signed_url_failed');
-      images.push({path,url:signed.signedUrl});
+      const signedUrl=await signR2ReadUrl(path,604800);
+      if(!signedUrl)throw new Error('generated_image_signed_url_failed');
+      images.push({path,url:signedUrl});
     }
    }catch(error){
-    if(uploadedImagePaths.length)await admin.storage.from('character-illustrations').remove(uploadedImagePaths);
+    if(uploadedImagePaths.length)await Promise.allSettled(uploadedImagePaths.map(path=>deleteR2Object(path)));
     await refund(true);images=[];console.warn('ai_character_image_generation_failed',String(error));
    }
   }
