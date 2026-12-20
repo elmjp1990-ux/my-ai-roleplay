@@ -43,7 +43,7 @@ Deno.serve(async(req)=>{
     const imagePayload=row(await imageResponse.json());
     if(!imageResponse.ok)throw new Error('image_provider_http_'+imageResponse.status);
     const imageRows=Array.isArray(imagePayload.data)?imagePayload.data:[];
-    const encoded=imageRows.map(v=>text(row(v).b64_json,4000000)).filter(Boolean).slice(0,imageCount);
+    const encoded=imageRows.map(v=>typeof row(v).b64_json==='string'?row(v).b64_json:'').filter(Boolean).slice(0,imageCount);
     if(encoded.length!==imageCount)throw new Error('image_output_incomplete');
     for(const b64 of encoded){
       const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
