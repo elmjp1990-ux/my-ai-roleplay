@@ -35,7 +35,7 @@ assert.match(billing,/FOR UPDATE/);
 assert.match(billing,/REVOKE ALL ON FUNCTION public\.begin_ai_character_creation/);
 assert.match(billing,/GRANT EXECUTE ON FUNCTION public\.begin_ai_character_creation\(uuid,uuid,integer\) TO service_role/);
 assert.match(app,/draftPrimaryIllustrationPath=generatedImages\[0\]\.path/);
-assert.match(app,/old\\?\\.id \\|\\| \\(draftCharacter\\?\\.aiGeneratedDraft \\?\\? draftCharacter\\.id : id\\(\\)\\)/);
+assert.ok(app.includes("id:old?.id || (draftCharacter?.aiGeneratedDraft ? draftCharacter.id : id()),name,"));
 assert.match(edge,/character-illustrations/);
 assert.match(edge,/createSignedUrl\(path,604800\)/);
 assert.match(edge,/character_id:characterId/);
