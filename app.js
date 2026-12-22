@@ -5480,7 +5480,7 @@ async function createStorySession(characterId, originMode, sourceEncounterSessio
   if (!saved) throw new Error('新故事已建立，但聊天室資料同步未完成；請勿重複建立，重新整理後再從「開始聊天」進入。');
   $('modal')?.close();
   go({page:'conversation',id:session.id});
-  toast(originMode==='encounter_snapshot'?'已承接上次相遇，並建立獨立的新故事。':'已建立全新故事；原本聊天室不會被覆蓋。');
+  if(originMode==='encounter_snapshot')toast('已承接上次相遇，並建立獨立的新故事。');
 }
 
 async function findExistingStoryChatSessionFallback(client,userId,characterId) {
