@@ -31,3 +31,11 @@ verify_jwt = false
 [functions.memory-album-r2]
 # User JWT is required; the handler additionally verifies the caller and chat ownership.
 verify_jwt = true
+
+[functions.ai-character-create]
+# Handler validates the caller's JWT and performs wallet billing through service-role RPCs.
+verify_jwt = false
+
+[functions.ai-character-image-delete]
+# Handler verifies the caller JWT and character ownership before deleting an image from R2.
+verify_jwt = false
