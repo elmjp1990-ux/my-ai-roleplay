@@ -11300,7 +11300,7 @@ document.addEventListener('click',async event => {
         const presets=Array.isArray(state.account?.personas)?state.account.personas:(Array.isArray(currentUser()?.personas)?currentUser().personas:[]);
         const selected=storyStartPersonaSelection==='__none__'?null:presets.find(item=>String(item.id)===String(storyStartPersonaSelection));
         if(storyStartPersonaSelection!=='__none__'&&!selected){toast('請選擇有效的人設，或選擇不套用人設。');break;}
-        const options=route.overlay?.options||{};
+        const options=route.overlay||{};
         const characterId=options.characterId,mode=options.mode,sourceId=options.sourceId||null,affinityMode=options.affinityMode==='independent'?'independent':'shared';
         if(!characterId||!['fresh_story','encounter_snapshot'].includes(mode)){toast('故事開始設定已失效，請重新操作。');break;}
         $('modal')?.close();storyStartPersonaSelection=null;
