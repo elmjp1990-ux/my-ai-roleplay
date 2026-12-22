@@ -28,7 +28,7 @@ create index if not exists ai_generation_cost_ledger_feature_created_idx
 create index if not exists ai_generation_cost_ledger_provider_request_idx
   on public.ai_generation_cost_ledger (provider_request_id)
   where provider_request_id is not null;
-create index if not exists ai_generation_cost_ledger_generation_idx
+create unique index if not exists ai_generation_cost_ledger_generation_uidx
   on public.ai_generation_cost_ledger (generation_id);
 
 alter table public.ai_generation_cost_ledger enable row level security;
