@@ -5558,6 +5558,24 @@ async function startChat(characterId) {
       }
       const loaded=await loadCloudSessionMessages(existingSessionId,{verifiedUser,refresh:true});
       if(!loaded)throw new Error('找到既有聊天室，但載入聊天內容失敗。請重新整理後再試。');
+      // 尚未輸入任何玩家訊息的故事仍處於開始設定階段。
+      // 每次重新從角色卡進入，都重新選擇是否承接相遇與玩家人設；
+      // 將舊的空白開場聊天室封存，避免既有設定被誤認為已正式開始。
+      if(!hasUserMessage(existing)){
+        existing.hidden=false;
+        existing.archived=true;
+        existing.archivedAt=Date.now();
+        persist();
+        const archivedSaved=await saveChatSessionSafely(existing);
+        if(!archivedSaved)throw new Error('尚未開始的聊天室封存同步失敗，請重新整理後再試。');
+        const {data:encounterRows,error:encounterError}=await client.rpc(
+          'get_latest_settled_encounter_session',{p_character_id:characterId}
+        );
+        if(encounterError)throw encounterError;
+        const latestEncounter=Array.isArray(encounterRows)?encounterRows[0]:encounterRows;
+        await openNewStoryDialog(characterId,latestEncounter||null);
+        return;
+      }
       existing.hidden=false;existing.archived=false;existing.archivedAt=null;
       persist();await saveChatSessionSafely(existing);
       go({page:'conversation',id:existing.id});return;
