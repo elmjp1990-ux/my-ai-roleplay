@@ -9688,7 +9688,7 @@ function renderModal(o) {
     refreshCustomTagPicker, setProfileImage: value => { profileImage = value; },
     safeImage, NAME_HELP, state, e, formatAccountDeletionDeadline,
     formatAccountDeletionPeriod, walletLedgerLoadError, timeText, $, visit,
-    groupPrototype, toast, personaPickerSelection, groupPersonaPickerSelection,
+    groupPrototype, toast, personaPickerSelection, storyStartPersonaSelection, groupPersonaPickerSelection,
     key: o?.id || null, loadGroupDiaryMemories, isLatestEditableChatMessage, formatMessage,
     renderArchives, renderArchive
   });
