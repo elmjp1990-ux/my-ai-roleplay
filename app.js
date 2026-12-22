@@ -10566,7 +10566,6 @@ document.addEventListener('click',async event => {
         if(mode==='encounter_snapshot'&&!isUuid(sourceId)){toast('找不到可承接的相遇紀錄。');break;}
         storyStartPersonaSelection=null;
         openModal('story-persona-picker',{characterId,mode,sourceId,affinityMode});
-        catch(error){console.error('建立新故事失敗：',error);toast(error?.message||'新故事建立失敗，請稍後再試。');}
         break;
       }
       case 'start-encounter': {
