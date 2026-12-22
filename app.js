@@ -4943,11 +4943,14 @@ function startEditor(c = null) {
   draftIllustrations = [];
   if(c?.aiGeneratedDraft&&Array.isArray(c.aiGeneratedImages))draftCharacter.aiGeneratedImages=clone(c.aiGeneratedImages);
   draftPrimaryIllustrationPath = '';
-  editorIllustrationHydration = {characterId:c?.id||null,status:'idle',promise:null,error:null};
+  editorIllustrationHydration = {characterId:c?.id||null,status:c?.aiGeneratedDraft?'loaded':'idle',promise:null,error:null};
   draftVideoFile = null;
   draftVideoPath = c?.avatarVideoPath || '';
+  draftPrimaryIllustrationPath = c?.primaryIllustrationPath || '';
   if(draftVideoPreviewUrl){URL.revokeObjectURL(draftVideoPreviewUrl);draftVideoPreviewUrl='';}
-  if(c?.id)editorCloudRefreshController.start(c.id);
+  // AI-generated characters are local, unsaved drafts. Their UUID is reserved by
+  // the creation endpoint but no `characters` row exists until the author saves.
+  if(c?.id&&!c?.aiGeneratedDraft)editorCloudRefreshController.start(c.id);
   visit('editor',c?.id);
 }
 async function hydrateCharacterIllustrationsIntoEditor(characterId) {
@@ -4999,7 +5002,9 @@ function renderAIGeneratedImagesGallery(items=[],primaryUrl=''){
   }).join('');
 }
 function renderEditor() {
-  if(route.id){
+  const routeCharacter=state.characters.find(c=>c.id===route.id)||draftCharacter;
+  const isAiGeneratedDraft=routeCharacter?.aiGeneratedDraft===true;
+  if(route.id&&!isAiGeneratedDraft){
     const cloudState=editorCloudRefreshController.getState();
     const cloudMarkup=cloudState.characterId===route.id
       ?window.PoyozzCharacterEditorCloud.renderEditorCloudStatus(cloudState,e):'';
@@ -5123,12 +5128,12 @@ function renderEditor() {
         </div>
       </form>
     </div>`;
-  if (route.id) {
+  if (route.id && !c.aiGeneratedDraft) {
     const scheduleField=$('view')?.querySelector('textarea[name="encounterScheduleDescription"]');
     if (scheduleField && savedDraft && Object.prototype.hasOwnProperty.call(savedDraft,'encounterScheduleDescription')) scheduleField.dataset.scheduleHydrated='true';
     else if (scheduleField) void loadEncounterScheduleDescriptionIntoEditor(route.id).catch(error=>{console.warn('角色日程載入失敗：',error);toast(error.message);});
   }
-  if (route.id && (editorIllustrationHydration.characterId!==route.id || editorIllustrationHydration.status==='idle')) {
+  if (route.id && !c.aiGeneratedDraft && (editorIllustrationHydration.characterId!==route.id || editorIllustrationHydration.status==='idle')) {
     const characterId=route.id;
     editorIllustrationHydration={characterId,status:'loading',promise:null,error:null};
     const promise=hydrateCharacterIllustrationsIntoEditor(characterId);
