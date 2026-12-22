@@ -2203,6 +2203,7 @@ const ENCOUNTER_CONTINUE_SENTINEL = GROUP_CONTINUE_SENTINEL;
 const ENCOUNTER_DISCOVERY_SENTINEL = '[POYOZZ_ENCOUNTER_DISCOVERY_EVENT]';
 const encounterDiaryDisplayText = value => String(value||'').replaceAll(ENCOUNTER_DISCOVERY_SENTINEL,'等他發現你').replaceAll(GROUP_CONTINUE_SENTINEL,'').trim();
 let personaPickerSelection = null;
+let storyStartPersonaSelection = null;
 let groupPersonaPickerSelection = null;
 let groupPrototype = {step:1,draft:{name:'',world:'',mode:'shared',scenes:[{name:'初始相遇',description:''}],memberIds:[],playerName:'',playerPersona:'',worldCharacterId:''},active:null,turn:0,messages:[],groups:[],groupPreviews:{},groupMembers:{},groupsLoaded:false,loadingGroups:false,loading:false,sending:false,pendingRequest:null,ownerUid:null,formError:'',loadError:'',openError:'',failedGroupId:null,openRequestId:0,groupListOffset:0,groupListHasMore:false,groupPinnedLoaded:false,groupPinnedOffset:0,groupPinnedHasMore:null,groupListObserver:null,historyCursor:null,historyHasMore:false,historyLoading:false,historyError:'',historyScrollAnchor:null};
 let chatSessionListPager = {...window.PoyozzListPagination.createState('chatSessions'),ownerUid:null,pinnedLoaded:false,pinnedOffset:0,pinnedHasMore:null,initialLoaded:false};
@@ -5404,7 +5405,7 @@ async function openNewStoryDialog(characterId, latest = null) {
   showDialog('選擇故事開始方式', '<p class="small muted">新故事會建立獨立聊天室。好感度可預設與相遇共用，或選擇只在本故事累積。</p><div class="stack" style="gap:12px;margin-top:14px">'+(latest?.session_id?choices('encounter_snapshot',latest.session_id,'承接相遇','承接最近一次相遇：'+e(window.PoyozzAffinityUI?.labels?.[latest.relationship_stage]||'相遇日記')+'，並帶入已保存的關係記憶。'):'<div class="profile-setting" aria-disabled="true" style="opacity:.55;cursor:not-allowed"><span><strong>承接相遇</strong><small>目前沒有已結算的相遇紀錄，暫時無法承接。</small></span><span>—</span></div>')+choices('fresh_story',null,'開啟全新故事','從初次見面開始，初始好感度為 0。')+'</div>');
 }
 
-async function createStorySession(characterId, originMode, sourceEncounterSessionId = null, affinityMode = 'shared') {
+async function createStorySession(characterId, originMode, sourceEncounterSessionId = null, affinityMode = 'shared', selectedPersona = null) {
   const character = state.characters.find(item => item.id === characterId);
   if (!accessible(character)) throw new Error('此角色目前無法開啟新故事。');
   const client = window.mySupabase;
@@ -5465,7 +5466,11 @@ async function createStorySession(characterId, originMode, sourceEncounterSessio
     storyAffinity:Number(relationship.affinity || 0),
     storyRelationshipStage:relationship.relationship_stage,
     storyRelationshipStatus:relationship.relationship_status || 'single',
-    storyImportedMemories:Array.isArray(relationship.imported_memories) ? relationship.imported_memories : []
+    storyImportedMemories:Array.isArray(relationship.imported_memories) ? relationship.imported_memories : [],
+    persona:String(selectedPersona?.text||''),
+    personaCustom:!!selectedPersona,
+    personaPresetId:selectedPersona?.id||null,
+    personaPresetName:String(selectedPersona?.name||'')
   });
   session.hidden=false;
   persist();
@@ -10559,8 +10564,8 @@ document.addEventListener('click',async event => {
         if(!['fresh_story','encounter_snapshot'].includes(mode))break;
         const affinityMode=button.dataset.affinityMode==='independent'?'independent':'shared';
         if(mode==='encounter_snapshot'&&!isUuid(sourceId)){toast('找不到可承接的相遇紀錄。');break;}
-        $('modal')?.close();
-        try{await createStorySession(characterId,mode,sourceId,affinityMode);}
+        storyStartPersonaSelection=null;
+        openModal('story-persona-picker',{characterId,mode,sourceId,affinityMode});
         catch(error){console.error('建立新故事失敗：',error);toast(error?.message||'新故事建立失敗，請稍後再試。');}
         break;
       }
@@ -11286,6 +11291,23 @@ document.addEventListener('click',async event => {
       case 'persona-edit':openModal('personas',{editId:key});break;
       case 'persona-choose':personaPickerSelection=null;openModal('persona-picker');break;
       case 'group-persona-choose':groupPersonaPickerSelection=null;openModal('group-persona-picker');break;
+      case 'story-start-persona-select': {
+        storyStartPersonaSelection=key||'__none__';
+        render();
+        break;
+      }
+      case 'story-start-persona-apply': {
+        const presets=Array.isArray(state.account?.personas)?state.account.personas:(Array.isArray(currentUser()?.personas)?currentUser().personas:[]);
+        const selected=storyStartPersonaSelection==='__none__'?null:presets.find(item=>String(item.id)===String(storyStartPersonaSelection));
+        if(storyStartPersonaSelection!=='__none__'&&!selected){toast('請選擇有效的人設，或選擇不套用人設。');break;}
+        const options=route.overlay?.options||{};
+        const characterId=options.characterId,mode=options.mode,sourceId=options.sourceId||null,affinityMode=options.affinityMode==='independent'?'independent':'shared';
+        if(!characterId||!['fresh_story','encounter_snapshot'].includes(mode)){toast('故事開始設定已失效，請重新操作。');break;}
+        $('modal')?.close();storyStartPersonaSelection=null;
+        try{await createStorySession(characterId,mode,sourceId,affinityMode,selected);}
+        catch(error){console.error('建立新故事失敗：',error);toast(error?.message||'新故事建立失敗，請稍後再試。');}
+        break;
+      }
       case 'persona-picker-select': {
         if (!key) { toast('找不到這組人設，請重新整理後再試。'); break; }
         personaPickerSelection=key;
