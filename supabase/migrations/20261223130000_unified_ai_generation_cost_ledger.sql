@@ -38,4 +38,19 @@ grant select, insert, update, delete on table public.ai_generation_cost_ledger t
 comment on table public.ai_generation_cost_ledger is
   'Unified provider-request cost telemetry. One row per actual AI call; null cost means unknown, never assumed zero.';
 
+-- Bring forward existing token/cost telemetry without deleting its legacy memory references.
+insert into public.ai_generation_cost_ledger (
+  generation_id, feature_type, user_id, provider, model, provider_request_id,
+  input_tokens, output_tokens, total_tokens, cost_usd, status, billing_status,
+  created_at, completed_at, metadata
+)
+select u.id, left(u.generation_type,80), u.user_id, u.provider, u.model, u.gateway_request_id,
+  u.prompt_tokens, u.completion_tokens, u.total_tokens, u.cost_usd,
+  case when u.status = 'completed' then 'success' else 'failed' end,
+  case when u.cost_usd is not null then 'confirmed' else 'pending' end,
+  u.created_at, coalesce(u.processed_at,u.created_at),
+  jsonb_build_object('legacy_table','ai_model_usage','legacy_status',u.status)
+from public.ai_model_usage u
+on conflict (generation_id) do nothing;
+
 commit;
