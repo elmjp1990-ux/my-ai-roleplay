@@ -221,6 +221,12 @@ ${p.isDefault ? '<div class="small" style="color:var(--primary);font-weight:700;
       })();
       break;
     }
+    case 'story-persona-picker': {
+      const personas=Array.isArray(state.account?.personas)?state.account.personas:(Array.isArray(currentUser()?.personas)?currentUser().personas:[]);
+      const selectedId=storyStartPersonaSelection;
+      showDialog('選擇玩家人設',`<div class="stack"><p class="small muted">進入角色聊天前，選擇這段故事使用的玩家人設。此選擇只套用於新建立的故事聊天室，不會修改已保存的人設。</p><button type="button" data-action="personas">人設管理／新增人設</button><div class="ledger-scroll" style="max-height:min(50dvh,420px)"><button type="button" data-action="story-start-persona-select" data-id="__none__" aria-pressed="${selectedId==='__none__'}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:12px;border:${selectedId==='__none__'?'2px solid var(--primary)':'1px solid var(--border)'};border-radius:10px;background:${selectedId==='__none__'?'var(--soft)':'var(--panel)'}"><strong>不套用人設</strong><span class="small muted" style="display:block;margin-top:5px">以玩家預設身分開始這段故事</span></button>${personas.slice().sort((a,b)=>Number(!!b.isDefault)-Number(!!a.isDefault)).map(p=>`<button type="button" data-action="story-start-persona-select" data-id="${e(p.id)}" aria-pressed="${String(selectedId)===String(p.id)}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:12px;border:${String(selectedId)===String(p.id)?'2px solid var(--primary)':'1px solid var(--border)'};border-radius:10px;background:${String(selectedId)===String(p.id)?'var(--soft)':'var(--panel)'}"><strong>${e(p.name)}</strong>${p.isDefault?'<span class="small" style="display:block;color:var(--primary)">預設人設</span>':''}<span class="small muted" style="display:block;white-space:pre-wrap;margin-top:5px">${e(p.text)}</span></button>`).join('')||'<div class="empty">目前沒有儲存的人設，可選擇不套用或先新增。</div>'}</div><button type="button" class="persona-picker-apply" data-action="story-start-persona-apply" ${selectedId==null?'disabled':''}>確認人設並開始聊天</button></div>`);
+      break;
+    }
     case 'persona-picker': {
       const personas=Array.isArray(state.account?.personas)?state.account.personas:(Array.isArray(currentUser()?.personas)?currentUser().personas:[]);
       const selectedId=personaPickerSelection;
