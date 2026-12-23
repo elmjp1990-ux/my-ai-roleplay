@@ -122,6 +122,9 @@ test('ambiguous chat turns can be self-unlocked while retaining backend reconcil
   assert.match(appHtml,/s\.unresolvedTurns=Array\.isArray\(savedData\.unresolvedTurns\)/);
   assert.match(appHtml,/data-action="chat-pending-unlock">先繼續聊天/);
   assert.match(appHtml,/case 'chat-pending-unlock':[\s\S]*?await unlockAmbiguousChatTurn\(s\)/);
+  assert.match(appHtml,/function showAmbiguousChatTurnDialog\(\)/);
+  assert.match(appHtml,/if \(result\?\.status !== 'settled' \|\| invokeError\)[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
+  assert.match(appHtml,/扣款狀態已回報成功，但回覆資料尚待確認[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
   assert.match(unlockSource,/不會自動再次生成或重複扣款/);
 });
 
