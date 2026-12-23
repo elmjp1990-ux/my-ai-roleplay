@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { deleteR2Object, getR2Object, putR2Object } from "../_shared/r2-memory-storage.ts";
+import { recordAiGenerationCost } from "../_shared/ai-generation-cost-ledger.ts";
+import { recordAiGenerationRaw } from "../_shared/ai-generation-raw-records.ts";
 
 const headers = { "Content-Type": "application/json" };
 const models = ["openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.6-flare"];
@@ -213,6 +215,8 @@ async function runOne(admin: any) {
     if (!apiKey) throw new Error("openrouter_key_missing");
     const prompt = await buildPrompt(admin, job);
     const body: Record<string, unknown> = { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1, response_format: "b64_json" };
+    const aiGenerationId = crypto.randomUUID();
+    let aiProviderRecordWritten = false;
     if (job.user_reference_path) {
       const referencePath = String(job.user_reference_path);
       if (referencePath.startsWith("https://")) {
@@ -224,6 +228,7 @@ async function runOne(admin: any) {
       }
     }
     stage = "provider_request";
+    const providerStartedAt = Date.now();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 135_000);
     let payload: Record<string, unknown>;
@@ -241,6 +246,12 @@ async function runOne(admin: any) {
       }
       stage = "provider_response";
       payload = asRow(await response.json().catch(() => ({})));
+      const imageArchivePayload = { ...payload, data: Array.isArray(payload.data) ? payload.data.map((item: unknown) => { const row = asRow(item); const { b64_json, ...safeFields } = row; return safeFields; }) : payload.data };
+      await Promise.all([
+        recordAiGenerationCost(admin, { generationId: aiGenerationId, featureType: "memory_photo_generation", userId: job.owner_id, provider: asText(payload.provider) || "openrouter", model, providerRequestId: response.headers.get("x-request-id") || asText(payload.id) || requestId, inputTokens: asRow(payload.usage).prompt_tokens as number | null, outputTokens: asRow(payload.usage).completion_tokens as number | null, totalTokens: asRow(payload.usage).total_tokens as number | null, costUsd: asRow(payload.usage).cost as number | null, status: response.ok ? "success" : "failed", billingStatus: asRow(payload.usage).cost == null ? "pending" : "confirmed", durationMs: Date.now() - providerStartedAt, errorCode: response.ok ? null : "image_provider_http_" + response.status, metadata: { response_format: "b64_json", job_id: requestId, http_status: response.status } }),
+        recordAiGenerationRaw(admin, { generationId: aiGenerationId, featureType: "memory_photo_generation", userId: job.owner_id, provider: asText(payload.provider) || "openrouter", model, providerRequestId: response.headers.get("x-request-id") || asText(payload.id) || requestId, requestPrompt: prompt, rawResponseBody: JSON.stringify(imageArchivePayload), status: response.ok ? "success" : "failed", errorCode: response.ok ? null : "image_provider_http_" + response.status }),
+      ]);
+      aiProviderRecordWritten = true;
       if (!response.ok) {
         const providerError = asRow(payload.error);
         throw new Error("image_provider_error:" + response.status + ":" + asText(providerError.message || providerError.code, 180));
@@ -295,6 +306,16 @@ async function runOne(admin: any) {
     await cleanupTemporaryReference(admin,job);
     return { processed: true, status: "succeeded", request_id: requestId, model, image_bytes: bytes.byteLength, cost_usd: cost };
   } catch (error) {
+    if (stage === "provider_request" && !aiProviderRecordWritten) {
+      const errorName = error instanceof Error ? error.name : "";
+      const timeoutError = errorName === "AbortError";
+      const failureCode = timeoutError ? "provider_timeout" : "image_provider_transport_or_request_failed";
+      await Promise.all([
+        recordAiGenerationCost(admin, { generationId: aiGenerationId, featureType: "memory_photo_generation", userId: job.owner_id, provider: "openrouter", model: model || "unknown", status: timeoutError ? "timeout" : "failed", billingStatus: "pending", durationMs: Date.now() - providerStartedAt, errorCode: failureCode, metadata: { response_received: false, job_id: requestId } }),
+        recordAiGenerationRaw(admin, { generationId: aiGenerationId, featureType: "memory_photo_generation", userId: job.owner_id, provider: "openrouter", model: model || "unknown", requestPrompt: prompt, status: timeoutError ? "timeout" : "failed", errorCode: failureCode }),
+      ]);
+      aiProviderRecordWritten = true;
+    }
     const errorName = error instanceof Error ? error.name : "";
     const message = (error instanceof Error ? error.message : "unknown_worker_error").slice(0, 240);
     const retry = modelIndex === 0 && (
