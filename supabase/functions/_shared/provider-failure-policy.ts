@@ -1,32 +1,16 @@
 import type { AiProviderResult } from "./ai-provider-result.ts";
 
-export type ProviderFailureAction = "retry_same_turn" | "refund" | "reconcile";
-
 /**
- * Decide what is safe after a provider did not return usable text.
- * Only an explicit HTTP 429 is treated as a confirmed non-generation response.
- * Timeouts, retryable errors, and empty HTTP-200 output remain ambiguous:
- * do not refund or issue another billable generation request automatically.
+ * A provider returned an explicit error or unusable output, so no character
+ * reply can be delivered from this attempt. Try the idempotent wallet refund;
+ * the database refuses it if the exact assistant reply was already persisted.
+ * Transport exceptions are handled separately and use the same guarded refund.
  */
+export type ProviderFailureAction = "refund";
+
 export function classifyProviderFailure(
-  result: Extract<AiProviderResult, { kind: "provider_error" | "empty_output" }>,
-  httpStatus: number,
+  _result: Extract<AiProviderResult, { kind: "provider_error" | "empty_output" }>,
+  _httpStatus: number,
 ): ProviderFailureAction {
-  if (result.kind === "provider_error" && httpStatus === 429) {
-    return "retry_same_turn";
-  }
-
-  if (result.kind === "empty_output") {
-    return "reconcile";
-  }
-
-  if (result.retryable) {
-    return "reconcile";
-  }
-
-  if (httpStatus >= 400 && httpStatus < 500) {
-    return "refund";
-  }
-
-  return "reconcile";
+  return "refund";
 }
