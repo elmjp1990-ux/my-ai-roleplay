@@ -93,6 +93,7 @@ async function generateMemorySummary(
     timeoutMs: 45_000,
     temperature: 0.2,
     responseFormat: { type: "json_object" },
+    telemetryAdmin: admin, telemetryUserId: userId, telemetryFeatureType: "memory_summary",
   });
   const usage = usageSnapshot(response.usage);
   const priorUsage = usageSnapshot({
