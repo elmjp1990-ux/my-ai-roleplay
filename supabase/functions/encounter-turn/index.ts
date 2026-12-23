@@ -631,7 +631,8 @@ Deno.serve(async (request) => {
     const walletFailureCode = providerResult.kind === "provider_error" &&
       (providerResponse.httpStatus === 408 || providerResponse.httpStatus === 429 || providerResponse.httpStatus >= 500)
       ? "provider_http_" + providerResponse.httpStatus
-      : providerResult.kind === "empty_output" ? "empty_output" : failureCode;
+      : providerResult.kind === "empty_output" ? "empty_output"
+      : providerResult.kind === "provider_error" ? "provider_request_rejected" : failureCode;
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "provider_response_diagnostic",
       stage: "provider_response", error_code: failureCode,
