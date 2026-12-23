@@ -729,54 +729,41 @@ Deno.serve(async (request) => {
   if (providerResult.kind === "provider_error" || providerResult.kind === "empty_output") {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response", failureCode: providerResult.kind === "provider_error" ? providerResult.code : "empty_output" });
     const failureAction = classifyProviderFailure(providerResult, providerResponse.httpStatus);
-
-    if (failureAction === "refund") {
-      // Refund the reserved in-app charge whenever no reply was delivered.
-      // refund_chat_turn refuses the refund if the exact assistant reply is already persisted.
-      const failureCode = providerResult.kind === "provider_error" ? providerResult.code : "empty_output";
-      const { data: refunded, error: refundError } = await admin.rpc("refund_chat_turn", {
-        p_user_id: user.id,
-        p_turn_id: turnId,
-        p_assistant_message_id: assistantMessageId,
-        p_failure_code: failureCode,
-      });
-      if (!refundError) {
-        const refundResult = Array.isArray(refunded) ? refunded[0] : refunded;
-        if (refundResult?.status === "refunded") {
-          await admin.from("chat_turn_events").insert({
-            turn_id: turnId, user_id: user.id, event_type: "refunded",
-            stage: "provider_response", error_code: failureCode,
-          });
-          return json({
-            status: "provider_error_refunded",
-            error: providerResult.kind === "provider_error" ? providerResult.code : "empty_output",
-            balance: {
-              silver_coins: refundResult.balance_silver,
-              diamonds: refundResult.balance_diamonds,
-            },
-          }, 200);
-        }
-      }
-      await admin.from("chat_turn_events").insert({
-        turn_id: turnId, user_id: user.id, event_type: "needs_reconciliation",
-        stage: "provider_response_refund", error_code: "provider_error_refund_unknown",
-      });
-      return json({ status: "needs_reconciliation", error: "provider_error_refund_unknown", retryAllowed: false }, 503);
+    if (failureAction !== "refund") {
+      return json({ status: "needs_reconciliation", error: "provider_failure_policy_unresolved", retryAllowed: false }, 503);
     }
 
-    // Empty output, timeouts, retryable 4xx/5xx, and unknown outcomes may
-    // still have incurred provider work. Keep the reservation locked and
-    // require reconciliation; never issue a second generation automatically.
+    // Refund the reserved in-app charge whenever no reply was delivered.
+    // refund_chat_turn refuses the refund if the exact assistant reply is already persisted.
+    const failureCode = providerResult.kind === "provider_error" ? providerResult.code : "empty_output";
+    const { data: refunded, error: refundError } = await admin.rpc("refund_chat_turn", {
+      p_user_id: user.id,
+      p_turn_id: turnId,
+      p_assistant_message_id: assistantMessageId,
+      p_failure_code: failureCode,
+    });
+    if (!refundError) {
+      const refundResult = Array.isArray(refunded) ? refunded[0] : refunded;
+      if (refundResult?.status === "refunded") {
+        await admin.from("chat_turn_events").insert({
+          turn_id: turnId, user_id: user.id, event_type: "refunded",
+          stage: "provider_response", error_code: failureCode,
+        });
+        return json({
+          status: "provider_error_refunded",
+          error: failureCode,
+          balance: {
+            silver_coins: refundResult.balance_silver,
+            diamonds: refundResult.balance_diamonds,
+          },
+        }, 200);
+      }
+    }
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "needs_reconciliation",
-      stage: "provider_response",
-      error_code: providerResult.kind === "provider_error" ? providerResult.code : "empty_output",
+      stage: "provider_response_refund", error_code: "provider_error_refund_unknown",
     });
-    return json({
-      status: "needs_reconciliation",
-      error: providerResult.kind === "provider_error" ? providerResult.code : "empty_output",
-      retryAllowed: false,
-    }, 503);
+    return json({ status: "needs_reconciliation", error: "provider_error_refund_unknown", retryAllowed: false }, 503);
   }
 
   const turnEnvelope = parseStoryTurnEnvelope(providerResult.text, {
