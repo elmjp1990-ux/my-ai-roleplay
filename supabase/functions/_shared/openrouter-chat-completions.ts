@@ -96,7 +96,7 @@ async function requestFromProvider(
     if (options.responseFormat) body.response_format = options.responseFormat;
 
     const generationId = crypto.randomUUID();
-    const requestPrompt = options.messages.map((message) => message.role.toUpperCase() + ":\\n" + message.content).join("\\n\\n");
+    const requestPrompt = options.messages.map((message) => message.role.toUpperCase() + ":\n" + message.content).join("\n\n");
     let response: Response;
     try {
       response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
