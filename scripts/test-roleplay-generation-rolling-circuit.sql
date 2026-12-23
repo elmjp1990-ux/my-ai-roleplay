@@ -60,8 +60,12 @@ BEGIN
      OR NOT public.is_roleplay_provider_failure('provider_http_503')
      OR NOT public.is_roleplay_provider_failure('provider_http_408')
      OR NOT public.is_roleplay_provider_failure('provider_http_429')
+     OR NOT public.is_roleplay_provider_failure('provider_http_500')
+     OR NOT public.is_roleplay_provider_failure('provider_http_503')
      OR NOT public.is_roleplay_provider_failure('invalid_encounter_envelope')
      OR public.is_roleplay_provider_failure('provider_http_400')
+     OR public.is_roleplay_provider_failure('provider_http_401')
+     OR public.is_roleplay_provider_failure('provider_http_499')
      OR public.is_roleplay_provider_failure('provider_content_rejected')
      OR public.is_roleplay_provider_failure('provider_request_rejected')
      OR public.is_roleplay_provider_failure('private_context_output_blocked') THEN
