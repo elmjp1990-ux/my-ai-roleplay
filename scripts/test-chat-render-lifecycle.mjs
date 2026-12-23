@@ -109,6 +109,31 @@ const memoryAlbum = fs.readFileSync(new URL('../memory-album.js', import.meta.ur
 const encounterScene = fs.readFileSync(new URL('../encounter-scene.js', import.meta.url), 'utf8');
 const roleplayGuidelines = fs.readFileSync(new URL('../supabase/functions/_shared/roleplay-response-guidelines.ts', import.meta.url), 'utf8');
 
+test('ambiguous chat turns can be self-unlocked while retaining backend reconciliation IDs', () => {
+  assert.match(appHtml,/async function unlockAmbiguousChatTurn\(s\)/);
+  const unlockStart=appHtml.indexOf('async function unlockAmbiguousChatTurn(s)');
+  const unlockEnd=appHtml.indexOf('async function runPendingChatTurn(s)',unlockStart);
+  const unlockSource=appHtml.slice(unlockStart,unlockEnd);
+  assert.match(unlockSource,/s\.unresolvedTurns=\[\.\.\.previousUnresolved/);
+  assert.match(unlockSource,/delete s\.pendingTurn/);
+  assert.match(unlockSource,/await saveChatSessionSafely\(s\)/);
+  assert.match(unlockSource,/if\(!saved\)[\s\S]*?s\.pendingTurn=previousPending/);
+  assert.match(appHtml,/unresolvedTurns:Array\.isArray\(s\.unresolvedTurns\)/);
+  assert.match(appHtml,/s\.unresolvedTurns=Array\.isArray\(savedData\.unresolvedTurns\)/);
+  const dialogStart=appHtml.indexOf('function showAmbiguousChatTurnDialog()');
+  const dialogEnd=appHtml.indexOf('async function unlockAmbiguousChatTurn(s)',dialogStart);
+  const dialogSource=appHtml.slice(dialogStart,dialogEnd);
+  assert.match(dialogSource,/data-action="chat-pending-unlock">知道了/);
+  assert.doesNotMatch(dialogSource,/reconciliation-dialog-close|稍後處理|先繼續聊天/);
+  assert.match(appHtml,/case 'chat-pending-unlock':[\s\S]*?await unlockAmbiguousChatTurn\(s\)/);
+  assert.match(appHtml,/function showAmbiguousChatTurnDialog\(\)/);
+  assert.match(appHtml,/if \(result\?\.status !== 'settled' \|\| invokeError\)[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
+  assert.match(appHtml,/if \(!reply\?\.id \|\| !String\(reply\.content \|\| ''\)\.trim\(\)\) \{[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
+  assert.match(unlockSource,/不會自動再次生成或重複扣款/);
+  assert.match(appHtml,/data-action="chat-refund-acknowledge">知道了/);
+  assert.match(appHtml,/case 'chat-refund-acknowledge':[\s\S]*?\$\('modal'\)\?\.close\(\)/);
+});
+
 test('persisted single-chat turns resume before UI rendering and remain independent of renderer failures', () => {
   const hydrationStart = appHtml.indexOf('// Start recovery before any UI rendering.');
   const conversationRender = appHtml.indexOf('if(snapshotRequested)renderConversation();', hydrationStart);

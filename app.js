@@ -2473,7 +2473,15 @@ function chatSessionData(s) {
     },
     pendingTurn:s.pendingTurn && isUuid(s.pendingTurn.turnId) && isUuid(s.pendingTurn.userMessageId) && isUuid(s.pendingTurn.assistantMessageId)
       ? {turnId:s.pendingTurn.turnId,userMessageId:s.pendingTurn.userMessageId,assistantMessageId:s.pendingTurn.assistantMessageId,createdAt:Number(s.pendingTurn.createdAt) || Date.now()}
-      : null
+      : null,
+    // User-bypassed ambiguous turns remain visible to the client for audit/reconciliation.
+    // Store IDs only; the authoritative wallet/provider outcome remains in backend records.
+    unresolvedTurns:Array.isArray(s.unresolvedTurns)?s.unresolvedTurns.filter(turn=>
+      isUuid(turn?.turnId)&&isUuid(turn?.userMessageId)&&isUuid(turn?.assistantMessageId)
+    ).slice(-20).map(turn=>({
+      turnId:turn.turnId,userMessageId:turn.userMessageId,assistantMessageId:turn.assistantMessageId,
+      createdAt:Number(turn.createdAt)||Date.now(),bypassedAt:Number(turn.bypassedAt)||Date.now()
+    })):[]
   };
 }
 async function saveChatSessionToCloud(s, options = {}) {
@@ -2544,6 +2552,9 @@ async function saveChatSessionToCloud(s, options = {}) {
       s.pendingTurn=savedData.pendingTurn&&isUuid(savedData.pendingTurn.turnId)&&isUuid(savedData.pendingTurn.userMessageId)&&isUuid(savedData.pendingTurn.assistantMessageId)
         ? {turnId:savedData.pendingTurn.turnId,userMessageId:savedData.pendingTurn.userMessageId,assistantMessageId:savedData.pendingTurn.assistantMessageId,createdAt:Number(savedData.pendingTurn.createdAt)||Date.now()}
         : null;
+      s.unresolvedTurns=Array.isArray(savedData.unresolvedTurns)?savedData.unresolvedTurns.filter(turn=>
+        isUuid(turn?.turnId)&&isUuid(turn?.userMessageId)&&isUuid(turn?.assistantMessageId)
+      ).slice(-20):[];
       if(s.cloudHasUserMessage==null&&typeof savedData.hasUserMessage==='boolean')s.cloudHasUserMessage=savedData.hasUserMessage;
       s.cloudSessionDataLoaded=true;
     }
@@ -2922,6 +2933,45 @@ async function recoverSettledPendingChatTurn(s, turn) {
   }
 }
 
+function showAmbiguousChatTurnDialog() {
+  showDialog('回覆狀態確認中', `
+    <div class="stack">
+      <p>這次請求的處理結果尚未確認，AI 可能已完成生成，但系統還沒有取得可核對的回覆紀錄。</p>
+      <p>系統已保留這次異常紀錄，避免重複生成或扣款。點擊「知道了」即可關閉提示並恢復聊天；這不代表舊回合已完成核對，系統仍會保留其紀錄供後續追蹤，也不會自動再次呼叫 AI。</p>
+      <div class="row end"><button type="button" class="primary" data-action="chat-pending-unlock">知道了</button></div>
+    </div>`);
+}
+
+async function unlockAmbiguousChatTurn(s) {
+  const turn=s?.pendingTurn;
+  const user=currentUser();
+  if(!s||!turn||!user||!window.mySupabase||s.cloudOwnerUid!==user.uid){
+    toast('目前無法安全解除這個回合，請重新載入聊天室後再試。');
+    return false;
+  }
+  const previousPending=s.pendingTurn;
+  const previousUnresolved=Array.isArray(s.unresolvedTurns)?s.unresolvedTurns.slice():[];
+  s.unresolvedTurns=[...previousUnresolved,{
+    turnId:turn.turnId,userMessageId:turn.userMessageId,assistantMessageId:turn.assistantMessageId,
+    createdAt:Number(turn.createdAt)||Date.now(),bypassedAt:Date.now()
+  }].slice(-20);
+  delete s.pendingTurn;
+  persist();
+  const saved=await saveChatSessionSafely(s);
+  if(!saved){
+    s.pendingTurn=previousPending;
+    s.unresolvedTurns=previousUnresolved;
+    persist();
+    renderMessages();
+    toast('解除狀態尚未同步到雲端，為避免聊天狀態不一致，暫時沒有解鎖。請確認網路後再試。');
+    return false;
+  }
+  $('modal')?.close();
+  renderMessages();
+  toast('已解除聊天室阻塞，可以繼續聊天。異常回合已保留追蹤，不會自動再次生成或重複扣款。');
+  return true;
+}
+
 async function runPendingChatTurn(s) {
   const turn = s?.pendingTurn;
   if (!turn || s.activeTurnInFlight || !currentUser() || !window.mySupabase) return;
@@ -3042,7 +3092,7 @@ async function executePendingChatTurn(s) {
       <div class="stack">
         <p>因內容限制因素，角色暫時無法生成回覆。</p>
         <p>本次生成失敗，未扣除銀幣或鑽石。請調整輸入內容後再試一次。</p>
-        <div class="row end"><button class="primary" data-action="back">知道了</button></div>
+        <div class="row end"><button class="primary" data-action="chat-refund-acknowledge">知道了</button></div>
       </div>`);
     return;
   }
@@ -3058,7 +3108,7 @@ async function executePendingChatTurn(s) {
       <div class="stack">
         <p>目前 AI 服務無法完成這次生成，本次未扣除銀幣或鑽石。</p>
         <p>你可以保留並修改原訊息，稍後再試。</p>
-        <div class="row end"><button class="primary" data-action="back">知道了</button></div>
+        <div class="row end"><button class="primary" data-action="chat-refund-acknowledge">知道了</button></div>
       </div>`);
     return;
   }
@@ -3074,7 +3124,12 @@ async function executePendingChatTurn(s) {
     await saveChatSessionSafely(s);
     await clearCloudPendingTurn(s);
     await refreshWalletBalance();
-    toast('這次回覆未能保存，系統已退回本回合預扣的銀幣／鑽石。');
+    showDialog('本次回覆未完成', `
+      <div class="stack">
+        <p>本次 AI 回覆未能成功送達，原回合預扣的銀幣／鑽石已退還。</p>
+        <p>你可以修改原訊息，或稍後再傳送新的訊息。</p>
+        <div class="row end"><button class="primary" data-action="chat-refund-acknowledge">知道了</button></div>
+      </div>`);
     return;
   }
 
@@ -3138,12 +3193,7 @@ async function executePendingChatTurn(s) {
     // The provider may have completed even though the response or persistence acknowledgement was lost.
     // Keep the stable pending turn and never imply that retrying can safely generate a second reply.
     persist();
-    showDialog('回覆狀態確認中', `
-      <div class="stack">
-        <p>這次請求的處理結果尚未確認，角色可能已完成生成，但系統還沒有取得可核對的回覆紀錄。</p>
-        <p>為避免重複生成或重複扣款，請先不要再次送出相同訊息。本回合會保留待確認狀態；若重新整理後仍持續顯示，請聯絡客服並提供聊天回合資訊。</p>
-        <div class="row end"><button class="primary" data-action="reconciliation-dialog-close">知道了</button></div>
-      </div>`);
+    showAmbiguousChatTurnDialog();
     return;
   }
 
@@ -3153,14 +3203,15 @@ async function executePendingChatTurn(s) {
     persist();
     const detail=String(result?.message||result?.error||invokeError?.message||'回覆服務未回傳可確認的結果').replace(/\s+/g,' ').slice(0,180);
     const status=Number(invokeError?.context?.status||invokeError?.status||0);
-    toast('訊息已保存，但角色回覆未完成：'+detail+(status?'（HTTP '+status+'）':'')+'。再次按送出會沿用同一回合，不會新增訊息或重複扣款。');
+    console.warn('聊天回合結果仍不明，保留原回合供核對：',detail,status);
+    showAmbiguousChatTurnDialog();
     return;
   }
 
   const reply = result.assistantMessage;
   if (!reply?.id || !String(reply.content || '').trim()) {
     persist();
-    toast('扣款狀態已回報成功，但回覆資料尚待確認；請勿重複發送。');
+    showAmbiguousChatTurnDialog();
     return;
   }
   // A settled response must belong to the exact assistant message reserved for
@@ -3172,7 +3223,7 @@ async function executePendingChatTurn(s) {
       received:reply.id,
       sessionId:s.id
     });
-    toast('回覆識別資料不一致，已保留本回合狀態；請勿重複發送，稍後再試或回報問題。');
+    showAmbiguousChatTurnDialog();
     return;
   }
 
@@ -6203,6 +6254,7 @@ function groupTurnFailureMessage(result) {
   }
   if(code==='invalid_group_turn_envelope') return 'AI 已完成生成，但回覆格式未通過檢查；本回合費用已退還，你可以重新送出。';
   if(code==='provider_timeout'||code==='provider_timeout_watchdog') return '本次 AI 請求逾時，費用已全額退還，沒有扣款。請稍後重試。';
+  if(code==='provider_outcome_unknown') return '本次 AI 回覆未能送達，原回合費用已退還。請稍後重新傳送訊息。';
   if(code==='content_rejected'||code==='private_context_output_blocked') return '這次 AI 回覆未能完成，費用已退還，請調整內容後重試。';
   if(code==='group_reply_persistence_failed') return 'AI 回覆未能成功保存，費用已退還。請重新送出。';
   return '這次 AI 服務未能完成，費用已退還，請重新送出。';
@@ -10502,8 +10554,11 @@ document.addEventListener('click',async event => {
         $('modal')?.close();
         break;
       }
-      case 'reconciliation-dialog-close': {
-        // This is an informational status dialog. Close only the modal; never navigate away from chat.
+      case 'chat-pending-unlock': {
+        await unlockAmbiguousChatTurn(s);
+        break;
+      }
+      case 'chat-refund-acknowledge': {
         $('modal')?.close();
         break;
       }

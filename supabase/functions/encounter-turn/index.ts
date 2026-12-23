@@ -7,6 +7,7 @@ import { releaseGenerationClaim } from "../_shared/chat-turn-claim.ts";
 import { recordChatModelUsage } from "../_shared/story-memory-summary.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
+import { recordRoleplayGenerationFailureOnce } from "../_shared/roleplay-generation-guard.ts";
 import { buildEncounterResponseGuidelines } from "../_shared/encounter-response-guidelines.ts";
 import { findLatestValidRoleplaySuggestions, resolveRoleplaySuggestionSlots } from "../_shared/roleplay-response-guidelines.ts";
 import { buildRecentPlayerFormatGuidance } from "../_shared/roleplay-format-learning.mjs";
@@ -377,7 +378,20 @@ Deno.serve(async (request) => {
   if (reserveError?.code === "23514" || String(reserveError?.message || "").includes("encounter_scene_expired_or_inactive")) {
     return json({ error: "encounter_scene_expired_or_inactive", retryAllowed: false }, 409);
   }
-  if (reserveError) return json({ error: "reservation_failed" }, 503);
+  if (reserveError) {
+    const message = String(reserveError.message || "");
+    const cooldown = message.match(/roleplay_(?:generation_cooldown|provider_circuit_open):(\d+)/);
+    if (cooldown) {
+      const retryAfterSeconds = Math.max(1, Number(cooldown[1]) || 60);
+      return json({
+        status: "cooldown",
+        error: message.includes("provider_circuit_open") ? "ai_provider_temporarily_unavailable" : "roleplay_generation_cooldown",
+        retryAllowed: false,
+        retryAfterSeconds,
+      }, 429);
+    }
+    return json({ error: "reservation_failed" }, 503);
+  }
   const charge = Array.isArray(reservation) ? reservation[0] : reservation;
   if (!charge) return json({ error: "reservation_state_missing" }, 503);
   if (charge.status === "insufficient_funds") return json({
@@ -567,6 +581,7 @@ Deno.serve(async (request) => {
   } catch (error) {
     const code = error instanceof Error && error.name === "AbortError"
       ? "provider_request_timeout" : "provider_request_failed";
+    await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, code);
     const refunded = await refundEncounterTurn(admin, user.id, turnId, assistantMessageId, code);
     if (!refunded) {
       await admin.from("chat_turn_events").insert({
@@ -601,12 +616,23 @@ Deno.serve(async (request) => {
       providerResult.kind === "empty_output" ? "empty_output" : null,
   });
   if (providerResult.kind !== "generated") {
+    if (providerResult.kind === "empty_output") {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "empty_output");
+    } else if (providerResult.kind === "provider_error" &&
+        (providerResponse.httpStatus === 408 || providerResponse.httpStatus === 429 || providerResponse.httpStatus >= 500)) {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "provider_http_" + providerResponse.httpStatus);
+    }
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response",
       failureCode: providerResult.kind === "provider_error" ? providerResult.code :
         providerResult.kind === "content_rejected" ? "provider_content_rejected" : "empty_output" });
     await recordUsage(null, "failed");
     const failureCode = providerResult.kind === "provider_error" ? providerResult.code :
       providerResult.kind === "content_rejected" ? "provider_content_rejected" : "empty_output";
+    const walletFailureCode = providerResult.kind === "provider_error" &&
+      (providerResponse.httpStatus === 408 || providerResponse.httpStatus === 429 || providerResponse.httpStatus >= 500)
+      ? "provider_http_" + providerResponse.httpStatus
+      : providerResult.kind === "empty_output" ? "empty_output"
+      : providerResult.kind === "provider_error" ? "provider_request_rejected" : failureCode;
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "provider_response_diagnostic",
       stage: "provider_response", error_code: failureCode,
@@ -615,7 +641,7 @@ Deno.serve(async (request) => {
       gateway_request_id: /^[A-Za-z0-9._:-]{1,128}$/.test(providerResponse.requestId) ? providerResponse.requestId : null,
     });
     // Encounter promises no user charge whenever no valid character reply is delivered.
-    const refunded = await refundEncounterTurn(admin, user.id, turnId, assistantMessageId, failureCode);
+    const refunded = await refundEncounterTurn(admin, user.id, turnId, assistantMessageId, walletFailureCode);
     if (!refunded) {
       return json({ status: "needs_reconciliation", error: "refund_outcome_unknown", retryAllowed: false }, 503);
     }
@@ -639,7 +665,7 @@ Deno.serve(async (request) => {
   if (!parsedOutput || !replyText || findPrivateContextLeak(providerResult.text, context.protectedContext, context.priorAssistantOutputs)) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_screening", failureCode: replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output", validationErrors: [replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output"] });
     await recordUsage(null, "failed");
-    const failureCode = replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output";
+    const failureCode = replyText ? "private_context_output_blocked" : "invalid_encounter_envelope";
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "encounter_output_rejected", stage: "output_screening", error_code: failureCode,
     });

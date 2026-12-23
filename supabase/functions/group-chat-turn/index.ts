@@ -8,6 +8,7 @@ import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
+import { recordRoleplayGenerationFailureOnce } from "../_shared/roleplay-generation-guard.ts";
 import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLatestValidRoleplaySuggestions, POYOZZ_PLAYER_AGENCY_BOUNDARY, POYOZZ_REPLY_FORMAT_PRIORITY } from "../_shared/roleplay-response-guidelines.ts";
 import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
@@ -468,9 +469,17 @@ Deno.serve(async (request) => {
         retryAllowed: false,
       }, refunded.confirmed ? 200 : 503);
     }
-    // A non-timeout network disconnect has no reliable signal that the provider
-    // request was cancelled; leave it unresolved for reconciliation.
-    return json({ status: "needs_reconciliation", error: "provider_outcome_unknown", retryAllowed: false }, 503);
+    // A non-timeout network disconnect has no reliable provider outcome.
+    // Attempt the guarded refund; if a reply was already persisted, reconciliation
+    // keeps the original charge instead of refunding a delivered response.
+    await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "provider_outcome_unknown");
+    const refunded = await refund(admin, user.id, turnId, "provider_outcome_unknown");
+    return json({
+      status: refunded.confirmed ? "refunded" : "needs_reconciliation",
+      error: "provider_outcome_unknown",
+      balance: refunded.balance,
+      retryAllowed: false,
+    }, refunded.confirmed ? 200 : 503);
   }
 
   console.info("group_chat_turn_provider_finished", { elapsedMs: Date.now() - providerStartedAt, resultKind: provider.result.kind, httpStatus: provider.httpStatus });
@@ -511,15 +520,25 @@ Deno.serve(async (request) => {
     return json({ status: refunded.confirmed ? "content_rejected" : "needs_reconciliation", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
   }
   if (provider.result.kind !== "generated") {
-    await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response", failureCode: provider.result.kind === "provider_error" ? provider.result.code : "empty_output" });
-    const confirmedClientRejection = provider.result.kind === "empty_output" ||
-      (provider.result.kind === "provider_error" &&
-       provider.httpStatus >= 400 && provider.httpStatus < 500 && provider.httpStatus !== 408 && provider.httpStatus !== 409);
-    if (confirmedClientRejection) {
-      const refunded = await refund(admin, user.id, turnId, "provider_request_rejected");
-      return json({ status: refunded.confirmed ? "refunded" : "needs_reconciliation", error: provider.result.kind === "provider_error" ? provider.result.code : "provider_error", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
+    if (provider.result.kind === "empty_output") {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "empty_output");
+    } else if (provider.result.kind === "provider_error" &&
+        (provider.httpStatus === 408 || provider.httpStatus === 429 || provider.httpStatus >= 500)) {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "provider_http_" + provider.httpStatus);
     }
-    return json({ status: "needs_reconciliation", error: provider.result.kind === "provider_error" ? provider.result.code : "empty_output", retryAllowed: false }, 503);
+    await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response", failureCode: provider.result.kind === "provider_error" ? provider.result.code : "empty_output" });
+    const failureCode = provider.result.kind === "provider_error" ? provider.result.code : "empty_output";
+    const walletFailureCode = provider.result.kind === "provider_error" &&
+      (provider.httpStatus === 408 || provider.httpStatus === 429 || provider.httpStatus >= 500)
+      ? "provider_http_" + provider.httpStatus
+      : provider.result.kind === "empty_output" ? "empty_output" : "provider_request_rejected";
+    const refunded = await refund(admin, user.id, turnId, walletFailureCode);
+    return json({
+      status: refunded.confirmed ? "refunded" : "needs_reconciliation",
+      error: failureCode,
+      balance: refunded.balance,
+      retryAllowed: false,
+    }, refunded.confirmed ? 200 : 503);
   }
 
   if (findPrivateContextLeak(provider.result.text, protectedContext, [])) {

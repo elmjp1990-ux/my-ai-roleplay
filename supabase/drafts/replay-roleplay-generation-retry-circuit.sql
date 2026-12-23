@@ -15,6 +15,9 @@ SELECT public.record_roleplay_generation_failure(
 SELECT public.record_roleplay_generation_failure(
   '99999999-9999-4999-8999-999999999999'::uuid, 'provider_timeout'
 );
+SELECT public.record_roleplay_generation_failure(
+  '99999999-9999-4999-8999-999999999999'::uuid, 'provider_timeout'
+);
 
 DO $test$
 DECLARE
@@ -25,8 +28,8 @@ BEGIN
   WHERE user_id = '99999999-9999-4999-8999-999999999999'::uuid
     AND cooldown_until > clock_timestamp();
 
-  IF v_failure_count IS DISTINCT FROM 2 THEN
-    RAISE EXCEPTION 'second confirmed provider failure must start 60s cooldown; got %', v_failure_count;
+  IF v_failure_count IS DISTINCT FROM 3 THEN
+    RAISE EXCEPTION 'third confirmed provider failure in 30m must start 10m cooldown; got %', v_failure_count;
   END IF;
 
   BEGIN
