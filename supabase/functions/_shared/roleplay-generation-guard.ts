@@ -1,5 +1,3 @@
-type DbRow = Record<string, unknown>;
-
 /**
  * Record a provider incident once per logical turn. The database helper is
  * idempotent so a later refund/settlement trigger cannot double-count it.
