@@ -16,6 +16,7 @@ import { STORY_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.t
 import { resolveStoryCharacterSource } from "../_shared/story-character-source.ts";
 import { buildStoryPhoneContinuityContext, buildStoryPhoneFieldConfigs, filterStoryPhoneStatesToConfiguredPrompts } from "../_shared/story-phone-fields.ts";
 import { buildStoryMemoryContext } from "../_shared/story-memory-context.ts";
+import { recordRoleplayGenerationFailureOnce } from "../_shared/roleplay-generation-guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -578,6 +579,7 @@ Deno.serve(async (request) => {
     const code = error instanceof Error && error.name === "AbortError"
       ? "provider_request_timeout"
       : "provider_request_outcome_unknown";
+    await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, code);
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "needs_reconciliation",
       stage: "provider_request", error_code: code,
@@ -586,6 +588,10 @@ Deno.serve(async (request) => {
   }
 
   const providerResult = providerResponse.result;
+  if (providerResult.kind === "provider_error" || providerResult.kind === "empty_output") {
+    await recordRoleplayGenerationFailureOnce(admin, user.id, turnId,
+      providerResult.kind === "provider_error" ? providerResult.code : "empty_output");
+  }
   const diagnosticId = await recordAiGenerationDiagnostic(admin, {
     generationType: "story_chat", userId: user.id, characterId: String(session.character_id || ""),
     sessionId, turnId, model: providerResponse.model, provider: providerResponse.provider,
