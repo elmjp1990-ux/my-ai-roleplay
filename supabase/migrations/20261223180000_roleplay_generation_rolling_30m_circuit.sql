@@ -90,3 +90,102 @@ COMMENT ON COLUMN public.roleplay_generation_guard.failure_timestamps IS
 
 REVOKE ALL ON FUNCTION public.record_roleplay_generation_failure(uuid, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_roleplay_generation_failure(uuid, text) TO service_role;
+
+
+-- Count a provider incident at most once per logical turn, even when the same
+-- incident later transitions from needs_reconciliation to refunded.
+CREATE TABLE IF NOT EXISTS public.roleplay_generation_failure_events (
+  turn_id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  failure_code text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+ALTER TABLE public.roleplay_generation_failure_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.roleplay_generation_failure_events FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.roleplay_generation_failure_events TO service_role;
+
+CREATE OR REPLACE FUNCTION public.record_roleplay_generation_failure_once(
+  p_user_id uuid,
+  p_failure_code text,
+  p_turn_id uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_turn_id uuid;
+BEGIN
+  IF p_user_id IS NULL OR p_turn_id IS NULL
+     OR NOT public.is_roleplay_provider_failure(p_failure_code) THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO public.roleplay_generation_failure_events(turn_id, user_id, failure_code)
+  VALUES (p_turn_id, p_user_id, left(p_failure_code, 160))
+  ON CONFLICT (turn_id) DO NOTHING
+  RETURNING turn_id INTO v_turn_id;
+
+  IF v_turn_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  PERFORM public.record_roleplay_generation_failure(p_user_id, p_failure_code);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.track_single_roleplay_generation_outcome()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+BEGIN
+  IF OLD.status IS DISTINCT FROM NEW.status AND NEW.status = 'refunded' THEN
+    PERFORM public.record_roleplay_generation_failure_once(NEW.user_id, NEW.failure_code, NEW.turn_id);
+  ELSIF OLD.status IS DISTINCT FROM NEW.status AND NEW.status = 'settled' THEN
+    -- Keep timestamps inside the rolling 30-minute window; only clear the
+    -- consecutive-failure compatibility field and any expired cooldown.
+    UPDATE public.roleplay_generation_guard
+    SET consecutive_failures = 0,
+        cooldown_until = CASE WHEN cooldown_until > clock_timestamp() THEN cooldown_until ELSE NULL END,
+        updated_at = clock_timestamp()
+    WHERE user_id = NEW.user_id;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.track_group_roleplay_generation_outcome()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_charge_user uuid;
+BEGIN
+  IF OLD.status IS DISTINCT FROM NEW.status AND NEW.status = 'failed' THEN
+    SELECT c.user_id INTO v_charge_user
+    FROM public.chat_group_turn_charges c
+    WHERE c.group_turn_id = NEW.id AND c.status = 'refunded';
+    IF v_charge_user IS NOT NULL THEN
+      PERFORM public.record_roleplay_generation_failure_once(v_charge_user, NEW.failure_code, NEW.id);
+    END IF;
+  ELSIF OLD.status IS DISTINCT FROM NEW.status AND NEW.status = 'completed' THEN
+    UPDATE public.roleplay_generation_guard
+    SET consecutive_failures = 0,
+        cooldown_until = CASE WHEN cooldown_until > clock_timestamp() THEN cooldown_until ELSE NULL END,
+        updated_at = clock_timestamp()
+    WHERE user_id = NEW.user_id;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.record_roleplay_generation_failure_once(uuid, text, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.track_single_roleplay_generation_outcome() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.track_group_roleplay_generation_outcome() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_roleplay_generation_failure_once(uuid, text, uuid) TO service_role;
