@@ -473,7 +473,13 @@ Deno.serve(async (request) => {
     // request was cancelled; leave it unresolved for reconciliation, but count
     // the provider incident once for the rolling circuit.
     await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "provider_outcome_unknown");
-    return json({ status: "needs_reconciliation", error: "provider_outcome_unknown", retryAllowed: false }, 503);
+    const refunded = await refund(admin, user.id, turnId, "provider_outcome_unknown");
+    return json({
+      status: refunded.confirmed ? "refunded" : "needs_reconciliation",
+      error: "provider_outcome_unknown",
+      balance: refunded.balance,
+      retryAllowed: false,
+    }, refunded.confirmed ? 200 : 503);
   }
 
   console.info("group_chat_turn_provider_finished", { elapsedMs: Date.now() - providerStartedAt, resultKind: provider.result.kind, httpStatus: provider.httpStatus });
@@ -519,14 +525,14 @@ Deno.serve(async (request) => {
         provider.result.kind === "provider_error" ? provider.result.code : "empty_output");
     }
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response", failureCode: provider.result.kind === "provider_error" ? provider.result.code : "empty_output" });
-    const confirmedClientRejection = provider.result.kind === "empty_output" ||
-      (provider.result.kind === "provider_error" &&
-       provider.httpStatus >= 400 && provider.httpStatus < 500 && provider.httpStatus !== 408 && provider.httpStatus !== 409);
-    if (confirmedClientRejection) {
-      const refunded = await refund(admin, user.id, turnId, "provider_request_rejected");
-      return json({ status: refunded.confirmed ? "refunded" : "needs_reconciliation", error: provider.result.kind === "provider_error" ? provider.result.code : "provider_error", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
-    }
-    return json({ status: "needs_reconciliation", error: provider.result.kind === "provider_error" ? provider.result.code : "empty_output", retryAllowed: false }, 503);
+    const failureCode = provider.result.kind === "provider_error" ? provider.result.code : "empty_output";
+    const refunded = await refund(admin, user.id, turnId, failureCode);
+    return json({
+      status: refunded.confirmed ? "refunded" : "needs_reconciliation",
+      error: failureCode,
+      balance: refunded.balance,
+      retryAllowed: false,
+    }, refunded.confirmed ? 200 : 503);
   }
 
   if (findPrivateContextLeak(provider.result.text, protectedContext, [])) {
