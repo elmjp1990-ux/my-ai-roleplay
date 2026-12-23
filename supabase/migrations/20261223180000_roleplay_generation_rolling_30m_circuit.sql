@@ -1,0 +1,89 @@
+-- Replace consecutive-failure throttling with a true rolling 30-minute window.
+-- The third confirmed provider failure in that window pauses new roleplay generation
+-- for 10 minutes. Successful turns do not erase recent failures from the window.
+ALTER TABLE public.roleplay_generation_guard
+  ADD COLUMN IF NOT EXISTS failure_timestamps timestamptz[] NOT NULL DEFAULT '{}'::timestamptz[];
+
+CREATE OR REPLACE FUNCTION public.record_roleplay_generation_failure(
+  p_user_id uuid,
+  p_failure_code text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_now timestamptz := clock_timestamp();
+  v_failure_times timestamptz[];
+  v_failures integer;
+  v_window_started timestamptz;
+  v_global_count integer;
+BEGIN
+  IF p_user_id IS NULL OR NOT public.is_roleplay_provider_failure(p_failure_code) THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO public.roleplay_generation_guard(user_id)
+  VALUES (p_user_id) ON CONFLICT (user_id) DO NOTHING;
+
+  SELECT COALESCE(g.failure_timestamps, '{}'::timestamptz[])
+  INTO v_failure_times
+  FROM public.roleplay_generation_guard g
+  WHERE g.user_id = p_user_id
+  FOR UPDATE;
+
+  v_failure_times := array_append(v_failure_times, v_now);
+  SELECT COALESCE(array_agg(item ORDER BY item), '{}'::timestamptz[])
+  INTO v_failure_times
+  FROM unnest(v_failure_times) AS item
+  WHERE item > v_now - interval '30 minutes';
+  v_failures := cardinality(v_failure_times);
+
+  UPDATE public.roleplay_generation_guard g
+  SET failure_timestamps = v_failure_times,
+      consecutive_failures = v_failures,
+      last_failure_at = v_now,
+      cooldown_until = CASE
+        WHEN v_failures >= 3 THEN v_now + interval '10 minutes'
+        WHEN g.cooldown_until > v_now THEN g.cooldown_until
+        ELSE NULL
+      END,
+      updated_at = v_now
+  WHERE g.user_id = p_user_id;
+
+  INSERT INTO public.roleplay_provider_circuit(singleton)
+  VALUES (true) ON CONFLICT (singleton) DO NOTHING;
+
+  SELECT c.failure_window_started_at INTO v_window_started
+  FROM public.roleplay_provider_circuit c
+  WHERE c.singleton = true
+  FOR UPDATE;
+
+  IF v_window_started IS NULL OR v_window_started < v_now - interval '60 seconds' THEN
+    UPDATE public.roleplay_provider_circuit
+    SET failure_window_started_at = v_now,
+        failure_count = 1,
+        open_until = NULL,
+        updated_at = v_now
+    WHERE singleton = true;
+    v_global_count := 1;
+  ELSE
+    UPDATE public.roleplay_provider_circuit
+    SET failure_count = failure_count + 1,
+        open_until = CASE
+          WHEN failure_count + 1 >= 5 THEN v_now + interval '60 seconds'
+          ELSE open_until
+        END,
+        updated_at = v_now
+    WHERE singleton = true
+    RETURNING failure_count INTO v_global_count;
+  END IF;
+END;
+$function$;
+
+COMMENT ON COLUMN public.roleplay_generation_guard.failure_timestamps IS
+  'Confirmed roleplay provider failures retained for a rolling 30-minute per-user circuit window.';
+
+REVOKE ALL ON FUNCTION public.record_roleplay_generation_failure(uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_roleplay_generation_failure(uuid, text) TO service_role;
