@@ -32,6 +32,7 @@ Deno.serve(async(req)=>{
   charged=true;
   const system=`你是 POYOZZ 的角色創作編輯。請依照下列角色資料欄位一次生成完整、可直接編輯的角色草稿。只輸出 JSON，不要 Markdown。角色名需保留輸入名稱。生成內容必須彼此一致且適合長期互動扮演；不要把玩家寫成角色，不要代替玩家做決定或說話。故事大綱是創作依據，不可忽略。公開介紹 2000 字內，開場白 3000 字內，私密設定 10000 字內。手機通知最多 8 則，每則有 display 和 instruction。日常行程以自由描述為主。若大綱沒提供的細節，可合理補足但不要矛盾。JSON keys: name, gender(male/female/ambiguous), age, race, worldview_tags(array), intro, opening, personality_profile(object with coreTraits,values,speechStyle,behaviorRules,likes,dislikes,boundaries,relationshipPacing,occupation), encounter_schedule_description, private_info, style, phone_settings(object with noticePrompts array of {display,instruction}).`;
   const generationId=uuid(),generationStartedAt=Date.now();
+  const characterRequestPrompt=`SYSTEM:\\n${system}\\nUSER:\\n角色名稱：${name}\\n故事大綱：\\n${outline}\\n作者標籤：${tags.join("、")}`;
   let result: Awaited<ReturnType<typeof requestOpenRouterChatCompletion>>;
   try {
    result=await requestOpenRouterChatCompletion({apiKey,model:POYOZZ_DEFAULT_CHAT_MODEL,temperature:0.75,timeoutMs:80000,messages:[{role:"system",content:system},{role:"user",content:`角色名稱：${name}\\n故事大綱：\\n${outline}\\n作者標籤：${tags.join("、")}`}],responseFormat:{type:"json_object"},disableProviderFallback:true});
@@ -44,7 +45,6 @@ Deno.serve(async(req)=>{
    throw error;
   }
   const usage=row(result.usage);
-  const characterRequestPrompt=`SYSTEM:\\n${system}\\nUSER:\\n角色名稱：${name}\\n故事大綱：\\n${outline}\\n作者標籤：${tags.join("、")}`;
   await Promise.all([
    recordAiGenerationCost(admin,{generationId,featureType:"character_creation_text",userId:user.id,provider:result.provider,model:result.model,providerRequestId:result.requestId,inputTokens:Number(usage.prompt_tokens)||null,outputTokens:Number(usage.completion_tokens)||null,totalTokens:Number(usage.total_tokens)||null,costUsd:usage.cost==null?null:Number(usage.cost),status:result.result.kind==="generated"?"success":"failed",billingStatus:usage.cost==null?"pending":"confirmed",durationMs:result.durationMs||Date.now()-generationStartedAt,errorCode:result.result.kind==="provider_error"?result.result.code:null,metadata:{response_format:"json_object"}}),
    recordAiGenerationRaw(admin,{generationId,featureType:"character_creation_text",userId:user.id,provider:result.provider,model:result.model,providerRequestId:result.requestId,requestPrompt:characterRequestPrompt,rawOutputText:result.rawOutputText,rawResponseBody:result.rawResponseBody,status:result.result.kind==="generated"?"success":"failed",errorCode:result.result.kind==="provider_error"?result.result.code:null})
