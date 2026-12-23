@@ -34,10 +34,13 @@ BEGIN
   FOR UPDATE;
 
   v_failure_times := array_append(v_failure_times, v_now);
-  SELECT COALESCE(array_agg(item ORDER BY item), '{}'::timestamptz[])
+  SELECT COALESCE(array_agg(failed_at ORDER BY failed_at), '{}'::timestamptz[])
   INTO v_failure_times
-  FROM unnest(v_failure_times) AS item
-  WHERE item > v_now - interval '30 minutes';
+  FROM unnest(v_failure_times) AS t(failed_at)
+  WHERE failed_at > v_now - interval '30 minutes';
+  IF cardinality(v_failure_times) > 3 THEN
+    v_failure_times := v_failure_times[array_length(v_failure_times, 1) - 2:array_length(v_failure_times, 1)];
+  END IF;
   v_failures := cardinality(v_failure_times);
 
   UPDATE public.roleplay_generation_guard g
