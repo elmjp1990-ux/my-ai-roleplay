@@ -8,6 +8,7 @@ import { buildPromptVariableValues } from "../_shared/prompt-context.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { asRecord as asRow, asTrimmedString as asText, isUuid, jsonResponse } from "../_shared/ai-value-utils.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
+import { recordRoleplayGenerationFailureOnce } from "../_shared/roleplay-generation-guard.ts";
 import { buildRoleplayResponseGuidelines, countRoleplayChineseCharacters, findLatestValidRoleplaySuggestions, POYOZZ_PLAYER_AGENCY_BOUNDARY, POYOZZ_REPLY_FORMAT_PRIORITY } from "../_shared/roleplay-response-guidelines.ts";
 import { GROUP_TURN_RESPONSE_FORMAT } from "../_shared/roleplay-output-schemas.ts";
 import { processDueGroupMemorySummary } from "../_shared/story-memory-summary.ts";
@@ -469,7 +470,9 @@ Deno.serve(async (request) => {
       }, refunded.confirmed ? 200 : 503);
     }
     // A non-timeout network disconnect has no reliable signal that the provider
-    // request was cancelled; leave it unresolved for reconciliation.
+    // request was cancelled; leave it unresolved for reconciliation, but count
+    // the provider incident once for the rolling circuit.
+    await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "provider_outcome_unknown");
     return json({ status: "needs_reconciliation", error: "provider_outcome_unknown", retryAllowed: false }, 503);
   }
 
@@ -511,6 +514,10 @@ Deno.serve(async (request) => {
     return json({ status: refunded.confirmed ? "content_rejected" : "needs_reconciliation", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
   }
   if (provider.result.kind !== "generated") {
+    if (provider.result.kind === "provider_error" || provider.result.kind === "empty_output") {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId,
+        provider.result.kind === "provider_error" ? provider.result.code : "empty_output");
+    }
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response", failureCode: provider.result.kind === "provider_error" ? provider.result.code : "empty_output" });
     const confirmedClientRejection = provider.result.kind === "empty_output" ||
       (provider.result.kind === "provider_error" &&
