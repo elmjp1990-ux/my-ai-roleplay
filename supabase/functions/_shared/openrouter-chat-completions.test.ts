@@ -39,7 +39,7 @@ Deno.test("shared OpenRouter transport applies model options, privacy policy and
     assertEquals(rawRows.length, 1, "every provider request must emit one raw prompt/output record");
     assertEquals(ledgerRows[0].feature_type, "test_chat");
     assertEquals(ledgerRows[0].provider_request_id, "gateway-123");
-    assertEquals(rawRows[0].request_prompt, "USER:\\nsummarize");
+    assertEquals(rawRows[0].request_prompt, "USER:\nsummarize");
     assertEquals(rawRows[0].raw_output_text, '{"summary":"ok"}');
     assertEquals(capturedUrl, "https://openrouter.ai/api/v1/chat/completions");
     assertEquals(capturedInit?.method, "POST");
