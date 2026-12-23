@@ -520,9 +520,11 @@ Deno.serve(async (request) => {
     return json({ status: refunded.confirmed ? "content_rejected" : "needs_reconciliation", balance: refunded.balance, retryAllowed: false }, refunded.confirmed ? 200 : 503);
   }
   if (provider.result.kind !== "generated") {
-    if (provider.result.kind === "provider_error" || provider.result.kind === "empty_output") {
-      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId,
-        provider.result.kind === "provider_error" ? provider.result.code : "empty_output");
+    if (provider.result.kind === "empty_output") {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "empty_output");
+    } else if (provider.result.kind === "provider_error" &&
+        (provider.httpStatus === 408 || provider.httpStatus === 429 || provider.httpStatus >= 500)) {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "provider_http_" + provider.httpStatus);
     }
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response", failureCode: provider.result.kind === "provider_error" ? provider.result.code : "empty_output" });
     const failureCode = provider.result.kind === "provider_error" ? provider.result.code : "empty_output";
