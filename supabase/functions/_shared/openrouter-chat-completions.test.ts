@@ -6,6 +6,9 @@ Deno.test("shared OpenRouter transport applies model options, privacy policy and
   const originalFetch = globalThis.fetch;
   let capturedUrl = "";
   let capturedInit: RequestInit | undefined;
+  const ledgerRows: Record<string, unknown>[] = [];
+  const rawRows: Record<string, unknown>[] = [];
+  const telemetryAdmin = { from: (table: string) => ({ insert: async (row: Record<string, unknown>) => { (table === "ai_generation_cost_ledger" ? ledgerRows : rawRows).push(row); return { error: null }; } }) };
   globalThis.fetch = async (input, init) => {
     capturedUrl = String(input);
     capturedInit = init;
@@ -29,8 +32,15 @@ Deno.test("shared OpenRouter transport applies model options, privacy policy and
       timeoutMs: 45_000,
       temperature: 0.2,
       responseFormat: { type: "json_object" },
+      telemetryAdmin, telemetryUserId: "test-user", telemetryFeatureType: "test_chat",
     });
 
+    assertEquals(ledgerRows.length, 1, "every provider request must emit one cost record");
+    assertEquals(rawRows.length, 1, "every provider request must emit one raw prompt/output record");
+    assertEquals(ledgerRows[0].feature_type, "test_chat");
+    assertEquals(ledgerRows[0].provider_request_id, "gateway-123");
+    assertEquals(rawRows[0].request_prompt, "USER:\nsummarize");
+    assertEquals(rawRows[0].raw_output_text, '{"summary":"ok"}');
     assertEquals(capturedUrl, "https://openrouter.ai/api/v1/chat/completions");
     assertEquals(capturedInit?.method, "POST");
     const headers = new Headers(capturedInit?.headers);

@@ -146,7 +146,7 @@ assert.match(summaryRequest, /normalizeStoryMemorySummaryText/);
 assert.match(summaryRequest, /affinity_correction/);
 assert.doesNotMatch(summaryRequest, /fetch\(|new AbortController|normalizeAiProviderResult/,
   "memory summary must reuse the shared transport rather than duplicating request and response handling");
-assert.equal((summary.match(/generateMemorySummary\(\[/g) || []).length, 2,
+assert.equal((summary.match(/generateMemorySummary\(admin, userId, \[/g) || []).length, 2,
   "single and group memory must both call the same summary generation core");
 assert.equal((summary.match(/const usage = usageSnapshot\(response\.usage\)/g) || []).length, 1,
   "provider usage normalization must live in the shared summary core");
