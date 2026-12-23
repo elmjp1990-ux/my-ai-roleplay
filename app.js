@@ -9688,9 +9688,36 @@ function renderModal(o) {
     renderArchives, renderArchive
   });
 }
-function renderArchives(sessionId) {
+async function renderArchives(sessionId) {
   const s = (sessionId && state.sessions[sessionId]) || currentSession();
   if (!s) return;
+  const userId = currentUser()?.uid;
+  const client = window.mySupabase;
+  if (s.cloudOwned && s.cloudOwnerUid === userId && client) {
+    try {
+      // Local state only contains the pages the user has visited. Fetch every
+      // archived Story session from the owner-scoped cloud collection first.
+      const { data: archivedRows, error } = await client.from('chat_sessions')
+        .select('id')
+        .eq('user_id', userId).eq('character_id', s.characterId)
+        .eq('chat_mode', 'story').is('deleted_at', null)
+        .or('status.eq.archived,session_data->>archived.eq.true')
+        .order('updated_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      for (const row of archivedRows || []) {
+        if (!row?.id) continue;
+        await loadCloudChatSessions({ id: userId }, { onlySessionId: row.id, listPage: false });
+        const archivedSession = state.sessions[row.id];
+        if (archivedSession?.cloudOwned && archivedSession.cloudOwnerUid === userId && !archivedSession.cloudMessagesLoaded) {
+          await loadCloudSessionMessages(row.id, { refresh: true });
+        }
+      }
+    } catch (error) {
+      console.warn('雲端封存對話清單載入失敗：', error?.message || error);
+      showDialog('舊的回憶', '<div class="empty">雲端封存紀錄暫時無法載入，請稍後重試。<br>目前不會只顯示不完整的本機清單。</div>');
+      return;
+    }
+  }
   const list = Object.values(state.sessions).filter(item =>
     item.characterId === s.characterId && item.archived
   ).sort((a,b) => (b.archivedAt || 0)-(a.archivedAt || 0));
