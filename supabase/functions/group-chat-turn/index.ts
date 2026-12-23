@@ -528,7 +528,11 @@ Deno.serve(async (request) => {
     }
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response", failureCode: provider.result.kind === "provider_error" ? provider.result.code : "empty_output" });
     const failureCode = provider.result.kind === "provider_error" ? provider.result.code : "empty_output";
-    const refunded = await refund(admin, user.id, turnId, failureCode);
+    const walletFailureCode = provider.result.kind === "provider_error" &&
+      (provider.httpStatus === 408 || provider.httpStatus === 429 || provider.httpStatus >= 500)
+      ? "provider_http_" + provider.httpStatus
+      : provider.result.kind === "empty_output" ? "empty_output" : "provider_request_rejected";
+    const refunded = await refund(admin, user.id, turnId, walletFailureCode);
     return json({
       status: refunded.confirmed ? "refunded" : "needs_reconciliation",
       error: failureCode,
