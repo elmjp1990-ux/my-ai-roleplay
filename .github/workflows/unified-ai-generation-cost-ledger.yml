@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "supabase/functions/_shared/ai-generation-cost-ledger.ts"
+      - "supabase/migrations/20261223140000_ai_generation_raw_records.sql"
+      - "supabase/functions/_shared/ai-generation-raw-records.ts"
       - "supabase/functions/ai-character-create/index.ts"
       - "supabase/migrations/20261223130000_unified_ai_generation_cost_ledger.sql"
       - "scripts/test-unified-ai-generation-cost-ledger.mjs"
