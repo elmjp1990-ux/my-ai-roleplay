@@ -95,10 +95,11 @@ GRANT EXECUTE ON FUNCTION public.record_roleplay_generation_failure(uuid, text) 
 -- Count a provider incident at most once per logical turn, even when the same
 -- incident later transitions from needs_reconciliation to refunded.
 CREATE TABLE IF NOT EXISTS public.roleplay_generation_failure_events (
-  turn_id uuid PRIMARY KEY,
+  turn_id uuid NOT NULL,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   failure_code text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (user_id, turn_id)
 );
 
 ALTER TABLE public.roleplay_generation_failure_events ENABLE ROW LEVEL SECURITY;
@@ -125,7 +126,7 @@ BEGIN
 
   INSERT INTO public.roleplay_generation_failure_events(turn_id, user_id, failure_code)
   VALUES (p_turn_id, p_user_id, left(p_failure_code, 160))
-  ON CONFLICT (turn_id) DO NOTHING
+  ON CONFLICT (user_id, turn_id) DO NOTHING
   RETURNING turn_id INTO v_turn_id;
 
   IF v_turn_id IS NULL THEN
