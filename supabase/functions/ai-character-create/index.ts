@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { recordAiGenerationCost } from "../_shared/ai-generation-cost-ledger.ts";
+import { recordAiGenerationRaw } from "../_shared/ai-generation-raw-records.ts";
 import { putR2Object, signR2ReadUrl, deleteR2Object } from "../_shared/r2-memory-storage.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
@@ -33,7 +34,11 @@ Deno.serve(async(req)=>{
   const generationId=uuid(),generationStartedAt=Date.now();
   const result=await requestOpenRouterChatCompletion({apiKey,model:POYOZZ_DEFAULT_CHAT_MODEL,temperature:0.75,timeoutMs:80000,messages:[{role:"system",content:system},{role:"user",content:`角色名稱：${name}\n故事大綱：\n${outline}\n作者標籤：${tags.join("、")}`}],responseFormat:{type:"json_object"},disableProviderFallback:true});
   const usage=row(result.usage);
-  await recordAiGenerationCost(admin,{generationId,featureType:"character_creation_text",userId:user.id,provider:result.provider,model:result.model,providerRequestId:result.requestId,inputTokens:Number(usage.prompt_tokens)||null,outputTokens:Number(usage.completion_tokens)||null,totalTokens:Number(usage.total_tokens)||null,costUsd:usage.cost==null?null:Number(usage.cost),status:result.result.kind==="generated"?"success":"failed",billingStatus:usage.cost==null?"pending":"confirmed",durationMs:result.durationMs||Date.now()-generationStartedAt,errorCode:result.result.kind==="provider_error"?result.result.code:null,metadata:{response_format:"json_object"}});
+  const characterRequestPrompt=`SYSTEM:\\n${system}\\nUSER:\\n角色名稱：${name}\\n故事大綱：\\n${outline}\\n作者標籤：${tags.join("、")}`;
+  await Promise.all([
+   recordAiGenerationCost(admin,{generationId,featureType:"character_creation_text",userId:user.id,provider:result.provider,model:result.model,providerRequestId:result.requestId,inputTokens:Number(usage.prompt_tokens)||null,outputTokens:Number(usage.completion_tokens)||null,totalTokens:Number(usage.total_tokens)||null,costUsd:usage.cost==null?null:Number(usage.cost),status:result.result.kind==="generated"?"success":"failed",billingStatus:usage.cost==null?"pending":"confirmed",durationMs:result.durationMs||Date.now()-generationStartedAt,errorCode:result.result.kind==="provider_error"?result.result.code:null,metadata:{response_format:"json_object"}}),
+   recordAiGenerationRaw(admin,{generationId,featureType:"character_creation_text",userId:user.id,provider:result.provider,model:result.model,providerRequestId:result.requestId,requestPrompt:characterRequestPrompt,rawOutputText:result.rawOutputText,rawResponseBody:result.rawResponseBody,status:result.result.kind==="generated"?"success":"failed",errorCode:result.result.kind==="provider_error"?result.result.code:null})
+  ]);
   if(result.result.kind!=="generated"||!result.result.text)throw new Error("AI 角色文字生成失敗："+(result.result.kind==="provider_error"?result.result.code:result.result.kind));
   let character:Record<string,unknown>;try{character=row(JSON.parse(result.result.text));}catch{throw new Error("AI 回傳格式不是有效 JSON。");}
   if(!text(character.name,25)||!text(character.intro,2000)||!text(character.opening,3000))throw new Error("AI 生成資料缺少角色名稱、公開介紹或開場白。");
