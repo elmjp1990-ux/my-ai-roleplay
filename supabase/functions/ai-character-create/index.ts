@@ -46,16 +46,18 @@ Deno.serve(async(req)=>{
   const characterId=uuid();
   let images:Array<{path:string,url:string}>=[];
   let uploadedImagePaths:string[]=[];
-  let imageProviderCost:number|null=null,imageProviderRequestId:string|null=null,imageGenerationStartedAt=0;
+  let imageProviderCost:number|null=null,imageProviderRequestId:string|null=null,imageGenerationStartedAt=0,imagePromptForArchive="";
   if(imageCount>0){
    const imageGenerationId=uuid();imageGenerationStartedAt=Date.now();
    try{
     const imagePrompt='Create '+imageCount+' separate premium POYOZZ character portrait illustrations. Match POYOZZ existing scene-art direction: refined Korean-style semi-realistic anime illustration with luxurious detailed painterly rendering, polished thick-paint brushwork and layered soft shading, dimensional facial features and expressive eyes, beautifully rendered hair and fabric textures, cinematic soft lighting, subtle atmospheric depth, elegant romantic mood, rich harmonious colors. The portrait belongs to the same visual world as POYOZZ scene illustrations. Character name: '+name+'. Background and personality: '+text(character.intro,700)+'. Appearance and outfit: '+text(row(character.personality_profile).appearance,500)+'. Maintain identity and story details. Vertical 3:4 composition, refined upper-body portrait, clean softly atmospheric background. Adult character only. Avoid flat cel-shading, chibi, simplistic anime, cartoon, western comic, photorealistic photography, rough sketch, low detail, text, watermark, collage.';
+    imagePromptForArchive=imagePrompt;
     const imageResponse=await fetch('https://openrouter.ai/api/v1/images',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json','X-Title':'POYOZZ'},body:JSON.stringify({model:'openai/gpt-image-2.6-flare',prompt:imagePrompt,n:imageCount,aspect_ratio:'3:4',output_format:'png'}),signal:AbortSignal.timeout(120000)});
     const imagePayload=row(await imageResponse.json());
     imageProviderCost=Number(row(imagePayload.usage).cost??imagePayload.cost);
     if(!Number.isFinite(imageProviderCost)||imageProviderCost<0)imageProviderCost=null;
     imageProviderRequestId=text(imagePayload.id,160)||null;
+    await recordAiGenerationRaw(admin,{generationId:imageGenerationId,featureType:"character_creation_image",userId:user.id,provider:"openrouter",model:"openai/gpt-image-2.6-flare",providerRequestId:imageProviderRequestId,requestPrompt:imagePromptForArchive,rawResponseBody:JSON.stringify(imagePayload),status:imageResponse.ok?"success":"failed",errorCode:imageResponse.ok?null:"image_provider_http_"+imageResponse.status});
     if(!imageResponse.ok)throw new Error('image_provider_http_'+imageResponse.status);
     const imageRows=Array.isArray(imagePayload.data)?imagePayload.data:[];
     const encoded=imageRows.map(v=>typeof row(v).b64_json==='string'?row(v).b64_json:'').filter(Boolean).slice(0,imageCount);
