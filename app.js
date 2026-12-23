@@ -9705,10 +9705,10 @@ async function renderArchives(sessionId) {
         .order('updated_at', { ascending: false }).limit(200);
       if (error) throw error;
       for (const row of archivedRows || []) {
-        if (!row?.id || state.sessions[row.id]?.cloudMessagesLoaded) continue;
+        if (!row?.id) continue;
         await loadCloudChatSessions({ id: userId }, { onlySessionId: row.id, listPage: false });
         const archivedSession = state.sessions[row.id];
-        if (archivedSession?.cloudOwned && archivedSession.cloudOwnerUid === userId) {
+        if (archivedSession?.cloudOwned && archivedSession.cloudOwnerUid === userId && !archivedSession.cloudMessagesLoaded) {
           await loadCloudSessionMessages(row.id, { refresh: true });
         }
       }
