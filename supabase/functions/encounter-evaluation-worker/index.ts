@@ -220,6 +220,7 @@ async function evaluateJob(admin: any, job: ClaimedJob, apiKey: string) {
     timeoutMs: 55_000,
     temperature: 0.2,
     responseFormat: { type: "json_object" },
+    telemetryAdmin: admin, telemetryUserId: job.user_id, telemetryFeatureType: "encounter_evaluation",
   });
   const diagnosticId = await recordAiGenerationDiagnostic(admin, {
     generationType: "encounter_evaluation", userId: job.user_id, characterId: session.character_id,
