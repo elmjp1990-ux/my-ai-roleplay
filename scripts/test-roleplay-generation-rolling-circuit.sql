@@ -57,6 +57,7 @@ $fourth$;
 DO $classification$
 BEGIN
   IF NOT public.is_roleplay_provider_failure('provider_timeout')
+     OR NOT public.is_roleplay_provider_failure('invalid_encounter_envelope')
      OR public.is_roleplay_provider_failure('provider_content_rejected')
      OR public.is_roleplay_provider_failure('provider_request_rejected')
      OR public.is_roleplay_provider_failure('private_context_output_blocked') THEN
