@@ -418,15 +418,6 @@ REVOKE ALL ON FUNCTION public.track_group_roleplay_generation_outcome() FROM PUB
 GRANT EXECUTE ON FUNCTION public.record_roleplay_generation_failure_once(uuid, text, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.track_single_roleplay_generation_outcome() TO service_role;
 GRANT EXECUTE ON FUNCTION public.track_group_roleplay_generation_outcome() TO service_role;
- THEN
-          substring(p_failure_code from 15 for 3)::integer >= 500
-          OR p_failure_code IN ('provider_http_408', 'provider_http_429')
-        ELSE true
-      END
-    )
-    OR p_failure_code IN ('empty_output', 'invalid_story_envelope', 'invalid_group_turn_envelope')
-    OR p_failure_code LIKE 'invalid\_%\_envelope' ESCAPE '\';
-$function$;
 
 REVOKE ALL ON FUNCTION public.is_roleplay_provider_failure(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_roleplay_provider_failure(text) TO service_role;
