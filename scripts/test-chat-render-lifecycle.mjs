@@ -128,8 +128,10 @@ test('ambiguous chat turns can be self-unlocked while retaining backend reconcil
   assert.match(appHtml,/case 'chat-pending-unlock':[\s\S]*?await unlockAmbiguousChatTurn\(s\)/);
   assert.match(appHtml,/function showAmbiguousChatTurnDialog\(\)/);
   assert.match(appHtml,/if \(result\?\.status !== 'settled' \|\| invokeError\)[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
-  assert.match(appHtml,/扣款狀態已回報成功，但回覆資料尚待確認[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
+  assert.match(appHtml,/if \(!reply\?\.id \|\| !String\(reply\.content \|\| ''\)\.trim\(\)\) \{[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
   assert.match(unlockSource,/不會自動再次生成或重複扣款/);
+  assert.match(appHtml,/data-action="chat-refund-acknowledge">知道了/);
+  assert.match(appHtml,/case 'chat-refund-acknowledge':[\\s\\S]*?\\$\\('modal'\\)\\?\\.close\\(\\)/);
 });
 
 test('persisted single-chat turns resume before UI rendering and remain independent of renderer failures', () => {
