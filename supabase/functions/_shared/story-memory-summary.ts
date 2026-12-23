@@ -75,6 +75,8 @@ export async function recordChatModelUsage(
 type MemorySummaryUsage = ReturnType<typeof usageSnapshot>;
 
 async function generateMemorySummary(
+  admin: any,
+  userId: string,
   messages: Array<{ role: "system" | "user"; content: string }>,
   apiKey: string,
   previousBatch: DbRow | null,
@@ -313,7 +315,7 @@ export async function processDueStoryMemorySummary(
 
   let generated;
   try {
-    generated = await generateMemorySummary([
+    generated = await generateMemorySummary(admin, userId, [
       {
         role: "system",
         content: [
