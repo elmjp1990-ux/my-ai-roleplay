@@ -190,3 +190,5 @@ REVOKE ALL ON FUNCTION public.record_roleplay_generation_failure_once(uuid, text
 REVOKE ALL ON FUNCTION public.track_single_roleplay_generation_outcome() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.track_group_roleplay_generation_outcome() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_roleplay_generation_failure_once(uuid, text, uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.track_single_roleplay_generation_outcome() TO service_role;
+GRANT EXECUTE ON FUNCTION public.track_group_roleplay_generation_outcome() TO service_role;
