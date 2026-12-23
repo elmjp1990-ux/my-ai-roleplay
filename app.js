@@ -2937,8 +2937,8 @@ function showAmbiguousChatTurnDialog() {
   showDialog('回覆狀態確認中', `
     <div class="stack">
       <p>這次請求的處理結果尚未確認，AI 可能已完成生成，但系統還沒有取得可核對的回覆紀錄。</p>
-      <p>為避免重複生成或扣款，系統會保留這個異常回合。你可以先自行解除聊天室阻塞並繼續聊天；舊回合不會因此被刪除，也不會自動再次呼叫 AI。若原回覆稍後已保存，重新載入聊天歷史即可查看。</p>
-      <div class="row end"><button type="button" data-action="reconciliation-dialog-close">稍後處理</button><button type="button" class="primary" data-action="chat-pending-unlock">先繼續聊天</button></div>
+      <p>系統已保留這次異常紀錄，避免重複生成或扣款。點擊「知道了」即可關閉提示並恢復聊天；這不代表舊回合已完成核對，系統仍會保留其紀錄供後續追蹤，也不會自動再次呼叫 AI。</p>
+      <div class="row end"><button type="button" class="primary" data-action="chat-pending-unlock">知道了</button></div>
     </div>`);
 }
 
@@ -10545,11 +10545,6 @@ document.addEventListener('click',async event => {
         renderCreate();
         break;
       case 'story-start-dialog-close': {
-        $('modal')?.close();
-        break;
-      }
-      case 'reconciliation-dialog-close': {
-        // This is an informational status dialog. Close only the modal; never navigate away from chat.
         $('modal')?.close();
         break;
       }
