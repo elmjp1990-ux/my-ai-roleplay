@@ -189,6 +189,7 @@ async function runOne(admin: any) {
   const requestId = String(job.request_id), modelIndex = Number(job.model_index);
   const model = models[modelIndex];
   let stage = "preflight";
+  let aiGenerationId = "", aiProviderRecordWritten = false, promptForArchive = "", providerStartedAt = 0;
   try {
     if (!model) throw new Error("image_model_index_invalid");
     // A previous invocation may have inserted the metadata row and then died
@@ -214,9 +215,9 @@ async function runOne(admin: any) {
     const apiKey = Deno.env.get("OPENROUTER_API_KEY");
     if (!apiKey) throw new Error("openrouter_key_missing");
     const prompt = await buildPrompt(admin, job);
+    promptForArchive = prompt;
     const body: Record<string, unknown> = { model, prompt, resolution: "1K", aspect_ratio: "3:4", n: 1, response_format: "b64_json" };
-    const aiGenerationId = crypto.randomUUID();
-    let aiProviderRecordWritten = false;
+    aiGenerationId = crypto.randomUUID();
     if (job.user_reference_path) {
       const referencePath = String(job.user_reference_path);
       if (referencePath.startsWith("https://")) {
@@ -228,7 +229,7 @@ async function runOne(admin: any) {
       }
     }
     stage = "provider_request";
-    const providerStartedAt = Date.now();
+    providerStartedAt = Date.now();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 135_000);
     let payload: Record<string, unknown>;
@@ -312,7 +313,7 @@ async function runOne(admin: any) {
       const failureCode = timeoutError ? "provider_timeout" : "image_provider_transport_or_request_failed";
       await Promise.all([
         recordAiGenerationCost(admin, { generationId: aiGenerationId, featureType: "memory_photo_generation", userId: job.owner_id, provider: "openrouter", model: model || "unknown", status: timeoutError ? "timeout" : "failed", billingStatus: "pending", durationMs: Date.now() - providerStartedAt, errorCode: failureCode, metadata: { response_received: false, job_id: requestId } }),
-        recordAiGenerationRaw(admin, { generationId: aiGenerationId, featureType: "memory_photo_generation", userId: job.owner_id, provider: "openrouter", model: model || "unknown", requestPrompt: prompt, status: timeoutError ? "timeout" : "failed", errorCode: failureCode }),
+        recordAiGenerationRaw(admin, { generationId: aiGenerationId, featureType: "memory_photo_generation", userId: job.owner_id, provider: "openrouter", model: model || "unknown", requestPrompt: promptForArchive, status: timeoutError ? "timeout" : "failed", errorCode: failureCode }),
       ]);
       aiProviderRecordWritten = true;
     }
