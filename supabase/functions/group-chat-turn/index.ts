@@ -469,9 +469,9 @@ Deno.serve(async (request) => {
         retryAllowed: false,
       }, refunded.confirmed ? 200 : 503);
     }
-    // A non-timeout network disconnect has no reliable signal that the provider
-    // request was cancelled; leave it unresolved for reconciliation, but count
-    // the provider incident once for the rolling circuit.
+    // A non-timeout network disconnect has no reliable provider outcome.
+    // Attempt the guarded refund; if a reply was already persisted, reconciliation
+    // keeps the original charge instead of refunding a delivered response.
     await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "provider_outcome_unknown");
     const refunded = await refund(admin, user.id, turnId, "provider_outcome_unknown");
     return json({
