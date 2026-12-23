@@ -67,7 +67,8 @@ Deno.serve(async(req)=>{
     imageProviderCost=Number(row(imagePayload.usage).cost??imagePayload.cost);
     if(!Number.isFinite(imageProviderCost)||imageProviderCost<0)imageProviderCost=null;
     imageProviderRequestId=text(imagePayload.id,160)||null;
-    await recordAiGenerationRaw(admin,{generationId:imageGenerationId,featureType:"character_creation_image",userId:user.id,provider:"openrouter",model:"openai/gpt-image-2.6-flare",providerRequestId:imageProviderRequestId,requestPrompt:imagePromptForArchive,rawResponseBody:JSON.stringify(imagePayload),status:imageResponse.ok?"success":"failed",errorCode:imageResponse.ok?null:"image_provider_http_"+imageResponse.status});
+    const imageArchivePayload={...imagePayload,data:Array.isArray(imagePayload.data)?imagePayload.data.map(item=>{const rowData=row(item);const {b64_json,...safeFields}=rowData;return safeFields;}):imagePayload.data};
+    await recordAiGenerationRaw(admin,{generationId:imageGenerationId,featureType:"character_creation_image",userId:user.id,provider:"openrouter",model:"openai/gpt-image-2.6-flare",providerRequestId:imageProviderRequestId,requestPrompt:imagePromptForArchive,rawResponseBody:JSON.stringify(imageArchivePayload),status:imageResponse.ok?"success":"failed",errorCode:imageResponse.ok?null:"image_provider_http_"+imageResponse.status});
     imageRawRecordWritten=true;
     if(!imageResponse.ok)throw new Error('image_provider_http_'+imageResponse.status);
     const imageRows=Array.isArray(imagePayload.data)?imagePayload.data:[];
