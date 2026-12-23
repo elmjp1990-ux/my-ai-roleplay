@@ -156,6 +156,10 @@ BEGIN
   END IF;
 
   PERFORM public.record_roleplay_generation_failure(p_user_id, p_failure_code);
+EXCEPTION WHEN OTHERS THEN
+  -- Circuit telemetry must never abort an otherwise valid wallet refund/settlement.
+  RAISE WARNING 'roleplay_generation_failure_record_failed: %', SQLSTATE;
+  RETURN;
 END;
 $function$;
 
