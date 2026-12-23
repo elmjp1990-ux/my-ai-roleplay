@@ -3142,7 +3142,7 @@ async function executePendingChatTurn(s) {
       <div class="stack">
         <p>這次請求的處理結果尚未確認，角色可能已完成生成，但系統還沒有取得可核對的回覆紀錄。</p>
         <p>為避免重複生成或重複扣款，請先不要再次送出相同訊息。本回合會保留待確認狀態；若重新整理後仍持續顯示，請聯絡客服並提供聊天回合資訊。</p>
-        <div class="row end"><button class="primary" data-action="back">知道了</button></div>
+        <div class="row end"><button class="primary" data-action="reconciliation-dialog-close">知道了</button></div>
       </div>`);
     return;
   }
@@ -10499,6 +10499,11 @@ document.addEventListener('click',async event => {
         renderCreate();
         break;
       case 'story-start-dialog-close': {
+        $('modal')?.close();
+        break;
+      }
+      case 'reconciliation-dialog-close': {
+        // This is an informational status dialog. Close only the modal; never navigate away from chat.
         $('modal')?.close();
         break;
       }
