@@ -731,20 +731,21 @@ Deno.serve(async (request) => {
     const failureAction = classifyProviderFailure(providerResult, providerResponse.httpStatus);
 
     if (failureAction === "refund") {
-      // Only a non-retryable explicit 4xx is treated as a confirmed request
-      // rejection. Timeouts and other ambiguous outcomes must not be refunded.
+      // Refund the reserved in-app charge whenever no reply was delivered.
+      // refund_chat_turn refuses the refund if the exact assistant reply is already persisted.
+      const failureCode = providerResult.kind === "provider_error" ? providerResult.code : "empty_output";
       const { data: refunded, error: refundError } = await admin.rpc("refund_chat_turn", {
         p_user_id: user.id,
         p_turn_id: turnId,
         p_assistant_message_id: assistantMessageId,
-        p_failure_code: "provider_request_rejected",
+        p_failure_code: failureCode,
       });
       if (!refundError) {
         const refundResult = Array.isArray(refunded) ? refunded[0] : refunded;
         if (refundResult?.status === "refunded") {
           await admin.from("chat_turn_events").insert({
             turn_id: turnId, user_id: user.id, event_type: "refunded",
-            stage: "provider_response", error_code: "provider_request_rejected",
+            stage: "provider_response", error_code: failureCode,
           });
           return json({
             status: "provider_error_refunded",
@@ -756,6 +757,10 @@ Deno.serve(async (request) => {
           }, 200);
         }
       }
+      await admin.from("chat_turn_events").insert({
+        turn_id: turnId, user_id: user.id, event_type: "needs_reconciliation",
+        stage: "provider_response_refund", error_code: "provider_error_refund_unknown",
+      });
       return json({ status: "needs_reconciliation", error: "provider_error_refund_unknown", retryAllowed: false }, 503);
     }
 
