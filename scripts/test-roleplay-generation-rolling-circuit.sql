@@ -48,8 +48,8 @@ BEGIN
   SELECT cardinality(failure_timestamps), cooldown_until INTO n, cooldown
   FROM public.roleplay_generation_guard
   WHERE user_id = '99999999-9999-4999-8999-999999999998'::uuid;
-  IF n <> 4 OR cooldown <= clock_timestamp() THEN
-    RAISE EXCEPTION 'successful turn must not erase rolling 30m failure history: count %, cooldown %', n, cooldown;
+  IF n <> 3 OR cooldown <= clock_timestamp() THEN
+    RAISE EXCEPTION 'successful turn must not erase the three-event rolling 30m window: count %, cooldown %', n, cooldown;
   END IF;
 END
 $fourth$;
