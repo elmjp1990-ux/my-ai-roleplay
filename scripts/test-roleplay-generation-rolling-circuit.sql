@@ -65,4 +65,33 @@ BEGIN
 END
 $classification$;
 
+
+-- Idempotent incident identity: duplicate callbacks/refund transitions count once.
+INSERT INTO auth.users (id, email, raw_app_meta_data, raw_user_meta_data)
+VALUES ('99999999-9999-4999-8999-999999999997', 'rolling-idempotency-test@example.invalid', '{}'::jsonb, '{}'::jsonb);
+SELECT public.record_roleplay_generation_failure_once(
+  '99999999-9999-4999-8999-999999999997'::uuid,
+  'provider_timeout',
+  '88888888-8888-4888-8888-888888888888'::uuid
+);
+SELECT public.record_roleplay_generation_failure_once(
+  '99999999-9999-4999-8999-999999999997'::uuid,
+  'provider_timeout',
+  '88888888-8888-4888-8888-888888888888'::uuid
+);
+DO $idempotency$
+DECLARE n integer; event_count integer;
+BEGIN
+  SELECT cardinality(failure_timestamps) INTO n
+  FROM public.roleplay_generation_guard
+  WHERE user_id = '99999999-9999-4999-8999-999999999997'::uuid;
+  SELECT count(*) INTO event_count
+  FROM public.roleplay_generation_failure_events
+  WHERE turn_id = '88888888-8888-4888-8888-888888888888'::uuid;
+  IF n <> 1 OR event_count <> 1 THEN
+    RAISE EXCEPTION 'duplicate provider incident must be counted exactly once: timestamps %, events %', n, event_count;
+  END IF;
+END
+$idempotency$;
+
 ROLLBACK;
