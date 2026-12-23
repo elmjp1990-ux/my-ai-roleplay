@@ -565,7 +565,7 @@ export async function processDueGroupMemorySummary(
 
   let generated;
   try {
-    generated = await generateMemorySummary([
+    generated = await generateMemorySummary(admin, userId, [
       {
         role: "system",
         content: [
