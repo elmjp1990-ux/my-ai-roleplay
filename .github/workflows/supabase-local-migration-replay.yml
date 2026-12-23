@@ -9,6 +9,7 @@ on:
       - "app.js"
       - ".github/workflows/supabase-local-migration-replay.yml"
       - "supabase/migrations/*.sql"
+      - "scripts/test-roleplay-generation-rolling-circuit.sql"
       - "supabase/drafts/replay-memory-album-billing-and-async-jobs.sql"
       - "supabase/operations/schedule-memory-album-generation.sql"
       - "supabase/drafts/encounter-schedule-pipeline.sql"
@@ -186,7 +187,9 @@ jobs:
           # Disposable local Supabase only. The SQL harness rolls back its user,
           # retry counters, provider circuit state, and all test writes.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261206112125_roleplay_generation_retry_circuit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223180000_roleplay_generation_rolling_30m_circuit.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/replay-roleplay-generation-retry-circuit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/test-roleplay-generation-rolling-circuit.sql
 
       - name: Replay and behavior-test AI memory album billing and async jobs
         shell: bash
