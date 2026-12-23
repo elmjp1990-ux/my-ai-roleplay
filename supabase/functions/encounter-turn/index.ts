@@ -562,6 +562,7 @@ Deno.serve(async (request) => {
     providerResponse = await requestOpenRouterChatCompletion({
       messages: context.messages, apiKey: openRouterKey, model: POYOZZ_DEFAULT_CHAT_MODEL,
       timeoutMs: 55_000, temperature: 0.85, responseFormat: { type: "json_object" },
+      telemetryAdmin: admin, telemetryUserId: user.id, telemetryFeatureType: "encounter_chat",
     });
   } catch (error) {
     const code = error instanceof Error && error.name === "AbortError"
