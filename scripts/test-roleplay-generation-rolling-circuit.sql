@@ -57,7 +57,6 @@ $fourth$;
 DO $classification$
 BEGIN
   IF NOT public.is_roleplay_provider_failure('provider_timeout')
-     OR NOT public.is_roleplay_provider_failure('provider_http_503')
      OR NOT public.is_roleplay_provider_failure('provider_http_408')
      OR NOT public.is_roleplay_provider_failure('provider_http_429')
      OR NOT public.is_roleplay_provider_failure('provider_http_500')
