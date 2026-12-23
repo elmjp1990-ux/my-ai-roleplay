@@ -738,11 +738,15 @@ Deno.serve(async (request) => {
     // Refund the reserved in-app charge whenever no reply was delivered.
     // refund_chat_turn refuses the refund if the exact assistant reply is already persisted.
     const failureCode = providerResult.kind === "provider_error" ? providerResult.code : "empty_output";
+    const walletFailureCode = providerResult.kind === "provider_error" &&
+      (providerResponse.httpStatus === 408 || providerResponse.httpStatus === 429 || providerResponse.httpStatus >= 500)
+      ? "provider_http_" + providerResponse.httpStatus
+      : providerResult.kind === "empty_output" ? "empty_output" : "provider_request_rejected";
     const { data: refunded, error: refundError } = await admin.rpc("refund_chat_turn", {
       p_user_id: user.id,
       p_turn_id: turnId,
       p_assistant_message_id: assistantMessageId,
-      p_failure_code: failureCode,
+      p_failure_code: walletFailureCode,
     });
     if (!refundError) {
       const refundResult = Array.isArray(refunded) ? refunded[0] : refunded;
