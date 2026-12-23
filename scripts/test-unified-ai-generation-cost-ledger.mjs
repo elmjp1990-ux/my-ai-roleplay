@@ -10,6 +10,7 @@ const rawMigration = readFileSync("supabase/migrations/20261223140000_ai_generat
 assert.ok(helper.includes("ai_generation_cost_ledger"));
 assert.ok(helper.includes("billingStatus"));
 assert.ok(helper.includes("cost_usd: safeCost(input.costUsd)"));
+assert.ok(helper.includes("value === null || value === undefined || value === \"\""), "unknown costs and token counts must remain NULL, not be coerced to zero");
 assert.ok(helper.includes("Logging is best-effort"));
 assert.ok(migration.toLowerCase().includes("enable row level security"));
 assert.ok(migration.toLowerCase().includes("revoke all on table public.ai_generation_cost_ledger from public, anon, authenticated"));
