@@ -3124,7 +3124,12 @@ async function executePendingChatTurn(s) {
     await saveChatSessionSafely(s);
     await clearCloudPendingTurn(s);
     await refreshWalletBalance();
-    toast('這次回覆未能保存，系統已退回本回合預扣的銀幣／鑽石。');
+    showDialog('本次回覆未完成', `
+      <div class="stack">
+        <p>本次 AI 回覆未能成功送達，原回合預扣的銀幣／鑽石已退還。</p>
+        <p>你可以修改原訊息，或稍後再傳送新的訊息。</p>
+        <div class="row end"><button class="primary" data-action="back">知道了</button></div>
+      </div>`);
     return;
   }
 
