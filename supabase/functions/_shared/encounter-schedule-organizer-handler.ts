@@ -997,6 +997,7 @@ export async function handleEncounterScheduleOrganizer(
       const providerResponse = await requestProvider({
         messages: characterPrompt.messages, apiKey: openRouterKey, model: POYOZZ_DEFAULT_CHAT_MODEL,
         timeoutMs: ENCOUNTER_SCHEDULE_PROVIDER_TIMEOUT_MS, temperature: 0.35, responseFormat: { type: "json_object" },
+        telemetryAdmin: admin, telemetryUserId: actorUserId, telemetryFeatureType: "encounter_schedule",
       });
       providerDurationMs = providerResponse.durationMs;
       diagnosticId = await recordDiagnostic(admin, {
