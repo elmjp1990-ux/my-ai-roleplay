@@ -6249,6 +6249,7 @@ function groupTurnFailureMessage(result) {
   }
   if(code==='invalid_group_turn_envelope') return 'AI 已完成生成，但回覆格式未通過檢查；本回合費用已退還，你可以重新送出。';
   if(code==='provider_timeout'||code==='provider_timeout_watchdog') return '本次 AI 請求逾時，費用已全額退還，沒有扣款。請稍後重試。';
+  if(code==='provider_outcome_unknown') return '本次 AI 回覆未能送達，原回合費用已退還。請稍後重新傳送訊息。';
   if(code==='content_rejected'||code==='private_context_output_blocked') return '這次 AI 回覆未能完成，費用已退還，請調整內容後重試。';
   if(code==='group_reply_persistence_failed') return 'AI 回覆未能成功保存，費用已退還。請重新送出。';
   return '這次 AI 服務未能完成，費用已退還，請重新送出。';
