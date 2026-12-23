@@ -19,10 +19,12 @@ type AiGenerationCostRecord = {
 /** One normalized row per provider request. Logging is best-effort and never alters generation or refund behavior. */
 export async function recordAiGenerationCost(admin: any, input: AiGenerationCostRecord): Promise<void> {
   const safeInt = (value: unknown): number | null => {
+    if (value === null || value === undefined || value === "") return null;
     const n = Number(value);
     return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
   };
   const safeCost = (value: unknown): number | null => {
+    if (value === null || value === undefined || value === "") return null;
     const n = Number(value);
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
