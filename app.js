@@ -3092,7 +3092,7 @@ async function executePendingChatTurn(s) {
       <div class="stack">
         <p>因內容限制因素，角色暫時無法生成回覆。</p>
         <p>本次生成失敗，未扣除銀幣或鑽石。請調整輸入內容後再試一次。</p>
-        <div class="row end"><button class="primary" data-action="back">知道了</button></div>
+        <div class="row end"><button class="primary" data-action="chat-refund-acknowledge">知道了</button></div>
       </div>`);
     return;
   }
@@ -3108,7 +3108,7 @@ async function executePendingChatTurn(s) {
       <div class="stack">
         <p>目前 AI 服務無法完成這次生成，本次未扣除銀幣或鑽石。</p>
         <p>你可以保留並修改原訊息，稍後再試。</p>
-        <div class="row end"><button class="primary" data-action="back">知道了</button></div>
+        <div class="row end"><button class="primary" data-action="chat-refund-acknowledge">知道了</button></div>
       </div>`);
     return;
   }
@@ -3128,7 +3128,7 @@ async function executePendingChatTurn(s) {
       <div class="stack">
         <p>本次 AI 回覆未能成功送達，原回合預扣的銀幣／鑽石已退還。</p>
         <p>你可以修改原訊息，或稍後再傳送新的訊息。</p>
-        <div class="row end"><button class="primary" data-action="back">知道了</button></div>
+        <div class="row end"><button class="primary" data-action="chat-refund-acknowledge">知道了</button></div>
       </div>`);
     return;
   }
@@ -10556,6 +10556,10 @@ document.addEventListener('click',async event => {
       }
       case 'chat-pending-unlock': {
         await unlockAmbiguousChatTurn(s);
+        break;
+      }
+      case 'chat-refund-acknowledge': {
+        $('modal')?.close();
         break;
       }
       case 'delete-dialog-back': {
