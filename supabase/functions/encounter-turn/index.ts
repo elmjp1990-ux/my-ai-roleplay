@@ -7,6 +7,7 @@ import { releaseGenerationClaim } from "../_shared/chat-turn-claim.ts";
 import { recordChatModelUsage } from "../_shared/story-memory-summary.ts";
 import { requestOpenRouterChatCompletion, POYOZZ_DEFAULT_CHAT_MODEL } from "../_shared/openrouter-chat-completions.ts";
 import { recordAiGenerationDiagnostic, updateAiGenerationDiagnostic } from "../_shared/ai-generation-diagnostics.ts";
+import { recordRoleplayGenerationFailureOnce } from "../_shared/roleplay-generation-guard.ts";
 import { buildEncounterResponseGuidelines } from "../_shared/encounter-response-guidelines.ts";
 import { findLatestValidRoleplaySuggestions, resolveRoleplaySuggestionSlots } from "../_shared/roleplay-response-guidelines.ts";
 import { buildRecentPlayerFormatGuidance } from "../_shared/roleplay-format-learning.mjs";
@@ -580,6 +581,7 @@ Deno.serve(async (request) => {
   } catch (error) {
     const code = error instanceof Error && error.name === "AbortError"
       ? "provider_request_timeout" : "provider_request_failed";
+    await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, code);
     const refunded = await refundEncounterTurn(admin, user.id, turnId, assistantMessageId, code);
     if (!refunded) {
       await admin.from("chat_turn_events").insert({
@@ -614,6 +616,10 @@ Deno.serve(async (request) => {
       providerResult.kind === "empty_output" ? "empty_output" : null,
   });
   if (providerResult.kind !== "generated") {
+    if (providerResult.kind === "provider_error" || providerResult.kind === "empty_output") {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId,
+        providerResult.kind === "provider_error" ? providerResult.code : "empty_output");
+    }
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response",
       failureCode: providerResult.kind === "provider_error" ? providerResult.code :
         providerResult.kind === "content_rejected" ? "provider_content_rejected" : "empty_output" });
