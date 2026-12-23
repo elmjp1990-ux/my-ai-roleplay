@@ -571,6 +571,7 @@ Deno.serve(async (request) => {
       model,
       timeoutMs: GENERATION_TIMEOUT_MS,
       responseFormat: STORY_TURN_RESPONSE_FORMAT,
+      telemetryAdmin: admin, telemetryUserId: user.id, telemetryFeatureType: "story_chat",
       // Strict JSON Schema is enforced only on compatible approved providers.
     });
   } catch (error) {
