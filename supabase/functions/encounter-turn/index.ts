@@ -616,9 +616,11 @@ Deno.serve(async (request) => {
       providerResult.kind === "empty_output" ? "empty_output" : null,
   });
   if (providerResult.kind !== "generated") {
-    if (providerResult.kind === "provider_error" || providerResult.kind === "empty_output") {
-      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId,
-        providerResult.kind === "provider_error" ? providerResult.code : "empty_output");
+    if (providerResult.kind === "empty_output") {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "empty_output");
+    } else if (providerResult.kind === "provider_error" &&
+        (providerResponse.httpStatus === 408 || providerResponse.httpStatus === 429 || providerResponse.httpStatus >= 500)) {
+      await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "provider_http_" + providerResponse.httpStatus);
     }
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "provider_response",
       failureCode: providerResult.kind === "provider_error" ? providerResult.code :
@@ -658,7 +660,7 @@ Deno.serve(async (request) => {
   if (!parsedOutput || !replyText || findPrivateContextLeak(providerResult.text, context.protectedContext, context.priorAssistantOutputs)) {
     await updateAiGenerationDiagnostic(admin, diagnosticId, { status: "failed", failureStage: "output_screening", failureCode: replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output", validationErrors: [replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output"] });
     await recordUsage(null, "failed");
-    const failureCode = replyText ? "private_context_output_blocked" : "invalid_encounter_ai_output";
+    const failureCode = replyText ? "private_context_output_blocked" : "invalid_encounter_envelope";
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "encounter_output_rejected", stage: "output_screening", error_code: failureCode,
     });
