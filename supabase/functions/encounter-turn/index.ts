@@ -628,6 +628,10 @@ Deno.serve(async (request) => {
     await recordUsage(null, "failed");
     const failureCode = providerResult.kind === "provider_error" ? providerResult.code :
       providerResult.kind === "content_rejected" ? "provider_content_rejected" : "empty_output";
+    const walletFailureCode = providerResult.kind === "provider_error" &&
+      (providerResponse.httpStatus === 408 || providerResponse.httpStatus === 429 || providerResponse.httpStatus >= 500)
+      ? "provider_http_" + providerResponse.httpStatus
+      : providerResult.kind === "empty_output" ? "empty_output" : failureCode;
     await admin.from("chat_turn_events").insert({
       turn_id: turnId, user_id: user.id, event_type: "provider_response_diagnostic",
       stage: "provider_response", error_code: failureCode,
@@ -636,7 +640,7 @@ Deno.serve(async (request) => {
       gateway_request_id: /^[A-Za-z0-9._:-]{1,128}$/.test(providerResponse.requestId) ? providerResponse.requestId : null,
     });
     // Encounter promises no user charge whenever no valid character reply is delivered.
-    const refunded = await refundEncounterTurn(admin, user.id, turnId, assistantMessageId, failureCode);
+    const refunded = await refundEncounterTurn(admin, user.id, turnId, assistantMessageId, walletFailureCode);
     if (!refunded) {
       return json({ status: "needs_reconciliation", error: "refund_outcome_unknown", retryAllowed: false }, 503);
     }
