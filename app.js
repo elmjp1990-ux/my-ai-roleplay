@@ -2933,6 +2933,15 @@ async function recoverSettledPendingChatTurn(s, turn) {
   }
 }
 
+function showAmbiguousChatTurnDialog() {
+  showDialog('回覆狀態確認中', `
+    <div class="stack">
+      <p>這次請求的處理結果尚未確認，AI 可能已完成生成，但系統還沒有取得可核對的回覆紀錄。</p>
+      <p>為避免重複生成或扣款，系統會保留這個異常回合。你可以先自行解除聊天室阻塞並繼續聊天；舊回合不會因此被刪除，也不會自動再次呼叫 AI。若原回覆稍後已保存，重新載入聊天歷史即可查看。</p>
+      <div class="row end"><button type="button" data-action="reconciliation-dialog-close">稍後處理</button><button type="button" class="primary" data-action="chat-pending-unlock">先繼續聊天</button></div>
+    </div>`);
+}
+
 async function unlockAmbiguousChatTurn(s) {
   const turn=s?.pendingTurn;
   const user=currentUser();
@@ -3179,12 +3188,7 @@ async function executePendingChatTurn(s) {
     // The provider may have completed even though the response or persistence acknowledgement was lost.
     // Keep the stable pending turn and never imply that retrying can safely generate a second reply.
     persist();
-    showDialog('回覆狀態確認中', `
-      <div class="stack">
-        <p>這次請求的處理結果尚未確認，AI 可能已完成生成，但系統還沒有取得可核對的回覆紀錄。</p>
-        <p>為避免重複生成或扣款，系統會保留這個異常回合。你可以先自行解除聊天室阻塞並繼續聊天；舊回合不會因此被刪除，也不會自動再次呼叫 AI。若原回覆稍後已保存，重新載入聊天歷史即可查看。</p>
-        <div class="row end"><button type="button" data-action="reconciliation-dialog-close">稍後處理</button><button type="button" class="primary" data-action="chat-pending-unlock">先繼續聊天</button></div>
-      </div>`);
+    showAmbiguousChatTurnDialog();
     return;
   }
 
@@ -3194,14 +3198,15 @@ async function executePendingChatTurn(s) {
     persist();
     const detail=String(result?.message||result?.error||invokeError?.message||'回覆服務未回傳可確認的結果').replace(/\s+/g,' ').slice(0,180);
     const status=Number(invokeError?.context?.status||invokeError?.status||0);
-    toast('訊息已保存，但角色回覆未完成：'+detail+(status?'（HTTP '+status+'）':'')+'。再次按送出會沿用同一回合，不會新增訊息或重複扣款。');
+    console.warn('聊天回合結果仍不明，保留原回合供核對：',detail,status);
+    showAmbiguousChatTurnDialog();
     return;
   }
 
   const reply = result.assistantMessage;
   if (!reply?.id || !String(reply.content || '').trim()) {
     persist();
-    toast('扣款狀態已回報成功，但回覆資料尚待確認；請勿重複發送。');
+    showAmbiguousChatTurnDialog();
     return;
   }
   // A settled response must belong to the exact assistant message reserved for
@@ -3213,7 +3218,7 @@ async function executePendingChatTurn(s) {
       received:reply.id,
       sessionId:s.id
     });
-    toast('回覆識別資料不一致，已保留本回合狀態；請勿重複發送，稍後再試或回報問題。');
+    showAmbiguousChatTurnDialog();
     return;
   }
 
