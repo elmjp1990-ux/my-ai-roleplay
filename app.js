@@ -2473,7 +2473,15 @@ function chatSessionData(s) {
     },
     pendingTurn:s.pendingTurn && isUuid(s.pendingTurn.turnId) && isUuid(s.pendingTurn.userMessageId) && isUuid(s.pendingTurn.assistantMessageId)
       ? {turnId:s.pendingTurn.turnId,userMessageId:s.pendingTurn.userMessageId,assistantMessageId:s.pendingTurn.assistantMessageId,createdAt:Number(s.pendingTurn.createdAt) || Date.now()}
-      : null
+      : null,
+    // User-bypassed ambiguous turns remain visible to the client for audit/reconciliation.
+    // Store IDs only; the authoritative wallet/provider outcome remains in backend records.
+    unresolvedTurns:Array.isArray(s.unresolvedTurns)?s.unresolvedTurns.filter(turn=>
+      isUuid(turn?.turnId)&&isUuid(turn?.userMessageId)&&isUuid(turn?.assistantMessageId)
+    ).slice(-20).map(turn=>({
+      turnId:turn.turnId,userMessageId:turn.userMessageId,assistantMessageId:turn.assistantMessageId,
+      createdAt:Number(turn.createdAt)||Date.now(),bypassedAt:Number(turn.bypassedAt)||Date.now()
+    })):[]
   };
 }
 async function saveChatSessionToCloud(s, options = {}) {
@@ -2544,6 +2552,9 @@ async function saveChatSessionToCloud(s, options = {}) {
       s.pendingTurn=savedData.pendingTurn&&isUuid(savedData.pendingTurn.turnId)&&isUuid(savedData.pendingTurn.userMessageId)&&isUuid(savedData.pendingTurn.assistantMessageId)
         ? {turnId:savedData.pendingTurn.turnId,userMessageId:savedData.pendingTurn.userMessageId,assistantMessageId:savedData.pendingTurn.assistantMessageId,createdAt:Number(savedData.pendingTurn.createdAt)||Date.now()}
         : null;
+      s.unresolvedTurns=Array.isArray(savedData.unresolvedTurns)?savedData.unresolvedTurns.filter(turn=>
+        isUuid(turn?.turnId)&&isUuid(turn?.userMessageId)&&isUuid(turn?.assistantMessageId)
+      ).slice(-20):[];
       if(s.cloudHasUserMessage==null&&typeof savedData.hasUserMessage==='boolean')s.cloudHasUserMessage=savedData.hasUserMessage;
       s.cloudSessionDataLoaded=true;
     }
@@ -2922,6 +2933,36 @@ async function recoverSettledPendingChatTurn(s, turn) {
   }
 }
 
+async function unlockAmbiguousChatTurn(s) {
+  const turn=s?.pendingTurn;
+  const user=currentUser();
+  if(!s||!turn||!user||!window.mySupabase||s.cloudOwnerUid!==user.uid){
+    toast('目前無法安全解除這個回合，請重新載入聊天室後再試。');
+    return false;
+  }
+  const previousPending=s.pendingTurn;
+  const previousUnresolved=Array.isArray(s.unresolvedTurns)?s.unresolvedTurns.slice():[];
+  s.unresolvedTurns=[...previousUnresolved,{
+    turnId:turn.turnId,userMessageId:turn.userMessageId,assistantMessageId:turn.assistantMessageId,
+    createdAt:Number(turn.createdAt)||Date.now(),bypassedAt:Date.now()
+  }].slice(-20);
+  delete s.pendingTurn;
+  persist();
+  const saved=await saveChatSessionSafely(s);
+  if(!saved){
+    s.pendingTurn=previousPending;
+    s.unresolvedTurns=previousUnresolved;
+    persist();
+    renderMessages();
+    toast('解除狀態尚未同步到雲端，為避免聊天狀態不一致，暫時沒有解鎖。請確認網路後再試。');
+    return false;
+  }
+  $('modal')?.close();
+  renderMessages();
+  toast('已解除聊天室阻塞，可以繼續聊天。異常回合已保留追蹤，不會自動再次生成或重複扣款。');
+  return true;
+}
+
 async function runPendingChatTurn(s) {
   const turn = s?.pendingTurn;
   if (!turn || s.activeTurnInFlight || !currentUser() || !window.mySupabase) return;
@@ -3140,9 +3181,9 @@ async function executePendingChatTurn(s) {
     persist();
     showDialog('回覆狀態確認中', `
       <div class="stack">
-        <p>這次請求的處理結果尚未確認，角色可能已完成生成，但系統還沒有取得可核對的回覆紀錄。</p>
-        <p>為避免重複生成或重複扣款，請先不要再次送出相同訊息。本回合會保留待確認狀態；若重新整理後仍持續顯示，請聯絡客服並提供聊天回合資訊。</p>
-        <div class="row end"><button class="primary" data-action="reconciliation-dialog-close">知道了</button></div>
+        <p>這次請求的處理結果尚未確認，AI 可能已完成生成，但系統還沒有取得可核對的回覆紀錄。</p>
+        <p>為避免重複生成或扣款，系統會保留這個異常回合。你可以先自行解除聊天室阻塞並繼續聊天；舊回合不會因此被刪除，也不會自動再次呼叫 AI。若原回覆稍後已保存，重新載入聊天歷史即可查看。</p>
+        <div class="row end"><button type="button" data-action="reconciliation-dialog-close">稍後處理</button><button type="button" class="primary" data-action="chat-pending-unlock">先繼續聊天</button></div>
       </div>`);
     return;
   }
@@ -10505,6 +10546,10 @@ document.addEventListener('click',async event => {
       case 'reconciliation-dialog-close': {
         // This is an informational status dialog. Close only the modal; never navigate away from chat.
         $('modal')?.close();
+        break;
+      }
+      case 'chat-pending-unlock': {
+        await unlockAmbiguousChatTurn(s);
         break;
       }
       case 'delete-dialog-back': {
