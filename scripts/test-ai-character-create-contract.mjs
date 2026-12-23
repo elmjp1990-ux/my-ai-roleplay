@@ -51,6 +51,17 @@ assert.match(app,/尚未生成圖片/);
 assert.match(app,/AI 角色已生成，已放入創建角色列表/);
 
 assert.ok(app.includes("id:old?.id || (draftCharacter?.aiGeneratedDraft ? draftCharacter.id : id()),name,"));
+assert.match(app,/status:c\?\.aiGeneratedDraft\?'loaded':'idle'/,
+  "AI-generated local drafts must bypass cloud illustration hydration and be editable before first save");
+assert.match(app,/if\(c\?\.id&&!c\?\.aiGeneratedDraft\)editorCloudRefreshController\.start\(c\.id\)/,
+  "AI-generated drafts must not be fetched from characters before the author saves them");
+assert.match(app,/if\(route\.id&&!isAiGeneratedDraft\)/,
+  "AI-generated drafts must render without requiring an existing characters row");
+assert.match(app,/if \(route\.id && !c\.aiGeneratedDraft\)/,
+  "AI-generated drafts must not fetch a cloud encounter schedule before first save");
+assert.match(app,/if \(route\.id && !c\.aiGeneratedDraft && \(editorIllustrationHydration/,
+  "AI-generated draft images must not trigger cloud illustration hydration before first save");
+
 assert.match(edge,/r2-memory-storage\.ts/);
 assert.match(edge,/putR2Object\(path,bytes,'image\/png'\)/);
 assert.match(edge,/signR2ReadUrl\(path,604800\)/);

@@ -2204,6 +2204,8 @@ const ENCOUNTER_DISCOVERY_SENTINEL = '[POYOZZ_ENCOUNTER_DISCOVERY_EVENT]';
 const encounterDiaryDisplayText = value => String(value||'').replaceAll(ENCOUNTER_DISCOVERY_SENTINEL,'等他發現你').replaceAll(GROUP_CONTINUE_SENTINEL,'').trim();
 let personaPickerSelection = null;
 let groupPersonaPickerSelection = null;
+let newStorySetup = null;
+let newStoryPersonaSelection = null;
 let groupPrototype = {step:1,draft:{name:'',world:'',mode:'shared',scenes:[{name:'初始相遇',description:''}],memberIds:[],playerName:'',playerPersona:'',worldCharacterId:''},active:null,turn:0,messages:[],groups:[],groupPreviews:{},groupMembers:{},groupsLoaded:false,loadingGroups:false,loading:false,sending:false,pendingRequest:null,ownerUid:null,formError:'',loadError:'',openError:'',failedGroupId:null,openRequestId:0,groupListOffset:0,groupListHasMore:false,groupPinnedLoaded:false,groupPinnedOffset:0,groupPinnedHasMore:null,groupListObserver:null,historyCursor:null,historyHasMore:false,historyLoading:false,historyError:'',historyScrollAnchor:null};
 let chatSessionListPager = {...window.PoyozzListPagination.createState('chatSessions'),ownerUid:null,pinnedLoaded:false,pinnedOffset:0,pinnedHasMore:null,initialLoaded:false};
 let chatListPaginationObserver=null;
@@ -4994,11 +4996,14 @@ function startEditor(c = null) {
   draftIllustrations = [];
   if(c?.aiGeneratedDraft&&Array.isArray(c.aiGeneratedImages))draftCharacter.aiGeneratedImages=clone(c.aiGeneratedImages);
   draftPrimaryIllustrationPath = '';
-  editorIllustrationHydration = {characterId:c?.id||null,status:'idle',promise:null,error:null};
+  editorIllustrationHydration = {characterId:c?.id||null,status:c?.aiGeneratedDraft?'loaded':'idle',promise:null,error:null};
   draftVideoFile = null;
   draftVideoPath = c?.avatarVideoPath || '';
+  draftPrimaryIllustrationPath = c?.primaryIllustrationPath || '';
   if(draftVideoPreviewUrl){URL.revokeObjectURL(draftVideoPreviewUrl);draftVideoPreviewUrl='';}
-  if(c?.id)editorCloudRefreshController.start(c.id);
+  // AI-generated characters are local, unsaved drafts. Their UUID is reserved by
+  // the creation endpoint but no `characters` row exists until the author saves.
+  if(c?.id&&!c?.aiGeneratedDraft)editorCloudRefreshController.start(c.id);
   visit('editor',c?.id);
 }
 async function hydrateCharacterIllustrationsIntoEditor(characterId) {
@@ -5050,7 +5055,9 @@ function renderAIGeneratedImagesGallery(items=[],primaryUrl=''){
   }).join('');
 }
 function renderEditor() {
-  if(route.id){
+  const routeCharacter=state.characters.find(c=>c.id===route.id)||draftCharacter;
+  const isAiGeneratedDraft=routeCharacter?.aiGeneratedDraft===true;
+  if(route.id&&!isAiGeneratedDraft){
     const cloudState=editorCloudRefreshController.getState();
     const cloudMarkup=cloudState.characterId===route.id
       ?window.PoyozzCharacterEditorCloud.renderEditorCloudStatus(cloudState,e):'';
@@ -5174,12 +5181,12 @@ function renderEditor() {
         </div>
       </form>
     </div>`;
-  if (route.id) {
+  if (route.id && !c.aiGeneratedDraft) {
     const scheduleField=$('view')?.querySelector('textarea[name="encounterScheduleDescription"]');
     if (scheduleField && savedDraft && Object.prototype.hasOwnProperty.call(savedDraft,'encounterScheduleDescription')) scheduleField.dataset.scheduleHydrated='true';
     else if (scheduleField) void loadEncounterScheduleDescriptionIntoEditor(route.id).catch(error=>{console.warn('角色日程載入失敗：',error);toast(error.message);});
   }
-  if (route.id && (editorIllustrationHydration.characterId!==route.id || editorIllustrationHydration.status==='idle')) {
+  if (route.id && !c.aiGeneratedDraft && (editorIllustrationHydration.characterId!==route.id || editorIllustrationHydration.status==='idle')) {
     const characterId=route.id;
     editorIllustrationHydration={characterId,status:'loading',promise:null,error:null};
     const promise=hydrateCharacterIllustrationsIntoEditor(characterId);
@@ -5452,10 +5459,36 @@ async function openNewStoryDialog(characterId, latest = null) {
   const character = state.characters.find(item => item.id === characterId);
   if (!accessible(character)) return toast('此角色目前無法開啟新故事。');
   const choices = (originMode, sourceId, label, note) => '<div class="stack" style="gap:6px"><div class="small muted">'+note+'</div>'+['shared','independent'].map(sync=>'<button type="button" class="profile-setting" data-action="story-start-mode" data-id="'+e(characterId)+'" data-value="'+originMode+'" data-source-encounter-session-id="'+e(sourceId||'')+'" data-affinity-mode="'+sync+'"><span><strong>'+label+'｜'+(sync==='shared'?'同步相遇好感度':'獨立故事好感度')+'</strong><small>'+(sync==='shared'?'與相遇共用累積；故事每回合也會更新相遇關係。':'只在此故事聊天室累積，不影響相遇或其他故事。')+'</small></span><span>›</span></button>').join('')+'</div>';
-  showDialog('選擇故事開始方式', '<p class="small muted">新故事會建立獨立聊天室。好感度可預設與相遇共用，或選擇只在本故事累積。</p><div class="stack" style="gap:12px;margin-top:14px">'+(latest?.session_id?choices('encounter_snapshot',latest.session_id,'承接相遇','承接最近一次相遇：'+e(window.PoyozzAffinityUI?.labels?.[latest.relationship_stage]||'相遇日記')+'，並帶入已保存的關係記憶。'):'<div class="profile-setting" aria-disabled="true" style="opacity:.55;cursor:not-allowed"><span><strong>承接相遇</strong><small>目前沒有已結算的相遇紀錄，暫時無法承接。</small></span><span>—</span></div>')+choices('fresh_story',null,'開啟全新故事','從初次見面開始，初始好感度為 0。')+'</div>');
+  newStorySetup={characterId,latestEncounter:latest||null,originMode:null,sourceEncounterSessionId:null,affinityMode:'shared'};
+  newStoryPersonaSelection=null;
+  showDialog('選擇故事開始方式', '<p class="small muted">先決定是否承接最近一次已結算的相遇，再選擇這段新聊天要使用的玩家人設。新故事會建立獨立聊天室，不會覆蓋封存的劇情。</p><div class="stack" style="gap:12px;margin-top:14px">'+(latest?.session_id?choices('encounter_snapshot',latest.session_id,'承接相遇','承接最近一次相遇：'+e(window.PoyozzAffinityUI?.labels?.[latest.relationship_stage]||'相遇日記')+'，並帶入已保存的關係記憶。'):'<div class="profile-setting" aria-disabled="true" style="opacity:.55;cursor:not-allowed"><span><strong>承接相遇</strong><small>目前沒有已結算的相遇紀錄，暫時無法承接。</small></span><span>—</span></div>')+choices('fresh_story',null,'開啟全新故事','從初次見面開始，初始好感度為 0。')+'</div>');
 }
 
-async function createStorySession(characterId, originMode, sourceEncounterSessionId = null, affinityMode = 'shared') {
+async function openNewStoryPersonaDialog(characterId, originMode, sourceEncounterSessionId, affinityMode) {
+  const client=window.mySupabase;
+  const uid=currentUser()?.uid;
+  if(!client?.auth||!uid)throw new Error('請先登入，再選擇玩家人設。');
+  const {data:authData,error:authError}=await client.auth.getUser();
+  if(authError||authData?.user?.id!==uid)throw new Error('登入狀態已變更，請重新登入後再試。');
+  const {data,error}=await client.rpc('get_my_private_profile_data');
+  if(error)throw new Error('讀取已儲存的人設失敗：'+error.message);
+  if(!data)throw new Error('找不到雲端人設資料，請重新載入後再試。');
+  state.account.personas=Array.isArray(data.persona_presets)?data.persona_presets:[];
+  newStorySetup={...(newStorySetup||{}),characterId,originMode,sourceEncounterSessionId:sourceEncounterSessionId||null,affinityMode:affinityMode==='independent'?'independent':'shared'};
+  newStoryPersonaSelection=null;
+  renderNewStoryPersonaDialog();
+}
+
+function renderNewStoryPersonaDialog() {
+  if(!newStorySetup)return;
+  const presets=Array.isArray(state.account?.personas)?state.account.personas:[];
+  const option=(id,name,description,selected)=>'<button type="button" class="profile-setting '+(selected?'is-selected':'')+'" data-action="story-persona-select" data-id="'+e(id)+'" aria-pressed="'+(selected?'true':'false')+'"><span><strong>'+e(name)+'</strong><small>'+e(description)+'</small></span><span>'+(selected?'✓':'›')+'</span></button>';
+  const items=option('','不使用人設','以玩家當下輸入的內容與角色互動。',newStoryPersonaSelection==='')+
+    presets.map(persona=>option(persona.id,persona.name||'未命名人設',String(persona.text||'').slice(0,120),newStoryPersonaSelection===String(persona.id))).join('');
+  showDialog('選擇玩家人設','<p class="small muted">這個選擇只套用在即將建立的新聊天，不會修改你已儲存的人設，也不會改動其他聊天室。</p><div class="stack" style="gap:8px;margin-top:12px">'+(items||'<div class="empty">目前沒有已儲存的人設。</div>')+'</div><button type="button" class="primary" data-action="story-persona-apply" style="width:100%;margin-top:16px" '+(newStoryPersonaSelection===null?'disabled':'')+'>確認並開始聊天</button>');
+}
+
+async function createStorySession(characterId, originMode, sourceEncounterSessionId = null, affinityMode = 'shared', personaText = '') {
   const character = state.characters.find(item => item.id === characterId);
   if (!accessible(character)) throw new Error('此角色目前無法開啟新故事。');
   const client = window.mySupabase;
@@ -5516,7 +5549,9 @@ async function createStorySession(characterId, originMode, sourceEncounterSessio
     storyAffinity:Number(relationship.affinity || 0),
     storyRelationshipStage:relationship.relationship_stage,
     storyRelationshipStatus:relationship.relationship_status || 'single',
-    storyImportedMemories:Array.isArray(relationship.imported_memories) ? relationship.imported_memories : []
+    storyImportedMemories:Array.isArray(relationship.imported_memories) ? relationship.imported_memories : [],
+    persona:String(personaText||'').trim(),
+    personaCustom:!!String(personaText||'').trim()
   });
   session.hidden=false;
   persist();
@@ -10646,9 +10681,27 @@ document.addEventListener('click',async event => {
         if(!['fresh_story','encounter_snapshot'].includes(mode))break;
         const affinityMode=button.dataset.affinityMode==='independent'?'independent':'shared';
         if(mode==='encounter_snapshot'&&!isUuid(sourceId)){toast('找不到可承接的相遇紀錄。');break;}
-        $('modal')?.close();
-        try{await createStorySession(characterId,mode,sourceId,affinityMode);}
-        catch(error){console.error('建立新故事失敗：',error);toast(error?.message||'新故事建立失敗，請稍後再試。');}
+        try{await openNewStoryPersonaDialog(characterId,mode,sourceId,affinityMode);}
+        catch(error){console.error('載入新聊天人設失敗：',error);toast(error?.message||'無法載入玩家人設，請稍後再試。');}
+        break;
+      }
+      case 'story-persona-select': {
+        if(!newStorySetup)break;
+        newStoryPersonaSelection=String(key||'');
+        renderNewStoryPersonaDialog();
+        break;
+      }
+      case 'story-persona-apply': {
+        if(!newStorySetup||newStoryPersonaSelection===null)break;
+        const presets=Array.isArray(state.account?.personas)?state.account.personas:[];
+        const selected=presets.find(item=>String(item.id)===newStoryPersonaSelection);
+        if(newStoryPersonaSelection&&!selected){toast('找不到已選的人設，請重新選擇。');break;}
+        const setup={...newStorySetup};
+        const personaText=selected?String(selected.text||''):'';
+        try{
+          await createStorySession(setup.characterId,setup.originMode,setup.sourceEncounterSessionId,setup.affinityMode,personaText);
+          newStorySetup=null;newStoryPersonaSelection=null;
+        }catch(error){console.error('建立新故事失敗：',error);toast(error?.message||'新故事建立失敗，請稍後再試。');}
         break;
       }
       case 'start-encounter': {
@@ -11104,34 +11157,23 @@ document.addEventListener('click',async event => {
           toast('此角色已被作者調整為私密或刪除狀態，不支持開啟新對話');
           break;
         }
-        if (!hasUserMessage(s)) {
-          // 空白草稿已是新對話；在同一管理視窗內顯示封存清單。
-          render();
-          break;
-        }
-        if (!confirm('封存目前劇情並開始新對話？')) break;
+        if (!confirm('封存目前劇情並開始全新聊天？接下來會重新選擇是否承接相遇，以及要使用的玩家人設。')) break;
+        const client=window.mySupabase;
+        const uid=currentUser()?.uid;
+        if(!client||!uid)throw new Error('登入狀態尚未確認，請重新登入後再試。');
+        const {data:encounterRows,error:encounterError}=await client.rpc('get_latest_settled_encounter_session',{p_character_id:c.id});
+        if(encounterError)throw new Error('確認最近一次相遇紀錄失敗：'+encounterError.message);
+        const latestEncounter=Array.isArray(encounterRows)?encounterRows[0]:encounterRows;
         const snapshot=clone(state);
         s.archivedAt=Date.now();
         s.name=uniqueSessionName(s.name || newArchiveName(c,s),s.id);
         s.archived=true;
-        const existing=Object.values(state.sessions).filter(item =>
-          item.id !== s.id && item.characterId === c.id && !item.archived && !isEncounterChatSession(item)
-        ).sort((a,b) =>
-          Number(hasUserMessage(b))-Number(hasUserMessage(a)) ||
-          (b.messages?.at(-1)?.at || b.startedAt || 0)-(a.messages?.at(-1)?.at || a.startedAt || 0)
-        )[0];
         if (!persist()) {state=snapshot;break;}
-        await saveChatSessionSafely(s);
-        let nextSession;
-        if (existing) {
-          existing.hidden=false;
-          persist();
-          nextSession=existing;
-        } else {
-          nextSession=newSession(c,{persona:s.persona,background:s.background,suggestions:s.suggestions});
-          persist();
+        if(s.cloudOwned){
+          const archivedSaved=await saveChatSessionSafely(s);
+          if(!archivedSaved)throw new Error('舊對話已封存，但雲端尚未確認保存；請重新整理確認後再開始新聊天。');
         }
-        go({page:'conversation',id:nextSession.id,chatOverlay:'manage-conversation'});
+        await openNewStoryDialog(c.id,latestEncounter||null);
         break;
       }
       case 'resume-chat': {
