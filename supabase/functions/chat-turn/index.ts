@@ -601,9 +601,11 @@ Deno.serve(async (request) => {
   }
 
   const providerResult = providerResponse.result;
-  if (providerResult.kind === "provider_error" || providerResult.kind === "empty_output") {
-    await recordRoleplayGenerationFailureOnce(admin, user.id, turnId,
-      providerResult.kind === "provider_error" ? providerResult.code : "empty_output");
+  if (providerResult.kind === "empty_output") {
+    await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "empty_output");
+  } else if (providerResult.kind === "provider_error" &&
+      (providerResponse.httpStatus === 408 || providerResponse.httpStatus === 429 || providerResponse.httpStatus >= 500)) {
+    await recordRoleplayGenerationFailureOnce(admin, user.id, turnId, "provider_http_" + providerResponse.httpStatus);
   }
   const diagnosticId = await recordAiGenerationDiagnostic(admin, {
     generationType: "story_chat", userId: user.id, characterId: String(session.character_id || ""),
@@ -789,7 +791,7 @@ Deno.serve(async (request) => {
       p_user_id: user.id,
       p_turn_id: turnId,
       p_assistant_message_id: assistantMessageId,
-      p_failure_code: "provider_content_rejected",
+      p_failure_code: "invalid_story_envelope",
     });
     if (refundError) {
       await admin.from("chat_turn_events").insert({
