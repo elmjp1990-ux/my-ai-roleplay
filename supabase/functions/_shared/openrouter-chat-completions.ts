@@ -1,4 +1,6 @@
 import { normalizeAiProviderResult, type AiProviderResult } from "./ai-provider-result.ts";
+import { recordAiGenerationCost } from "./ai-generation-cost-ledger.ts";
+import { recordAiGenerationRaw } from "./ai-generation-raw-records.ts";
 import { asRecord as asRow, asTrimmedString as asText } from "./ai-value-utils.ts";
 import {
   APPROVED_OPENROUTER_PROVIDERS,
@@ -45,6 +47,9 @@ type RequestOptions = {
   provider?: ApprovedOpenRouterProvider;
   disableProviderFallback?: boolean;
   retrySameProviderOnRateLimit?: boolean;
+  telemetryAdmin?: any;
+  telemetryUserId?: string | null;
+  telemetryFeatureType?: string;
 };
 
 
@@ -90,16 +95,28 @@ async function requestFromProvider(
     }
     if (options.responseFormat) body.response_format = options.responseFormat;
 
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + options.apiKey,
-        "Content-Type": "application/json",
-        "X-OpenRouter-Title": "POYOZZ",
-      },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    const generationId = crypto.randomUUID();
+    const requestPrompt = options.messages.map((message) => message.role.toUpperCase() + ":\\n" + message.content).join("\\n\\n");
+    let response: Response;
+    try {
+      response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + options.apiKey,
+          "Content-Type": "application/json",
+          "X-OpenRouter-Title": "POYOZZ",
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      const timedOut = controller.signal.aborted || (error instanceof Error && error.name === "AbortError");
+      await Promise.all([
+        recordAiGenerationCost(options.telemetryAdmin, { generationId, featureType: options.telemetryFeatureType || "openrouter_chat_completion", userId: options.telemetryUserId, provider, model, status: timedOut ? "timeout" : "failed", billingStatus: "pending", durationMs: Date.now() - startedAt, errorCode: timedOut ? "provider_timeout" : "provider_transport_error", metadata: { response_received: false } }),
+        recordAiGenerationRaw(options.telemetryAdmin, { generationId, featureType: options.telemetryFeatureType || "openrouter_chat_completion", userId: options.telemetryUserId, provider, model, requestPrompt, status: timedOut ? "timeout" : "failed", errorCode: timedOut ? "provider_timeout" : "provider_transport_error" }),
+      ]);
+      throw error;
+    }
     const responseContentType = response.headers.get("content-type") || "";
     const responseText = await response.text();
     let payload: Record<string, unknown>;
@@ -131,8 +148,16 @@ async function requestFromProvider(
       : "");
     const finishReason = asText(firstChoice.finish_reason || payload.finish_reason ||
       asRow(payload.incomplete_details).reason);
+    const normalizedResult = normalizeAiProviderResult(payload);
+    const requestStatus = response.ok && normalizedResult.kind === "generated" ? "success" :
+      normalizedResult.kind === "content_rejected" ? "rejected" : "failed";
+    const billingStatus = payload.usage && typeof asRow(payload.usage).cost === "number" ? "confirmed" : "pending";
+    await Promise.all([
+      recordAiGenerationCost(options.telemetryAdmin, { generationId, featureType: options.telemetryFeatureType || "openrouter_chat_completion", userId: options.telemetryUserId, provider: asText(payload.provider) || provider, model: asText(payload.model) || model, providerRequestId: response.headers.get("x-request-id") || asText(payload.id), inputTokens: asRow(payload.usage).prompt_tokens as number | null, outputTokens: asRow(payload.usage).completion_tokens as number | null, totalTokens: asRow(payload.usage).total_tokens as number | null, costUsd: asRow(payload.usage).cost as number | null, status: requestStatus, billingStatus, durationMs: Date.now() - startedAt, errorCode: response.ok ? null : "provider_http_" + response.status, metadata: { http_status: response.status, response_parsed: responseParsed, finish_reason: finishReason } }),
+      recordAiGenerationRaw(options.telemetryAdmin, { generationId, featureType: options.telemetryFeatureType || "openrouter_chat_completion", userId: options.telemetryUserId, provider: asText(payload.provider) || provider, model: asText(payload.model) || model, providerRequestId: response.headers.get("x-request-id") || asText(payload.id), requestPrompt, rawOutputText, rawResponseBody: responseText, status: requestStatus, errorCode: response.ok ? null : "provider_http_" + response.status }),
+    ]);
     return {
-      result: normalizeAiProviderResult(payload),
+      result: normalizedResult,
       rawResponseBody: responseText.slice(0, 250000),
       rawOutputText,
       rawRefusalText,
