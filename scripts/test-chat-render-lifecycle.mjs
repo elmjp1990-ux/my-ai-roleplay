@@ -120,7 +120,8 @@ test('ambiguous chat turns can be self-unlocked while retaining backend reconcil
   assert.match(unlockSource,/if\(!saved\)[\s\S]*?s\.pendingTurn=previousPending/);
   assert.match(appHtml,/unresolvedTurns:Array\.isArray\(s\.unresolvedTurns\)/);
   assert.match(appHtml,/s\.unresolvedTurns=Array\.isArray\(savedData\.unresolvedTurns\)/);
-  assert.match(appHtml,/data-action="chat-pending-unlock">先繼續聊天/);
+  assert.match(appHtml,/data-action="chat-pending-unlock">知道了/);
+  assert.doesNotMatch(appHtml,/data-action="reconciliation-dialog-close"|稍後處理|先繼續聊天/);
   assert.match(appHtml,/case 'chat-pending-unlock':[\s\S]*?await unlockAmbiguousChatTurn\(s\)/);
   assert.match(appHtml,/function showAmbiguousChatTurnDialog\(\)/);
   assert.match(appHtml,/if \(result\?\.status !== 'settled' \|\| invokeError\)[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
