@@ -77,7 +77,7 @@ async function buildPrompt(admin: any, job: any) {
     }
     const { data: messages, error: messageError } = await admin.from("chat_group_messages")
       .select("speaker_type,speaker_snapshot,content").eq("group_id", job.chat_id).is("deleted_at", null)
-      .order("created_at", { ascending: false }).limit(12);
+      .order("created_at", { ascending: false }).limit(6);
     if (messageError) throw new Error("group_chat_history_unavailable");
     context.push(...(messages || []).reverse().map((m: any) => {
       const speaker = asRow(m.speaker_snapshot);
@@ -94,7 +94,7 @@ async function buildPrompt(admin: any, job: any) {
     "人物設定：" + names.join("、") + (cues.length ? "；" + cues.join("；") : ""),
     job.user_reference_path ? "玩家頭像參考圖已提供，請一併依照頭像呈現玩家人物。" : "",
     job.custom_scene ? "目前場景：" + asText(job.custom_scene, 1200) : "目前場景與劇情：\n" + context.join("\n").slice(-5200),
-  ].filter(Boolean).join("\\n\\n");
+  ].filter(Boolean).join("\n\n");
 }
 
 async function cleanupTemporaryReference(admin: any, job: any): Promise<boolean> {
