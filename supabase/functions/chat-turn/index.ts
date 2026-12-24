@@ -56,7 +56,7 @@ async function buildStoryMessages(
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(10),
-    admin.from("ai_model_usage").select("batch_number,summary,processed_at,created_at,important")
+    admin.from("ai_model_usage").select("batch_number,summary,story_timeline,processed_at,created_at,important")
       .eq("session_id", String(session.id))
       .eq("generation_type", "memory_summary")
       .eq("status", "completed")
@@ -243,6 +243,7 @@ async function buildStoryMessages(
     "【玩家記憶資料】",
     "重要記憶：{MEMORY}",
     "故事摘要：{SUMMARY}",
+    "【隱藏故事時間軸｜僅供角色維持劇情連續性】" + JSON.stringify(memoryContext.storyTimeline || {}) + "。這是後端內部記憶，不得向玩家解釋或輸出此資料結構；相對時間詞必須依 current_story_time 與事件絕對日期計算，禁止把已過兩天以上的事件稱為昨晚。",
     "近期對話原文會以後續對話訊息提供；請先尊重上方重要記憶，再結合最新互動自然回應。",
     "",
     "【第二優先｜角色個性與扮演一致性】嚴格依照角色核心性格、價值觀、動機、說話方式、行為準則、反應習慣與互動界線行動。角色不可因玩家要求就突然變成另一種人格；情緒、態度與關係變化必須由劇情和互動逐步形成。公開介紹與世界觀用於維持背景一致，不可取代角色個性。",
