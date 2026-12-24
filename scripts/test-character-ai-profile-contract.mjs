@@ -22,8 +22,8 @@ const scheduleGeneration = fs.readFileSync("supabase/functions/_shared/encounter
 const scheduleOrganizer = fs.readFileSync("supabase/functions/_shared/encounter-schedule-organizer-handler.ts", "utf8");
 
 assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
-assert.match(frontend, /const limits=\\{coreTraits:15000,/,
-  "The combined creator personality description must be preserved up to its 15000-character limit");
+assert.match(coreUtils, /coreTraits:15000/,
+  "The shared character normalizer must preserve personality descriptions up to 15000 characters");
 assert.match(frontend, /name="personalityDescription" data-max-count="15000"/,
   "The creator personality field must use the requested 15000-character limit without blocking input");
 assert.equal(schema.properties.schema_version.const, "1.1");
