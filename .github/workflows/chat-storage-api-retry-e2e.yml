@@ -14,7 +14,6 @@ on:
       - "supabase/drafts/test-account-photo-storage-e2e-fixture.sql"
       - "scripts/test-account-deletion-stale-jwt-e2e.ts"
       - "scripts/test-account-deletion-request-cancel-e2e.ts"
-      - "scripts/test-account-deletion-request-cancel-e2e.ts"
       - "scripts/test-account-deletion-worker-local-e2e.ts"
       - "supabase/drafts/test-only-account-deletion-request-accelerator.sql"
       - "supabase/migrations/20261216140000_account_deletion_requests_service_role_read_only.sql"
@@ -127,18 +126,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker exec -i -w "/workspace" "$LOCAL_DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
-          INSERT INTO public.account_deletion_settings (singleton, grace_period)
-          VALUES (true, interval '5 minutes')
-          ON CONFLICT (singleton) DO UPDATE
-          SET grace_period = EXCLUDED.grace_period,
-              updated_at = pg_catalog.now();
-          SQL
-
-      - name: Configure five-minute grace period in isolated local Auth test schema
-        shell: bash
-        run: |
-          set -euo pipefail
           docker exec -i -w /workspace "$LOCAL_DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           INSERT INTO public.account_deletion_settings (singleton, grace_period)
           VALUES (true, interval '5 minutes')
@@ -208,9 +195,6 @@ jobs:
 
       - name: Verify Auth Admin deletion rejects a still-valid pre-deletion JWT
         run: deno run --allow-net --allow-env scripts/test-account-deletion-stale-jwt-e2e.ts
-
-      - name: Verify local Auth deletion request, idempotency, cross-account isolation and cancellation
-        run: deno run --allow-net --allow-env scripts/test-account-deletion-request-cancel-e2e.ts
 
       - name: Verify local Auth deletion request, idempotency, cross-account isolation and cancellation
         run: deno run --allow-net --allow-env scripts/test-account-deletion-request-cancel-e2e.ts
