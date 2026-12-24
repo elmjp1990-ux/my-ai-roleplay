@@ -94,6 +94,9 @@ assert.equal((appHtml.match(/data-action="chat-overlay" data-kind="album" aria-l
   "single and group chat headers must retain their album photo entry");
 assert.ok(memoryPhotoCapture.includes("action:'start',chat_type:type,chat_id:chatId"));
 assert.ok(memoryPhotoGeneration.includes("action:'status',request_id:requestId"));
+assert.ok(memoryAlbum.includes("action:'list_failed',chat_type:type,chat_id:chatId"), "album restores failed jobs from server history");
+assert.ok(memoryAlbumEdge.includes('if (action === "list_failed")') && memoryAlbumEdge.includes('if (action === "delete_failed")'), "API supports listing and deleting failed jobs");
+assert.ok(memoryAlbumEdge.includes('generation_refund_not_confirmed') && memoryAlbumEdge.includes('eq("owner_id",user.id)'), "failed deletion requires owner and confirmed refund");
 assert.ok(memoryAlbum.includes("memoryPhotoPendingCardMarkup") && memoryAlbum.includes("watchMemoryPhotoGeneration"), "generation work must continue from the album without holding the capture dialog open");
 assert.ok(memoryAlbum.includes("poyozz-memory-photo-pending:"),
   "pending photo request IDs must survive dialog close/reopen and page reload");
