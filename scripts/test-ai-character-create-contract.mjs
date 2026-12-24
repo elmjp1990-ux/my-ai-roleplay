@@ -21,6 +21,14 @@ assert.match(edge,/auth\.getUser\(\)/);
 assert.match(edge,/begin_ai_character_creation/);
 assert.match(edge,/POYOZZ_DEFAULT_CHAT_MODEL/);
 assert.match(edge,/responseFormat:\{type:"json_object"\}/);
+assert.match(edge,/characterTextLength=\(value:unknown\)/,
+  "AI-generated character fields must use the same grapheme-aware character count as the editor");
+assert.match(edge,/new Intl\.Segmenter\("zh-Hant",\{granularity:"grapheme"\}\)/,
+  "AI character creation must count user-visible grapheme clusters consistently");
+assert.match(edge,/characterTextLength\(row\(character\.personality_profile\)\.coreTraits\)>15000/,
+  "AI character creation must enforce the full 15000-character personality limit");
+assert.match(edge,/角色手機欄位名稱與內容生成指示不設字數上限/,
+  "AI-generated phone text fields must not have a character cap");
 assert.ok(edge.includes("https://openrouter.ai/api/v1/images"));
 assert.match(edge,/aspect_ratio:'3:4',output_format:'png'/);
 assert.match(edge,/Korean-style semi-realistic anime illustration/);
