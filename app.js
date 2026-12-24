@@ -1479,6 +1479,13 @@ async function syncCharacterIllustrations(character,userId) {
   return {primaryPath:nextPrimaryPath,gallery:nextGallery};
 }
 
+function characterTextLength(value) {
+  const text=String(value??"");
+  return typeof Intl!=="undefined"&&Intl.Segmenter
+    ? [...new Intl.Segmenter("zh-Hant",{granularity:"grapheme"}).segment(text)].length
+    : Array.from(text).length;
+}
+
 function normalizePersonalityProfile(value) {
   const source=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
   const limits={coreTraits:15000,values:500,speechStyle:500,behaviorRules:700,likes:500,dislikes:500,boundaries:500,relationshipPacing:300,occupation:500};
@@ -1489,7 +1496,7 @@ async function saveEncounterScheduleDescription(characterId, userId, description
   const client = window.mySupabase;
   if (!client || !characterId || !userId) throw new Error('無法確認角色日程的雲端連線或角色所有權。');
   const text = String(description || '').trim();
-  if (Array.from(text).length > 500) throw new Error('角色日程超過 500 字，請刪減後再儲存。');
+  if (characterTextLength(text) > 500) throw new Error('角色日程超過 500 字，請刪減後再儲存。');
   if (!text) {
     const { error } = await client.from('character_schedule_descriptions')
       .delete().eq('character_id', characterId).eq('author_id', userId);
@@ -1562,7 +1569,7 @@ async function loadEncounterScheduleDescriptionIntoEditor(characterId) {
 
 async function saveSupabaseCharacter(character, expectedUserId) {
     const limits=[["公開介紹",character.intro,2000],["開場白",character.opening,1000],["角色人格設定",character.personalityProfile?.coreTraits,15000],["人格愛好喜歡",character.personalityProfile?.likes,500],["人格愛好不喜歡",character.personalityProfile?.dislikes,500],["日程",character.encounterScheduleDescription,500],["私密設定",character.privateInfo,10000]];
-    const over=limits.filter(([,value,max])=>Array.from(String(value??"")).length>max).map(([label,,max])=>label+"（"+max+"字）");
+    const over=limits.filter(([,value,max])=>characterTextLength(value)>max).map(([label,,max])=>label+"（"+max+"字）");
     if(over.length)throw new Error("以下欄位超過字數上限，請刪減後再儲存："+over.join("、"));
     const client = window.mySupabase;
     if (!client || !expectedUserId) throw new Error('請先使用 Google 帳號登入，再儲存角色。');
