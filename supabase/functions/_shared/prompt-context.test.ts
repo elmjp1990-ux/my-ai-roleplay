@@ -172,3 +172,10 @@ Deno.test("preserves the full 3000-character creator personality description", (
   assertEquals(values.CHAR_PERSONALITY.includes("角色人格設定：" + description.slice(0, 500)), true);
   assertEquals(values.CHAR_PERSONALITY.length <= 6000, true);
 });
+
+
+Deno.test("preserves the complete 15000-character author personality description", () => {
+  const description = "人".repeat(15000);
+  const values = buildPromptVariableValues({ character: { personality_profile: { coreTraits: description } } });
+  assertEquals(values.CHAR_PERSONALITY.includes(description), true);
+});
