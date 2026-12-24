@@ -27,7 +27,7 @@ assert.ok(edge.includes('asText(group.scene_mode) === "shared"'));
 assert.ok(edge.includes("limit(groupHistoryLimit)"));
 assert.ok(edge.includes('.select("turn_id,scene_id,speaker_type,speaker_snapshot,content")'));
 assert.ok(edge.includes("...(groupMemoryContext ? [groupMemoryContext] : [])"));
-assert.ok(memoryContext.includes('if (sceneMode !== "shared") return { summary: "", importantMemories: [] };'));
+assert.ok(memoryContext.includes('if (sceneMode !== "shared") return { summary: "", importantMemories: [], storyTimeline: null };'));
 assert.ok(memoryContext.includes("return sceneMode === \"shared\" && hasCurrentSummary && !lookupFailed ? 24 : 40;"));
 assert.match(edge,/admin\.rpc\("complete_group_chat_turn"/);
 assert.match(edge,/p_suggested_replies: suggestedReplies/,"group suggestions must be passed into the atomic completion transaction");
