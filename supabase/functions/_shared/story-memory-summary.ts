@@ -73,6 +73,31 @@ export async function recordChatModelUsage(
 }
 
 type MemorySummaryUsage = ReturnType<typeof usageSnapshot>;
+const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+function mergeStoryTimeline(previous: unknown, next: unknown, currentStoryTime = ""): Record<string, unknown> | null {
+  const prior = isPlainRecord(previous) ? previous : {};
+  const latest = isPlainRecord(next) ? next : {};
+  const events = [...(Array.isArray(prior.events) ? prior.events : []), ...(Array.isArray(latest.events) ? latest.events : [])].filter(isPlainRecord);
+  const seen = new Set<string>();
+  const retained = events.filter((event) => {
+    const key = [str(event.event_time), str(event.event)].join("|").toLowerCase();
+    if (!str(event.event) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(-40);
+  const time = currentStoryTime || str(latest.current_story_time) || str(prior.current_story_time);
+  const relationship = str(latest.relationship_state) || str(prior.relationship_state);
+  const constraints = Array.from(new Set([
+    ...(Array.isArray(prior.time_constraints) ? prior.time_constraints.filter((v): v is string => typeof v === "string") : []),
+    ...(Array.isArray(latest.time_constraints) ? latest.time_constraints.filter((v): v is string => typeof v === "string") : []),
+    "相對時間詞以 current_story_time 與事件絕對日期計算；已過兩天以上不可稱為昨晚。",
+  ])).slice(-12);
+  return time || retained.length || relationship ? {
+    current_story_time: time, events: retained, relationship_state: relationship, time_constraints: constraints,
+  } : null;
+}
 
 async function generateMemorySummary(
   admin: any,
@@ -115,6 +140,7 @@ async function generateMemorySummary(
   let summary = "";
   let affinityCorrection = 0;
   let affinityReason = "";
+  let storyTimeline: Record<string, unknown> | null = null;
   try {
     const parsed = JSON.parse(rawOutput) as Record<string, unknown>;
     summary = normalizeStoryMemorySummaryText(parsed.summary);
@@ -123,11 +149,12 @@ async function generateMemorySummary(
       affinityCorrection = correction;
     }
     affinityReason = typeof parsed.affinity_reason === "string" ? parsed.affinity_reason.trim().slice(0, 280) : "";
+    storyTimeline = isPlainRecord(parsed.story_timeline) ? parsed.story_timeline : null;
   } catch {
     // Legacy plain-text summaries remain usable, but cannot adjust affinity.
     summary = normalizeStoryMemorySummaryText(rawOutput);
   }
-  return { response, summary, affinityCorrection, affinityReason, requestId, usage: accumulatedUsage };
+  return { response, summary, affinityCorrection, affinityReason, storyTimeline, requestId, usage: accumulatedUsage };
 }
 
 function summaryUsageMetadata(generation: Awaited<ReturnType<typeof generateMemorySummary>>) {
@@ -163,7 +190,7 @@ export async function processDueStoryMemorySummary(
 
   const { data: existingRows, error: existingError } = await admin
     .from("ai_model_usage")
-    .select("id,batch_number,status,summary,memory_state,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
+    .select("id,batch_number,status,summary,story_timeline,memory_state,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
     .eq("session_id", sessionId)
     .eq("generation_type", "memory_summary")
     .order("batch_number", { ascending: true });
@@ -296,6 +323,9 @@ export async function processDueStoryMemorySummary(
   // never resurrect the stale session_data.summary fallback.
   const previousSummary = str(previousBatch?.summary) ||
     (rows.length === 0 ? str(sessionData.summary) : "");
+  const previousTimeline = previousBatch?.story_timeline ?? null;
+  const { data: worldState } = await admin.from("story_world_states").select("story_time").eq("session_id", sessionId).maybeSingle();
+  const authoritativeStoryTime = str(worldState?.story_time);
   const characterName = str(session.character_name) || "角色";
   const summarySource = buildSingleStorySummarySource(turns, sourceMessages, characterName);
   const playerMessages = summarySource.playerMessages;
@@ -320,10 +350,11 @@ export async function processDueStoryMemorySummary(
         role: "system",
         content: [
           "你是 POYOZZ 的長期劇情記憶整理器與關係校正器。每次只整理本批新增的五個已完成回合，產生一則獨立的本批重點摘要，供角色下次接續故事使用。",
-          "只輸出 JSON object：{\"summary\":\"依語言長度規格撰寫的本批摘要\",\"affinity_correction\":0,\"affinity_reason\":\"校正理由\"}。不要 Markdown 或其他文字。",
+          "只輸出 JSON object：{\"summary\":\"本批摘要\",\"affinity_correction\":0,\"affinity_reason\":\"校正理由\",\"story_timeline\":{\"current_story_time\":\"目前故事內絕對日期時間或空字串\",\"events\":[{\"event\":\"事件\",\"event_time\":\"YYYY-MM-DD 或明確時間\",\"importance\":\"high|normal\"}],\"relationship_state\":\"目前已確認關係狀態\",\"time_constraints\":[\"時間規則\"]}}。不要 Markdown 或其他文字。",
           summaryLengthInstruction(summaryLanguage) + " 單一精簡段落，不要標題、條列、分析、背景鋪陳或補充說明。只保留本批最重要的事件、關係變化、承諾或待續事項，不逐回合重述、不寫冗長心理描寫。摘要必須使用玩家本批對話主要輸入語言及文字系統；本批判定語言為：" + summaryLanguage + "。嚴禁將玩家使用的繁體中文轉成簡體中文，也不可自行固定使用中文；若玩家使用英文、日文、韓文或其他語言，摘要就用該語言。只摘要本批五回合新發生的重點，不要把前一批摘要的 1～5 回合事件再次寫入；既有摘要只供理解長期背景，除非本批有明確更新，否則不要重述。",
           "好感度校正不是把這五回合的變化重新累加。每回合好感度已即時微調；請檢視五回合完整互動後，判斷目前累積值是否需要小幅修正，只回傳 -5 到 5 的整數 correction。若逐回合評估合理就填 0；不可把五回合淨變化再加一次，也不可因單次甜蜜互動直接跳級。",
           "優先保留玩家明確偏好、角色關係變化、重要共同事件、承諾、界線、情緒轉折，以及尚未完成或下次要接續的事情。",
+          "story_timeline 是內部 AI 專用，不是玩家可見摘要。必須承接既有時間軸並保留舊的重要事件，只新增或修正本批確實發生的事件。事件時間盡量使用絕對日期；無法確定時填未知，不可猜測。相對時間詞以系統提供的 current_story_time 為準；已過兩天以上不可稱為昨晚。",
           "只記錄確實發生或明確約定的內容。不可推測、補造事件、替玩家決定想法或行動，也不可把角色提出但未完成的事寫成已完成。",
           "若本批出現「此訊息已刪除」或「訊息已不存在」標記，代表該內容不可讀取或已被玩家刪除；必須完全略過，不可推測、還原或寫入摘要，但仍要完成本批五回合摘要。",
           "若新對話明確更正舊記憶，以玩家最新明確更正為準。不要因追求精簡而遺失重要承諾或未完成事項。",
@@ -333,6 +364,8 @@ export async function processDueStoryMemorySummary(
         role: "user",
         content: "【既有記憶摘要（僅供背景參照，不可重複寫入本批摘要）】\n" + (previousSummary || "尚無既有摘要") +
           "\n\n【目前好感度】" + String(relationshipState.affinity) + "；目前關係階段：" + str(relationshipState.relationship_stage) +
+          "\n\n【既有內部故事時間軸】\n" + JSON.stringify(previousTimeline || {}) +
+          "\n\n【系統目前故事時間】\n" + (authoritativeStoryTime || "目前未提供") +
           "\n\n【本次新增的五回合對話】\n" + transcript +
           "\n\n請依指定 JSON 格式輸出只涵蓋本批新增五回合的摘要，以及必要的好感度小幅校正；不要重述既有摘要。",
       },
@@ -344,7 +377,8 @@ export async function processDueStoryMemorySummary(
     throw new Error("memory_summary_provider_request_failed");
   }
 
-  const { summary, affinityCorrection, affinityReason } = generated;
+  const { summary, affinityCorrection, affinityReason, storyTimeline } = generated;
+  const mergedStoryTimeline = mergeStoryTimeline(previousTimeline, storyTimeline, authoritativeStoryTime);
   const response = generated.response;
   const diagnosticId = await recordAiGenerationDiagnostic(admin, {
     generationType: "memory_summary", userId, characterId: str(session.character_id),
@@ -391,6 +425,7 @@ export async function processDueStoryMemorySummary(
     status: "completed",
     memory_state: "included",
     summary,
+    story_timeline: mergedStoryTimeline,
     ...summaryUsageMetadata(generated),
     processed_at: new Date().toISOString(),
   }).eq("id", batchRowId).eq("status", "processing");
@@ -558,6 +593,7 @@ export async function processDueGroupMemorySummary(
     )
     .sort((left: DbRow, right: DbRow) => Number(right.batch_number) - Number(left.batch_number))[0] || null;
   const previousSummary = str(previousBatch?.summary);
+  const previousTimeline = previousBatch?.story_timeline ?? null;
   const summarySource = buildGroupStorySummarySource(sourceTurnIds, sourceMessages);
   const playerMessages = summarySource.playerMessages;
   const summaryLanguage = detectPlayerSummaryLanguage(playerMessages);
@@ -570,10 +606,11 @@ export async function processDueGroupMemorySummary(
         role: "system",
         content: [
           "你是 POYOZZ 的長期劇情記憶整理器。每次只整理本批新增的五個已完成群組回合，產生一則獨立的本批重點摘要，供角色下次接續故事使用。",
-          "只輸出 JSON object：{\"summary\":\"依語言長度規格撰寫的本批摘要\"}。不要 Markdown、標題、條列或其他文字。",
+          "只輸出 JSON object：{\"summary\":\"本批摘要\",\"story_timeline\":{\"current_story_time\":\"目前故事內絕對日期時間或空字串\",\"events\":[{\"event\":\"事件\",\"event_time\":\"YYYY-MM-DD 或明確時間\",\"importance\":\"high|normal\"}],\"relationship_state\":\"目前已確認關係狀態\",\"time_constraints\":[\"時間規則\"]}}。不要 Markdown、標題、條列或其他文字。",
           summaryLengthInstruction(summaryLanguage) + " 以本批五回合為唯一摘要範圍，凝結玩家偏好、角色關係變化、重要共同事件、承諾、界線、情緒轉折，以及尚未完成或下次要接續的事情。既有摘要只供背景參照，不可再次重述前一批已記錄的事件。",
           "摘要必須使用玩家本批對話主要輸入語言及文字系統；本批判定語言為：" + summaryLanguage + "。嚴禁將玩家使用的繁體中文轉成簡體中文，也不可自行固定使用中文；若玩家使用英文、日文、韓文或其他語言，摘要就用該語言。中文字無法判定繁簡時，依 POYOZZ 繁體中文介面語系使用繁體中文。",
           "群組內每位角色的人格與發言必須分清楚，不可把不同角色的行動、背景或想法混在一起。",
+          "story_timeline 是內部 AI 專用，不是玩家可見摘要。必須承接既有時間軸並保留舊的重要事件，只新增或修正本批確實發生的事件。事件時間盡量使用絕對日期；無法確定時填未知，不可猜測。相對時間詞以最新 current_story_time 為準；已過兩天以上不可稱為昨晚。",
           "只記錄確實發生或明確約定的內容。不可推測、補造事件、替玩家決定想法或行動，也不可把角色提出但未完成的事寫成已完成。",
           "若本批出現「此訊息已刪除」或「本回合訊息已刪除或不存在」標記，代表該內容不可讀取或已被玩家刪除；必須完全略過，不可推測、還原或寫入摘要，但仍要完成本批五回合摘要。",
           "若新對話明確更正舊記憶，以玩家最新明確更正為準；不可為追求精簡而遺失仍有效的重要承諾或未完成事項。",
@@ -582,6 +619,7 @@ export async function processDueGroupMemorySummary(
       {
         role: "user",
         content: "【既有摘要（僅供背景參照，不可重複寫入本批摘要）】\n" + (previousSummary || "尚無既有摘要") +
+          "\n\n【既有內部故事時間軸】\n" + JSON.stringify(previousTimeline || {}) +
           "\n\n【本次新增的五個群組回合】\n" + transcript +
           "\n\n請只輸出本批新增五回合的獨立摘要，不要重述既有摘要。",
       },
@@ -593,7 +631,8 @@ export async function processDueGroupMemorySummary(
     throw new Error("group_memory_summary_provider_request_failed");
   }
 
-  const { summary } = generated;
+  const { summary, storyTimeline } = generated;
+  const mergedStoryTimeline = mergeStoryTimeline(previousTimeline, storyTimeline);
   const response = generated.response;
   const diagnosticId = await recordAiGenerationDiagnostic(admin, {
     generationType: "memory_summary", userId, sourceRef: groupId, batchNumber,
@@ -623,6 +662,7 @@ export async function processDueGroupMemorySummary(
     status: "completed",
     memory_state: "included",
     summary,
+    story_timeline: mergedStoryTimeline,
     ...summaryUsageMetadata(generated),
     processed_at: new Date().toISOString(),
   }).eq("id", batchRowId).eq("status", "processing").select("id").maybeSingle();
