@@ -25,7 +25,7 @@ export function collectProtectedContext(privateInfo: unknown, personalityProfile
 export function preparePrivateContext(
   privateInfo: unknown,
   personalityProfile: unknown,
-  promptLimit = 6000,
+  promptLimit = 10000,
 ): { promptText: string; protectedValues: string[] } {
   const fullPrivateInfo = typeof privateInfo === "string" ? privateInfo : "";
   return {

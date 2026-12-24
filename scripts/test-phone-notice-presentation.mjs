@@ -295,3 +295,19 @@ assert.match(phoneDedup,/const hasRenderedPhoneContent=/,'Phone rows must use on
 assert.match(phoneDedup,/extraStoryStates=[\s\S]*?storyPhoneStates\.filter[\s\S]*?hasRenderedPhoneContent/,'Non-Story phone state snapshots must not repeat configured notification content');
 assert.doesNotMatch(phoneDedup,/storyPhoneEvents\.filter/,'Phone UI must not render historical phone events');
 console.log('Five-field Story Phone status-only regression checks passed.');
+
+
+const editorForm = html; // The editor template is emitted after saveEditorDraft in app.js.
+assert.match(editorForm, /name="intro" required data-max-count="2000"/);
+assert.match(editorForm, /name="opening" required data-max-count="1000"/);
+assert.match(editorForm, /name="personalityDescription" data-max-count="15000"/);
+assert.match(editorForm, /data-count-for="personalityDescription">0\/15000/);
+assert.match(editorForm, /name="personalityLikes" data-max-count="500"/);
+assert.match(editorForm, /name="personalityDislikes" data-max-count="500"/);
+assert.match(editorForm, /name="encounterScheduleDescription" data-max-count="500"/);
+assert.match(editorForm, /name="privateInfo" data-max-count="10000"/);
+assert.doesNotMatch(creatorEditorBlock, /name="phoneDisplay[^>]*maxlength/);
+assert.doesNotMatch(creatorEditorBlock, /name="phoneInstruction[^>]*maxlength/);
+assert.doesNotMatch(cityMap, /display:String\\(item\\.display\\?\\?item\\.name\\?\\?\x27\x27\\)\\.trim\\(\\)\\.slice/);
+assert.doesNotMatch(cityMap, /instruction:String\\(item\\.instruction\\?\\?item\\.prompt\\?\\?\x27\x27\\)\\.trim\\(\\)\\.slice/);
+assert.match(html, /已超過上限，請刪減字數/);

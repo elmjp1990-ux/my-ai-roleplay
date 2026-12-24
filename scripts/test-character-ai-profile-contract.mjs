@@ -22,6 +22,18 @@ const scheduleGeneration = fs.readFileSync("supabase/functions/_shared/encounter
 const scheduleOrganizer = fs.readFileSync("supabase/functions/_shared/encounter-schedule-organizer-handler.ts", "utf8");
 
 assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
+assert.match(frontend, /function normalizePersonalityProfile\(value\)/,
+  "The character editor must normalize personality data without dropping the complete draft text");
+assert.match(frontend, /fields=\['coreTraits','values','speechStyle','behaviorRules','likes','dislikes','boundaries','relationshipPacing','occupation'\]/,
+  "Character editor normalization must retain the complete text before save validation");
+assert.ok(!frontend.includes("String(source[key]??'').trim().slice(0,max)"),
+  "Character editor normalization must not silently truncate an over-limit draft");
+assert.match(frontend, /characterTextLength\(value\)>max/,
+  "Character save must reject over-limit text before persistence rather than truncate it");
+assert.match(frontend, /private_info: String\(character\.privateInfo \|\| ''\)/,
+  "Private settings must be persisted without a silent length slice after validation");
+assert.match(frontend, /name="personalityDescription" data-max-count="15000"/,
+  "The creator personality field must use the requested 15000-character limit without blocking input");
 assert.equal(schema.properties.schema_version.const, "1.1");
 assert.equal(schema.additionalProperties, false);
 
@@ -187,7 +199,7 @@ assert.match(workerCore, /expectedPhoneFields\[index\]\.id/, "Phone starter vali
 assert.match(migration, /characters\.phone_settings/, "Profile source hash must include author-defined phone fields");
 assert.match(roleplayGuidelines, /禁止全形破折號[\s\S]*suggested_replies[\s\S]*「—」/, "Roleplay response format must forbid full-width em dash in story and suggestions");
 assert.match(workerCore, /character_private_info\.personality_profile\.occupation/, "The worker must validate occupation as an allowlisted source key");
-assert.match(frontend, /occupation:500/, "The character form normalizer must preserve saved occupation values");
+assert.match(frontend, /fields=\[[^\]]*occupation[^\]]*\]/, "The character form normalizer must preserve saved occupation values without truncating the draft");
 assert.match(storyTurn, /get_character_ai_profile_for_chat/,
   "Story chat-turn must load only a source-current derived profile");
 assert.match(storyTurn, /collectDerivedPrivateProfileValues/,

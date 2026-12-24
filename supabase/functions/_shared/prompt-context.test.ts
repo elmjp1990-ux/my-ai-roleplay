@@ -91,13 +91,13 @@ Deno.test("formats structured creator personality without exposing private info"
     },
   });
   assertEquals(values.CHAR_STYLE, "Warm, descriptive prose");
-  assertEquals(values.CHAR_PERSONALITY.includes("核心性格：Observant and guarded"), true);
+  assertEquals(values.CHAR_PERSONALITY.includes("角色人格設定：Observant and guarded"), true);
   assertEquals(values.CHAR_PERSONALITY.includes("關係發展節奏：Slow burn"), true);
   assertEquals(values.CHAR_PERSONALITY.includes("喜好："), false);
   assertEquals(values.CHAR_LIKES, "喜歡：Rainy afternoons");
   assertEquals(values.CHAR_DISLIKES, "不喜歡／雷點：Broken promises");
   assertEquals(values.CHAR_PERSONALITY.includes("THIS MUST NOT APPEAR"), false);
-  assertEquals(values.CHAR_PERSONALITY.length <= 4000, true);
+  assertEquals(values.CHAR_PERSONALITY.length <= 24000, true);
 });
 
 Deno.test("empty or malformed character personality safely falls back to empty context", () => {
@@ -105,7 +105,7 @@ Deno.test("empty or malformed character personality safely falls back to empty c
   const malformed = buildPromptVariableValues({ character: { personality_profile: ["not", "an", "object"] } });
   assertEquals(empty.CHAR_PERSONALITY.includes("角色主動性與親密關係共通規則"), true);
   assertEquals(empty.CHAR_PERSONALITY.includes("不要反覆詢問"), true);
-  assertEquals(empty.CHAR_PERSONALITY.length <= 6000, true);
+  assertEquals(empty.CHAR_PERSONALITY.length <= 24000, true);
   assertEquals(empty.CHAR_LIKES, "");
   assertEquals(empty.CHAR_DISLIKES, "");
   assertEquals(malformed.CHAR_PERSONALITY.includes("角色主動性與親密關係共通規則"), true);
@@ -160,4 +160,22 @@ Deno.test("story memory context ignores empty rows and caps oversized retained h
   assertEquals(context.summary.includes("x".repeat(7000)), true);
   assertEquals(context.summary.length > 7000, true);
   assertEquals(context.importantMemories.length, 0);
+});
+
+
+Deno.test("preserves the full 3000-character creator personality description", () => {
+  const description = "人".repeat(3000);
+  const values = buildPromptVariableValues({
+    character: { personality_profile: { coreTraits: description } },
+  });
+  assertEquals(values.CHAR_PERSONALITY.includes("角色人格設定：" + description), true);
+  assertEquals(values.CHAR_PERSONALITY.includes("角色人格設定：" + description.slice(0, 500)), true);
+  assertEquals(values.CHAR_PERSONALITY.length <= 24000, true);
+});
+
+
+Deno.test("preserves the complete 15000-character author personality description", () => {
+  const description = "人".repeat(15000);
+  const values = buildPromptVariableValues({ character: { personality_profile: { coreTraits: description } } });
+  assertEquals(values.CHAR_PERSONALITY.includes(description), true);
 });

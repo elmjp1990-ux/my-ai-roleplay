@@ -1479,17 +1479,26 @@ async function syncCharacterIllustrations(character,userId) {
   return {primaryPath:nextPrimaryPath,gallery:nextGallery};
 }
 
+function characterTextLength(value) {
+  const text=String(value??"");
+  return typeof Intl!=="undefined"&&Intl.Segmenter
+    ? [...new Intl.Segmenter("zh-Hant",{granularity:"grapheme"}).segment(text)].length
+    : Array.from(text).length;
+}
+
 function normalizePersonalityProfile(value) {
   const source=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
-  const limits={coreTraits:500,values:500,speechStyle:500,behaviorRules:700,likes:300,dislikes:300,boundaries:500,relationshipPacing:300,occupation:500};
-  return {...Object.fromEntries(Object.entries(limits).map(([key,max])=>[key,String(source[key]??'').trim().slice(0,max)])),primaryIllustrationName:String(source.primaryIllustrationName??'').trim().slice(0,40)};
+  const fields=['coreTraits','values','speechStyle','behaviorRules','likes','dislikes','boundaries','relationshipPacing','occupation'];
+  // Keep the complete draft here. Save validation must see over-limit input so it can
+  // block the save without silently truncating the author's text.
+  return {...Object.fromEntries(fields.map(key=>[key,String(source[key]??'').trim()])),primaryIllustrationName:String(source.primaryIllustrationName??'').trim().slice(0,40)};
 }
 
 async function saveEncounterScheduleDescription(characterId, userId, description) {
   const client = window.mySupabase;
   if (!client || !characterId || !userId) throw new Error('無法確認角色日程的雲端連線或角色所有權。');
   const text = String(description || '').trim();
-  if (text.length > 20000) throw new Error('角色日程描述最多 20,000 字。');
+  if (characterTextLength(text) > 500) throw new Error('角色日程超過 500 字，請刪減後再儲存。');
   if (!text) {
     const { error } = await client.from('character_schedule_descriptions')
       .delete().eq('character_id', characterId).eq('author_id', userId);
@@ -1540,14 +1549,14 @@ async function loadEncounterScheduleDescriptionIntoEditor(characterId) {
     const rows = source.slice(0, 8).map((item, index) => {
       let display = '', instruction = '', id = '';
       if (item && typeof item === 'object' && !Array.isArray(item)) {
-        display = String(item.display ?? item.name ?? '').trim().slice(0, 80);
-        instruction = String(item.instruction ?? item.prompt ?? '').trim().slice(0, 150);
+        display = String(item.display ?? item.name ?? '').trim();
+        instruction = String(item.instruction ?? item.prompt ?? '').trim();
         id = String(item.id ?? item.field_id ?? '').trim();
       } else {
-        const raw = String(item ?? '').slice(0, 230);
+        const raw = String(item ?? '');
         const separator = raw.indexOf('|');
-        display = (separator < 0 ? raw : raw.slice(0, separator)).trim().slice(0, 80);
-        instruction = separator < 0 ? '' : raw.slice(separator + 1).trim().slice(0, 150);
+        display = (separator < 0 ? raw : raw.slice(0, separator)).trim();
+        instruction = separator < 0 ? '' : raw.slice(separator + 1).trim();
       }
       if (!id) {
         const identity = display + '|' + instruction + '|' + index;
@@ -1561,6 +1570,9 @@ async function loadEncounterScheduleDescriptionIntoEditor(characterId) {
   };
 
 async function saveSupabaseCharacter(character, expectedUserId) {
+    const limits=[["公開介紹",character.intro,2000],["開場白",character.opening,1000],["角色人格設定",character.personalityProfile?.coreTraits,15000],["人格愛好喜歡",character.personalityProfile?.likes,500],["人格愛好不喜歡",character.personalityProfile?.dislikes,500],["日程",character.encounterScheduleDescription,500],["私密設定",character.privateInfo,10000]];
+    const over=limits.filter(([,value,max])=>characterTextLength(value)>max).map(([label,,max])=>label+"（"+max+"字）");
+    if(over.length)throw new Error("以下欄位超過字數上限，請刪減後再儲存："+over.join("、"));
     const client = window.mySupabase;
     if (!client || !expectedUserId) throw new Error('請先使用 Google 帳號登入，再儲存角色。');
     character.tags = validateCharacterTags(Array.isArray(character.tags) ? character.tags : []);
@@ -1673,7 +1685,7 @@ if (characterError) {
       .upsert({
         character_id: character.id,
         author_id: expectedUserId,
-        private_info: String(character.privateInfo || '').slice(0, 10000),
+        private_info: String(character.privateInfo || ''),
         personality_profile: normalizePersonalityProfile(character.personalityProfile)
       }, { onConflict: 'character_id' });
     if (privateInfoError) {
@@ -1686,7 +1698,7 @@ if (characterError) {
       .eq('author_id', expectedUserId)
       .maybeSingle();
     if (privateInfoVerifyError) throw new Error('角色隱藏設定寫入後無法回讀：' + privateInfoVerifyError.message);
-    if (!verifiedPrivateInfo || String(verifiedPrivateInfo.private_info || '') !== String(character.privateInfo || '').slice(0,10000)
+    if (!verifiedPrivateInfo || String(verifiedPrivateInfo.private_info || '') !== String(character.privateInfo || '')
       || JSON.stringify(normalizePersonalityProfile(verifiedPrivateInfo.personality_profile)) !== JSON.stringify(normalizePersonalityProfile(character.personalityProfile))) {
       throw new Error('第 7、8、10 項角色設定回讀結果與送出內容不一致，為避免資料遺失，本次請重新儲存。');
     }
@@ -4912,10 +4924,10 @@ function renderPhoneSettingsFields(character, savedDraft) {
       '<div class="phone-setting-row stack" data-phone-setting-row style="gap:6px;padding:10px;border:1px solid var(--border);border-radius:12px">' +
         '<input type="hidden" name="phoneFieldId'+index+'" value="'+e(row.id)+'">' +
         '<label class="field"><span>名稱</span>' +
-          '<input name="phoneDisplay'+index+'" maxlength="80" value="'+e(row.display)+'" placeholder="例如：💭 {CHAR}目前的想法">' +
+          '<input name="phoneDisplay'+index+'" value="'+e(row.display)+'" placeholder="例如：💭 {CHAR}目前的想法">' +
         '</label>' +
         '<label class="field"><span>AI 內容生成指示</span>' +
-          '<textarea name="phoneInstruction'+index+'" maxlength="150" rows="2" placeholder="輸入 AI 生成此通知內容的指示">'+e(row.instruction)+'</textarea>' +
+          '<textarea name="phoneInstruction'+index+'" rows="2" placeholder="輸入 AI 生成此通知內容的指示">'+e(row.instruction)+'</textarea>' +
         '</label>' +
         '<div class="row" style="justify-content:flex-end"><button type="button" class="secondary small" data-phone-setting-action="remove" '+(visibleRows.length<=1?'disabled':'')+'>－ 刪除</button></div>' +
       '</div>'
@@ -5110,26 +5122,25 @@ function renderEditor() {
         </div>
         <label class="field"><span>種族</span><input name="race" maxlength="50" value="${e(c.race || '')}"></label>
         ${window.PoyozzCityMap.renderWorldviewField(c)}
-        <label class="field"><span>公開介紹 *</span><textarea name="intro" required maxlength="2000" placeholder="可使用基本 HTML 排版，例如 <p>段落</p>、<strong>粗體</strong>、<a href=&quot;https://...&quot;>連結</a>、<img src=&quot;https://...&quot; alt=&quot;圖片說明&quot;>">${e(c.intro || '')}</textarea>
+        <label class="field"><span>公開介紹 *</span><textarea name="intro" required data-max-count="2000" placeholder="可使用基本 HTML 排版，例如 <p>段落</p>、<strong>粗體</strong>、<a href=&quot;https://...&quot;>連結</a>、<img src=&quot;https://...&quot; alt=&quot;圖片說明&quot;>">${e(c.intro || '')}</textarea>
           <small>支援安全清理後的基本 HTML 與 HTTPS 外部圖片；不支援 JavaScript、iframe、內嵌樣式或外部影音。</small>
           <small class="char-counter" data-count-for="intro">0/2000</small></label>
-        <label class="field"><span>開場白 * <details class="inline-help"><summary aria-label="開場白填寫說明" title="開場白填寫說明">?</summary><span>用 *動作* 表示場景描述；用 {USER} 帶入玩家名稱、{CHAR} 帶入角色名稱。</span></details></span><textarea name="opening" required maxlength="3000">${e(c.opening || '')}</textarea>
-          <small class="char-counter" data-count-for="opening">0/3000</small></label>
+        <label class="field"><span>開場白 * <details class="inline-help"><summary aria-label="開場白填寫說明" title="開場白填寫說明">?</summary><span>用 *動作* 表示場景描述；用 {USER} 帶入玩家名稱、{CHAR} 帶入角色名稱。</span></details></span><textarea name="opening" required data-max-count="1000">${e(c.opening || '')}</textarea>
+          <small class="char-counter" data-count-for="opening">0/1000</small></label>
         <section class="memory-item stack" style="gap:12px"><strong>7. 角色人格設定</strong>
           <small>詳細描述角色的核心性格、價值觀與行動動機、說話方式、行為準則與反應習慣等內容；填寫越詳細，角色人格就越完整。</small>
-          <label class="field"><span>角色人格設定</span><textarea name="personalityDescription" maxlength="3000" placeholder="例如：描述角色的核心性格、重視的價值、做決定的動機、說話語氣、行為準則，以及面對不同情境時的反應習慣。">${e([c.personalityProfile?.coreTraits,c.personalityProfile?.values,c.personalityProfile?.speechStyle,c.personalityProfile?.behaviorRules,c.personalityProfile?.boundaries,c.personalityProfile?.relationshipPacing].filter(Boolean).join('\n'))}</textarea></label>
+          <label class="field"><span>角色人格設定</span><textarea name="personalityDescription" data-max-count="15000" placeholder="例如：描述角色的核心性格、重視的價值、做決定的動機、說話語氣、行為準則，以及面對不同情境時的反應習慣。">${e([c.personalityProfile?.coreTraits,c.personalityProfile?.values,c.personalityProfile?.speechStyle,c.personalityProfile?.behaviorRules,c.personalityProfile?.boundaries,c.personalityProfile?.relationshipPacing].filter(Boolean).join('\n'))}</textarea><small class="char-counter" data-count-for="personalityDescription">0/15000</small></label>
         </section>
-        <section class="memory-item stack" style="gap:12px"><strong>8. 角色人格愛好</strong><small>描述角色喜歡與不喜歡的事物、活動及相處方式。</small><div class="two-col"><label class="field"><span>喜歡</span><textarea name="personalityLikes" maxlength="300" placeholder="喜歡的事物、活動或相處方式">${e(c.personalityProfile?.likes || '')}</textarea></label><label class="field"><span>不喜歡／雷點</span><textarea name="personalityDislikes" maxlength="300" placeholder="討厭的事物或容易觸發的反應">${e(c.personalityProfile?.dislikes || '')}</textarea></label></div></section>
+        <section class="memory-item stack" style="gap:12px"><strong>8. 角色人格愛好</strong><small>描述角色喜歡與不喜歡的事物、活動及相處方式。</small><div class="two-col"><label class="field"><span>喜歡</span><textarea name="personalityLikes" data-max-count="500" placeholder="喜歡的事物、活動或相處方式">${e(c.personalityProfile?.likes || '')}</textarea><small class="char-counter" data-count-for="personalityLikes">0/500</small></label><label class="field"><span>不喜歡／雷點</span><textarea name="personalityDislikes" data-max-count="500" placeholder="討厭的事物或容易觸發的反應">${e(c.personalityProfile?.dislikes || '')}</textarea><small class="char-counter" data-count-for="personalityDislikes">0/500</small></label></div></section>
         <section class="memory-item stack" style="gap:10px">
           <strong>9. 角色日程</strong>
           <small>簡單描述角色平日、假日的生活作息、常去的地點，以及通常會進行的活動。可以自由描述，不需要填寫固定格式或精確時段。</small>
-          <label class="field"><span>生活作息與日常活動</span><textarea name="encounterScheduleDescription" maxlength="20000" placeholder="例如：平日早上通常在公司上班，中午會到附近餐廳用餐。晚上偶爾去咖啡廳看書。週末比較自由，有時會到公園散步，或和朋友去酒吧。">${e(savedDraft?.encounterScheduleDescription ?? c.encounterScheduleDescription ?? '')}</textarea>
-          </label>
+          <label class="field"><span>生活作息與日常活動</span><textarea name="encounterScheduleDescription" data-max-count="500" placeholder="例如：平日早上通常在公司上班，中午會到附近餐廳用餐。晚上偶爾去咖啡廳看書。週末比較自由，有時會到公園散步，或和朋友去酒吧。">${e(savedDraft?.encounterScheduleDescription ?? c.encounterScheduleDescription ?? '')}</textarea><small class="char-counter" data-count-for="encounterScheduleDescription">0/500</small></label>
         </section>
         <section class="memory-item stack" style="gap:12px">
           <strong>10. 角色私密設定</strong>
           <small>描寫角色私下的隱藏劇情、秘密、未公開背景或只有作者需要掌握的設定；此內容僅作者可查看，不會公開給一般玩家。</small>
-          <label class="field"><span>私密設定</span><textarea name="privateInfo" maxlength="10000" placeholder="描寫角色私下的隱藏劇情與秘密…">${e(c.privateInfo || '')}</textarea>
+          <label class="field"><span>私密設定</span><textarea name="privateInfo" data-max-count="10000" placeholder="描寫角色私下的隱藏劇情與秘密…">${e(c.privateInfo || '')}</textarea>
             <small class="char-counter" data-count-for="privateInfo">0/10000；僅作者可查看。</small>
           </label>
         </section>
@@ -10097,7 +10108,10 @@ function updateCharacterCounters(root=document) {
     if(!field) return;
     const max=Number(field.dataset.maxCount)||(field.maxLength > 0 ? field.maxLength : 3000);
     const actualCount=name==='groupSceneDesc0'?groupOpeningCharacterCount(field.value):(typeof Intl!=='undefined'&&Intl.Segmenter?[...new Intl.Segmenter('zh-Hant',{granularity:'grapheme'}).segment(field.value)].length:Array.from(field.value).length);
-    counter.textContent=actualCount+'/'+max+(name==='privateInfo'?'，不會顯示在公開介紹，請勿填寫真實機密':'');
+    const overLimit=actualCount>max;
+    counter.textContent=actualCount+'/'+max+(overLimit?'，已超過上限，請刪減字數':name==='privateInfo'?'，僅作者可查看':'');
+    counter.style.color=overLimit?'#dc2626':'';
+    counter.setAttribute('aria-live','polite');
   });
 }
 document.addEventListener('input', event => {
