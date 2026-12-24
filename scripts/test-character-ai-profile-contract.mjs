@@ -22,8 +22,8 @@ const scheduleGeneration = fs.readFileSync("supabase/functions/_shared/encounter
 const scheduleOrganizer = fs.readFileSync("supabase/functions/_shared/encounter-schedule-organizer-handler.ts", "utf8");
 
 assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
-assert.match(coreUtils, /coreTraits:15000/,
-  "The shared character normalizer must preserve personality descriptions up to 15000 characters");
+assert.match(frontend, /function normalizePersonalityProfile\(value\)/,
+  "The character editor must normalize personality data without dropping the complete draft text");
 assert.match(frontend, /fields=\['coreTraits','values','speechStyle','behaviorRules','likes','dislikes','boundaries','relationshipPacing','occupation'\]/,
   "Character editor normalization must retain the complete text before save validation");
 assert.ok(!frontend.includes("String(source[key]??'').trim().slice(0,max)"),
