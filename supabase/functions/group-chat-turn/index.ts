@@ -231,7 +231,7 @@ Deno.serve(async (request) => {
   const groupMemoryContext = [
     groupMemoryPromptValues.SUMMARY ? "【長期群組記憶摘要】\n" + groupMemoryPromptValues.SUMMARY : "",
     groupMemoryPromptValues.MEMORY ? "【玩家珍藏／手動編輯的群組記憶】\n" + groupMemoryPromptValues.MEMORY : "",
-    groupMemoryContextData.storyTimeline ? "【隱藏群組故事時間軸｜僅供角色維持劇情連續性】\n" + JSON.stringify(groupMemoryContextData.storyTimeline) + "\n相對時間詞必須依 current_story_time 與事件絕對日期計算，禁止把已過兩天以上的事件稱為昨晚；不得向玩家解釋此內部資料。" : "",
+    groupMemoryContextData.storyTimeline ? "【隱藏群組故事時間軸｜僅供角色維持劇情連續性】\n" + JSON.stringify({ ...groupMemoryContextData.storyTimeline, current_story_time: asText(group.story_time) || groupMemoryContextData.storyTimeline.current_story_time }) + "\ncurrent_story_time 以角色手機目前顯示的故事時間為準，不是現實時間。相對時間詞必須依此時間與事件絕對日期計算，禁止把已過兩天以上的事件稱為昨晚；不得向玩家解釋此內部資料。" : "",
   ].filter(Boolean).join("\n\n");
   const hasCurrentGroupMemorySummary = isCurrentGroupMemorySummary(
     latestGroupMemory,
