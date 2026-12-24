@@ -289,7 +289,7 @@ assert.match(scheduleOrganizer, /_poyozz_diagnostics/);
 assert.match(scheduleOrganizer, /character_id: characterId/);
 assert.match(scheduleOrganizer, /sourceId: result.sourceId, providerResponse: result.providerResponse/);
 const openRouterHelper = fs.readFileSync('supabase/functions/_shared/openrouter-chat-completions.ts', 'utf8');
-assert.match(openRouterHelper, /const responseText = await response\.text\(\)/);
+assert.match(openRouterHelper, /(?:const\s+responseText\s*=|responseText\s*=)\s*await response\.text\(\)/, 'Provider body reads may use an initialized variable inside a guarded try/catch so stream failures are recorded');
 assert.match(openRouterHelper, /responseContentType/);
 assert.match(openRouterHelper, /durationMs: Date\.now\(\) - startedAt/);
 assert.match(openRouterHelper, /responseParsed/);
