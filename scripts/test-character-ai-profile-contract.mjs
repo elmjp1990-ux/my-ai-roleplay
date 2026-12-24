@@ -26,7 +26,7 @@ assert.match(coreUtils, /coreTraits:15000/,
   "The shared character normalizer must preserve personality descriptions up to 15000 characters");
 assert.match(frontend, /fields=\['coreTraits','values','speechStyle','behaviorRules','likes','dislikes','boundaries','relationshipPacing','occupation'\]/,
   "Character editor normalization must retain the complete text before save validation");
-assert.doesNotMatch(frontend, /String\(source\[key\]\?\?'\'\)\.trim\(\)\.slice\(0,max\)/,
+assert.ok(!frontend.includes("String(source[key]??'').trim().slice(0,max)"),
   "Character editor normalization must not silently truncate an over-limit draft");
 assert.match(frontend, /characterTextLength\(value\)>max/,
   "Character save must reject over-limit text before persistence rather than truncate it");
