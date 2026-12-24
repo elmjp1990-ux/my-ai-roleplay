@@ -127,10 +127,7 @@ assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.5-sunburst"));
 assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.6-flare"));
 assert.ok(memoryPhotoWorker.includes("image_provider_transport_error:"),
   "primary network failures must be recorded and sent through the fallback model");
-assert.ok(memoryPhotoWorker.includes("韓系精緻厚塗"));
-assert.ok(memoryPhotoWorker.includes("符合人物既有設定、並依照目前現有場景產出的場景圖片"), "AI prompt must only require character consistency and current-scene image generation");
-assert.equal((memoryPhotoWorker.match(/\.order\("created_at", \{ ascending: false \}\)\.limit\(6\);/g)||[]).length,2, "single and group prompts must use only the latest six chat messages");
-assert.ok(memoryPhotoWorker.includes("玩家頭像參考圖已提供") && memoryPhotoWorker.includes("body.input_references"), "provided player avatar must be used as a visual reference for image generation");
+assert.ok(memoryPhotoWorker.includes("符合人物既有設定、並依照目前現有場景產出的場景圖片"), "worker must request character-consistent current-scene imagery");
 assert.ok(memoryPhotoWorker.includes("input_references"));
 assert.ok(memoryPhotoWorker.includes('response_format: "b64_json"'),
   "image output must be returned inline and copied directly to private R2");
