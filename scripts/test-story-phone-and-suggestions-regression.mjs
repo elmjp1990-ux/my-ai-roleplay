@@ -272,7 +272,7 @@ assert.doesNotMatch(chatMessages, /Array\.from\(\{length:3\}/);
 assert.match(edge, /suggested_replies: turnEnvelope\.suggested_replies/);
 // Legacy raw quote memories are excluded from Story prompts; only AI summaries
 // explicitly marked important are promoted into the long-term MEMORY slot from the retained summary rows.
-assert.match(edge, /\.select\("batch_number,summary,processed_at,created_at,important"\)/);
+assert.match(edge, /\.select\("batch_number,summary,story_timeline,processed_at,created_at,important"\)/);
 assert.match(edge, /sessionData\.memories = memoryContext\.importantMemories/);
 assert.match(edge, /sessionData\.memory = \[\]/);
 assert.match(edge, /legacy quote cards are never injected/);
