@@ -310,3 +310,60 @@ Deno.test("strict JSON Schema is passed in the same provider request without add
     globalThis.fetch = originalFetch;
   }
 });
+
+
+Deno.test("response-body timeout writes pending cost and raw prompt records", async () => {
+  const originalFetch = globalThis.fetch;
+  const ledgerRows: Record<string, unknown>[] = [];
+  const rawRows: Record<string, unknown>[] = [];
+  const telemetryAdmin = {
+    from: (table: string) => ({
+      insert: async (row: Record<string, unknown>) => {
+        (table === "ai_generation_cost_ledger" ? ledgerRows : rawRows).push(row);
+        return { error: null };
+      },
+    }),
+  };
+  globalThis.fetch = async (_input, init) => {
+    const signal = init?.signal as AbortSignal;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        signal.addEventListener("abort", () => {
+          controller.error(new DOMException("request aborted while reading body", "AbortError"));
+        }, { once: true });
+      },
+    });
+    return new Response(body, {
+      status: 200,
+      headers: { "Content-Type": "application/json", "x-request-id": "headers-arrived-body-stalled" },
+    });
+  };
+
+  try {
+    let thrown: unknown = null;
+    try {
+      await requestOpenRouterChatCompletion({
+        messages: [{ role: "user", content: "body timeout diagnostic test" }],
+        apiKey: "test-key",
+        timeoutMs: 15,
+        telemetryAdmin,
+        telemetryUserId: "test-user",
+        telemetryFeatureType: "test_chat",
+      });
+    } catch (error) {
+      thrown = error;
+    }
+    assertEquals(thrown instanceof Error, true, "body read timeout must propagate to caller for refund handling");
+    assertEquals(ledgerRows.length, 1, "body timeout must still create one cost ledger row");
+    assertEquals(rawRows.length, 1, "body timeout must still create one raw record");
+    assertEquals(ledgerRows[0].status, "timeout");
+    assertEquals(ledgerRows[0].billing_status, "pending");
+    assertEquals(ledgerRows[0].error_code, "provider_response_body_timeout");
+    assertEquals((ledgerRows[0].metadata as Record<string, unknown>).response_received, true);
+    assertEquals(rawRows[0].status, "timeout");
+    assertEquals(rawRows[0].error_code, "provider_response_body_timeout");
+    assertEquals(rawRows[0].request_prompt, "USER:\\nbody timeout diagnostic test");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
