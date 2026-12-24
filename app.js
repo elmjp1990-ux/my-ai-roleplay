@@ -1488,8 +1488,10 @@ function characterTextLength(value) {
 
 function normalizePersonalityProfile(value) {
   const source=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
-  const limits={coreTraits:15000,values:500,speechStyle:500,behaviorRules:700,likes:500,dislikes:500,boundaries:500,relationshipPacing:300,occupation:500};
-  return {...Object.fromEntries(Object.entries(limits).map(([key,max])=>[key,String(source[key]??'').trim().slice(0,max)])),primaryIllustrationName:String(source.primaryIllustrationName??'').trim().slice(0,40)};
+  const fields=['coreTraits','values','speechStyle','behaviorRules','likes','dislikes','boundaries','relationshipPacing','occupation'];
+  // Keep the complete draft here. Save validation must see over-limit input so it can
+  // block the save without silently truncating the author's text.
+  return {...Object.fromEntries(fields.map(key=>[key,String(source[key]??'').trim()])),primaryIllustrationName:String(source.primaryIllustrationName??'').trim().slice(0,40)};
 }
 
 async function saveEncounterScheduleDescription(characterId, userId, description) {
@@ -1683,7 +1685,7 @@ if (characterError) {
       .upsert({
         character_id: character.id,
         author_id: expectedUserId,
-        private_info: String(character.privateInfo || '').slice(0, 10000),
+        private_info: String(character.privateInfo || ''),
         personality_profile: normalizePersonalityProfile(character.personalityProfile)
       }, { onConflict: 'character_id' });
     if (privateInfoError) {
@@ -1696,7 +1698,7 @@ if (characterError) {
       .eq('author_id', expectedUserId)
       .maybeSingle();
     if (privateInfoVerifyError) throw new Error('角色隱藏設定寫入後無法回讀：' + privateInfoVerifyError.message);
-    if (!verifiedPrivateInfo || String(verifiedPrivateInfo.private_info || '') !== String(character.privateInfo || '').slice(0,10000)
+    if (!verifiedPrivateInfo || String(verifiedPrivateInfo.private_info || '') !== String(character.privateInfo || '')
       || JSON.stringify(normalizePersonalityProfile(verifiedPrivateInfo.personality_profile)) !== JSON.stringify(normalizePersonalityProfile(character.personalityProfile))) {
       throw new Error('第 7、8、10 項角色設定回讀結果與送出內容不一致，為避免資料遺失，本次請重新儲存。');
     }
