@@ -70,7 +70,6 @@ on:
       - "scripts/test-build-disposable-schema-fixture.mjs"
       - "supabase/drafts/account-deletion-worker-atomic-lease.sql"
       - "supabase/drafts/test-account-deletion-worker-lease-security.sql"
-      - "supabase/drafts/test-account-deletion-worker-lease-fencing.sql"
       - "supabase/drafts/test-account-deletion-reference-cleanup-lifecycle.sql"
       - "supabase/drafts/test-account-deletion-worker-lease-fencing.sql"
       - "supabase/drafts/replay-deletion-concurrency-setup.sql"
