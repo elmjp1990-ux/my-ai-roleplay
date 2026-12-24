@@ -37,6 +37,8 @@ assert.match(groupSource, /groupMemoryPromptValues\.MEMORY/);
 assert.match(groupSource, /groupMemoryRows\.at\(-1\)/);
 assert.doesNotMatch(groupSource, /chat_group_memory_summaries[\s\S]{0,700}?\.limit\(1\)/, "group context must read all retained summary batches, not only the latest");
 assert.match(source, /recordChatModelUsage\(admin/);
+assert.match(source, /update\(\{ story_time: turnEnvelope\.story_world_state\.story_time \}\)/);
+assert.match(groupSource, /update\(\{ story_time: nextStoryWorldState\.storyTime \}\)/);
 assert.match(source, /buildStoryMemoryContext/);
 assert.ok(source.includes('"故事摘要：{SUMMARY}"'));
 assert.ok(source.includes("sessionData.summary = memoryContext.summary"));
@@ -56,6 +58,11 @@ assert.match(summary, /provider: conversationProvider/);
 assert.match(summary, /source_turn_ids: sourceTurnIds,[\s\S]{0,120}model: conversationModel,[\s\S]{0,80}provider: conversationProvider/);
 assert.match(summary, /const SUMMARY_INTERVAL = 5/);
 assert.match(summary, /依語言長度規格撰寫的本批摘要/);
+assert.match(summary, /elapsed_since_previous/);
+assert.match(summary, /time_precision/);
+assert.match(summary, /不可拿伺服器時間、created_at 或目前時間倒推/);
+assert.match(source, /本回合角色手機時間/);
+assert.match(groupSource, /本回合角色手機時間/);
 assert.match(summary, /不要重述既有摘要/);
 assert.match(ui, /目前還沒有日記產生，再多多聊天對話吧！/);
 assert.doesNotMatch(ui, /群組摘要生成未成功/);
@@ -211,7 +218,7 @@ assert.match(groupSummarySource.transcript, /本回合訊息已刪除或不存�
 assert.match(groupSummarySource.transcript, /此訊息已刪除，內容不納入摘要/, "deleted group messages must become safe tombstones");
 
 assert.match(summary, /buildSingleStorySummarySource\(turns, sourceMessages, characterName\)/);
-assert.match(summary, /buildGroupStorySummarySource\(sourceTurnIds, sourceMessages\)/);
+assert.match(summary, /buildGroupStorySummarySource\(sourceTurnIds, sourceMessages, turns\)/);
 assert.doesNotMatch(summary, /sourceMessages\.length !== messageIds\.length/,
   "soft-deleted or missing single-chat messages must not fail the five-turn batch");
 assert.doesNotMatch(summary, /sourceTurnIds\.every\(\(turnId\) => sourceMessages\.some/,
