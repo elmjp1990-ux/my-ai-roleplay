@@ -18,6 +18,8 @@ BEGIN;
 
 \echo 'Applying account-preservation, character archival and chat-photo retention migration'
 \i supabase/migrations/20261212195000_account_deletion_preservation_and_chat_retention.sql
+\echo 'Applying durable R2 reference-cleanup queue migration'
+\i supabase/migrations/20261212210000_account_deletion_reference_cleanup_queue.sql
 \echo 'Applying 30-day AI-generation archive content-retention migration'
 \i supabase/migrations/20261215003100_account_deletion_ai_content_retention.sql
 
@@ -65,6 +67,8 @@ CREATE TABLE IF NOT EXISTS public.character_profile_organization_jobs (
 
 \echo 'Verify effective lease table/RPC privileges'
 \i supabase/drafts/test-account-deletion-worker-lease-security.sql
+\echo 'Verify R2 reference-cleanup queue retry, reclaim, completion and quarantine lifecycle'
+\i supabase/drafts/test-account-deletion-reference-cleanup-lifecycle.sql
 \echo 'Verify stale account-deletion worker lease fencing after reclaim and expiry'
 \i supabase/drafts/test-account-deletion-worker-lease-fencing.sql
 
