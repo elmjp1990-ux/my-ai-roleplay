@@ -37,6 +37,7 @@ export function buildSingleStorySummarySource(turns, sourceMessages, characterNa
     promptMessages.push({ role: "user", content: user.content });
     promptMessages.push({ role: "assistant", content: assistant.content });
     if (user.included) playerMessages.push(user.content);
+    transcriptLines.push("【本回合角色手機時間】" + (text(turn.story_time).trim() || "未保存；不可用現實時間補值"));
     transcriptLines.push("玩家：" + user.content);
     transcriptLines.push(text(characterName) + "：" + assistant.content);
   }
@@ -48,7 +49,7 @@ export function buildSingleStorySummarySource(turns, sourceMessages, characterNa
   };
 }
 
-export function buildGroupStorySummarySource(sourceTurnIds, sourceMessages) {
+export function buildGroupStorySummarySource(sourceTurnIds, sourceMessages, turns = []) {
   const grouped = new Map();
   for (const message of Array.isArray(sourceMessages) ? sourceMessages : []) {
     const turnId = text(message?.turn_id);
@@ -58,7 +59,10 @@ export function buildGroupStorySummarySource(sourceTurnIds, sourceMessages) {
   }
   const playerMessages = [];
   const transcriptLines = [];
+  const turnsById = new Map((Array.isArray(turns) ? turns : []).map((turn) => [text(turn.id), turn]));
   for (const turnId of Array.isArray(sourceTurnIds) ? sourceTurnIds : []) {
+    const turn = turnsById.get(text(turnId));
+    transcriptLines.push("【本回合角色手機時間】" + (text(turn?.story_time).trim() || "未保存；不可用現實時間補值"));
     const turnMessages = grouped.get(text(turnId)) || [];
     if (!turnMessages.length) {
       transcriptLines.push(GROUP_MISSING_TURN);
