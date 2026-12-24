@@ -243,7 +243,7 @@ async function buildStoryMessages(
     "【玩家記憶資料】",
     "重要記憶：{MEMORY}",
     "故事摘要：{SUMMARY}",
-    "【隱藏故事時間軸｜僅供角色維持劇情連續性】" + JSON.stringify(memoryContext.storyTimeline || {}) + "。這是後端內部記憶，不得向玩家解釋或輸出此資料結構；相對時間詞必須依 current_story_time 與事件絕對日期計算，禁止把已過兩天以上的事件稱為昨晚。",
+    "【隱藏故事時間軸｜僅供角色維持劇情連續性】" + JSON.stringify({ ...(memoryContext.storyTimeline || {}), current_story_time: currentStoryWorldState?.story_time || memoryContext.storyTimeline?.current_story_time || "" }) + "。這是後端內部記憶，不得向玩家解釋或輸出此資料結構；相對時間詞必須依 current_story_time 與事件絕對日期計算，禁止把已過兩天以上的事件稱為昨晚。",
     "近期對話原文會以後續對話訊息提供；請先尊重上方重要記憶，再結合最新互動自然回應。",
     "",
     "【第二優先｜角色個性與扮演一致性】嚴格依照角色核心性格、價值觀、動機、說話方式、行為準則、反應習慣與互動界線行動。角色不可因玩家要求就突然變成另一種人格；情緒、態度與關係變化必須由劇情和互動逐步形成。公開介紹與世界觀用於維持背景一致，不可取代角色個性。",
@@ -965,6 +965,12 @@ Deno.serve(async (request) => {
       story_location: turnEnvelope.story_world_state.story_location,
       updated_at: new Date().toISOString(),
     }, { onConflict: "session_id" });
+    if (!worldStateWriteError) {
+      const { error: turnClockError } = await admin.from("chat_turn_charges")
+        .update({ story_time: turnEnvelope.story_world_state.story_time })
+        .eq("turn_id", turnId).eq("user_id", user.id);
+      if (turnClockError) console.warn("story_turn_clock_snapshot_write_failed", { code: turnClockError.code || "unknown" });
+    }
     if (worldStateWriteError) {
       await admin.from("chat_turn_events").insert({
         turn_id: turnId, user_id: user.id, event_type: "story_world_state_write_failed",
