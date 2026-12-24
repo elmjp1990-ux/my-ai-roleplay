@@ -318,7 +318,7 @@ assert.match(frontend, /encounterDay/);
 assert.match(frontend, /encounter-dialog-dismiss/);
 assert.match(frontend, /saved!==true\)throw new Error\('雲端未確認儲存結果。'\)/);
 assert.match(frontend, /\.or\(['"]chat_mode\.eq\.encounter,session_data->>encounterMode\.eq\.true['"]\)/);
-// Session archive and encounter guards are asserted against the current implementation above.
+assert.match(frontend, /!item\.archived&&!isEncounterChatSession\(item\)/, "archived and Encounter sessions must be excluded from character-chat session selection");
 assert.match(frontend, /const hasConversation=hasUserMessage\(s\)\|\|\(s\.cloudOwned&&s\.cloudHasUserMessage==null\)/);
 assert.match(chatSessionSync, /session_encounter_metadata:session_data->encounter/);
 assert.match(frontend, /function isEncounterChatSession\(session\)/);
