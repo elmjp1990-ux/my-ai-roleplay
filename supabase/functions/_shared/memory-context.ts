@@ -1,6 +1,7 @@
 export type MemorySummaryRow = {
   batch_number?: unknown;
   summary?: unknown;
+  story_timeline?: unknown;
   important?: unknown;
   user_edited?: unknown;
   processed_at?: unknown;
@@ -22,6 +23,7 @@ export function buildMemoryContext(
 ): {
   summary: string;
   importantMemories: ImportantMemory[];
+  storyTimeline: Record<string, unknown> | null;
 } {
   const retained = (Array.isArray(rows) ? rows : [])
     .map((row, index) => ({
@@ -45,8 +47,12 @@ export function buildMemoryContext(
     retained[0].summary = retained[0].summary.slice(-MEMORY_CONTEXT_LIMIT);
   }
 
+  const latestTimelineRow = [...rows].reverse().find((row) =>
+    row && row.story_timeline && typeof row.story_timeline === "object" && !Array.isArray(row.story_timeline)
+  );
   return {
     summary: retained.map((row) => `【第${row.batch}批記憶】${row.summary}`).join("\n"),
+    storyTimeline: latestTimelineRow ? latestTimelineRow.story_timeline as Record<string, unknown> : null,
     importantMemories: retained
       .filter((row) => row.important)
       .map((row) => ({ text: row.summary, important: true as const, at: row.at })),

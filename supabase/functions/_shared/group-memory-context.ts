@@ -11,7 +11,7 @@ export function buildGroupMemoryContext(
   sceneMode: string,
   rows: readonly GroupMemorySummaryRow[],
 ): ReturnType<typeof buildMemoryContext> {
-  if (sceneMode !== "shared") return { summary: "", importantMemories: [] };
+  if (sceneMode !== "shared") return { summary: "", importantMemories: [], storyTimeline: null };
   return buildMemoryContext(rows, { promoteUserEdited: true });
 }
 
