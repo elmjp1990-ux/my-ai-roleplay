@@ -197,7 +197,7 @@ Deno.serve(async (request) => {
     admin.from("profiles").select("id,nickname,persona_presets").eq("id", user.id).maybeSingle(),
     useSharedGroupMemory
       ? admin.from("chat_group_memory_summaries")
-        .select("batch_number,summary,important,user_edited,processed_at,created_at")
+        .select("batch_number,summary,story_timeline,important,user_edited,processed_at,created_at")
         .eq("group_id", groupId).eq("user_id", user.id).eq("status", "completed")
         .eq("memory_state", "included")
         .not("summary", "is", null).neq("summary", "")
@@ -231,6 +231,7 @@ Deno.serve(async (request) => {
   const groupMemoryContext = [
     groupMemoryPromptValues.SUMMARY ? "【長期群組記憶摘要】\n" + groupMemoryPromptValues.SUMMARY : "",
     groupMemoryPromptValues.MEMORY ? "【玩家珍藏／手動編輯的群組記憶】\n" + groupMemoryPromptValues.MEMORY : "",
+    groupMemoryContextData.storyTimeline ? "【隱藏群組故事時間軸｜僅供角色維持劇情連續性】\n" + JSON.stringify(groupMemoryContextData.storyTimeline) + "\n相對時間詞必須依 current_story_time 與事件絕對日期計算，禁止把已過兩天以上的事件稱為昨晚；不得向玩家解釋此內部資料。" : "",
   ].filter(Boolean).join("\n\n");
   const hasCurrentGroupMemorySummary = isCurrentGroupMemorySummary(
     latestGroupMemory,
