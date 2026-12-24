@@ -7,6 +7,7 @@ const summarySourceBuilder = readFileSync("supabase/functions/_shared/story-memo
 const groupSource = readFileSync("supabase/functions/group-chat-turn/index.ts", "utf8");
 const openRouterShared = readFileSync("supabase/functions/_shared/openrouter-chat-completions.ts", "utf8");
 const summary = readFileSync("supabase/functions/_shared/story-memory-summary.ts", "utf8");
+const summarySourceBuilder = readFileSync("supabase/functions/_shared/story-memory-summary-source.mjs", "utf8");
 const memoryContext = readFileSync("supabase/functions/_shared/story-memory-context.ts", "utf8");
 const sharedMemoryContext = readFileSync("supabase/functions/_shared/memory-context.ts", "utf8");
 const promptContext = readFileSync("supabase/functions/_shared/prompt-context.ts", "utf8");
@@ -181,6 +182,7 @@ const singleSummaryTurns = Array.from({ length: 5 }, (_, index) => ({
   user_message_id: `user-${index + 1}`,
   assistant_message_id: `assistant-${index + 1}`,
   story_time: `2026-12-2${index + 2} 0${index + 8}:00`,
+  story_time: `2026-12-2${index + 2} 0${index + 8}:00`,
 }));
 const singleSummaryMessages = singleSummaryTurns.flatMap((turn, index) => [
   {
@@ -200,12 +202,14 @@ const singleSummarySource = buildSingleStorySummarySource(singleSummaryTurns, si
 assert.equal(singleSummarySource.turnCount, 5, "single summary must retain all five charged turns");
 assert.equal(singleSummarySource.promptMessages.length, 10, "single summary must retain one player and one character slot per turn");
 assert.match(singleSummarySource.transcript, /2026-12-22 08:00/ , "each single turn must carry its own character-phone clock");
+assert.match(singleSummarySource.transcript, /2026-12-22 08:00/, "each single turn must carry its own character-phone clock");
 assert.match(singleSummarySource.transcript, /玩家修改後的最新內容/, "summary must use the current edited player message");
 assert.doesNotMatch(singleSummarySource.transcript, /刪除前的私密原文/, "deleted player content must never enter a summary prompt");
 assert.match(singleSummarySource.transcript, /此訊息已刪除，內容不納入摘要/, "deleted player or assistant messages must become safe tombstones");
 assert.doesNotMatch(singleSummarySource.playerMessages.join("\\n"), /刪除前的私密原文/);
 
 const groupTurnIds = ["group-1", "group-2", "group-3", "group-4", "group-5"];
+const groupTurns = groupTurnIds.map((id, index) => ({ id, story_time: `2026-12-2${index + 2} 0${index + 8}:30` }));
 const groupTurns = groupTurnIds.map((id, index) => ({ id, story_time: `2026-12-2${index + 2} 0${index + 8}:30` }));
 const groupSummarySource = buildGroupStorySummarySource(groupTurnIds, [
   { turn_id: "group-1", speaker_type: "user", content: "群組玩家修改後內容", deleted_at: null, sequence_no: 1 },
