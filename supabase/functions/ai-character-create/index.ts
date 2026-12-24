@@ -51,7 +51,8 @@ Deno.serve(async(req)=>{
   ]);
   if(result.result.kind!=="generated"||!result.result.text)throw new Error("AI 角色文字生成失敗："+(result.result.kind==="provider_error"?result.result.code:result.result.kind));
   let character:Record<string,unknown>;try{character=row(JSON.parse(result.result.text));}catch{throw new Error("AI 回傳格式不是有效 JSON。");}
-  if(!text(character.name,25)||!text(character.intro,2000)||!text(character.opening,3000))throw new Error("AI 生成資料缺少角色名稱、公開介紹或開場白。");
+  if(!text(character.name,25)||!text(character.intro,2000)||!text(character.opening,1000))throw new Error("AI 生成資料缺少角色名稱、公開介紹或開場白，或開場白超過 1000 字。");
+  if(Array.from(String(character.intro??"")).length>2000||Array.from(String(character.opening??"")).length>1000||Array.from(String(row(character.personality_profile).coreTraits??"")).length>15000||Array.from(String(row(character.personality_profile).likes??"")).length>500||Array.from(String(row(character.personality_profile).dislikes??"")).length>500||Array.from(String(character.encounter_schedule_description??"")).length>500||Array.from(String(character.private_info??"")).length>10000)throw new Error("AI 生成的角色資料有欄位超過設定字數上限，請重新生成。");
   character.name=name;
   const characterId=uuid();
   let images:Array<{path:string,url:string}>=[];
