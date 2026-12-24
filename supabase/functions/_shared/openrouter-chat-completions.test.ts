@@ -362,7 +362,7 @@ Deno.test("response-body timeout writes pending cost and raw prompt records", as
     assertEquals((ledgerRows[0].metadata as Record<string, unknown>).response_received, true);
     assertEquals(rawRows[0].status, "timeout");
     assertEquals(rawRows[0].error_code, "provider_response_body_timeout");
-    assertEquals(rawRows[0].request_prompt, "USER:\\nbody timeout diagnostic test");
+    assertEquals(rawRows[0].request_prompt, "USER:\nbody timeout diagnostic test");
   } finally {
     globalThis.fetch = originalFetch;
   }
