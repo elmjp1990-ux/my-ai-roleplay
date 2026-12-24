@@ -8,9 +8,11 @@ function makeCard() {
     '[data-memory-photo-progress]': { textContent: '' },
     '[data-memory-photo-stage]': { textContent: '' },
     '.memory-photo-generating-frame': { innerHTML: '' },
+    '.memory-photo-generating-details': { innerHTML: '' },
   };
   return {
     values,
+    dataset: {},
     classes: [],
     removed: false,
     classList: { add(value) { this.owner.classes.push(value); }, owner: null },
@@ -67,10 +69,14 @@ test('successful generation clears pending state, refreshes wallet and reloads a
 });
 
 test('failed generation preserves the failure reason and refreshes wallet once', async () => {
-  const { generation, card, mount, calls } = setup({ status: 'failed', error_code: 'provider_timeout' });
+  const { generation, card, mount, calls } = setup({ status: 'failed', error_code: 'provider_timeout', charge_status: 'refunded', payment_method: 'diamonds' });
   await generation.watch('group', 'group-1', 'request-2', mount);
   assert.ok(card.classes.includes('is-failed'));
-  assert.match(card.values['[data-memory-photo-stage]'].textContent, /圖片生成未完成/);
+  assert.match(card.values['.memory-photo-generating-details'].innerHTML, /圖片生成伺服器暫時發生問題|圖片生成未完成/);
+  assert.match(card.values['.memory-photo-generating-details'].innerHTML, /20 顆鑽石已退還/);
+  assert.match(card.values['.memory-photo-generating-details'].innerHTML, /data-action="memory-photo-failed-delete"/);
+  assert.equal(card.dataset.chatType, 'group');
+  assert.equal(card.dataset.chatId, 'group-1');
   assert.equal(card.values['[data-memory-photo-progress]'].textContent, '失敗');
   assert.equal(calls.balance, 1);
   assert.equal(calls.albums, 0);
