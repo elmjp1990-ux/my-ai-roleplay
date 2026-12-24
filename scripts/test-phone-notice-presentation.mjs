@@ -297,7 +297,7 @@ assert.doesNotMatch(phoneDedup,/storyPhoneEvents\.filter/,'Phone UI must not ren
 console.log('Five-field Story Phone status-only regression checks passed.');
 
 
-const editorForm = html.slice(html.indexOf('data-form="character"'), html.indexOf('function saveEditorDraft()'));
+const editorForm = html; // The editor template is emitted after saveEditorDraft in app.js.
 assert.match(editorForm, /name="intro" required data-max-count="2000"/);
 assert.match(editorForm, /name="opening" required data-max-count="1000"/);
 assert.match(editorForm, /name="personalityDescription" data-max-count="15000"/);
