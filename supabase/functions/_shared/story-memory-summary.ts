@@ -594,6 +594,9 @@ export async function processDueGroupMemorySummary(
     .sort((left: DbRow, right: DbRow) => Number(right.batch_number) - Number(left.batch_number))[0] || null;
   const previousSummary = str(previousBatch?.summary);
   const previousTimeline = previousBatch?.story_timeline ?? null;
+  const { data: groupWorldState } = await admin.from("chat_groups")
+    .select("story_time").eq("id", groupId).eq("owner_id", userId).maybeSingle();
+  const authoritativeStoryTime = str(groupWorldState?.story_time);
   const summarySource = buildGroupStorySummarySource(sourceTurnIds, sourceMessages);
   const playerMessages = summarySource.playerMessages;
   const summaryLanguage = detectPlayerSummaryLanguage(playerMessages);
@@ -620,6 +623,7 @@ export async function processDueGroupMemorySummary(
         role: "user",
         content: "【既有摘要（僅供背景參照，不可重複寫入本批摘要）】\n" + (previousSummary || "尚無既有摘要") +
           "\n\n【既有內部故事時間軸】\n" + JSON.stringify(previousTimeline || {}) +
+          "\n\n【角色手機目前顯示的故事時間】\n" + (authoritativeStoryTime || "目前未提供") +
           "\n\n【本次新增的五個群組回合】\n" + transcript +
           "\n\n請只輸出本批新增五回合的獨立摘要，不要重述既有摘要。",
       },
