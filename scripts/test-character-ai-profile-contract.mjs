@@ -199,7 +199,7 @@ assert.match(workerCore, /expectedPhoneFields\[index\]\.id/, "Phone starter vali
 assert.match(migration, /characters\.phone_settings/, "Profile source hash must include author-defined phone fields");
 assert.match(roleplayGuidelines, /禁止全形破折號[\s\S]*suggested_replies[\s\S]*「—」/, "Roleplay response format must forbid full-width em dash in story and suggestions");
 assert.match(workerCore, /character_private_info\.personality_profile\.occupation/, "The worker must validate occupation as an allowlisted source key");
-assert.match(frontend, /occupation:500/, "The character form normalizer must preserve saved occupation values");
+assert.match(frontend, /fields=\[[^\]]*occupation[^\]]*\]/, "The character form normalizer must preserve saved occupation values without truncating the draft");
 assert.match(storyTurn, /get_character_ai_profile_for_chat/,
   "Story chat-turn must load only a source-current derived profile");
 assert.match(storyTurn, /collectDerivedPrivateProfileValues/,
