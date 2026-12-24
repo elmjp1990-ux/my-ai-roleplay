@@ -318,7 +318,7 @@ assert.match(frontend, /encounterDay/);
 assert.match(frontend, /encounter-dialog-dismiss/);
 assert.match(frontend, /saved!==true\)throw new Error\('雲端未確認儲存結果。'\)/);
 assert.match(frontend, /\.or\(['"]chat_mode\.eq\.encounter,session_data->>encounterMode\.eq\.true['"]\)/);
-assert.match(frontend, /item\.characterId === c\.id && !item\.archived && !isEncounterChatSession\(item\)/);
+assert.match(frontend, /!isEncounterChatSession\(s\)&&!s\.archived/);
 assert.match(frontend, /const hasConversation=hasUserMessage\(s\)\|\|\(s\.cloudOwned&&s\.cloudHasUserMessage==null\)/);
 assert.match(chatSessionSync, /session_encounter_metadata:session_data->encounter/);
 assert.match(frontend, /function isEncounterChatSession\(session\)/);
@@ -344,7 +344,7 @@ assert.match(chatSessionSync, /row\.session_encounter_metadata\s*&&\s*typeof\s+r
 assert.match(frontend, /!isEncounterChatSession\(item\)/);
 assert.match(frontend, /!isEncounterChatSession\(candidate\)/);
 assert.match(frontend, /if \(!item \|\| !canAccessSessionCharacter\(item,sessionCharacter\(item\)\)\) break;/);
-assert.match(frontend, /item\.id !== s\.id && item\.characterId === c\.id && !item\.archived && !isEncounterChatSession\(item\)/);
+assert.match(frontend, /candidate\.id!==item\.id&&candidate\.characterId===item\.characterId&&!candidate\.archived&&!isEncounterChatSession\(candidate\)/);
 assert.match(frontend, /candidate\.id!==item\.id&&candidate\.characterId===item\.characterId&&!candidate\.archived&&!isEncounterChatSession\(candidate\)/);
 assert.match(frontend, /\['citymap','home','detail','session-detail'\]\.includes\(route\.page\) \? 'citymap'/);
 assert.match(frontend, /\['citymap','探索'\]/);
