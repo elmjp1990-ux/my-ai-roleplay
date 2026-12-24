@@ -7,6 +7,12 @@ import { putR2Object, signR2ReadUrl, deleteR2Object } from "../_shared/r2-memory
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
 const text=(v:unknown,max=3000)=>typeof v==="string"?v.trim().slice(0,max):"";
+const characterTextLength=(value:unknown)=>{
+ const valueText=String(value??"");
+ return typeof Intl!=="undefined"&&Intl.Segmenter
+  ? [...new Intl.Segmenter("zh-Hant",{granularity:"grapheme"}).segment(valueText)].length
+  : Array.from(valueText).length;
+};
 const row=(v:unknown)=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const uuid=()=>crypto.randomUUID();
 
@@ -52,7 +58,7 @@ Deno.serve(async(req)=>{
   if(result.result.kind!=="generated"||!result.result.text)throw new Error("AI 角色文字生成失敗："+(result.result.kind==="provider_error"?result.result.code:result.result.kind));
   let character:Record<string,unknown>;try{character=row(JSON.parse(result.result.text));}catch{throw new Error("AI 回傳格式不是有效 JSON。");}
   if(!text(character.name,25)||!text(character.intro,2000)||!text(character.opening,1000))throw new Error("AI 生成資料缺少角色名稱、公開介紹或開場白，或開場白超過 1000 字。");
-  if(Array.from(String(character.intro??"")).length>2000||Array.from(String(character.opening??"")).length>1000||Array.from(String(row(character.personality_profile).coreTraits??"")).length>15000||Array.from(String(row(character.personality_profile).likes??"")).length>500||Array.from(String(row(character.personality_profile).dislikes??"")).length>500||Array.from(String(character.encounter_schedule_description??"")).length>500||Array.from(String(character.private_info??"")).length>10000)throw new Error("AI 生成的角色資料有欄位超過設定字數上限，請重新生成。");
+  if(characterTextLength(character.intro)>2000||characterTextLength(character.opening)>1000||characterTextLength(row(character.personality_profile).coreTraits)>15000||characterTextLength(row(character.personality_profile).likes)>500||characterTextLength(row(character.personality_profile).dislikes)>500||characterTextLength(character.encounter_schedule_description)>500||characterTextLength(character.private_info)>10000)throw new Error("AI 生成的角色資料有欄位超過設定字數上限，請重新生成。");
   character.name=name;
   const characterId=uuid();
   let images:Array<{path:string,url:string}>=[];
