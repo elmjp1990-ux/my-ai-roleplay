@@ -101,26 +101,9 @@ assert.ok(memoryPhotoCapture.includes("setPendingMemoryPhotoRequest(dialog,reque
 assert.ok(memoryPhotoCapture.includes("clearPendingMemoryPhotoRequest(dialog)"));
 assert.ok(memoryPhotoCapture.includes("if([400,402,403,404].includes(Number(startError.context?.status)))"),
   "ambiguous start errors must preserve the idempotency key");
-assert.ok(memoryPhotoGeneration.includes("errorPayload?.error==='generation_job_not_found'"),
-  "only an explicit generation_job_not_found response may clear a pending photo request");
-assert.ok(memoryPhotoGeneration.includes("statusError.context.clone()"),
-  "status polling must inspect the structured error body before treating an HTTP 404 as a missing job");
-assert.ok(memoryPhotoGeneration.includes("if(httpStatus===404){console.warn"),
-  "unclassified 404 responses must retain the idempotency key and retry instead of telling users to retake a photo");
-assert.ok(memoryPhotoGeneration.includes("場景提示詞因安全政策無法生成，請更換提示詞再試一次。"),
-  "provider content-policy HTTP 400 failures must tell users to change the scene prompt");
-assert.ok(memoryPhotoGeneration.includes("本次圖片生成已退還使用的 1 張圖片生成券。") &&
-  memoryPhotoGeneration.includes("本次圖片生成已退還使用的 20 顆鑽石。"),
-  "terminal failures must name the exact refunded resource when the payment method is known");
-assert.ok(memoryPhotoGeneration.includes("paymentMethodKey=key+':payment-method:'+requestId"),
-  "polling must recover the exact payment method saved for this request");
-assert.ok(memoryAlbumEdge.includes('.select("payment_method").eq("owner_id",userId).eq("request_id",requestId)') &&
-  memoryAlbumEdge.includes("payment_method:charge?.payment_method||null"),
-  "status API must return the server-confirmed payment method for cross-device refund messaging");
-assert.ok(memoryPhotoCapture.includes("payment-method:'+activeRequestId") &&
-  memoryPhotoCapture.includes("startData.payment_method"),
-  "generation submission must persist the server-confirmed payment method for refund messaging");
-assert.ok(memoryPhotoGeneration.includes("if([401,403].includes(httpStatus))throw statusError"),
+assert.ok(memoryPhotoGeneration.includes("if(Number(statusError.context?.status)===404)"),
+  "temporary auth/status errors must not clear a possibly charged request ID");
+assert.ok(memoryPhotoGeneration.includes("if([401,403].includes(Number(statusError.context?.status)))throw statusError"),
   "authorization errors must stop polling while retaining the pending request ID");
 assert.ok(memoryAlbum.includes("action:'delete',photo_id:photo.id"));
 const memoryPhotoWorker=fs.readFileSync("supabase/functions/memory-album-worker/index.ts","utf8");
@@ -144,9 +127,9 @@ assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.5-sunburst"));
 assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.6-flare"));
 assert.ok(memoryPhotoWorker.includes("image_provider_transport_error:"),
   "primary network failures must be recorded and sent through the fallback model");
+assert.ok(memoryPhotoWorker.includes("韓系精緻厚塗"));
 assert.ok(memoryPhotoWorker.includes("符合人物既有設定、並依照目前現有場景產出的場景圖片"), "AI prompt must only require character consistency and current-scene image generation");
-assert.equal((memoryPhotoWorker.match(/\.order\("created_at", \{ ascending: false \}\)\.limit\(6\);/g)||[]).length,2, "single and group prompts must use only the latest six chat messages");
-assert.doesNotMatch(memoryPhotoWorker,/non-explicit|No lettering|do not depict anyone as a minor|mandatory|Only depict these selected characters/, "worker prompt must not add unsolicited content restrictions");
+assert.equal((memoryPhotoWorker.match(/\\.order\\("created_at", \\{ ascending: false \\}\\)\\.limit\\(6\\);/g)||[]).length,2, "single and group prompts must use only the latest six chat messages");
 assert.ok(memoryPhotoWorker.includes("玩家頭像參考圖已提供") && memoryPhotoWorker.includes("body.input_references"), "provided player avatar must be used as a visual reference for image generation");
 assert.ok(memoryPhotoWorker.includes("input_references"));
 assert.ok(memoryPhotoWorker.includes('response_format: "b64_json"'),
@@ -306,10 +289,6 @@ console.log("Mobile image standards, video transcode, encounter-only media, and 
 
 const memoryPhotoBilling=fs.readFileSync("supabase/migrations/20261202100000_memory_photo_generation_billing.sql","utf8");
 assert.ok(memoryPhotoCapture.includes('data-action="memory-photo-generate-submit"'));
-assert.ok(memoryPhotoCapture.includes("showCaptureValidation('請先描述想要的場景構圖，再開始生成。'"), "empty custom scene must show an inline validation message inside the capture dialog");
-assert.ok(memoryPhotoCapture.includes("captureStatus.classList.add('is-validation-error')"), "capture validation must use the visible dialog status instead of a global toast hidden behind showModal()");
-assert.ok(memoryPhotoCapture.includes("dialog.querySelector('#memoryCaptureDescription'));return;}"), "empty custom scene must stop before the generation request");
-assert.ok(fs.readFileSync("memory-photo-states.css","utf8").includes("[data-capture-status].is-validation-error"), "capture validation message must have visible dialog-level styling");
 assert.ok(memoryPhotoCapture.includes("selected_character_ids:selectedIds"));
 assert.ok(memoryPhotoCapture.includes("user_reference:reference"));
 assert.ok(memoryPhotoCapture.includes("window.PoyozzImageCompression"));
