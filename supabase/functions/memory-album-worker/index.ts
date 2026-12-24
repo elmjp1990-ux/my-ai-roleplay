@@ -53,7 +53,7 @@ async function buildPrompt(admin: any, job: any) {
     const cue = characterCue(snapshot); if (cue) cues.push(name + "：" + cue);
     const { data: messages, error: messageError } = await admin.from("chat_messages")
       .select("role,content").eq("session_id", job.chat_id).is("deleted_at", null)
-      .order("created_at", { ascending: false }).limit(12);
+      .order("created_at", { ascending: false }).limit(6);
     if (messageError) throw new Error("chat_history_unavailable");
     context.push(...(messages || []).reverse().map((m: any) =>
       (m.role === "user" ? "玩家" : name) + "：" + asText(m.content, 700)).filter((line: string) => !line.endsWith("：")));
