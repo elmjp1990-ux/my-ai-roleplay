@@ -118,7 +118,30 @@ async function requestFromProvider(
       throw error;
     }
     const responseContentType = response.headers.get("content-type") || "";
-    const responseText = await response.text();
+    let responseText = "";
+    try {
+      responseText = await response.text();
+    } catch (error) {
+      // Headers can arrive while the provider stalls or aborts the body stream.
+      // Preserve a pending-billing record and the exact prompt even without body bytes.
+      const timedOut = controller.signal.aborted || (error instanceof Error && error.name === "AbortError");
+      const errorCode = timedOut ? "provider_response_body_timeout" : "provider_response_body_transport_error";
+      await Promise.all([
+        recordAiGenerationCost(options.telemetryAdmin, {
+          generationId, featureType: options.telemetryFeatureType || "openrouter_chat_completion",
+          userId: options.telemetryUserId, provider, model,
+          status: timedOut ? "timeout" : "failed", billingStatus: "pending",
+          durationMs: Date.now() - startedAt, errorCode,
+          metadata: { response_received: true, http_status: response.status, response_content_type: responseContentType },
+        }),
+        recordAiGenerationRaw(options.telemetryAdmin, {
+          generationId, featureType: options.telemetryFeatureType || "openrouter_chat_completion",
+          userId: options.telemetryUserId, provider, model, requestPrompt,
+          status: timedOut ? "timeout" : "failed", errorCode,
+        }),
+      ]);
+      throw error;
+    }
     let payload: Record<string, unknown>;
     let responseParsed = true;
     try {
