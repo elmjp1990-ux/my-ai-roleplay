@@ -53,7 +53,7 @@ async function buildPrompt(admin: any, job: any) {
     const cue = characterCue(snapshot); if (cue) cues.push(name + "：" + cue);
     const { data: messages, error: messageError } = await admin.from("chat_messages")
       .select("role,content").eq("session_id", job.chat_id).is("deleted_at", null)
-      .order("created_at", { ascending: false }).limit(12);
+      .order("created_at", { ascending: false }).limit(6);
     if (messageError) throw new Error("chat_history_unavailable");
     context.push(...(messages || []).reverse().map((m: any) =>
       (m.role === "user" ? "玩家" : name) + "：" + asText(m.content, 700)).filter((line: string) => !line.endsWith("：")));
@@ -77,7 +77,7 @@ async function buildPrompt(admin: any, job: any) {
     }
     const { data: messages, error: messageError } = await admin.from("chat_group_messages")
       .select("speaker_type,speaker_snapshot,content").eq("group_id", job.chat_id).is("deleted_at", null)
-      .order("created_at", { ascending: false }).limit(12);
+      .order("created_at", { ascending: false }).limit(6);
     if (messageError) throw new Error("group_chat_history_unavailable");
     context.push(...(messages || []).reverse().map((m: any) => {
       const speaker = asRow(m.speaker_snapshot);
@@ -90,14 +90,10 @@ async function buildPrompt(admin: any, job: any) {
   } else throw new Error("invalid_chat_type");
   if (!context.length) throw new Error("not_enough_story_context");
   return [
-    "Create one highly detailed Korean-style polished semi-realistic digital painting (韓系精緻厚塗), with refined facial features, delicate layered brushwork, luminous skin shading, richly rendered hair and fabric, cinematic romantic lighting, sophisticated color grading, and emotionally expressive eyes. This art direction is mandatory.",
-    job.custom_scene ? "Follow this player-requested scene and composition as the primary direction: " + asText(job.custom_scene, 1200) + ". Keep selected characters recognizable." : "Choose the most visually meaningful moment supported by the conversation below. Preserve character identity and relationships without inventing a different event.",
-    "Characters: " + names.join("、") + ". Only depict these selected characters; do not add other characters from the conversation transcript.",
-    cues.length ? "Character appearance cues from saved snapshots: " + cues.join("；") + ". Preserve these cues." : "",
-    job.user_reference_path ? "Use the supplied player-avatar reference image only to preserve the player's facial identity and visual traits; depict the player naturally as part of the scene." : "",
-    "Render a coherent scene with expressive faces, natural body language, atmospheric lighting and detailed environment.",
-    "No lettering, captions, logos, watermarks, UI, collage panels or comic layout. Keep the depiction non-explicit and do not depict anyone as a minor.",
-    "Conversation context (use as visual context only; do not render this text):\n" + context.join("\n").slice(-5200),
+    "生成一張符合人物既有設定、並依照目前現有場景產出的場景圖片。",
+    "人物設定：" + names.join("、") + (cues.length ? "；" + cues.join("；") : ""),
+    job.user_reference_path ? "玩家頭像參考圖已提供，請一併依照頭像呈現玩家人物。" : "",
+    job.custom_scene ? "目前場景：" + asText(job.custom_scene, 1200) : "目前場景與劇情：\\n" + context.join("\\n").slice(-5200),
   ].filter(Boolean).join("\n\n");
 }
 

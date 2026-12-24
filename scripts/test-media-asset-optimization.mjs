@@ -130,7 +130,7 @@ assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.5-sunburst"));
 assert.ok(memoryPhotoWorker.includes("openai/gpt-image-2.6-flare"));
 assert.ok(memoryPhotoWorker.includes("image_provider_transport_error:"),
   "primary network failures must be recorded and sent through the fallback model");
-assert.ok(memoryPhotoWorker.includes("韓系精緻厚塗"));
+assert.ok(memoryPhotoWorker.includes("符合人物既有設定、並依照目前現有場景產出的場景圖片"));
 assert.ok(memoryPhotoWorker.includes("input_references"));
 assert.ok(memoryPhotoWorker.includes('response_format: "b64_json"'),
   "image output must be returned inline and copied directly to private R2");
