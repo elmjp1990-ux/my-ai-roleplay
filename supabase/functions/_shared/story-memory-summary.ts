@@ -466,7 +466,7 @@ export async function processDueGroupMemorySummary(
 
   const { data: existingRows, error: existingError } = await admin
     .from("chat_group_memory_summaries")
-    .select("id,batch_number,status,summary,memory_state,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
+    .select("id,batch_number,status,summary,story_timeline,memory_state,created_at,prompt_tokens,completion_tokens,total_tokens,cost_usd")
     .eq("group_id", groupId)
     .eq("user_id", userId)
     .order("batch_number", { ascending: true });
