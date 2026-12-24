@@ -22,7 +22,7 @@ const scheduleGeneration = fs.readFileSync("supabase/functions/_shared/encounter
 const scheduleOrganizer = fs.readFileSync("supabase/functions/_shared/encounter-schedule-organizer-handler.ts", "utf8");
 
 assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
-assert.match(frontend, /const limits=\\{coreTraits:3000,/,
+assert.match(frontend, /const limits=\{coreTraits:3000,/,
   "The combined creator personality description must be preserved up to its 3000-character UI limit");
 assert.match(frontend, /name="personalityDescription" maxlength="3000"/,
   "The creator personality field must keep the same 3000-character input limit");
