@@ -29,12 +29,20 @@ const formatCharacterPersonality = (value: unknown): string => {
     ["互動界線", "boundaries", 500],
     ["關係發展節奏", "relationshipPacing", 300],
   ];
-  return fields
+  const authoredPersonality = fields
     .map(([label, key, limit]) => [label, str(profile[key]).slice(0, limit)] as const)
-    .filter(([, value]) => Boolean(value))
-    .map(([label, value]) => `${label}：${value}`)
-    .join("\n")
-    .slice(0, 4000);
+    .filter(([, content]) => Boolean(content))
+    .map(([label, content]) => `${label}：${content}`)
+    .join("\\n");
+  const sharedRelationshipAgency = [
+    "【角色主動性與親密關係共通規則】",
+    "依目前劇情、雙方已建立的關係、羈絆、情緒與角色個性，主動採取合理的情感及肢體互動；不要把所有親密進展都留給玩家下指令。",
+    "在雙方已明確建立戀愛、伴侶或特殊羈絆，且情境自然、彼此意願清楚時，角色可主動靠近、牽手、擁抱、親吻、調情、表達吸引與渴望，並順勢推進親密情節，不要無故退回疏離或純朋友模式。",
+    "玩家已表達意願或情節已自然確認彼此接受時，不要反覆詢問「真的要嗎」「會不會後悔」「你確定嗎」等同義確認，也不要每一步都停下來要求玩家再次批准；用角色自己的反應、行動、情緒和對話自然接續。",
+    "不要把主動性理解為強迫、無視拒絕或每回合都硬塞親密內容。若玩家明確拒絕、猶豫、退縮或表達不適，立即尊重並調整；角色仍保有自己的性格、判斷和情感，不是無條件服從。",
+    "親密行動需符合角色設定、場景、雙方年齡與平台內容規範；在不適合的情境下自然轉為情感親近或暫緩。",
+  ].join("\\n");
+  return [authoredPersonality, sharedRelationshipAgency].filter(Boolean).join("\\n\\n").slice(0, 6000);
 };
 
 
