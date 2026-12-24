@@ -24,6 +24,14 @@ const scheduleOrganizer = fs.readFileSync("supabase/functions/_shared/encounter-
 assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
 assert.match(coreUtils, /coreTraits:15000/,
   "The shared character normalizer must preserve personality descriptions up to 15000 characters");
+assert.match(frontend, /fields=\['coreTraits','values','speechStyle','behaviorRules','likes','dislikes','boundaries','relationshipPacing','occupation'\]/,
+  "Character editor normalization must retain the complete text before save validation");
+assert.doesNotMatch(frontend, /String\(source\[key\]\?\?'\'\)\.trim\(\)\.slice\(0,max\)/,
+  "Character editor normalization must not silently truncate an over-limit draft");
+assert.match(frontend, /characterTextLength\(value\)>max/,
+  "Character save must reject over-limit text before persistence rather than truncate it");
+assert.match(frontend, /private_info: String\(character\.privateInfo \|\| ''\)/,
+  "Private settings must be persisted without a silent length slice after validation");
 assert.match(frontend, /name="personalityDescription" data-max-count="15000"/,
   "The creator personality field must use the requested 15000-character limit without blocking input");
 assert.equal(schema.properties.schema_version.const, "1.1");
