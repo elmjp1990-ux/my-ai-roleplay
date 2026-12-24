@@ -669,6 +669,12 @@ Deno.serve(async (request) => {
         story_location: nextStoryWorldState.storyLocation || null,
       })
       .eq("id", groupId).eq("owner_id", user.id);
+    if (!worldStateSaveError && nextStoryWorldState.storyTime) {
+      const { error: turnClockError } = await admin.from("chat_group_turns")
+        .update({ story_time: nextStoryWorldState.storyTime })
+        .eq("id", turnId).eq("group_id", groupId).eq("user_id", user.id);
+      if (turnClockError) console.warn("group_story_turn_clock_snapshot_write_failed", { code: turnClockError.code || "unknown" });
+    }
     if (worldStateSaveError) {
       console.warn("group_chat_turn_world_state_persist_failed", { code: worldStateSaveError.code || "unknown" });
       nextStoryWorldState = {
