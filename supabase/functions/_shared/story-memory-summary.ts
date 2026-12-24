@@ -241,7 +241,7 @@ export async function processDueStoryMemorySummary(
   const offset = (batchNumber - 1) * SUMMARY_INTERVAL;
   const { data: turns, error: turnsError } = await admin
     .from("chat_turn_charges")
-    .select("turn_id,user_message_id,assistant_message_id,created_at")
+    .select("turn_id,user_message_id,assistant_message_id,created_at,story_time")
     .eq("session_id", sessionId)
     .eq("user_id", userId)
     .eq("status", "settled")
@@ -350,11 +350,11 @@ export async function processDueStoryMemorySummary(
         role: "system",
         content: [
           "你是 POYOZZ 的長期劇情記憶整理器與關係校正器。每次只整理本批新增的五個已完成回合，產生一則獨立的本批重點摘要，供角色下次接續故事使用。",
-          "只輸出 JSON object：{\"summary\":\"本批摘要\",\"affinity_correction\":0,\"affinity_reason\":\"校正理由\",\"story_timeline\":{\"current_story_time\":\"目前故事內絕對日期時間或空字串\",\"events\":[{\"event\":\"事件\",\"event_time\":\"YYYY-MM-DD 或明確時間\",\"importance\":\"high|normal\"}],\"relationship_state\":\"目前已確認關係狀態\",\"time_constraints\":[\"時間規則\"]}}。不要 Markdown 或其他文字。",
+          "只輸出 JSON object：{\"summary\":\"依語言長度規格撰寫的本批摘要\",\"affinity_correction\":0,\"affinity_reason\":\"校正理由\",\"story_timeline\":{\"current_story_time\":\"目前故事內絕對日期時間或空字串\",\"events\":[{\"event\":\"事件\",\"event_time\":\"YYYY-MM-DD 或明確時間\",\"elapsed_since_previous\":\"與前一事件相隔多久；未知則填未知\",\"time_precision\":\"exact|approximate|sequence_only|unknown\",\"importance\":\"high|normal\"}],\"relationship_state\":\"目前已確認關係狀態\",\"time_constraints\":[\"時間規則\"]}}。不要 Markdown 或其他文字。",
           summaryLengthInstruction(summaryLanguage) + " 單一精簡段落，不要標題、條列、分析、背景鋪陳或補充說明。只保留本批最重要的事件、關係變化、承諾或待續事項，不逐回合重述、不寫冗長心理描寫。摘要必須使用玩家本批對話主要輸入語言及文字系統；本批判定語言為：" + summaryLanguage + "。嚴禁將玩家使用的繁體中文轉成簡體中文，也不可自行固定使用中文；若玩家使用英文、日文、韓文或其他語言，摘要就用該語言。只摘要本批五回合新發生的重點，不要把前一批摘要的 1～5 回合事件再次寫入；既有摘要只供理解長期背景，除非本批有明確更新，否則不要重述。",
           "好感度校正不是把這五回合的變化重新累加。每回合好感度已即時微調；請檢視五回合完整互動後，判斷目前累積值是否需要小幅修正，只回傳 -5 到 5 的整數 correction。若逐回合評估合理就填 0；不可把五回合淨變化再加一次，也不可因單次甜蜜互動直接跳級。",
           "優先保留玩家明確偏好、角色關係變化、重要共同事件、承諾、界線、情緒轉折，以及尚未完成或下次要接續的事情。",
-          "story_timeline 是內部 AI 專用，不是玩家可見摘要。必須承接既有時間軸並保留舊的重要事件，只新增或修正本批確實發生的事件。事件時間盡量使用絕對日期；無法確定時填未知，不可猜測。相對時間詞以系統提供的 current_story_time 為準；已過兩天以上不可稱為昨晚。",
+          "story_timeline 是內部 AI 專用，不是玩家可見摘要。必須承接既有時間軸並保留舊的重要事件，只新增或修正本批確實發生的事件。每個事件都必須盡量使用本回合標記的角色手機時間；另記錄 elapsed_since_previous 與 time_precision。精確時間未被保存或對話未明確提供時，填未知或 sequence_only，不可拿伺服器時間、created_at 或目前時間倒推。不得把整批事件都套用同一個 current_story_time。相對時間詞以系統提供的 current_story_time 和逐回合手機時間計算；已過兩天以上不可稱為昨晚。",
           "只記錄確實發生或明確約定的內容。不可推測、補造事件、替玩家決定想法或行動，也不可把角色提出但未完成的事寫成已完成。",
           "若本批出現「此訊息已刪除」或「訊息已不存在」標記，代表該內容不可讀取或已被玩家刪除；必須完全略過，不可推測、還原或寫入摘要，但仍要完成本批五回合摘要。",
           "若新對話明確更正舊記憶，以玩家最新明確更正為準。不要因追求精簡而遺失重要承諾或未完成事項。",
@@ -597,7 +597,7 @@ export async function processDueGroupMemorySummary(
   const { data: groupWorldState } = await admin.from("chat_groups")
     .select("story_time").eq("id", groupId).eq("owner_id", userId).maybeSingle();
   const authoritativeStoryTime = str(groupWorldState?.story_time);
-  const summarySource = buildGroupStorySummarySource(sourceTurnIds, sourceMessages);
+  const summarySource = buildGroupStorySummarySource(sourceTurnIds, sourceMessages, turns);
   const playerMessages = summarySource.playerMessages;
   const summaryLanguage = detectPlayerSummaryLanguage(playerMessages);
   const transcript = summarySource.transcript;
@@ -609,7 +609,7 @@ export async function processDueGroupMemorySummary(
         role: "system",
         content: [
           "你是 POYOZZ 的長期劇情記憶整理器。每次只整理本批新增的五個已完成群組回合，產生一則獨立的本批重點摘要，供角色下次接續故事使用。",
-          "只輸出 JSON object：{\"summary\":\"本批摘要\",\"story_timeline\":{\"current_story_time\":\"目前故事內絕對日期時間或空字串\",\"events\":[{\"event\":\"事件\",\"event_time\":\"YYYY-MM-DD 或明確時間\",\"importance\":\"high|normal\"}],\"relationship_state\":\"目前已確認關係狀態\",\"time_constraints\":[\"時間規則\"]}}。不要 Markdown、標題、條列或其他文字。",
+          "只輸出 JSON object：{\"summary\":\"依語言長度規格撰寫的本批摘要\",\"story_timeline\":{\"current_story_time\":\"目前故事內絕對日期時間或空字串\",\"events\":[{\"event\":\"事件\",\"event_time\":\"YYYY-MM-DD 或明確時間\",\"elapsed_since_previous\":\"與前一事件相隔多久；未知則填未知\",\"time_precision\":\"exact|approximate|sequence_only|unknown\",\"importance\":\"high|normal\"}],\"relationship_state\":\"目前已確認關係狀態\",\"time_constraints\":[\"時間規則\"]}}。不要 Markdown、標題、條列或其他文字。",
           summaryLengthInstruction(summaryLanguage) + " 以本批五回合為唯一摘要範圍，凝結玩家偏好、角色關係變化、重要共同事件、承諾、界線、情緒轉折，以及尚未完成或下次要接續的事情。既有摘要只供背景參照，不可再次重述前一批已記錄的事件。",
           "摘要必須使用玩家本批對話主要輸入語言及文字系統；本批判定語言為：" + summaryLanguage + "。嚴禁將玩家使用的繁體中文轉成簡體中文，也不可自行固定使用中文；若玩家使用英文、日文、韓文或其他語言，摘要就用該語言。中文字無法判定繁簡時，依 POYOZZ 繁體中文介面語系使用繁體中文。",
           "群組內每位角色的人格與發言必須分清楚，不可把不同角色的行動、背景或想法混在一起。",
@@ -636,7 +636,7 @@ export async function processDueGroupMemorySummary(
   }
 
   const { summary, storyTimeline } = generated;
-  const mergedStoryTimeline = mergeStoryTimeline(previousTimeline, storyTimeline);
+  const mergedStoryTimeline = mergeStoryTimeline(previousTimeline, storyTimeline, authoritativeStoryTime);
   const response = generated.response;
   const diagnosticId = await recordAiGenerationDiagnostic(admin, {
     generationType: "memory_summary", userId, sourceRef: groupId, batchNumber,
