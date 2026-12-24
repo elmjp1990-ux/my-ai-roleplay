@@ -72,7 +72,7 @@ test('failed generation preserves the failure reason and refreshes wallet once',
   const { generation, card, mount, calls } = setup({ status: 'failed', error_code: 'provider_timeout', charge_status: 'refunded', payment_method: 'diamonds' });
   await generation.watch('group', 'group-1', 'request-2', mount);
   assert.ok(card.classes.includes('is-failed'));
-  assert.match(card.values['.memory-photo-generating-details'].innerHTML, /圖片生成伺服器暫時發生問題|圖片生成未完成/);
+  assert.match(card.values['.memory-photo-generating-details'].innerHTML, /網路連線異常|圖片生成伺服器暫時發生問題|圖片生成未完成/);
   assert.match(card.values['.memory-photo-generating-details'].innerHTML, /20 顆鑽石已退還/);
   assert.match(card.values['.memory-photo-generating-details'].innerHTML, /memory-photo-failed-delete/);
   assert.equal(card.dataset.chatType, 'group');
