@@ -42,7 +42,7 @@ const formatCharacterPersonality = (value: unknown): string => {
     "不要把主動性理解為強迫、無視拒絕或每回合都硬塞親密內容。若玩家明確拒絕、猶豫、退縮或表達不適，立即尊重並調整；角色仍保有自己的性格、判斷和情感，不是無條件服從。",
     "親密行動需符合角色設定、場景、雙方年齡與平台內容規範；在不適合的情境下自然轉為情感親近或暫緩。",
   ].join("\n");
-  return [authoredPersonality, sharedRelationshipAgency].filter(Boolean).join("\n\n").slice(0, 18000);
+  return [authoredPersonality, sharedRelationshipAgency].filter(Boolean).join("\n\n").slice(0, 24000);
 };
 
 
