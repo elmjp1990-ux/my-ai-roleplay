@@ -161,3 +161,14 @@ Deno.test("story memory context ignores empty rows and caps oversized retained h
   assertEquals(context.summary.length > 7000, true);
   assertEquals(context.importantMemories.length, 0);
 });
+
+
+Deno.test("preserves the full 3000-character creator personality description", () => {
+  const description = "人".repeat(3000);
+  const values = buildPromptVariableValues({
+    character: { personality_profile: { coreTraits: description } },
+  });
+  assertEquals(values.CHAR_PERSONALITY.includes("角色人格設定：" + description), true);
+  assertEquals(values.CHAR_PERSONALITY.includes("角色人格設定：" + description.slice(0, 500)), true);
+  assertEquals(values.CHAR_PERSONALITY.length <= 6000, true);
+});
