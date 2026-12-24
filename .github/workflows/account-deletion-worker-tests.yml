@@ -71,6 +71,8 @@ on:
       - "supabase/drafts/account-deletion-worker-atomic-lease.sql"
       - "supabase/drafts/test-account-deletion-worker-lease-security.sql"
       - "supabase/drafts/test-account-deletion-worker-lease-fencing.sql"
+      - "supabase/drafts/test-account-deletion-reference-cleanup-lifecycle.sql"
+      - "supabase/drafts/test-account-deletion-worker-lease-fencing.sql"
       - "supabase/drafts/replay-deletion-concurrency-setup.sql"
       - "scripts/test-deletion-concurrency.sh"
       - "supabase/migrations/20261212203000_account_deletion_memory_photo_generation_lock.sql"
