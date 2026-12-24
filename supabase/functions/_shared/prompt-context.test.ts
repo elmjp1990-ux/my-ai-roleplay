@@ -91,7 +91,7 @@ Deno.test("formats structured creator personality without exposing private info"
     },
   });
   assertEquals(values.CHAR_STYLE, "Warm, descriptive prose");
-  assertEquals(values.CHAR_PERSONALITY.includes("核心性格：Observant and guarded"), true);
+  assertEquals(values.CHAR_PERSONALITY.includes("角色人格設定：Observant and guarded"), true);
   assertEquals(values.CHAR_PERSONALITY.includes("關係發展節奏：Slow burn"), true);
   assertEquals(values.CHAR_PERSONALITY.includes("喜好："), false);
   assertEquals(values.CHAR_LIKES, "喜歡：Rainy afternoons");
