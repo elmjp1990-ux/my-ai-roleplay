@@ -22,7 +22,7 @@ const playerMessage = (m: MessageRow): boolean => m.role === "user" || m.speaker
 const formatCharacterPersonality = (value: unknown): string => {
   const profile = obj(value);
   const fields: Array<[string, string, number]> = [
-    ["核心性格", "coreTraits", 500],
+    ["角色人格設定", "coreTraits", 3000],
     ["價值觀與動機", "values", 500],
     ["說話方式", "speechStyle", 500],
     ["行為準則", "behaviorRules", 700],
