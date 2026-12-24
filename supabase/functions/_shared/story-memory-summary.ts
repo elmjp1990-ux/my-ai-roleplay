@@ -515,7 +515,7 @@ export async function processDueGroupMemorySummary(
   const offset = (batchNumber - 1) * SUMMARY_INTERVAL;
   const { data: turns, error: turnsError } = await admin
     .from("chat_group_turns")
-    .select("id,request_content,created_at,completed_at")
+    .select("id,request_content,created_at,completed_at,story_time")
     .eq("group_id", groupId)
     .eq("user_id", userId)
     .eq("status", "completed")
@@ -613,7 +613,7 @@ export async function processDueGroupMemorySummary(
           summaryLengthInstruction(summaryLanguage) + " 以本批五回合為唯一摘要範圍，凝結玩家偏好、角色關係變化、重要共同事件、承諾、界線、情緒轉折，以及尚未完成或下次要接續的事情。既有摘要只供背景參照，不可再次重述前一批已記錄的事件。",
           "摘要必須使用玩家本批對話主要輸入語言及文字系統；本批判定語言為：" + summaryLanguage + "。嚴禁將玩家使用的繁體中文轉成簡體中文，也不可自行固定使用中文；若玩家使用英文、日文、韓文或其他語言，摘要就用該語言。中文字無法判定繁簡時，依 POYOZZ 繁體中文介面語系使用繁體中文。",
           "群組內每位角色的人格與發言必須分清楚，不可把不同角色的行動、背景或想法混在一起。",
-          "story_timeline 是內部 AI 專用，不是玩家可見摘要。必須承接既有時間軸並保留舊的重要事件，只新增或修正本批確實發生的事件。事件時間盡量使用絕對日期；無法確定時填未知，不可猜測。相對時間詞以最新 current_story_time 為準；已過兩天以上不可稱為昨晚。",
+          "story_timeline 是內部 AI 專用，不是玩家可見摘要。必須承接既有時間軸並保留舊的重要事件，只新增或修正本批確實發生的事件。每個事件必須盡量依照逐回合標記的角色手機時間記錄 event_time，並填寫 elapsed_since_previous 與 time_precision。時間未保存或無法確定時填未知或 sequence_only，不可使用伺服器時間、created_at 或目前現實時間倒推，也不可把整批事件全部套用同一個 current_story_time。相對時間詞依最新角色手機時間與逐回合手機時間計算；已過兩天以上不可稱為昨晚。",
           "只記錄確實發生或明確約定的內容。不可推測、補造事件、替玩家決定想法或行動，也不可把角色提出但未完成的事寫成已完成。",
           "若本批出現「此訊息已刪除」或「本回合訊息已刪除或不存在」標記，代表該內容不可讀取或已被玩家刪除；必須完全略過，不可推測、還原或寫入摘要，但仍要完成本批五回合摘要。",
           "若新對話明確更正舊記憶，以玩家最新明確更正為準；不可為追求精簡而遺失仍有效的重要承諾或未完成事項。",
