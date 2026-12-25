@@ -11,7 +11,6 @@ assert.ok(start >= 0 && end > start, "Story system prompt must exist");
 const sharedGuidelines = readFileSync("supabase/functions/_shared/roleplay-response-guidelines.ts", "utf8");
 const summarySource = readFileSync("supabase/functions/_shared/story-memory-summary.ts", "utf8");
 const encounterSource = readFileSync("supabase/functions/encounter-turn/index.ts", "utf8");
-const summarySource = readFileSync("supabase/functions/_shared/story-memory-summary.ts", "utf8");
 const prompt = source.slice(start, end) + "\\n" + sharedGuidelines;
 
 const requiredRules = [
