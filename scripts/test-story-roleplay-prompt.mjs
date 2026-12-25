@@ -48,7 +48,7 @@ assert.ok(
   "Asterisks control presentation, not character knowledge",
 );
 assert.ok(prompt.includes("必須按內容語意判斷") && prompt.includes("角色不得針對玩家星號內的心裡話作答"), "Asterisk-wrapped private thoughts must remain hidden from characters unless externally expressed or observable");
-assert.ok(prompt.includes("過去事件只有在已載入的玩家訊息") && prompt.includes("禁止回溯改寫成昨晚"), "Roleplay must require evidence for past events and prohibit invented retrospective claims");
+assert.ok(prompt.includes("過去事件只有在已載入的玩家訊息、角色訊息、已保存摘要／時間軸或明確設定中有直接依據") && prompt.includes("禁止把未知補成確定"), "Roleplay must require evidence for past events and prohibit invented retrospective claims");
 assert.ok(summarySource.includes("每一條摘要或 story_timeline 事件都必須能由本批原始對話直接證明") && summarySource.includes("內心話／私下意圖不能寫成角色已知資訊"), "Memory summary and timeline must use source-grounded events and exclude private thoughts");
 
 const immersiveRules = [
