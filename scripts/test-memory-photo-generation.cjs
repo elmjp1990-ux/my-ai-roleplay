@@ -99,3 +99,21 @@ test('does not start duplicate polls for the same request', async () => {
   await pending;
   assert.equal(calls.invoke, 1);
 });
+
+test('treats an early status 404 as pending and keeps polling until the real result arrives', async () => {
+  let attempt = 0;
+  const { generation, card, mount, calls, values } = setup(null, async () => {
+    calls.invoke++;
+    attempt++;
+    if (attempt === 1) return { data: null, error: { context: { status: 404 } } };
+    return { data: { status: 'failed', error_code: 'provider_rejected', charge_status: 'refunded', payment_method: 'voucher' }, error: null };
+  });
+  values.set('pending-key', 'request-early-404');
+  await generation.watch('single', 'chat-1', 'request-early-404', mount);
+  assert.equal(attempt, 2);
+  assert.ok(card.classes.includes('is-failed'));
+  assert.match(card.values['.memory-photo-generating-details'].innerHTML, /圖片生成未完成/);
+  assert.match(card.values['.memory-photo-generating-details'].innerHTML, /1 張圖片生成券已退還/);
+  assert.equal(values.get('pending-key'), 'request-early-404');
+  assert.equal(card.removed, false);
+});
