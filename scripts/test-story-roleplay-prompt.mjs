@@ -9,6 +9,7 @@ const start = source.indexOf("const systemTemplate = [");
 const end = source.indexOf("].join(\"\\n\");", start);
 assert.ok(start >= 0 && end > start, "Story system prompt must exist");
 const sharedGuidelines = readFileSync("supabase/functions/_shared/roleplay-response-guidelines.ts", "utf8");
+const summarySource = readFileSync("supabase/functions/_shared/story-memory-summary.ts", "utf8");
 const prompt = source.slice(start, end) + "\\n" + sharedGuidelines;
 
 const requiredRules = [
@@ -45,6 +46,9 @@ assert.ok(
   prompt.includes("星號只決定畫面呈現，不代表角色能得知其中資訊"),
   "Asterisks control presentation, not character knowledge",
 );
+assert.ok(prompt.includes("必須按內容語意判斷") && prompt.includes("角色不得針對玩家星號內的心裡話作答"), "Asterisk-wrapped private thoughts must remain hidden from characters unless externally expressed or observable");
+assert.ok(prompt.includes("過去事件只有在已載入的玩家訊息") && prompt.includes("禁止回溯改寫成昨晚"), "Roleplay must require evidence for past events and prohibit invented retrospective claims");
+assert.ok(summarySource.includes("每一條摘要或 story_timeline 事件都必須能由本批原始對話直接證明") && summarySource.includes("內心話／私下意圖不能寫成角色已知資訊"), "Memory summary and timeline must use source-grounded events and exclude private thoughts");
 
 const immersiveRules = [
   ["narration and dialogue alternate in paired paragraphs", "必須以「一段動作／敘事 → 一段角色對白」交替呈現"],
