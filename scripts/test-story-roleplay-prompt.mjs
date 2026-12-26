@@ -9,6 +9,8 @@ const start = source.indexOf("const systemTemplate = [");
 const end = source.indexOf("].join(\"\\n\");", start);
 assert.ok(start >= 0 && end > start, "Story system prompt must exist");
 const sharedGuidelines = readFileSync("supabase/functions/_shared/roleplay-response-guidelines.ts", "utf8");
+const summarySource = readFileSync("supabase/functions/_shared/story-memory-summary.ts", "utf8");
+const encounterSource = readFileSync("supabase/functions/encounter-turn/index.ts", "utf8");
 const prompt = source.slice(start, end) + "\\n" + sharedGuidelines;
 
 const requiredRules = [
@@ -45,6 +47,9 @@ assert.ok(
   prompt.includes("星號只決定畫面呈現，不代表角色能得知其中資訊"),
   "Asterisks control presentation, not character knowledge",
 );
+assert.ok(prompt.includes("必須按內容語意判斷") && prompt.includes("角色不得針對玩家星號內的心裡話作答"), "Asterisk-wrapped private thoughts must remain hidden from characters unless externally expressed or observable");
+assert.ok(prompt.includes("過去事件只有在已載入的玩家訊息、角色訊息、已保存摘要／時間軸或明確設定中有直接依據") && prompt.includes("禁止把未知補成確定"), "Roleplay must require evidence for past events and prohibit invented retrospective claims");
+assert.ok(summarySource.includes("每一條摘要或 story_timeline 事件都必須能由本批原始對話直接證明") && summarySource.includes("內心話／私下意圖不能寫成角色已知資訊"), "Memory summary and timeline must use source-grounded events and exclude private thoughts");
 
 const immersiveRules = [
   ["narration and dialogue alternate in paired paragraphs", "必須以「一段動作／敘事 → 一段角色對白」交替呈現"],
@@ -102,6 +107,8 @@ assert.ok(
 assert.ok(sharedGuidelines.includes("互動場景只描寫角色與 NPC 自己的動作"), "shared immersive guidance must restrict physical action to characters and NPCs");
 assert.ok(!sharedGuidelines.includes("對方反應／新動作"), "shared immersive guidance must not ambiguously encourage writing the player's reaction");
 assert.ok(sharedGuidelines.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "a shared final player-agency contract must exist");
+assert.ok(summarySource.includes("每一條摘要或 story_timeline 事件都必須能由本批原始對話直接證明") && summarySource.includes("內心話／私下意圖不能寫成角色已知資訊"), "Memory summary and timeline must use source-grounded events and exclude private thoughts");
+assert.ok(encounterSource.includes("相遇模式同樣遵守共享的最高優先規則") && encounterSource.includes("未記錄的過去一律視為未知，不可回溯寫成既定事實"), "Encounter mode must enforce private-thought boundaries and evidence-based past events");
 assert.ok(source.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "single Story must append the final player-agency contract");
 assert.ok(groupSource.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "group Story must append the final player-agency contract");
 assert.ok(source.lastIndexOf("POYOZZ_PLAYER_AGENCY_BOUNDARY") > source.indexOf('buildRoleplayResponseGuidelines("single")'), "single Story's final agency contract must follow shared roleplay guidance");
