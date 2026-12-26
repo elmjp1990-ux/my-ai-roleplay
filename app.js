@@ -3647,7 +3647,7 @@ window.addEventListener('popstate',event => {
   render();
 });
 $('modal').addEventListener('cancel',event => {
-  if ($('modal').dataset.walletDialog === 'true' || $('modal').dataset.encounterLeaveDialog === 'true' || $('modal').dataset.storyStartDialog === 'true' || $('modal').dataset.encounterMemoryDialog === 'true') {
+  if ($('modal').dataset.walletDialog === 'true' || $('modal').dataset.encounterLeaveDialog === 'true' || $('modal').dataset.storyStartDialog === 'true' || $('modal').dataset.encounterMemoryDialog === 'true' || $('modal').dataset.chatPendingDialog === 'true') {
     event.preventDefault();
     $('modal').close();
     return;
@@ -3660,7 +3660,7 @@ $('modal').addEventListener('click',event => {
   const r = $('modal').getBoundingClientRect();
   if (event.clientX < r.left || event.clientX > r.right ||
       event.clientY < r.top || event.clientY > r.bottom) {
-    if ($('modal').dataset.walletDialog === 'true' || $('modal').dataset.encounterLeaveDialog === 'true' || $('modal').dataset.storyStartDialog === 'true' || $('modal').dataset.encounterMemoryDialog === 'true') $('modal').close();
+    if ($('modal').dataset.walletDialog === 'true' || $('modal').dataset.encounterLeaveDialog === 'true' || $('modal').dataset.storyStartDialog === 'true' || $('modal').dataset.encounterMemoryDialog === 'true' || $('modal').dataset.chatPendingDialog === 'true') $('modal').close();
     else dismissPendingDeletionModal();
   }
 });
@@ -3675,7 +3675,7 @@ function showDialog(title,content) {
 
     modal.addEventListener('cancel',event => {
       event.preventDefault();
-      if(modal.dataset.encounterMemoryDialog==='true'){modal.close();return;}
+      if(modal.dataset.encounterMemoryDialog==='true'||modal.dataset.chatPendingDialog==='true'){modal.close();return;}
       back();
     });
 
@@ -3684,7 +3684,7 @@ function showDialog(title,content) {
       const r = modal.getBoundingClientRect();
       if (event.clientX < r.left || event.clientX > r.right ||
           event.clientY < r.top || event.clientY > r.bottom) {
-        if(modal.dataset.encounterMemoryDialog==='true')modal.close();
+        if(modal.dataset.encounterMemoryDialog==='true'||modal.dataset.chatPendingDialog==='true')modal.close();
         else back();
       }
     });
@@ -3696,12 +3696,14 @@ function showDialog(title,content) {
   const deleteConfirmDialog = title === '刪除';
   const encounterLeaveDialog = title === '離開相遇';
   const encounterMemoryDialog = title === '相遇日記';
+  const chatPendingDialog = title === '回覆狀態確認中';
   const walletDialog = title === '我的資源' || title === '銀幣或鑽石不足' || title === '廣告功能尚未串接';
   const storyStartDialog = title === '選擇故事開始方式';
   modal.dataset.walletDialog = walletDialog ? 'true' : 'false';
   modal.dataset.storyStartDialog = storyStartDialog ? 'true' : 'false';
   modal.dataset.encounterLeaveDialog = encounterLeaveDialog ? 'true' : 'false';
   modal.dataset.encounterMemoryDialog = encounterMemoryDialog ? 'true' : 'false';
+  modal.dataset.chatPendingDialog = chatPendingDialog ? 'true' : 'false';
   modal.innerHTML = `
     <div class="row between modal-heading">
       <h2>${e(title)}</h2>
