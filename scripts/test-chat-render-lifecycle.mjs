@@ -126,6 +126,11 @@ test('ambiguous chat turns can be self-unlocked while retaining backend reconcil
   assert.match(dialogSource,/data-action="chat-pending-unlock">知道了/);
   assert.doesNotMatch(dialogSource,/reconciliation-dialog-close|稍後處理|先繼續聊天/);
   assert.match(appHtml,/case 'chat-pending-unlock':[\s\S]*?await unlockAmbiguousChatTurn\(s\)/);
+  assert.match(appHtml,/const chatPendingDialog = title === '回覆狀態確認中'/);
+  assert.match(appHtml,/modal\.dataset\.chatPendingDialog = chatPendingDialog \? 'true' : 'false'/);
+  assert.match(appHtml,/dataset\.chatPendingDialog === 'true'\) \{[\s\S]*?\$\('modal'\)\.close\(\)/);
+  assert.match(appHtml,/dataset\.chatPendingDialog === 'true'\) \$\('modal'\)\.close\(\)/);
+  assert.match(appHtml,/modal\.dataset\.chatPendingDialog==='true'\)\{modal\.close\(\);return;\}/);
   assert.match(appHtml,/function showAmbiguousChatTurnDialog\(\)/);
   assert.match(appHtml,/if \(result\?\.status !== 'settled' \|\| invokeError\)[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
   assert.match(appHtml,/if \(!reply\?\.id \|\| !String\(reply\.content \|\| ''\)\.trim\(\)\) \{[\s\S]*?showAmbiguousChatTurnDialog\(\)/);
