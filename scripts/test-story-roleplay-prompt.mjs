@@ -108,7 +108,7 @@ assert.ok(sharedGuidelines.includes("互動場景只描寫角色與 NPC 自己�
 assert.ok(!sharedGuidelines.includes("對方反應／新動作"), "shared immersive guidance must not ambiguously encourage writing the player's reaction");
 assert.ok(sharedGuidelines.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "a shared final player-agency contract must exist");
 assert.ok(summarySource.includes("每一條摘要或 story_timeline 事件都必須能由本批原始對話直接證明") && summarySource.includes("內心話／私下意圖不能寫成角色已知資訊"), "Memory summary and timeline must use source-grounded events and exclude private thoughts");
-assert.ok(encounterSource.includes("相遇模式同樣遵守共享的最高優先規則") && encounterSource.includes("不得回溯寫成既定事實"), "Encounter mode must enforce private-thought boundaries and evidence-based past events");
+assert.ok(encounterSource.includes("相遇模式同樣遵守共享的最高優先規則") && encounterSource.includes("未記錄的過去一律視為未知，不可回溯寫成既定事實"), "Encounter mode must enforce private-thought boundaries and evidence-based past events");
 assert.ok(source.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "single Story must append the final player-agency contract");
 assert.ok(groupSource.includes("POYOZZ_PLAYER_AGENCY_BOUNDARY"), "group Story must append the final player-agency contract");
 assert.ok(source.lastIndexOf("POYOZZ_PLAYER_AGENCY_BOUNDARY") > source.indexOf('buildRoleplayResponseGuidelines("single")'), "single Story's final agency contract must follow shared roleplay guidance");
