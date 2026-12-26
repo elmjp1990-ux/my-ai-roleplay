@@ -862,7 +862,7 @@ assert.ok(encounterDetailPagerSource.includes("uid!==pager.uid"),
   "historical Encounter pagination must remain bound to the owning account");
 assert.ok(encounterDetailPagerSource.includes(".or('chat_mode.eq.encounter,session_data->>encounterMode.eq.true')"),
   "legacy Encounter sessions must pass the same ownership check as current Encounter sessions");
-assert.ok(appIndexSource.includes("modal.dataset.encounterMemoryDialog==='true'){modal.close();return;}"),
+assert.ok(appIndexSource.includes("modal.dataset.encounterMemoryDialog==='true'||modal.dataset.chatPendingDialog==='true'){modal.close();return;}"),
   "closing an Encounter diary detail must close only the detail dialog, not navigate to Chat Features");
 assert.ok(appIndexSource.includes("encounterDiaryDisplayText(entry.content||'')"),
   "the internal discovery sentinel must be rendered as player-facing text in diary details");
