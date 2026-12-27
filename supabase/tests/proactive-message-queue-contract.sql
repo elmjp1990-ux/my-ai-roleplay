@@ -170,3 +170,28 @@ BEGIN
   END IF;
 END
 $proactive_calendar_contract$;
+
+
+DO $proactive_profile_birthday_contract$
+DECLARE
+  v_profile_resolver text;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.resolve_proactive_calendar_event_for_user(uuid,date)'::regprocedure
+  ) INTO v_profile_resolver;
+  IF v_profile_resolver NOT LIKE '%profiles%'
+     OR v_profile_resolver NOT LIKE '%birthdate%'
+     OR v_profile_resolver NOT LIKE '%resolve_proactive_calendar_event%'
+     OR v_profile_resolver NOT LIKE '%service_role_required%' THEN
+    RAISE EXCEPTION 'birthday resolver must use canonical profiles.birthdate and remain service-role only';
+  END IF;
+  IF NOT has_function_privilege('service_role',
+      'public.resolve_proactive_calendar_event_for_user(uuid,date)','EXECUTE')
+     OR has_function_privilege('authenticated',
+      'public.resolve_proactive_calendar_event_for_user(uuid,date)','EXECUTE')
+     OR has_function_privilege('anon',
+      'public.resolve_proactive_calendar_event_for_user(uuid,date)','EXECUTE') THEN
+    RAISE EXCEPTION 'profile birthday resolver ACL must be service-role only';
+  END IF;
+END
+$proactive_profile_birthday_contract$;
