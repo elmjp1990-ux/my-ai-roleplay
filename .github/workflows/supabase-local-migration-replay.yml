@@ -35,6 +35,7 @@ on:
       - "supabase/drafts/verify-current-state-schema-fixture.sql"
       - "supabase/drafts/replay-test-diamond-package-purchases.sql"
       - "scripts/build-disposable-schema-fixture.mjs"
+      - "supabase/tests/proactive-message-queue-contract.sql"
       - "supabase/drafts/current-state-routines.json"
       - "supabase/drafts/test-whisper-author-identity-redaction.sql"
       - "supabase/drafts/verify-current-state-schema-fixture.sql"
@@ -179,6 +180,15 @@ jobs:
           # profiles/characters foundation is unavailable. Do not replay old migrations.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/current-state-schema.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/verify-current-state-schema-fixture.sql
+
+      - name: Apply and verify proactive message queue schema contract (disposable DB only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # This migration and contract test run only against the disposable local Supabase DB.
+          # No hosted Supabase credentials, AI provider calls, queue workers, or message sends.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227100000_proactive_message_job_ledger.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/proactive-message-queue-contract.sql
 
       - name: Replay and behavior-test shared roleplay generation retry circuit
         shell: bash
