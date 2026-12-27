@@ -1,0 +1,24 @@
+name: Proactive messaging policy tests
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/proactive-messaging-policy.ts"
+      - "supabase/functions/_shared/proactive-messaging-policy.test.ts"
+      - ".github/workflows/proactive-messaging-policy-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/_shared/proactive-messaging-policy.ts"
+      - "supabase/functions/_shared/proactive-messaging-policy.test.ts"
+      - ".github/workflows/proactive-messaging-policy-tests.yml"
+permissions:
+  contents: read
+jobs:
+  proactive-messaging-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test --allow-import supabase/functions/_shared/proactive-messaging-policy.test.ts
