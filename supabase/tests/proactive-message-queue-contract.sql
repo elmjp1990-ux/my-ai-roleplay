@@ -101,3 +101,72 @@ BEGIN
   END IF;
 END
 $proactive_claim_contract$;
+
+
+DO $proactive_final_send_contract$
+DECLARE
+  v_finalize_def text;
+  v_insert_guard_def text;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.finalize_proactive_message_job(uuid)'::regprocedure
+  ) INTO v_finalize_def;
+  IF v_finalize_def NOT LIKE '%FOR UPDATE OF s%'
+     OR v_finalize_def NOT LIKE '%FOR UPDATE%'
+     OR v_finalize_def NOT LIKE '%deleted_at IS NOT NULL%'
+     OR v_finalize_def NOT LIKE '%archivedAt%'
+     OR v_finalize_def NOT LIKE '%account_deletion_requests%'
+     OR v_finalize_def NOT LIKE '%unread_proactive_cap%'
+     OR v_finalize_def NOT LIKE '%read_without_player_reply%'
+     OR v_finalize_def NOT LIKE '%player_active%'
+     OR v_finalize_def NOT LIKE '%message_source%'
+     OR v_finalize_def NOT LIKE '%status=''sent''%'
+     OR v_finalize_def NOT LIKE '%status=''cancelled''%' THEN
+    RAISE EXCEPTION 'final-send RPC missing parent lock, revalidation, tagged insert, or atomic state transition';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'public.guard_chat_turn_assistant_insert()'::regprocedure
+  ) INTO v_insert_guard_def;
+  IF v_insert_guard_def NOT LIKE '%proactive_message_job_id%'
+     OR v_insert_guard_def NOT LIKE '%proactive_message_jobs%'
+     OR v_insert_guard_def NOT LIKE '%generated_content%'
+     OR v_insert_guard_def NOT LIKE '%assistant_reply_requires_chat_turn%' THEN
+    RAISE EXCEPTION 'assistant insert guard must validate trusted proactive job context and preserve normal paid-turn guard';
+  END IF;
+
+  IF NOT has_function_privilege('service_role',
+      'public.finalize_proactive_message_job(uuid)','EXECUTE')
+     OR has_function_privilege('authenticated',
+      'public.finalize_proactive_message_job(uuid)','EXECUTE')
+     OR has_function_privilege('anon',
+      'public.finalize_proactive_message_job(uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'finalize RPC must be service-role only';
+  END IF;
+END
+$proactive_final_send_contract$;
+
+DO $proactive_calendar_contract$
+DECLARE
+  v_resolver_def text;
+BEGIN
+  IF pg_catalog.to_regclass('public.proactive_message_event_catalog') IS NULL
+     OR pg_catalog.to_regclass('public.proactive_message_event_templates') IS NULL THEN
+    RAISE EXCEPTION 'calendar event catalog/template tables are missing';
+  END IF;
+  SELECT pg_get_functiondef(
+    'public.resolve_proactive_calendar_event(date,date)'::regprocedure
+  ) INTO v_resolver_def;
+  IF v_resolver_def NOT LIKE '%player_birthday%'
+     OR v_resolver_def NOT LIKE '%new_year%'
+     OR v_resolver_def NOT LIKE '%christmas%'
+     OR v_resolver_def NOT LIKE '%taiwan_public_holiday%' THEN
+    RAISE EXCEPTION 'calendar resolver must cover birthday, New Year, Christmas and Taiwan holiday';
+  END IF;
+  IF has_table_privilege('anon','public.proactive_message_event_templates','SELECT')
+     OR has_table_privilege('authenticated','public.proactive_message_event_templates','SELECT')
+     OR NOT has_table_privilege('service_role','public.proactive_message_event_templates','SELECT') THEN
+    RAISE EXCEPTION 'calendar template catalog must remain backend-only';
+  END IF;
+END
+$proactive_calendar_contract$;
