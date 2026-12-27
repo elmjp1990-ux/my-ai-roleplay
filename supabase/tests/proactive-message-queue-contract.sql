@@ -77,3 +77,27 @@ BEGIN
   END IF;
 END
 $proactive_read_state_contract$;
+
+
+DO $proactive_claim_contract$
+DECLARE v_claim_def text;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.claim_proactive_message_jobs(integer,integer)'::regprocedure
+  ) INTO v_claim_def;
+  IF v_claim_def NOT LIKE '%FOR UPDATE SKIP LOCKED%'
+     OR v_claim_def NOT LIKE '%claimed_at%'
+     OR v_claim_def NOT LIKE '%attempt_count%'
+     OR v_claim_def NOT LIKE '%service_role_required%' THEN
+    RAISE EXCEPTION 'atomic proactive worker claim lease is missing required safeguards';
+  END IF;
+  IF NOT has_function_privilege('service_role',
+      'public.claim_proactive_message_jobs(integer,integer)','EXECUTE')
+     OR has_function_privilege('authenticated',
+      'public.claim_proactive_message_jobs(integer,integer)','EXECUTE')
+     OR has_function_privilege('anon',
+      'public.claim_proactive_message_jobs(integer,integer)','EXECUTE') THEN
+    RAISE EXCEPTION 'claim RPC must be service-role only';
+  END IF;
+END
+$proactive_claim_contract$;
