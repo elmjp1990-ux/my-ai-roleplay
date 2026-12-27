@@ -195,3 +195,36 @@ BEGIN
   END IF;
 END
 $proactive_profile_birthday_contract$;
+
+
+DO $proactive_frequency_contract$
+DECLARE
+  v_frequency_def text;
+  v_affection_bands integer;
+  v_personality_traits integer;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.calculate_proactive_message_min_interval(integer,text[])'::regprocedure
+  ) INTO v_frequency_def;
+  IF v_frequency_def NOT LIKE '%service_role_required%'
+     OR v_frequency_def NOT LIKE '%baseline_interval_hours%'
+     OR v_frequency_def NOT LIKE '%interval_multiplier%'
+     OR v_frequency_def NOT LIKE '%LEAST%'
+     OR v_frequency_def NOT LIKE '%GREATEST%' THEN
+    RAISE EXCEPTION 'frequency policy must be server-only, data-driven and bounded';
+  END IF;
+  SELECT count(*) INTO v_affection_bands FROM public.proactive_message_affection_frequency;
+  SELECT count(*) INTO v_personality_traits FROM public.proactive_message_personality_frequency;
+  IF v_affection_bands < 6 OR v_personality_traits < 7 THEN
+    RAISE EXCEPTION 'default affection/personality frequency tuning rows missing';
+  END IF;
+  IF has_table_privilege('authenticated','public.proactive_message_affection_frequency','SELECT')
+     OR has_table_privilege('anon','public.proactive_message_personality_frequency','SELECT')
+     OR NOT has_function_privilege('service_role',
+       'public.calculate_proactive_message_min_interval(integer,text[])','EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.calculate_proactive_message_min_interval(integer,text[])','EXECUTE') THEN
+    RAISE EXCEPTION 'frequency policy must be backend-only';
+  END IF;
+END
+$proactive_frequency_contract$;
