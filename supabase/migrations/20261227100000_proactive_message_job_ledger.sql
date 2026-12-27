@@ -92,6 +92,7 @@ BEGIN
      OR v_session.status <> 'active'
      OR v_session.chat_mode <> 'story'
      OR COALESCE(v_session.session_data->>'archived','false') = 'true'
+     OR NULLIF(v_session.session_data->>'archivedAt','') IS NOT NULL
      OR COALESCE(v_session.session_data->>'hidden','false') = 'true'
      OR EXISTS (SELECT 1 FROM public.account_deletion_requests d WHERE d.user_id = v_session.user_id) THEN
     RETURN jsonb_build_object('status','suppressed','reason','session_inactive_or_archived');
