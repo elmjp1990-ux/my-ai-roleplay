@@ -108,3 +108,8 @@ This is still queue/policy infrastructure only. No sender, cron, LLM invocation,
 ## Worker claim lease foundation
 
 Migration `20261227110000_claim_proactive_message_jobs.sql` adds `claim_proactive_message_jobs(batch_size, lease_seconds)`: service-role-only, bounded batch (1–25), bounded lease (60–3600 seconds), atomic `FOR UPDATE SKIP LOCKED` claim, attempts capped at five, and stale claimed jobs become reclaimable after lease expiry. It returns only the queued job's needed payload. It does not send, notify, or call AI; the final-send safety gate and persistence transaction remain required before production activation.
+
+
+## Calendar-event template support
+
+Migration `20261227120000_proactive_calendar_event_templates.sql` adds a service-role-only event catalog/template pool and deterministic resolver for New Year, Christmas, Taiwan public holidays, and player birthday. The birthday resolver accepts an optional date parameter but deliberately does not read or guess the user's profile field; runtime wiring is blocked until the canonical birthday field and permissions are audited. Calendar templates are intended to target about 100 varied messages per event and use no AI calls. See `supabase/drafts/proactive-calendar-and-birthday-message-design.md` for timezone, delivery-window, privacy, event-collision, and acceptance rules. This catalog/resolver does not enqueue or send messages.
