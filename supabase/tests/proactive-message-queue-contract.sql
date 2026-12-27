@@ -1,0 +1,78 @@
+-- Contract assertions for the proactive queue migration.
+-- Run only after 20261227100000_proactive_message_job_ledger.sql on a disposable DB.
+\set ON_ERROR_STOP on
+
+DO $proactive_schema_contract$
+DECLARE
+  v_source_default text;
+  v_rls boolean;
+  v_function_def text;
+  v_job_constraints integer;
+BEGIN
+  SELECT column_default INTO v_source_default
+  FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='chat_messages'
+    AND column_name='message_source';
+  IF v_source_default IS NULL OR v_source_default NOT LIKE '%turn_reply%' THEN
+    RAISE EXCEPTION 'message_source must default ordinary replies to turn_reply';
+  END IF;
+
+  SELECT relrowsecurity INTO v_rls
+  FROM pg_class WHERE oid='public.proactive_message_jobs'::regclass;
+  IF NOT v_rls THEN RAISE EXCEPTION 'proactive job ledger must have RLS enabled'; END IF;
+
+  IF has_table_privilege('anon','public.proactive_message_jobs','SELECT')
+     OR has_table_privilege('authenticated','public.proactive_message_jobs','SELECT')
+     OR has_table_privilege('public','public.proactive_message_jobs','SELECT') THEN
+    RAISE EXCEPTION 'client/public roles must not read proactive job ledger directly';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'public.queue_proactive_message_job(uuid,text,text,text,timestamptz)'::regprocedure
+  ) INTO v_function_def;
+
+  IF v_function_def NOT LIKE '%FOR UPDATE%'
+     OR v_function_def NOT LIKE '%deleted_at IS NOT NULL%'
+     OR v_function_def NOT LIKE '%archived%'
+     OR v_function_def NOT LIKE '%account_deletion_requests%'
+     OR v_function_def NOT LIKE '%unread_proactive_cap%'
+     OR v_function_def NOT LIKE '%read_without_player_reply%'
+     OR v_function_def NOT LIKE '%player_active%'
+     OR v_function_def NOT LIKE '%idempotency_key%' THEN
+    RAISE EXCEPTION 'queue RPC missing expected server-side safety contracts';
+  END IF;
+
+  SELECT count(*) INTO v_job_constraints
+  FROM pg_constraint
+  WHERE conrelid='public.proactive_message_jobs'::regclass
+    AND contype IN ('c','u','f');
+  IF v_job_constraints < 8 THEN
+    RAISE EXCEPTION 'job ledger expected constraints/FKs missing: %',v_job_constraints;
+  END IF;
+
+  IF NOT has_function_privilege('service_role',
+      'public.queue_proactive_message_job(uuid,text,text,text,timestamptz)','EXECUTE') THEN
+    RAISE EXCEPTION 'service_role must execute the queue RPC';
+  END IF;
+  IF has_function_privilege('authenticated',
+      'public.queue_proactive_message_job(uuid,text,text,text,timestamptz)','EXECUTE')
+     OR has_function_privilege('anon',
+      'public.queue_proactive_message_job(uuid,text,text,text,timestamptz)','EXECUTE') THEN
+    RAISE EXCEPTION 'queue RPC must not be executable by client roles';
+  END IF;
+END
+$proactive_schema_contract$;
+
+-- Canonical read watermark is epoch-millisecond bigint, matching the queue RPC.
+DO $proactive_read_state_contract$
+DECLARE v_type text;
+BEGIN
+  SELECT data_type INTO v_type
+  FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='chat_conversation_read_states'
+    AND column_name='last_read_at';
+  IF v_type IS DISTINCT FROM 'bigint' THEN
+    RAISE EXCEPTION 'canonical last_read_at must be bigint epoch milliseconds, got %',v_type;
+  END IF;
+END
+$proactive_read_state_contract$;
