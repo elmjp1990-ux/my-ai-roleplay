@@ -96,3 +96,10 @@ Migration `20261227100000_proactive_message_job_ledger.sql` adds:
 - Existing read-state authority is reused: `chat_conversation_read_states.last_read_at` and legacy `session_data.lastReadAt` are reconciled by greatest watermark. Normal assistant replies do not count toward the proactive unread cap.
 
 This is still queue/policy infrastructure only. No sender, cron, LLM invocation, message insertion, notification, or hosted migration is enabled. Follow-up must add atomic worker claim/final-send revalidation, trusted message insert with `message_source='proactive'`, cooldown/frequency/personality selection, cancellation on archive/delete, and SQL/Deno integration tests before activation.
+
+
+## Follow-up implementation and CI correction (2026-12-27)
+
+- Queue RPC now also treats the actual legacy archive marker `session_data.archivedAt` as archived; checking only the boolean `archived` field was insufficient. Contract test explicitly asserts the marker is covered.
+- The disposable synthetic-schema replay initially failed because its fixture predates `chat_conversation_read_states`. The test step now applies the canonical `20261208140000_unified_chat_read_states.sql` migration before the proactive ledger and contract checks, so the queue is tested against the real millisecond read watermark schema instead of a guessed duplicate.
+- Current PR checks after the correction are running; no success is claimed until the updated replay completes.
