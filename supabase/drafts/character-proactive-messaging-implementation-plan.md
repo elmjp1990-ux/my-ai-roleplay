@@ -120,3 +120,8 @@ Migration `20261227120000_proactive_calendar_event_templates.sql` adds a service
 Migration `20261227130000_finalize_proactive_message_job.sql` adds a service-role-only finalizer. It locks the parent session before the job, rechecks deletion/archive/hidden/account-deletion, active-player, unread-cap, and read-without-reply gates, then inserts a `message_source='proactive'` assistant row and marks the generated job `sent` in one transaction. Suppressed generated jobs are cancelled with a reason code. Retried `sent` jobs return their linked message ID without duplicating transcript rows.
 
 The existing assistant insert guard was extended with a narrowly scoped proactive branch: it requires service role, a transaction-local job ID, matching session, generated status, and exact generated content. The ordinary `turn_reply` branch still requires the existing paid chat-turn charge; no general assistant-write bypass was added. CI replay now applies calendar catalog/resolver and final-send migration before the expanded contract assertions. This is still database/contract foundation only: no worker sends or notification delivery is active.
+
+
+## Canonical player birthday source confirmed
+
+The profile/settings birth-date control writes the existing `profiles.birthdate` field; no duplicate profile field is needed. Migration `20261227140000_resolve_proactive_birthday_from_profile.sql` adds a service-role-only resolver that reads that field internally and returns only an event key. It does not return or place the full birthday date in the proactive worker payload or character context. The disposable replay workflow and contract test now include this resolver.
