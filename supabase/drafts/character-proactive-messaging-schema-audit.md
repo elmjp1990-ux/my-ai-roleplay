@@ -49,3 +49,15 @@ For a chat with at least one proactive message, find the latest proactive messag
 ## Status
 
 Repository/schema-path audit note added to PR #442. No executable migration, message write path, worker, cron, AI call, push notification, or deployment is activated by this commit.
+
+
+## First test artifact (2026-12-27)
+
+Added `supabase/tests/proactive-message-queue-contract.sql` with disposable-DB assertions for:
+- default classification of ordinary assistant replies (`turn_reply`);
+- job ledger RLS and no direct client/public read grants;
+- service-role-only execution of the queue RPC;
+- presence of parent-row lock, deletion/archive/account-deletion checks, unread cap, read-without-reply pause, activity suppression, and idempotency logic;
+- canonical read watermark remains bigint epoch milliseconds.
+
+This is a contract assertion file, not yet an end-to-end behavior or concurrency test. It is not wired into a dedicated CI step in this commit and has not been run against a disposable PostgreSQL instance. Do not label proactive queue CI green based on unrelated existing workflows. Next tests should call the queue RPC with fixture sessions, verify each suppression result, and run concurrent queue calls under PostgreSQL before adding a sender.
