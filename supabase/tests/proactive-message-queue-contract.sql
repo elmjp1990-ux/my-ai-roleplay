@@ -34,6 +34,7 @@ BEGIN
   IF v_function_def NOT LIKE '%FOR UPDATE%'
      OR v_function_def NOT LIKE '%deleted_at IS NOT NULL%'
      OR v_function_def NOT LIKE '%archived%'
+     OR v_function_def NOT LIKE '%archivedAt%'
      OR v_function_def NOT LIKE '%account_deletion_requests%'
      OR v_function_def NOT LIKE '%unread_proactive_cap%'
      OR v_function_def NOT LIKE '%read_without_player_reply%'
