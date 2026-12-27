@@ -113,3 +113,10 @@ Migration `20261227110000_claim_proactive_message_jobs.sql` adds `claim_proactiv
 ## Calendar-event template support
 
 Migration `20261227120000_proactive_calendar_event_templates.sql` adds a service-role-only event catalog/template pool and deterministic resolver for New Year, Christmas, Taiwan public holidays, and player birthday. The birthday resolver accepts an optional date parameter but deliberately does not read or guess the user's profile field; runtime wiring is blocked until the canonical birthday field and permissions are audited. Calendar templates are intended to target about 100 varied messages per event and use no AI calls. See `supabase/drafts/proactive-calendar-and-birthday-message-design.md` for timezone, delivery-window, privacy, event-collision, and acceptance rules. This catalog/resolver does not enqueue or send messages.
+
+
+## Atomic final-send slice (2026-12-27)
+
+Migration `20261227130000_finalize_proactive_message_job.sql` adds a service-role-only finalizer. It locks the parent session before the job, rechecks deletion/archive/hidden/account-deletion, active-player, unread-cap, and read-without-reply gates, then inserts a `message_source='proactive'` assistant row and marks the generated job `sent` in one transaction. Suppressed generated jobs are cancelled with a reason code. Retried `sent` jobs return their linked message ID without duplicating transcript rows.
+
+The existing assistant insert guard was extended with a narrowly scoped proactive branch: it requires service role, a transaction-local job ID, matching session, generated status, and exact generated content. The ordinary `turn_reply` branch still requires the existing paid chat-turn charge; no general assistant-write bypass was added. CI replay now applies calendar catalog/resolver and final-send migration before the expanded contract assertions. This is still database/contract foundation only: no worker sends or notification delivery is active.
