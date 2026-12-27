@@ -187,6 +187,8 @@ jobs:
           set -euo pipefail
           # This migration and contract test run only against the disposable local Supabase DB.
           # No hosted Supabase credentials, AI provider calls, queue workers, or message sends.
+          # The synthetic schema fixture predates the unified read-state table, so replay its canonical migration first.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208140000_unified_chat_read_states.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227100000_proactive_message_job_ledger.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/proactive-message-queue-contract.sql
 
