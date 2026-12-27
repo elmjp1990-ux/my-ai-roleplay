@@ -8,6 +8,14 @@ CREATE TABLE IF NOT EXISTS public.chat_conversation_read_states (
   PRIMARY KEY (user_id, conversation_type, conversation_id)
 );
 
+-- Synthetic/current-state replay may already contain an older partial version
+-- of this table. CREATE TABLE IF NOT EXISTS does not repair its columns, so
+-- explicitly ensure the canonical millisecond watermark exists.
+ALTER TABLE public.chat_conversation_read_states
+  ADD COLUMN IF NOT EXISTS last_read_at bigint NOT NULL DEFAULT 0;
+ALTER TABLE public.chat_conversation_read_states
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT clock_timestamp();
+
 ALTER TABLE public.chat_conversation_read_states ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.chat_conversation_read_states FROM PUBLIC, anon, authenticated;
 
