@@ -103,3 +103,8 @@ This is still queue/policy infrastructure only. No sender, cron, LLM invocation,
 - Queue RPC now also treats the actual legacy archive marker `session_data.archivedAt` as archived; checking only the boolean `archived` field was insufficient. Contract test explicitly asserts the marker is covered.
 - The disposable synthetic-schema replay initially failed because its fixture predates `chat_conversation_read_states`. The test step now applies the canonical `20261208140000_unified_chat_read_states.sql` migration before the proactive ledger and contract checks, so the queue is tested against the real millisecond read watermark schema instead of a guessed duplicate.
 - Current PR checks after the correction are running; no success is claimed until the updated replay completes.
+
+
+## Worker claim lease foundation
+
+Migration `20261227110000_claim_proactive_message_jobs.sql` adds `claim_proactive_message_jobs(batch_size, lease_seconds)`: service-role-only, bounded batch (1–25), bounded lease (60–3600 seconds), atomic `FOR UPDATE SKIP LOCKED` claim, attempts capped at five, and stale claimed jobs become reclaimable after lease expiry. It returns only the queued job's needed payload. It does not send, notify, or call AI; the final-send safety gate and persistence transaction remain required before production activation.
