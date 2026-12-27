@@ -125,3 +125,8 @@ The existing assistant insert guard was extended with a narrowly scoped proactiv
 ## Canonical player birthday source confirmed
 
 The profile/settings birth-date control writes the existing `profiles.birthdate` field; no duplicate profile field is needed. Migration `20261227140000_resolve_proactive_birthday_from_profile.sql` adds a service-role-only resolver that reads that field internally and returns only an event key. It does not return or place the full birthday date in the proactive worker payload or character context. The disposable replay workflow and contract test now include this resolver.
+
+
+## Persisted frequency tuning data
+
+Migration `20261227150000_proactive_frequency_policy.sql` stores the initial affection-band baselines and personality multipliers in backend-only tables and adds `calculate_proactive_message_min_interval(affinity, traits)`. The helper averages distinct recognized traits, uses neutral fallback for unknown tags, clamps the multiplier and resulting interval (6h–7d), and requires service role. It only returns a cooldown interval; it does not send or bypass any suppression gate. The scheduler still needs to read the correct Story/Encounter relationship source and normalized persona before applying this helper.
