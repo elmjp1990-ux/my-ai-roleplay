@@ -33,7 +33,7 @@ Event detection is deterministic and should not call an LLM. The existing event 
 
 ## Privacy and data-source requirements
 
-- Before wiring birthday detection to runtime, audit and confirm the exact canonical profile field and its access policy. Do not guess a column or introduce a duplicate birthday field.
+- The canonical source is `profiles.birthdate`, populated from the profile/settings birth-date form. Reuse this field; do not add a duplicate birthday column. The service-only `resolve_proactive_calendar_event_for_user(user_id, date)` returns only an event key, not the private birth date.
 - The worker should receive only a derived is_birthday_today / event key and not the complete date-of-birth value unless strictly required by the trusted resolver.
 - Birthday must be user-editable and optional. Do not expose it to characters as secret profile metadata; only the fact that today is the user's birthday may be represented in a curated message.
 - Add tests for absent birthday, leap-day policy, timezone boundary, duplicate event retries, event collision, archived/deleted sessions, and unread/read-without-reply suppression.
@@ -42,7 +42,7 @@ Event detection is deterministic and should not call an LLM. The existing event 
 
 1. Catalog + deterministic date resolver (foundation only).
 2. Add vetted message pool and selection logic with zero model calls.
-3. Audit profile birthday source and calendar timezone, then add worker event candidate selection.
+3. Use the audited `profiles.birthdate` field through the service-only resolver and add worker event candidate selection.
 4. Integrate atomic final-send RPC and notification outbox.
 5. Dry-run on TEST accounts, inspect event selection and skip reasons.
 6. Enable only after CI, review, and explicit product approval.
