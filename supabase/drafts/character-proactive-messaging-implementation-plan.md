@@ -85,3 +85,14 @@ Before executable migration:
 - Idempotent retries do not duplicate messages; per-item batch failure does not retry successful siblings.
 - Account/session ownership and batch context isolation are tested.
 - No production cron, Edge Function deployment, or hosted schema mutation until CI, review, and explicit acceptance are complete.
+
+
+## Implemented foundation (2026-12-27)
+
+Migration `20261227100000_proactive_message_job_ledger.sql` adds:
+- `chat_messages.message_source` (`turn_reply` default, or `proactive`) and a partial index for proactive unread lookups.
+- RLS-locked `proactive_message_jobs` durable ledger with idempotency key, job kind, template key, bounded attempts, status, generated content, and message reference.
+- Service-role-only `queue_proactive_message_job(...)`, which locks the parent session first and rejects deleted, inactive, archived, hidden, account-deletion-pending, currently active, read-without-reply, or >=2 unread-proactive cases before queuing.
+- Existing read-state authority is reused: `chat_conversation_read_states.last_read_at` and legacy `session_data.lastReadAt` are reconciled by greatest watermark. Normal assistant replies do not count toward the proactive unread cap.
+
+This is still queue/policy infrastructure only. No sender, cron, LLM invocation, message insertion, notification, or hosted migration is enabled. Follow-up must add atomic worker claim/final-send revalidation, trusted message insert with `message_source='proactive'`, cooldown/frequency/personality selection, cancellation on archive/delete, and SQL/Deno integration tests before activation.
