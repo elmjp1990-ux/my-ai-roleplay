@@ -343,3 +343,90 @@ BEGIN
   END IF;
 END
 $proactive_personality_behavior$;
+
+
+-- End-to-end disposable DB exercise: idempotent enqueue -> claim -> generated -> finalize.
+-- This uses real rows and trigger/RPC behavior, not function-definition substring checks.
+DO $proactive_queue_lifecycle_behavior$
+DECLARE
+  v_user_id uuid := gen_random_uuid();
+  v_session_id uuid := gen_random_uuid();
+  v_job_id uuid;
+  v_second_job_id uuid;
+  v_claimed_id uuid;
+  v_message_id uuid;
+  v_message_count integer;
+  v_job_status text;
+  v_queue_result jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+
+  INSERT INTO auth.users (id,aud,role,email,created_at,updated_at)
+  VALUES (v_user_id,'authenticated','authenticated',
+    'proactive-contract-' || v_user_id::text || '@example.invalid',
+    clock_timestamp(),clock_timestamp());
+
+  INSERT INTO public.chat_sessions
+    (id,user_id,character_name,status,character_snapshot,session_data,chat_mode)
+  VALUES
+    (v_session_id,v_user_id,'Contract Character','active','{}'::jsonb,'{}'::jsonb,'story');
+
+  v_queue_result := public.queue_proactive_message_job(
+    v_session_id,'contract-lifecycle-' || v_session_id::text,'template','test_fixture',
+    clock_timestamp());
+  IF v_queue_result->>'status' IS DISTINCT FROM 'queued'
+     OR COALESCE((v_queue_result->>'idempotent')::boolean,true) THEN
+    RAISE EXCEPTION 'first queue request must create one queued job: %',v_queue_result;
+  END IF;
+  v_job_id := (v_queue_result->>'job_id')::uuid;
+
+  v_queue_result := public.queue_proactive_message_job(
+    v_session_id,'contract-lifecycle-' || v_session_id::text,'template','test_fixture',
+    clock_timestamp());
+  IF v_queue_result->>'status' IS DISTINCT FROM 'queued'
+     OR v_queue_result->>'idempotent' IS DISTINCT FROM 'true'
+     OR (v_queue_result->>'job_id')::uuid IS DISTINCT FROM v_job_id THEN
+    RAISE EXCEPTION 'same idempotency key must return original queued job: %',v_queue_result;
+  END IF;
+
+  SELECT c.job_id INTO v_claimed_id
+  FROM public.claim_proactive_message_jobs(1,600) c
+  WHERE c.job_id=v_job_id;
+  IF v_claimed_id IS DISTINCT FROM v_job_id THEN
+    RAISE EXCEPTION 'queued fixture job was not atomically claimed';
+  END IF;
+
+  UPDATE public.proactive_message_jobs
+  SET status='generated',generated_content='測試角色主動訊息',
+      updated_at=clock_timestamp()
+  WHERE id=v_job_id AND status='claimed';
+  IF NOT FOUND THEN RAISE EXCEPTION 'claimed job could not transition to generated'; END IF;
+
+  v_message_id := public.finalize_proactive_message_job(v_job_id);
+  IF v_message_id IS NULL THEN RAISE EXCEPTION 'eligible generated job should finalize'; END IF;
+
+  SELECT status INTO v_job_status FROM public.proactive_message_jobs WHERE id=v_job_id;
+  SELECT count(*) INTO v_message_count FROM public.chat_messages
+  WHERE id=v_message_id AND session_id=v_session_id
+    AND role='assistant' AND message_source='proactive'
+    AND content='測試角色主動訊息' AND deleted_at IS NULL;
+  IF v_job_status IS DISTINCT FROM 'sent' OR v_message_count <> 1 THEN
+    RAISE EXCEPTION 'finalize must persist exactly one tagged message and mark job sent';
+  END IF;
+
+  -- A duplicate finalize must return the persisted message, never insert another.
+  v_second_job_id := public.finalize_proactive_message_job(v_job_id);
+  IF v_second_job_id IS DISTINCT FROM v_message_id THEN
+    RAISE EXCEPTION 'repeat finalize did not return original message id';
+  END IF;
+  SELECT count(*) INTO v_message_count FROM public.chat_messages
+  WHERE session_id=v_session_id AND role='assistant' AND message_source='proactive';
+  IF v_message_count <> 1 THEN
+    RAISE EXCEPTION 'idempotent finalize duplicated proactive message rows: %',v_message_count;
+  END IF;
+
+  DELETE FROM public.proactive_message_jobs WHERE id=v_job_id;
+  DELETE FROM public.chat_sessions WHERE id=v_session_id;
+  DELETE FROM auth.users WHERE id=v_user_id;
+END
+$proactive_queue_lifecycle_behavior$;
