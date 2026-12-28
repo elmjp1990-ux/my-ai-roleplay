@@ -30,6 +30,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.proactive_message_affection
 INSERT INTO public.proactive_message_affection_frequency
   (band_key,affinity_min,affinity_max,baseline_interval_hours)
 VALUES
+  ('affection_negative_100_to_minus_1',-100,-1,72),
   ('affection_0_19',0,19,72),
   ('affection_20_39',20,39,48),
   ('affection_40_59',40,59,36),
