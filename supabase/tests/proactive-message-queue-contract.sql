@@ -202,6 +202,8 @@ DECLARE
   v_frequency_def text;
   v_affection_bands integer;
   v_personality_traits integer;
+  v_affection_min integer;
+  v_affection_max integer;
 BEGIN
   SELECT pg_get_functiondef(
     'public.calculate_proactive_message_min_interval(integer,text[])'::regprocedure
@@ -213,10 +215,13 @@ BEGIN
      OR v_frequency_def NOT LIKE '%GREATEST%' THEN
     RAISE EXCEPTION 'frequency policy must be server-only, data-driven and bounded';
   END IF;
-  SELECT count(*) INTO v_affection_bands FROM public.proactive_message_affection_frequency;
-  SELECT count(*) INTO v_personality_traits FROM public.proactive_message_personality_frequency;
-  IF v_affection_bands < 6 OR v_personality_traits < 7 THEN
-    RAISE EXCEPTION 'default affection/personality frequency tuning rows missing';
+  SELECT count(*),min(affinity_min),max(affinity_max)
+  INTO v_affection_bands,v_affection_min,v_affection_max
+  FROM public.proactive_message_affection_frequency WHERE enabled;
+  SELECT count(*) INTO v_personality_traits FROM public.proactive_message_personality_frequency WHERE enabled;
+  IF v_affection_bands < 7 OR v_affection_min <> -100 OR v_affection_max <> 100
+     OR v_personality_traits < 7 THEN
+    RAISE EXCEPTION 'default affection/personality frequency rows must cover the full -100..100 range';
   END IF;
   IF has_table_privilege('authenticated','public.proactive_message_affection_frequency','SELECT')
      OR has_table_privilege('anon','public.proactive_message_personality_frequency','SELECT')
