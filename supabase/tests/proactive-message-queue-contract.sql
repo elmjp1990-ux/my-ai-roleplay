@@ -289,3 +289,57 @@ BEGIN
   END IF;
 END
 $proactive_frequency_behavior$;
+
+
+-- Exercise every affinity band boundary, including negative affection.
+DO $proactive_frequency_band_behavior$
+DECLARE
+  v_affinity integer;
+  v_expected interval;
+  v_actual interval;
+  v_cases integer[][] := ARRAY[
+    ARRAY[-100,72], ARRAY[-1,72], ARRAY[0,72], ARRAY[19,72],
+    ARRAY[20,48], ARRAY[39,48], ARRAY[40,36], ARRAY[59,36],
+    ARRAY[60,24], ARRAY[79,24], ARRAY[80,18], ARRAY[99,18],
+    ARRAY[100,12]
+  ];
+  v_case integer[];
+BEGIN
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  FOREACH v_case SLICE 1 IN ARRAY v_cases LOOP
+    v_affinity := v_case[1];
+    v_expected := make_interval(hours => v_case[2]);
+    v_actual := public.calculate_proactive_message_min_interval(v_affinity,ARRAY['neutral']);
+    IF v_actual IS DISTINCT FROM v_expected THEN
+      RAISE EXCEPTION 'affinity % expected baseline %, got %',v_affinity,v_expected,v_actual;
+    END IF;
+  END LOOP;
+END
+$proactive_frequency_band_behavior$;
+
+-- Personality multipliers must change frequency in the intended direction and remain bounded.
+DO $proactive_personality_behavior$
+DECLARE
+  v_neutral interval;
+  v_outgoing interval;
+  v_clingy interval;
+  v_cool interval;
+  v_introverted interval;
+BEGIN
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  v_neutral := public.calculate_proactive_message_min_interval(50,ARRAY['neutral']);
+  v_outgoing := public.calculate_proactive_message_min_interval(50,ARRAY['outgoing_warm']);
+  v_clingy := public.calculate_proactive_message_min_interval(50,ARRAY['clingy_dependent']);
+  v_cool := public.calculate_proactive_message_min_interval(50,ARRAY['cool_independent']);
+  v_introverted := public.calculate_proactive_message_min_interval(50,ARRAY['slow_warm_introverted']);
+
+  IF v_outgoing >= v_neutral OR v_clingy >= v_neutral
+     OR v_cool <= v_neutral OR v_introverted <= v_neutral THEN
+    RAISE EXCEPTION 'personality multipliers do not produce expected faster/slower cadence';
+  END IF;
+  IF v_outgoing < interval '6 hours' OR v_clingy < interval '6 hours'
+     OR v_cool > interval '168 hours' OR v_introverted > interval '168 hours' THEN
+    RAISE EXCEPTION 'personality cadence escaped configured safety bounds';
+  END IF;
+END
+$proactive_personality_behavior$;
