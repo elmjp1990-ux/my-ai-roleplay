@@ -233,3 +233,59 @@ BEGIN
   END IF;
 END
 $proactive_frequency_contract$;
+
+
+-- Behavioral checks for deterministic event resolution and seeded template pools.
+DO $proactive_calendar_behavior$
+DECLARE
+  v_count integer;
+BEGIN
+  IF public.resolve_proactive_calendar_event(date '2027-01-01',NULL) <> 'new_year'
+     OR public.resolve_proactive_calendar_event(date '2027-12-25',NULL) <> 'christmas'
+     OR public.resolve_proactive_calendar_event(date '2027-05-12',date '1990-05-12') <> 'player_birthday'
+     OR public.resolve_proactive_calendar_event(date '2027-05-13',date '1990-05-12') IS NOT NULL THEN
+    RAISE EXCEPTION 'calendar resolver date matching behavior is incorrect';
+  END IF;
+
+  IF (SELECT count(*) FROM public.proactive_message_event_templates
+      WHERE event_key='new_year' AND active) <> 100
+     OR (SELECT count(*) FROM public.proactive_message_event_templates
+      WHERE event_key='christmas' AND active) <> 100
+     OR (SELECT count(*) FROM public.proactive_message_event_templates
+      WHERE event_key='taiwan_public_holiday' AND active) <> 100
+     OR (SELECT count(*) FROM public.proactive_message_event_templates
+      WHERE event_key='player_birthday' AND active) <> 100 THEN
+    RAISE EXCEPTION 'each calendar category must seed exactly 100 active message variants';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.proactive_message_event_templates
+  WHERE message_text IS NULL OR btrim(message_text) = '';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'calendar template pool contains empty messages'; END IF;
+END
+$proactive_calendar_behavior$;
+
+-- Exercise frequency calculations as the trusted backend role, not just source-text checks.
+DO $proactive_frequency_behavior$
+DECLARE
+  v_interval interval;
+BEGIN
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  v_interval := public.calculate_proactive_message_min_interval(-100,ARRAY['neutral']);
+  IF v_interval <> interval '72 hours' THEN
+    RAISE EXCEPTION 'negative affinity baseline should be 72h, got %',v_interval;
+  END IF;
+  v_interval := public.calculate_proactive_message_min_interval(50,ARRAY['neutral']);
+  IF v_interval <> interval '36 hours' THEN
+    RAISE EXCEPTION 'affinity 40-59 neutral baseline should be 36h, got %',v_interval;
+  END IF;
+  v_interval := public.calculate_proactive_message_min_interval(50,ARRAY['outgoing_warm']);
+  IF v_interval <> interval '24 hours' THEN
+    RAISE EXCEPTION 'warm personality multiplier should yield 24h at affinity 50, got %',v_interval;
+  END IF;
+  v_interval := public.calculate_proactive_message_min_interval(100,ARRAY['clingy_dependent']);
+  IF v_interval < interval '6 hours' OR v_interval > interval '168 hours' THEN
+    RAISE EXCEPTION 'frequency result escaped safe interval bounds: %',v_interval;
+  END IF;
+END
+$proactive_frequency_behavior$;
