@@ -34,7 +34,17 @@ BEGIN
   WITH candidates AS (
     SELECT j.id
     FROM public.proactive_message_jobs AS j
+    JOIN public.chat_sessions AS s ON s.id=j.session_id
     WHERE j.attempt_count < 5
+      AND s.deleted_at IS NULL
+      AND s.status='active'
+      AND s.chat_mode='story'
+      AND COALESCE(s.session_data->>'archived','false') <> 'true'
+      AND NULLIF(s.session_data->>'archivedAt','') IS NULL
+      AND COALESCE(s.session_data->>'hidden','false') <> 'true'
+      AND NOT EXISTS (
+        SELECT 1 FROM public.account_deletion_requests d WHERE d.user_id=s.user_id
+      )
       AND (
         (j.status IN ('queued','failed') AND j.available_at <= clock_timestamp())
         OR (j.status = 'claimed'
