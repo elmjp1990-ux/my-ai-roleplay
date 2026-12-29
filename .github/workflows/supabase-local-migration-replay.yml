@@ -201,6 +201,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227190000_seed_relationship_checkin_templates.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227200000_schedule_proactive_message_worker.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227210000_cancel_proactive_jobs_on_archive.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227220000_proactive_personality_trait_normalizer.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/proactive-message-queue-contract.sql
 
       - name: Replay and behavior-test shared roleplay generation retry circuit
