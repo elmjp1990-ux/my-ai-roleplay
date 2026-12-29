@@ -7,6 +7,7 @@ const queue = fs.readFileSync("supabase/migrations/20261227100000_proactive_mess
 const claim = fs.readFileSync("supabase/migrations/20261227110000_claim_proactive_message_jobs.sql", "utf8");
 const finalize = fs.readFileSync("supabase/migrations/20261227130000_finalize_proactive_message_job.sql", "utf8");
 const scan = fs.readFileSync("supabase/migrations/20261227180000_proactive_calendar_candidate_scan.sql", "utf8");
+const routineTemplates = fs.readFileSync("supabase/migrations/20261227190000_seed_relationship_checkin_templates.sql", "utf8");
 
 assert.match(worker, /req\.method !== "POST"/, "worker is POST-only");
 assert.match(worker, /Authorization"\) !== "Bearer " \+ serviceRoleKey/, "worker validates exact service-role bearer");
@@ -20,6 +21,9 @@ assert.match(worker, /finalize_proactive_message_job/, "send path delegates to a
 assert.match(scan, /Asia.*Taipei/, "calendar scan uses Taiwan local date");
 assert.match(scan, /ORDER BY random\(\)/, "calendar scan selects a varied curated template");
 assert.match(scan, /calendar:/, "calendar scan uses a session-scoped idempotency key");
+assert.match(scan, /relationship_checkin/, "ordinary days use the routine relationship check-in pool");
+assert.match(scan, /routine:/, "routine check-ins use cooldown-window idempotency");
+assert.match(routineTemplates, /relationship_checkin_/, "routine check-in templates are seeded without provider calls");
 assert.match(scan, /story_relationship_states/, "calendar scan reads canonical per-Story affinity");
 assert.match(scan, /calculate_proactive_message_min_interval/, "calendar scan applies affinity-based cooldown with safe neutral personality fallback");
 assert.match(queue, /unread_proactive_cap/, "queue RPC enforces unread cap");
