@@ -86,7 +86,7 @@ BEGIN
         (event_key,template_key,message_text,tone_tags,affection_min,affection_max,active)
       VALUES
         ('relationship_checkin',v_template_key,v_message_text,ARRAY[tones[t]],-100,100,true)
-      ON CONFLICT ON CONSTRAINT proactive_message_event_templates_event_key_template_key_key DO UPDATE
+      ON CONFLICT (event_key,template_key) DO UPDATE
       SET message_text=EXCLUDED.message_text,tone_tags=EXCLUDED.tone_tags,
           affection_min=EXCLUDED.affection_min,affection_max=EXCLUDED.affection_max,
           active=true,updated_at=clock_timestamp();
