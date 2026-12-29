@@ -1,0 +1,30 @@
+name: Proactive message worker contract
+on:
+  push:
+    branches: [feat/character-proactive-messages]
+    paths:
+      - "supabase/functions/proactive-message-worker/**"
+      - "supabase/migrations/20261227100000_proactive_message_job_ledger.sql"
+      - "supabase/migrations/20261227110000_claim_proactive_message_jobs.sql"
+      - "supabase/migrations/20261227130000_finalize_proactive_message_job.sql"
+      - "supabase/config.toml"
+      - "scripts/test-proactive-message-worker-contract.mjs"
+      - ".github/workflows/proactive-message-worker-tests.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/proactive-message-worker/**"
+      - "supabase/migrations/20261227100000_proactive_message_job_ledger.sql"
+      - "supabase/migrations/20261227110000_claim_proactive_message_jobs.sql"
+      - "supabase/migrations/20261227130000_finalize_proactive_message_job.sql"
+      - "supabase/config.toml"
+      - "scripts/test-proactive-message-worker-contract.mjs"
+      - ".github/workflows/proactive-message-worker-tests.yml"
+jobs:
+  worker-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/test-proactive-message-worker-contract.mjs
