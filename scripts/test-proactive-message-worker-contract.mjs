@@ -20,6 +20,9 @@ assert.match(worker, /job\.job_kind !== "template" \|\| !job\.template_key/, "un
 assert.match(worker, /\.eq\("status", "claimed"\)\.select\("id"\)/, "generated write is fenced to claimed status");
 assert.match(worker, /POYOZZ_PROACTIVE_SEND_ENABLED.*=== "true"/, "actual sends require explicit opt-in flag");
 assert.match(worker, /generated_dry_run/, "default worker path is dry-run generation only");
+assert.match(worker, /function retryAvailableAt/, "worker computes bounded retry delay");
+assert.match(worker, /2 \*\* \(boundedAttempt - 1\)/, "worker uses exponential retry backoff");
+assert.match(worker, /markFailed\(admin, job, "finalize_rpc_failed"\)/, "transient finalizer failures are returned to retry queue");
 assert.match(worker, /finalize_proactive_message_job/, "send path delegates to atomic DB finalizer");
 assert.match(scan, /Asia.*Taipei/, "calendar scan uses Taiwan local date");
 assert.match(scan, /ORDER BY random\(\)/, "calendar scan selects a varied curated template");
