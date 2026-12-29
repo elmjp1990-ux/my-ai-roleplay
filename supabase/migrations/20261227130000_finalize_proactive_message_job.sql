@@ -166,14 +166,10 @@ BEGIN
   ORDER BY m.created_at DESC,m.id DESC LIMIT 1;
   IF v_latest_proactive_at IS NOT NULL THEN
     SELECT COALESCE(r.affinity,0),
-           public.proactive_personality_trait_keys(cp.personality_profile)
+           public.proactive_personality_trait_keys(v_session.character_snapshot->'personality_profile')
     INTO v_affinity,v_personality_traits
-    FROM public.chat_sessions s
-    LEFT JOIN public.story_relationship_states r
-      ON r.session_id=s.id AND r.user_id=s.user_id
-    LEFT JOIN public.character_private_info cp
-      ON cp.character_id=s.character_id
-    WHERE s.id=v_session.id;
+    FROM public.story_relationship_states r
+    WHERE r.session_id=v_session.id AND r.user_id=v_session.user_id;
     v_min_interval := public.calculate_proactive_message_min_interval(
       LEAST(GREATEST(COALESCE(v_affinity,0),-100),100),
       COALESCE(v_personality_traits,ARRAY['neutral']::text[])
