@@ -27,6 +27,7 @@ assert.match(scan, /routine:/, "routine check-ins use cooldown-window idempotenc
 assert.match(routineTemplates, /relationship_checkin_/, "routine check-in templates are seeded without provider calls");
 assert.match(scheduler, /p_enabled boolean DEFAULT false/, "cron scheduler is disabled by default");
 assert.match(scheduler, /vault\.decrypted_secrets/, "cron resolves secrets from Vault at runtime");
+assert.match(scheduler, /poyozz_proactive_send_enabled/, "cron requires an explicit Vault send approval");
 assert.match(scheduler, /POYOZZ_PROACTIVE_SEND_ENABLED/, "actual send activation remains a separate worker environment gate");
 assert.match(scan, /story_relationship_states/, "calendar scan reads canonical per-Story affinity");
 assert.match(scan, /calculate_proactive_message_min_interval/, "calendar scan applies affinity-based cooldown with safe neutral personality fallback");
