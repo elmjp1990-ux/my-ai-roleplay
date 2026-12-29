@@ -74,7 +74,7 @@ async function run(admin: any, batchSize: number, sendEnabled: boolean) {
       results.push({ job_id: job.job_id, status: "item_error" });
     }
   }
-  return { claimed: (jobs || []).length, send_enabled: sendEnabled, results };
+  return { scan: scan?.[0] ?? null, claimed: (jobs || []).length, send_enabled: sendEnabled, results };
 }
 
 Deno.serve(async (req: Request) => {
