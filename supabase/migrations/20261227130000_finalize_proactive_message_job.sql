@@ -89,6 +89,8 @@ DECLARE
   v_latest_proactive_read boolean := false;
   v_player_replied_after_latest boolean := false;
   v_last_user_message_at timestamptz;
+  v_affinity integer := 0;
+  v_min_interval interval;
 BEGIN
   IF COALESCE(auth.role(),'') <> 'service_role' THEN
     RAISE EXCEPTION 'service_role_required' USING ERRCODE = '42501';
@@ -162,6 +164,19 @@ BEGIN
     AND m.deleted_at IS NULL
   ORDER BY m.created_at DESC,m.id DESC LIMIT 1;
   IF v_latest_proactive_at IS NOT NULL THEN
+    SELECT COALESCE(r.affinity,0) INTO v_affinity
+    FROM public.story_relationship_states r
+    WHERE r.session_id=v_session.id AND r.user_id=v_session.user_id;
+    v_min_interval := public.calculate_proactive_message_min_interval(
+      LEAST(GREATEST(COALESCE(v_affinity,0),-100),100),ARRAY['neutral']
+    );
+    IF v_latest_proactive_at > clock_timestamp() - v_min_interval THEN
+      UPDATE public.proactive_message_jobs
+      SET status='cancelled',cancelled_at=clock_timestamp(),updated_at=clock_timestamp(),
+          error_code='proactive_cooldown'
+      WHERE id=p_job_id;
+      RETURN NULL;
+    END IF;
     v_latest_proactive_read := (extract(epoch FROM v_latest_proactive_at) * 1000)::bigint <= v_last_read_ms;
     SELECT EXISTS (
       SELECT 1 FROM public.chat_messages m
