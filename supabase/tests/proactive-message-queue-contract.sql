@@ -453,3 +453,32 @@ BEGIN
   DELETE FROM auth.users WHERE id=v_user_id;
 END
 $proactive_queue_lifecycle_behavior$;
+
+
+-- Candidate scan is bounded, service-only, calendar-driven, and template-only.
+DO $proactive_candidate_scan_contract$
+DECLARE
+  v_scan_def text;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.scan_and_queue_proactive_calendar_jobs(integer,date)'::regprocedure
+  ) INTO v_scan_def;
+
+  IF v_scan_def NOT LIKE '%resolve_proactive_calendar_event_for_user%'
+     OR v_scan_def NOT LIKE '%calculate_proactive_message_min_interval%'
+     OR v_scan_def NOT LIKE '%queue_proactive_message_job%'
+     OR v_scan_def NOT LIKE '%ORDER BY random()%'
+     OR v_scan_def NOT LIKE '%Asia/Taipei%' THEN
+    RAISE EXCEPTION 'candidate scan must resolve Taiwan calendar events, apply cooldown, choose curated templates, and enqueue through guarded RPC';
+  END IF;
+
+  IF NOT has_function_privilege('service_role',
+       'public.scan_and_queue_proactive_calendar_jobs(integer,date)','EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.scan_and_queue_proactive_calendar_jobs(integer,date)','EXECUTE')
+     OR has_function_privilege('anon',
+       'public.scan_and_queue_proactive_calendar_jobs(integer,date)','EXECUTE') THEN
+    RAISE EXCEPTION 'candidate scan must remain service-role only';
+  END IF;
+END
+$proactive_candidate_scan_contract$;
