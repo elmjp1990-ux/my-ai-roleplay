@@ -33,10 +33,13 @@ BEGIN
 
   FOR v_session IN
     SELECT s.id, s.user_id, s.character_id, COALESCE(rs.affinity,0) AS affinity,
-           public.proactive_personality_trait_keys(s.character_snapshot->'personality_profile') AS personality_traits
+           public.proactive_personality_trait_keys(pi.personality_profile) AS personality_traits
     FROM public.chat_sessions s
     LEFT JOIN public.story_relationship_states rs
       ON rs.session_id=s.id AND rs.user_id=s.user_id
+    LEFT JOIN public.character_private_info pi
+      ON pi.character_id=s.character_id
+     AND pi.author_id::text=COALESCE(s.character_snapshot->>'authorId',s.character_snapshot->>'author_id')
     WHERE s.deleted_at IS NULL
       AND s.status = 'active'
       AND s.chat_mode = 'story'
