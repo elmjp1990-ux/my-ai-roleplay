@@ -534,6 +534,7 @@ BEGIN
   IF v_scheduler_def NOT LIKE '%p_enabled%'
      OR v_scheduler_def NOT LIKE '%vault.decrypted_secrets%'
      OR v_scheduler_def NOT LIKE '%proactive-message-worker%'
+     OR v_scheduler_def NOT LIKE '%poyozz_proactive_send_enabled%'
      OR v_scheduler_def NOT LIKE '%*/30 * * * *%' THEN
     RAISE EXCEPTION 'proactive scheduler must be opt-in and resolve credentials from Vault at runtime';
   END IF;
