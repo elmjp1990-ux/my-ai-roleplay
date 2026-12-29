@@ -20,6 +20,6 @@ assert.match(queue, /read_without_player_reply/, "queue RPC suppresses read-with
 assert.match(queue, /archivedAt/, "queue RPC excludes archived sessions");
 assert.match(claim, /FOR UPDATE SKIP LOCKED/, "claim RPC serializes concurrent worker claims");
 assert.match(finalize, /FOR UPDATE OF s/, "finalizer locks parent session before job");
-assert.match(finalize, /message_source='proactive'/, "sent messages are explicitly tagged proactive");
+assert.match(finalize, /message_source\\s*=\\s*'proactive'/, "sent messages are explicitly tagged proactive");
 assert.match(config, /\[functions\.proactive-message-worker\][\s\S]*?verify_jwt = false/, "function entry is registered for its own secret auth");
 console.log("proactive message worker contract passed");
