@@ -16,6 +16,21 @@ function safeBatchSize(value: unknown): number {
   return Number.isInteger(n) ? Math.max(1, Math.min(MAX_BATCH, n)) : 5;
 }
 
+function retryAvailableAt(attemptCount: number): string {
+  const boundedAttempt = Math.max(1, Math.min(5, Math.trunc(Number(attemptCount) || 1)));
+  const delayMinutes = Math.min(60, 2 ** (boundedAttempt - 1));
+  return new Date(Date.now() + delayMinutes * 60_000).toISOString();
+}
+
+async function markFailed(admin: any, job: Job, errorCode: string) {
+  await admin.from("proactive_message_jobs").update({
+    status: "failed",
+    error_code: errorCode.slice(0, 100),
+    available_at: retryAvailableAt(job.attempt_count),
+    updated_at: new Date().toISOString(),
+  }).eq("id", job.job_id).in("status", ["claimed", "generated"]);
+}
+
 async function run(admin: any, batchSize: number, sendEnabled: boolean) {
   const { data: jobs, error: claimError } = await admin.rpc("claim_proactive_message_jobs", {
     p_batch_size: batchSize,
@@ -28,9 +43,7 @@ async function run(admin: any, batchSize: number, sendEnabled: boolean) {
     const job = raw as Job;
     try {
       if (job.job_kind !== "template" || !job.template_key) {
-        await admin.from("proactive_message_jobs").update({
-          status: "failed", error_code: "unsupported_job_kind", updated_at: new Date().toISOString(),
-        }).eq("id", job.job_id).eq("status", "claimed");
+        await markFailed(admin, job, "unsupported_job_kind");
         results.push({ job_id: job.job_id, status: "failed", reason: "unsupported_job_kind" });
         continue;
       }
@@ -38,9 +51,7 @@ async function run(admin: any, batchSize: number, sendEnabled: boolean) {
       const { data: template, error: templateError } = await admin.from("proactive_message_event_templates")
         .select("message_text,active").eq("template_key", job.template_key).eq("active", true).maybeSingle();
       if (templateError || !template?.message_text) {
-        await admin.from("proactive_message_jobs").update({
-          status: "failed", error_code: "template_unavailable", updated_at: new Date().toISOString(),
-        }).eq("id", job.job_id).eq("status", "claimed");
+        await markFailed(admin, job, "template_unavailable");
         results.push({ job_id: job.job_id, status: "failed", reason: "template_unavailable" });
         continue;
       }
@@ -63,7 +74,8 @@ async function run(admin: any, batchSize: number, sendEnabled: boolean) {
           p_job_id: job.job_id,
         });
         if (finalizeError) {
-          results.push({ job_id: job.job_id, status: "generated_send_failed" });
+          await markFailed(admin, job, "finalize_rpc_failed");
+          results.push({ job_id: job.job_id, status: "retry_scheduled" });
           continue;
         }
         results.push({ job_id: job.job_id, status: messageId ? "sent" : "suppressed" });
@@ -71,7 +83,8 @@ async function run(admin: any, batchSize: number, sendEnabled: boolean) {
         results.push({ job_id: job.job_id, status: "generated_dry_run" });
       }
     } catch {
-      results.push({ job_id: job.job_id, status: "item_error" });
+      await markFailed(admin, job, "worker_item_error").catch(() => undefined);
+      results.push({ job_id: job.job_id, status: "retry_scheduled" });
     }
   }
   return { scan: scan?.[0] ?? null, claimed: (jobs || []).length, send_enabled: sendEnabled, results };
@@ -96,4 +109,4 @@ Deno.serve(async (req: Request) => {
   }
 });
 
-export { run, safeBatchSize };
+export { run, safeBatchSize, retryAvailableAt };
