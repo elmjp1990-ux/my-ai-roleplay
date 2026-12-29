@@ -224,9 +224,11 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   if (playerDuration > 0) maxAdvanceMinutes = Math.min(playerDuration, 7 * 1440);
   else if (playerRequestedSleepOrSkip) maxAdvanceMinutes = 14 * 60;
   else if (playerExplicitOvernight) maxAdvanceMinutes = 36 * 60;
+  // AI narration cannot use a claimed duration to fast-forward an intimate scene.
+  // Only an explicit player time-skip/duration above may override this cap.
+  else if (intimacy) maxAdvanceMinutes = 60;
   else if (assistantDuration > 0) maxAdvanceMinutes = Math.min(assistantDuration, 7 * 1440);
   else if (assistantEventMinimum > 0) maxAdvanceMinutes = Math.max(10, assistantEventMinimum);
-  else if (intimacy) maxAdvanceMinutes = 60;
 
   if (currentMs !== null && proposedMs !== null) {
     if (proposedMs < currentMs) return current;
