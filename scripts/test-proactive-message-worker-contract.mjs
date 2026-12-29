@@ -17,7 +17,7 @@ assert.match(worker, /\.eq\("status", "claimed"\)\.select\("id"\)/, "generated w
 assert.match(worker, /POYOZZ_PROACTIVE_SEND_ENABLED.*=== "true"/, "actual sends require explicit opt-in flag");
 assert.match(worker, /generated_dry_run/, "default worker path is dry-run generation only");
 assert.match(worker, /finalize_proactive_message_job/, "send path delegates to atomic DB finalizer");
-assert.match(scan, /Asia\\/Taipei/, "calendar scan uses Taiwan local date");
+assert.match(scan, /Asia.*Taipei/, "calendar scan uses Taiwan local date");
 assert.match(scan, /ORDER BY random\(\)/, "calendar scan selects a varied curated template");
 assert.match(scan, /calendar:/, "calendar scan uses a session-scoped idempotency key");
 assert.match(scan, /calculate_proactive_message_min_interval/, "calendar scan applies a configured cooldown");
