@@ -91,8 +91,13 @@ BEGIN
       CONTINUE;
     END IF;
 
-    v_idempotency_key := 'calendar:' || v_session.id::text || ':' ||
-      v_event_key || ':' || to_char(p_calendar_date,'YYYYMMDD');
+    IF v_event_key = 'relationship_checkin' THEN
+      v_idempotency_key := 'routine:' || v_session.id::text || ':' ||
+        floor(extract(epoch FROM clock_timestamp()) / extract(epoch FROM v_min_interval))::bigint::text;
+    ELSE
+      v_idempotency_key := 'calendar:' || v_session.id::text || ':' ||
+        v_event_key || ':' || to_char(p_calendar_date,'YYYYMMDD');
+    END IF;
 
     v_result := public.queue_proactive_message_job(
       v_session.id,v_idempotency_key,'template',v_template_key,clock_timestamp()
