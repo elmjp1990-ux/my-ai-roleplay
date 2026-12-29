@@ -32,6 +32,14 @@ async function markFailed(admin: any, job: Job, errorCode: string) {
 }
 
 async function run(admin: any, batchSize: number, sendEnabled: boolean) {
+  // Discover candidates in one bounded database batch before claiming durable jobs.
+  // A larger scan batch reduces per-invocation overhead without any model/provider call.
+  const scanBatchSize = Math.min(200, Math.max(20, batchSize * 20));
+  const { data: scan, error: scanError } = await admin.rpc("scan_and_queue_proactive_calendar_jobs", {
+    p_batch_size: scanBatchSize,
+  });
+  if (scanError) throw new Error("proactive_candidate_scan_failed");
+
   const { data: jobs, error: claimError } = await admin.rpc("claim_proactive_message_jobs", {
     p_batch_size: batchSize,
     p_lease_seconds: 600,
