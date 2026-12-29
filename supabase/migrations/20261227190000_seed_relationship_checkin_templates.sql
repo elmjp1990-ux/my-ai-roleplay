@@ -8,6 +8,16 @@ ALTER TABLE public.proactive_message_event_catalog
   ADD CONSTRAINT proactive_message_event_catalog_recurrence_check
   CHECK (recurrence IN ('annual_fixed','taiwan_calendar','player_birthday','system_interval'));
 
+ALTER TABLE public.proactive_message_event_catalog
+  DROP CONSTRAINT IF EXISTS proactive_message_event_catalog_check;
+ALTER TABLE public.proactive_message_event_catalog
+  ADD CONSTRAINT proactive_message_event_catalog_schedule_check
+  CHECK (
+    (recurrence='annual_fixed' AND month_number BETWEEN 1 AND 12 AND day_number BETWEEN 1 AND 31)
+    OR (recurrence IN ('taiwan_calendar','player_birthday','system_interval')
+        AND month_number IS NULL AND day_number IS NULL)
+  );
+
 INSERT INTO public.proactive_message_event_catalog
   (event_key,display_name,recurrence,month_number,day_number)
 VALUES
