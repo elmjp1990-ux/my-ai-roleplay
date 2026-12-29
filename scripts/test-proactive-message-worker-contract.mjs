@@ -9,6 +9,7 @@ const finalize = fs.readFileSync("supabase/migrations/20261227130000_finalize_pr
 const scan = fs.readFileSync("supabase/migrations/20261227180000_proactive_calendar_candidate_scan.sql", "utf8");
 const routineTemplates = fs.readFileSync("supabase/migrations/20261227190000_seed_relationship_checkin_templates.sql", "utf8");
 const scheduler = fs.readFileSync("supabase/migrations/20261227200000_schedule_proactive_message_worker.sql", "utf8");
+const lifecycleCancel = fs.readFileSync("supabase/migrations/20261227210000_cancel_proactive_jobs_on_archive.sql", "utf8");
 
 assert.match(worker, /req\.method !== "POST"/, "worker is POST-only");
 assert.match(worker, /Authorization"\) !== "Bearer " \+ serviceRoleKey/, "worker validates exact service-role bearer");
@@ -35,6 +36,9 @@ assert.match(queue, /unread_proactive_cap/, "queue RPC enforces unread cap");
 assert.match(queue, /read_without_player_reply/, "queue RPC suppresses read-without-reply");
 assert.match(queue, /archivedAt/, "queue RPC excludes archived sessions");
 assert.match(claim, /FOR UPDATE SKIP LOCKED/, "claim RPC serializes concurrent worker claims");
+assert.match(claim, /s\.status=\x27active\x27/, "claim RPC excludes inactive sessions");
+assert.match(claim, /archivedAt/, "claim RPC excludes archived sessions from retries");
+assert.match(lifecycleCancel, /status IN \(\x27queued\x27,\x27claimed\x27,\x27generated\x27,\x27failed\x27\)/, "archive lifecycle cancels pending and retryable jobs");
 assert.match(finalize, /FOR UPDATE OF s/, "finalizer locks parent session before job");
 assert.match(finalize, /proactive_cooldown/, "finalizer rechecks affinity cooldown immediately before send");
 assert.match(finalize, /message_source\s*=\s*'proactive'/, "sent messages are explicitly tagged proactive");
