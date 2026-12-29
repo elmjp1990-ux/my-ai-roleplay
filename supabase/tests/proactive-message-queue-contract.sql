@@ -353,6 +353,7 @@ DECLARE
   v_session_id uuid := gen_random_uuid();
   v_job_id uuid;
   v_second_job_id uuid;
+  v_pending_job_id uuid;
   v_claimed_id uuid;
   v_message_id uuid;
   v_message_count integer;
@@ -425,10 +426,26 @@ BEGIN
     RAISE EXCEPTION 'idempotent finalize duplicated proactive message rows: %',v_message_count;
   END IF;
 
-  -- Queue-time behavior: archived metadata and archived status must suppress real inserts.
+  -- A queued job is cancelled immediately when its parent chat is archived.
+  v_queue_result := public.queue_proactive_message_job(
+    v_session_id,'contract-pending-archive-' || v_session_id::text,'template','test_fixture',
+    clock_timestamp());
+  v_pending_job_id := (v_queue_result->>'job_id')::uuid;
+  IF v_queue_result->>'status' IS DISTINCT FROM 'queued' THEN
+    RAISE EXCEPTION 'active session should accept a second pending fixture job: %',v_queue_result;
+  END IF;
+
   UPDATE public.chat_sessions
   SET session_data = session_data || jsonb_build_object('archived',true)
   WHERE id=v_session_id;
+
+  SELECT status INTO v_job_status
+  FROM public.proactive_message_jobs WHERE id=v_pending_job_id;
+  IF v_job_status IS DISTINCT FROM 'cancelled' THEN
+    RAISE EXCEPTION 'archiving a session must cancel its queued proactive job, got %',v_job_status;
+  END IF;
+
+  -- Queue-time behavior: archived metadata and archived status must suppress real inserts.
   v_queue_result := public.queue_proactive_message_job(
     v_session_id,'contract-archived-' || v_session_id::text,'template','test_fixture',
     clock_timestamp());
@@ -448,7 +465,7 @@ BEGIN
     RAISE EXCEPTION 'archived-status session must suppress queue creation: %',v_queue_result;
   END IF;
 
-  DELETE FROM public.proactive_message_jobs WHERE id=v_job_id;
+  DELETE FROM public.proactive_message_jobs WHERE id IN (v_job_id,v_pending_job_id);
   DELETE FROM public.chat_sessions WHERE id=v_session_id;
   DELETE FROM auth.users WHERE id=v_user_id;
 END
