@@ -1,5 +1,5 @@
 -- Bounded, deterministic candidate discovery for calendar-driven Story messages.
--- No LLM calls, no notification delivery, and no catch-up: only today's Taiwan event is eligible.
+-- No LLM calls, no notification delivery, and no catch-up: only today's Taiwan event or a due routine check-in is eligible.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION public.scan_and_queue_proactive_calendar_jobs(
@@ -50,9 +50,9 @@ BEGIN
   LOOP
     v_scanned := v_scanned + 1;
     v_event_key := public.resolve_proactive_calendar_event_for_user(v_session.user_id,p_calendar_date);
-    IF v_event_key IS NULL THEN
-      CONTINUE;
-    END IF;
+    -- On ordinary days, use the routine relationship check-in pool.
+    -- A matching calendar event takes precedence over the routine template.
+    v_event_key := COALESCE(v_event_key,'relationship_checkin');
 
     -- Story affinity is read from the authoritative per-session relationship row.
     -- Personality remains neutral until the private persona profile has a stable
@@ -115,6 +115,6 @@ GRANT EXECUTE ON FUNCTION public.scan_and_queue_proactive_calendar_jobs(integer,
   TO service_role;
 
 COMMENT ON FUNCTION public.scan_and_queue_proactive_calendar_jobs(integer,date) IS
-  'Bounded service-only Taiwan-date calendar candidate scan. Uses curated templates, canonical Story affinity with neutral-personality fallback cooldown, queue RPC gates, and daily idempotency. No LLM calls, notifications, catch-up, or automatic scheduling.';
+  'Bounded service-only Taiwan-date calendar and routine check-in candidate scan. Uses curated templates, canonical Story affinity with neutral-personality fallback cooldown, queue RPC gates, and daily idempotency. No LLM calls, notifications, catch-up, or automatic scheduling.';
 
 COMMIT;
