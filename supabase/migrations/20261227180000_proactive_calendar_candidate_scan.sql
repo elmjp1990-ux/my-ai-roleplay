@@ -13,6 +13,7 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_session record;
+  v_affinity integer;
   v_event_key text;
   v_template_key text;
   v_result jsonb;
@@ -31,8 +32,10 @@ BEGIN
   END IF;
 
   FOR v_session IN
-    SELECT s.id, s.user_id, s.character_id
+    SELECT s.id, s.user_id, s.character_id, COALESCE(rs.affinity,0) AS affinity
     FROM public.chat_sessions s
+    LEFT JOIN public.story_relationship_states rs
+      ON rs.session_id=s.id AND rs.user_id=s.user_id
     WHERE s.deleted_at IS NULL
       AND s.status = 'active'
       AND s.chat_mode = 'story'
@@ -51,10 +54,11 @@ BEGIN
       CONTINUE;
     END IF;
 
-    -- Until canonical Story/Encounter affinity and persona fields are unified,
-    -- use the conservative neutral baseline (72h). This is fail-safe and avoids
-    -- inventing relationship data from character_snapshot JSON.
-    v_min_interval := public.calculate_proactive_message_min_interval(0,ARRAY['neutral']);
+    -- Story affinity is read from the authoritative per-session relationship row.
+    -- Personality remains neutral until the private persona profile has a stable
+    -- normalized trait-key contract; never infer traits from free-form JSON text.
+    v_affinity := LEAST(GREATEST(COALESCE(v_session.affinity,0),-100),100);
+    v_min_interval := public.calculate_proactive_message_min_interval(v_affinity,ARRAY['neutral']);
 
     SELECT max(m.created_at) INTO v_last_proactive_at
     FROM public.chat_messages m
@@ -72,7 +76,7 @@ BEGIN
     FROM public.proactive_message_event_templates t
     WHERE t.event_key = v_event_key
       AND t.active
-      AND t.affection_min <= 0 AND t.affection_max >= 0
+      AND t.affection_min <= v_affinity AND t.affection_max >= v_affinity
       AND NOT EXISTS (
         SELECT 1 FROM public.proactive_message_jobs j
         WHERE j.session_id = v_session.id
@@ -111,6 +115,6 @@ GRANT EXECUTE ON FUNCTION public.scan_and_queue_proactive_calendar_jobs(integer,
   TO service_role;
 
 COMMENT ON FUNCTION public.scan_and_queue_proactive_calendar_jobs(integer,date) IS
-  'Bounded service-only Taiwan-date calendar candidate scan. Uses curated templates, conservative neutral 72h cooldown, queue RPC gates, and daily idempotency. No LLM calls, notifications, catch-up, or automatic scheduling.';
+  'Bounded service-only Taiwan-date calendar candidate scan. Uses curated templates, canonical Story affinity with neutral-personality fallback cooldown, queue RPC gates, and daily idempotency. No LLM calls, notifications, catch-up, or automatic scheduling.';
 
 COMMIT;
