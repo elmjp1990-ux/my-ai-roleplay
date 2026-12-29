@@ -425,6 +425,29 @@ BEGIN
     RAISE EXCEPTION 'idempotent finalize duplicated proactive message rows: %',v_message_count;
   END IF;
 
+  -- Queue-time behavior: archive and inactive status must suppress real inserts.
+  UPDATE public.chat_sessions
+  SET session_data = session_data || jsonb_build_object('archived',true)
+  WHERE id=v_session_id;
+  v_queue_result := public.queue_proactive_message_job(
+    v_session_id,'contract-archived-' || v_session_id::text,'template','test_fixture',
+    clock_timestamp());
+  IF v_queue_result->>'status' IS DISTINCT FROM 'suppressed'
+     OR v_queue_result->>'reason' IS DISTINCT FROM 'session_inactive_or_archived' THEN
+    RAISE EXCEPTION 'archived session must suppress queue creation: %',v_queue_result;
+  END IF;
+
+  UPDATE public.chat_sessions
+  SET session_data = session_data - 'archived', status='inactive'
+  WHERE id=v_session_id;
+  v_queue_result := public.queue_proactive_message_job(
+    v_session_id,'contract-inactive-' || v_session_id::text,'template','test_fixture',
+    clock_timestamp());
+  IF v_queue_result->>'status' IS DISTINCT FROM 'suppressed'
+     OR v_queue_result->>'reason' IS DISTINCT FROM 'session_inactive_or_archived' THEN
+    RAISE EXCEPTION 'inactive session must suppress queue creation: %',v_queue_result;
+  END IF;
+
   DELETE FROM public.proactive_message_jobs WHERE id=v_job_id;
   DELETE FROM public.chat_sessions WHERE id=v_session_id;
   DELETE FROM auth.users WHERE id=v_user_id;
