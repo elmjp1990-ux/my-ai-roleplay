@@ -19,7 +19,7 @@ assert.equal(resolveStoryTimeContinuity(current, "2026-12-12T10:00:00+08:00", "�
   "player-authorized overnight skip permits a realistic overnight time jump");
 assert.equal(resolveStoryTimeContinuity(current, "2027-01-27T18:05:00+08:00", "請直接跳到隔天早上。"), "2026-12-12T10:00:00+08:00",
   "explicit player overnight request permits next-morning progression but rejects the AI\u2019s unrelated far-future date");
-assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期四 00:30"), "星期四 00:30",
+assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期四 00:30", "請直接跳到隔天早上"), "星期四 00:30",
   "Weekday-only group clocks accept forward overnight progression");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:10"), "星期三 13:15",
   "Weekday-only group clocks reject backward movement");
