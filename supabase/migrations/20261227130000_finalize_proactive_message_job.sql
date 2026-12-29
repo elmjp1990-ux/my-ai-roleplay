@@ -166,7 +166,7 @@ BEGIN
   ORDER BY m.created_at DESC,m.id DESC LIMIT 1;
   IF v_latest_proactive_at IS NOT NULL THEN
     SELECT COALESCE(r.affinity,0),
-           public.proactive_personality_trait_keys(pi.personality_profile)
+           public.proactive_personality_trait_keys(to_jsonb(pi)->'personality_profile')
     INTO v_affinity,v_personality_traits
     FROM public.story_relationship_states r
     LEFT JOIN public.character_private_info pi
