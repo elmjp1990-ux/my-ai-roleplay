@@ -357,6 +357,8 @@ DECLARE
   v_job_id uuid;
   v_second_job_id uuid;
   v_pending_job_id uuid;
+  v_second_proactive_job_id uuid;
+  v_second_message_id uuid;
   v_claimed_id uuid;
   v_message_id uuid;
   v_message_count integer;
@@ -429,15 +431,75 @@ BEGIN
     RAISE EXCEPTION 'idempotent finalize duplicated proactive message rows: %',v_message_count;
   END IF;
 
-  -- A queued job is cancelled immediately when its parent chat is archived.
+  -- Expire the first test message so a second proactive message is eligible under cooldown.
+  UPDATE public.chat_messages
+  SET created_at=clock_timestamp()-interval '4 days'
+  WHERE id=v_message_id;
+
   v_queue_result := public.queue_proactive_message_job(
-    v_session_id,'contract-pending-archive-' || v_session_id::text,'template','test_fixture',
+    v_session_id,'contract-second-proactive-' || v_session_id::text,'template','test_fixture',
+    clock_timestamp());
+  v_second_proactive_job_id := (v_queue_result->>'job_id')::uuid;
+  IF v_queue_result->>'status' IS DISTINCT FROM 'queued' THEN
+    RAISE EXCEPTION 'one unread proactive message should still allow a second: %',v_queue_result;
+  END IF;
+
+  SELECT c.job_id INTO v_claimed_id
+  FROM public.claim_proactive_message_jobs(1,600) c
+  WHERE c.job_id=v_second_proactive_job_id;
+  IF v_claimed_id IS DISTINCT FROM v_second_proactive_job_id THEN
+    RAISE EXCEPTION 'second proactive fixture job was not claimed';
+  END IF;
+  UPDATE public.proactive_message_jobs
+  SET status='generated',generated_content='第二則測試主動訊息'
+  WHERE id=v_second_proactive_job_id AND status='claimed';
+  v_second_message_id := public.finalize_proactive_message_job(v_second_proactive_job_id);
+  IF v_second_message_id IS NULL THEN
+    RAISE EXCEPTION 'second proactive message should send after the cooldown window';
+  END IF;
+
+  v_queue_result := public.queue_proactive_message_job(
+    v_session_id,'contract-third-proactive-' || v_session_id::text,'template','test_fixture',
+    clock_timestamp());
+  IF v_queue_result->>'status' IS DISTINCT FROM 'suppressed'
+     OR v_queue_result->>'reason' IS DISTINCT FROM 'unread_proactive_cap' THEN
+    RAISE EXCEPTION 'two unread proactive messages must suppress further jobs: %',v_queue_result;
+  END IF;
+
+  -- Reading the latest proactive message without replying pauses new messages.
+  UPDATE public.chat_messages
+  SET created_at=clock_timestamp()-interval '20 minutes'
+  WHERE id=v_second_message_id;
+  INSERT INTO public.chat_conversation_read_states
+    (user_id,conversation_type,conversation_id,last_read_at)
+  VALUES (
+    v_user_id,'single',v_session_id,
+    (extract(epoch FROM (SELECT created_at FROM public.chat_messages WHERE id=v_second_message_id))*1000)::bigint
+  )
+  ON CONFLICT (user_id,conversation_type,conversation_id)
+  DO UPDATE SET last_read_at=EXCLUDED.last_read_at,updated_at=clock_timestamp();
+
+  v_queue_result := public.queue_proactive_message_job(
+    v_session_id,'contract-read-no-reply-' || v_session_id::text,'template','test_fixture',
+    clock_timestamp());
+  IF v_queue_result->>'status' IS DISTINCT FROM 'suppressed'
+     OR v_queue_result->>'reason' IS DISTINCT FROM 'read_without_player_reply' THEN
+    RAISE EXCEPTION 'read latest proactive message without player reply must pause: %',v_queue_result;
+  END IF;
+
+  -- A subsequent player reply clears the pause; an old timestamp avoids the 15-minute activity gate.
+  INSERT INTO public.chat_messages(id,session_id,role,content,created_at)
+  VALUES (gen_random_uuid(),v_session_id,'user','我回來了。',clock_timestamp()-interval '16 minutes');
+
+  v_queue_result := public.queue_proactive_message_job(
+    v_session_id,'contract-player-replied-' || v_session_id::text,'template','test_fixture',
     clock_timestamp());
   v_pending_job_id := (v_queue_result->>'job_id')::uuid;
   IF v_queue_result->>'status' IS DISTINCT FROM 'queued' THEN
-    RAISE EXCEPTION 'active session should accept a second pending fixture job: %',v_queue_result;
+    RAISE EXCEPTION 'player reply should clear read-without-reply pause: %',v_queue_result;
   END IF;
 
+  -- A queued job is cancelled immediately when its parent chat is archived.
   UPDATE public.chat_sessions
   SET session_data = session_data || jsonb_build_object('archived',true)
   WHERE id=v_session_id;
