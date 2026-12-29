@@ -23,6 +23,7 @@ DECLARE
   v_min_interval interval;
   v_last_proactive_at timestamptz;
   v_idempotency_key text;
+  v_existing_template_key text;
 BEGIN
   IF COALESCE(auth.role(),'') <> 'service_role' THEN
     RAISE EXCEPTION 'service_role_required' USING ERRCODE = '42501';
@@ -78,31 +79,43 @@ BEGIN
       CONTINUE;
     END IF;
 
-    SELECT t.template_key INTO v_template_key
-    FROM public.proactive_message_event_templates t
-    WHERE t.event_key = v_event_key
-      AND t.active
-      AND t.affection_min <= v_affinity AND t.affection_max >= v_affinity
-      AND NOT EXISTS (
-        SELECT 1 FROM public.proactive_message_jobs j
-        WHERE j.session_id = v_session.id
-          AND j.template_key = t.template_key
-          AND j.created_at > clock_timestamp() - interval '180 days'
-      )
-    ORDER BY random()
-    LIMIT 1;
-
-    IF v_template_key IS NULL THEN
-      v_suppressed := v_suppressed + 1;
-      CONTINUE;
-    END IF;
-
+    -- Compute the stable candidate key before choosing a template. On repeated
+    -- scans, reuse the exact template already attached to that idempotent job.
     IF v_event_key = 'relationship_checkin' THEN
       v_idempotency_key := 'routine:' || v_session.id::text || ':' ||
         floor(extract(epoch FROM clock_timestamp()) / extract(epoch FROM v_min_interval))::bigint::text;
     ELSE
       v_idempotency_key := 'calendar:' || v_session.id::text || ':' ||
         v_event_key || ':' || to_char(p_calendar_date,'YYYYMMDD');
+    END IF;
+
+    SELECT j.template_key INTO v_existing_template_key
+    FROM public.proactive_message_jobs j
+    WHERE j.idempotency_key = v_idempotency_key
+      AND j.session_id = v_session.id
+      AND j.job_kind = 'template';
+
+    IF v_existing_template_key IS NOT NULL THEN
+      v_template_key := v_existing_template_key;
+    ELSE
+      SELECT t.template_key INTO v_template_key
+      FROM public.proactive_message_event_templates t
+      WHERE t.event_key = v_event_key
+        AND t.active
+        AND t.affection_min <= v_affinity AND t.affection_max >= v_affinity
+        AND NOT EXISTS (
+          SELECT 1 FROM public.proactive_message_jobs j
+          WHERE j.session_id = v_session.id
+            AND j.template_key = t.template_key
+            AND j.created_at > clock_timestamp() - interval '180 days'
+        )
+      ORDER BY random()
+      LIMIT 1;
+    END IF;
+
+    IF v_template_key IS NULL THEN
+      v_suppressed := v_suppressed + 1;
+      CONTINUE;
     END IF;
 
     v_result := public.queue_proactive_message_job(
