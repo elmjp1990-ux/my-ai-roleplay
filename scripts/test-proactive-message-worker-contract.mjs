@@ -30,6 +30,8 @@ assert.match(scan, /calendar:/, "calendar scan uses a session-scoped idempotency
 assert.match(scan, /relationship_checkin/, "ordinary days use the routine relationship check-in pool");
 assert.match(scan, /routine:/, "routine check-ins use cooldown-window idempotency");
 assert.match(routineTemplates, /relationship_checkin_/, "routine check-in templates are seeded without provider calls");
+assert.match(routineTemplates, /system_interval/, "event catalog supports interval-based routine templates");
+assert.match(routineTemplates, /proactive_message_event_catalog_schedule_check/, "routine recurrence has a valid null-date constraint");
 assert.match(scheduler, /p_enabled boolean DEFAULT false/, "cron scheduler is disabled by default");
 assert.match(scheduler, /vault\.decrypted_secrets/, "cron resolves secrets from Vault at runtime");
 assert.match(scheduler, /poyozz_proactive_send_enabled/, "cron requires an explicit Vault send approval");
