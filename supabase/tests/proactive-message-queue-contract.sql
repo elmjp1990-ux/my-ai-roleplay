@@ -591,3 +591,37 @@ BEGIN
   END IF;
 END
 $proactive_archive_claim_contract$;
+
+
+DO $proactive_personality_contract$
+DECLARE
+  v_normalizer_def text;
+  v_scan_def text;
+  v_finalize_def text;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.proactive_personality_trait_keys(jsonb)'::regprocedure
+  ) INTO v_normalizer_def;
+  IF v_normalizer_def NOT LIKE '%outgoing_warm%'
+     OR v_normalizer_def NOT LIKE '%clingy_dependent%'
+     OR v_normalizer_def NOT LIKE '%tsundere%'
+     OR v_normalizer_def NOT LIKE '%slow_warm_introverted%'
+     OR v_normalizer_def NOT LIKE '%cool_independent%'
+     OR v_normalizer_def NOT LIKE '%romantic_sentimental%'
+     OR v_normalizer_def NOT LIKE '%neutral%' THEN
+    RAISE EXCEPTION 'private personality normalizer must support all configured trait families and neutral fallback';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'public.scan_and_queue_proactive_calendar_jobs(integer,date)'::regprocedure
+  ) INTO v_scan_def;
+  SELECT pg_get_functiondef(
+    'public.finalize_proactive_message_job(uuid)'::regprocedure
+  ) INTO v_finalize_def;
+  IF v_scan_def NOT LIKE '%character_private_info%'
+     OR v_scan_def NOT LIKE '%proactive_personality_trait_keys%'
+     OR v_finalize_def NOT LIKE '%proactive_personality_trait_keys%' THEN
+    RAISE EXCEPTION 'candidate scan and finalizer must use the same private personality cadence source';
+  END IF;
+END
+$proactive_personality_contract$;
