@@ -90,6 +90,7 @@ DECLARE
   v_player_replied_after_latest boolean := false;
   v_last_user_message_at timestamptz;
   v_affinity integer := 0;
+  v_personality_traits text[] := ARRAY['neutral']::text[];
   v_min_interval interval;
 BEGIN
   IF COALESCE(auth.role(),'') <> 'service_role' THEN
@@ -164,11 +165,18 @@ BEGIN
     AND m.deleted_at IS NULL
   ORDER BY m.created_at DESC,m.id DESC LIMIT 1;
   IF v_latest_proactive_at IS NOT NULL THEN
-    SELECT COALESCE(r.affinity,0) INTO v_affinity
-    FROM public.story_relationship_states r
-    WHERE r.session_id=v_session.id AND r.user_id=v_session.user_id;
+    SELECT COALESCE(r.affinity,0),
+           public.proactive_personality_trait_keys(cp.personality_profile)
+    INTO v_affinity,v_personality_traits
+    FROM public.chat_sessions s
+    LEFT JOIN public.story_relationship_states r
+      ON r.session_id=s.id AND r.user_id=s.user_id
+    LEFT JOIN public.character_private_info cp
+      ON cp.character_id=s.character_id
+    WHERE s.id=v_session.id;
     v_min_interval := public.calculate_proactive_message_min_interval(
-      LEAST(GREATEST(COALESCE(v_affinity,0),-100),100),ARRAY['neutral']
+      LEAST(GREATEST(COALESCE(v_affinity,0),-100),100),
+      COALESCE(v_personality_traits,ARRAY['neutral']::text[])
     );
     IF v_latest_proactive_at > clock_timestamp() - v_min_interval THEN
       UPDATE public.proactive_message_jobs
