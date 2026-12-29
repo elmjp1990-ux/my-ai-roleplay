@@ -522,3 +522,28 @@ BEGIN
   END IF;
 END
 $proactive_routine_template_behavior$;
+
+
+DO $proactive_scheduler_contract$
+DECLARE
+  v_scheduler_def text;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.schedule_proactive_message_worker(boolean)'::regprocedure
+  ) INTO v_scheduler_def;
+  IF v_scheduler_def NOT LIKE '%p_enabled%'
+     OR v_scheduler_def NOT LIKE '%vault.decrypted_secrets%'
+     OR v_scheduler_def NOT LIKE '%proactive-message-worker%'
+     OR v_scheduler_def NOT LIKE '%*/30 * * * *%' THEN
+    RAISE EXCEPTION 'proactive scheduler must be opt-in and resolve credentials from Vault at runtime';
+  END IF;
+  IF NOT has_function_privilege('service_role',
+       'public.schedule_proactive_message_worker(boolean)','EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.schedule_proactive_message_worker(boolean)','EXECUTE')
+     OR has_function_privilege('anon',
+       'public.schedule_proactive_message_worker(boolean)','EXECUTE') THEN
+    RAISE EXCEPTION 'proactive scheduler must be service-role only';
+  END IF;
+END
+$proactive_scheduler_contract$;
