@@ -625,3 +625,24 @@ BEGIN
   END IF;
 END
 $proactive_personality_contract$;
+
+
+DO $proactive_routine_catalog_contract$
+DECLARE
+  v_recurrence text;
+BEGIN
+  SELECT recurrence INTO v_recurrence
+  FROM public.proactive_message_event_catalog
+  WHERE event_key='relationship_checkin';
+  IF v_recurrence IS DISTINCT FROM 'system_interval' THEN
+    RAISE EXCEPTION 'routine relationship check-in must use system_interval recurrence';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.proactive_message_event_catalog'::regclass
+      AND conname='proactive_message_event_catalog_schedule_check'
+  ) THEN
+    RAISE EXCEPTION 'routine event catalog date constraint is missing';
+  END IF;
+END
+$proactive_routine_catalog_contract$;
