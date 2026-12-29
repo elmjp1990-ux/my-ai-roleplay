@@ -20,7 +20,8 @@ assert.match(worker, /finalize_proactive_message_job/, "send path delegates to a
 assert.match(scan, /Asia.*Taipei/, "calendar scan uses Taiwan local date");
 assert.match(scan, /ORDER BY random\(\)/, "calendar scan selects a varied curated template");
 assert.match(scan, /calendar:/, "calendar scan uses a session-scoped idempotency key");
-assert.match(scan, /calculate_proactive_message_min_interval/, "calendar scan applies a configured cooldown");
+assert.match(scan, /story_relationship_states/, "calendar scan reads canonical per-Story affinity");
+assert.match(scan, /calculate_proactive_message_min_interval/, "calendar scan applies affinity-based cooldown with safe neutral personality fallback");
 assert.match(queue, /unread_proactive_cap/, "queue RPC enforces unread cap");
 assert.match(queue, /read_without_player_reply/, "queue RPC suppresses read-without-reply");
 assert.match(queue, /archivedAt/, "queue RPC excludes archived sessions");
