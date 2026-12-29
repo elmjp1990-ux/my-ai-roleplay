@@ -482,3 +482,19 @@ BEGIN
   END IF;
 END
 $proactive_candidate_scan_contract$;
+
+
+DO $proactive_finalizer_cooldown_contract$
+DECLARE
+  v_finalize_def text;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.finalize_proactive_message_job(uuid)'::regprocedure
+  ) INTO v_finalize_def;
+  IF v_finalize_def NOT LIKE '%proactive_cooldown%'
+     OR v_finalize_def NOT LIKE '%story_relationship_states%'
+     OR v_finalize_def NOT LIKE '%calculate_proactive_message_min_interval%' THEN
+    RAISE EXCEPTION 'finalizer must recheck canonical Story affinity cooldown under parent lock before inserting';
+  END IF;
+END
+$proactive_finalizer_cooldown_contract$;
