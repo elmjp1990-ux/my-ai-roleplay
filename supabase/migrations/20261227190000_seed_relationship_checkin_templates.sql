@@ -70,13 +70,13 @@ DECLARE
   tones text[] := ARRAY['warm','shy','cool','sentimental'];
   i integer;
   t integer;
-  template_key text;
-  message_text text;
+  v_template_key text;
+  v_message_text text;
 BEGIN
   FOR i IN 1..array_length(cores,1) LOOP
     FOR t IN 1..4 LOOP
-      template_key := 'relationship_checkin_' || lpad(i::text,2,'0') || '_' || tones[t];
-      message_text := CASE t
+      v_template_key := 'relationship_checkin_' || lpad(i::text,2,'0') || '_' || tones[t];
+      v_message_text := CASE t
         WHEN 1 THEN cores[i] || ' ' || suffixes[t]
         WHEN 2 THEN prefixes[t] || cores[i]
         WHEN 3 THEN cores[i]
@@ -85,8 +85,8 @@ BEGIN
       INSERT INTO public.proactive_message_event_templates
         (event_key,template_key,message_text,tone_tags,affection_min,affection_max,active)
       VALUES
-        ('relationship_checkin',template_key,message_text,ARRAY[tones[t]],-100,100,true)
-      ON CONFLICT (event_key,template_key) DO UPDATE
+        ('relationship_checkin',v_template_key,v_message_text,ARRAY[tones[t]],-100,100,true)
+      ON CONFLICT ON CONSTRAINT proactive_message_event_templates_event_key_template_key_key DO UPDATE
       SET message_text=EXCLUDED.message_text,tone_tags=EXCLUDED.tone_tags,
           affection_min=EXCLUDED.affection_min,affection_max=EXCLUDED.affection_max,
           active=true,updated_at=clock_timestamp();
