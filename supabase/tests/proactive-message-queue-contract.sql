@@ -713,10 +713,11 @@ BEGIN
   SELECT pg_get_functiondef(
     'public.finalize_proactive_message_job(uuid)'::regprocedure
   ) INTO v_finalize_def;
-  IF v_scan_def NOT LIKE '%character_private_info%'
+  IF v_scan_def NOT LIKE '%character_snapshot%'
      OR v_scan_def NOT LIKE '%proactive_personality_trait_keys%'
+     OR v_finalize_def NOT LIKE '%character_snapshot%'
      OR v_finalize_def NOT LIKE '%proactive_personality_trait_keys%' THEN
-    RAISE EXCEPTION 'candidate scan and finalizer must use the same private personality cadence source';
+    RAISE EXCEPTION 'candidate scan and finalizer must use the same Story personality snapshot cadence source';
   END IF;
 END
 $proactive_personality_contract$;
