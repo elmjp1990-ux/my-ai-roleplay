@@ -8,6 +8,7 @@ const claim = fs.readFileSync("supabase/migrations/20261227110000_claim_proactiv
 const finalize = fs.readFileSync("supabase/migrations/20261227130000_finalize_proactive_message_job.sql", "utf8");
 const scan = fs.readFileSync("supabase/migrations/20261227180000_proactive_calendar_candidate_scan.sql", "utf8");
 const routineTemplates = fs.readFileSync("supabase/migrations/20261227190000_seed_relationship_checkin_templates.sql", "utf8");
+const scheduler = fs.readFileSync("supabase/migrations/20261227200000_schedule_proactive_message_worker.sql", "utf8");
 
 assert.match(worker, /req\.method !== "POST"/, "worker is POST-only");
 assert.match(worker, /Authorization"\) !== "Bearer " \+ serviceRoleKey/, "worker validates exact service-role bearer");
@@ -24,6 +25,9 @@ assert.match(scan, /calendar:/, "calendar scan uses a session-scoped idempotency
 assert.match(scan, /relationship_checkin/, "ordinary days use the routine relationship check-in pool");
 assert.match(scan, /routine:/, "routine check-ins use cooldown-window idempotency");
 assert.match(routineTemplates, /relationship_checkin_/, "routine check-in templates are seeded without provider calls");
+assert.match(scheduler, /p_enabled boolean DEFAULT false/, "cron scheduler is disabled by default");
+assert.match(scheduler, /vault\.decrypted_secrets/, "cron resolves secrets from Vault at runtime");
+assert.match(scheduler, /POYOZZ_PROACTIVE_SEND_ENABLED/, "actual send activation remains a separate worker environment gate");
 assert.match(scan, /story_relationship_states/, "calendar scan reads canonical per-Story affinity");
 assert.match(scan, /calculate_proactive_message_min_interval/, "calendar scan applies affinity-based cooldown with safe neutral personality fallback");
 assert.match(queue, /unread_proactive_cap/, "queue RPC enforces unread cap");
