@@ -32,10 +32,13 @@ BEGIN
   END IF;
 
   FOR v_session IN
-    SELECT s.id, s.user_id, s.character_id, COALESCE(rs.affinity,0) AS affinity
+    SELECT s.id, s.user_id, s.character_id, COALESCE(rs.affinity,0) AS affinity,
+           public.proactive_personality_trait_keys(cp.personality_profile) AS personality_traits
     FROM public.chat_sessions s
     LEFT JOIN public.story_relationship_states rs
       ON rs.session_id=s.id AND rs.user_id=s.user_id
+    LEFT JOIN public.character_private_info cp
+      ON cp.character_id=s.character_id
     WHERE s.deleted_at IS NULL
       AND s.status = 'active'
       AND s.chat_mode = 'story'
@@ -55,10 +58,12 @@ BEGIN
     v_event_key := COALESCE(v_event_key,'relationship_checkin');
 
     -- Story affinity is read from the authoritative per-session relationship row.
-    -- Personality remains neutral until the private persona profile has a stable
-    -- normalized trait-key contract; never infer traits from free-form JSON text.
+    -- Traits are normalized from explicit private profile descriptors; unknown
+    -- or missing descriptors safely resolve to neutral.
     v_affinity := LEAST(GREATEST(COALESCE(v_session.affinity,0),-100),100);
-    v_min_interval := public.calculate_proactive_message_min_interval(v_affinity,ARRAY['neutral']);
+    v_min_interval := public.calculate_proactive_message_min_interval(
+      v_affinity,COALESCE(v_session.personality_traits,ARRAY['neutral']::text[])
+    );
 
     SELECT max(m.created_at) INTO v_last_proactive_at
     FROM public.chat_messages m
