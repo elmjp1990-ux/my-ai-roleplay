@@ -498,3 +498,27 @@ BEGIN
   END IF;
 END
 $proactive_finalizer_cooldown_contract$;
+
+
+DO $proactive_routine_template_behavior$
+DECLARE
+  v_count integer;
+  v_scan_def text;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.proactive_message_event_templates
+  WHERE event_key='relationship_checkin' AND active;
+  IF v_count <> 100 THEN
+    RAISE EXCEPTION 'routine relationship check-in pool must contain exactly 100 active variants, got %',v_count;
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'public.scan_and_queue_proactive_calendar_jobs(integer,date)'::regprocedure
+  ) INTO v_scan_def;
+  IF v_scan_def NOT LIKE '%relationship_checkin%'
+     OR v_scan_def NOT LIKE '%routine:%'
+     OR v_scan_def NOT LIKE '%extract(epoch FROM v_min_interval)%' THEN
+    RAISE EXCEPTION 'routine scan must use cooldown-window idempotency and routine template fallback';
+  END IF;
+END
+$proactive_routine_template_behavior$;
