@@ -42,7 +42,7 @@ BEGIN
       AND NOT EXISTS (
         SELECT 1 FROM public.account_deletion_requests d WHERE d.user_id = s.user_id
       )
-    ORDER BY s.updated_at DESC, s.id
+    ORDER BY s.updated_at ASC, s.id
     LIMIT p_batch_size
   LOOP
     v_scanned := v_scanned + 1;
