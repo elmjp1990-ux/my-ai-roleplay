@@ -565,3 +565,29 @@ BEGIN
   END IF;
 END
 $proactive_scheduler_contract$;
+
+
+DO $proactive_archive_claim_contract$
+DECLARE
+  v_claim_def text;
+  v_trigger_count integer;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.claim_proactive_message_jobs(integer,integer)'::regprocedure
+  ) INTO v_claim_def;
+  IF v_claim_def NOT LIKE '%chat_sessions%'
+     OR v_claim_def NOT LIKE '%archivedAt%'
+     OR v_claim_def NOT LIKE '%account_deletion_requests%' THEN
+    RAISE EXCEPTION 'claim RPC must exclude archived/deleted/ineligible parent sessions from retries';
+  END IF;
+
+  SELECT count(*) INTO v_trigger_count
+  FROM pg_trigger
+  WHERE tgrelid='public.chat_sessions'::regclass
+    AND tgname='cancel_proactive_message_jobs_for_inactive_session'
+    AND NOT tgisinternal;
+  IF v_trigger_count <> 1 THEN
+    RAISE EXCEPTION 'chat session lifecycle must have one proactive job cancellation trigger';
+  END IF;
+END
+$proactive_archive_claim_contract$;
