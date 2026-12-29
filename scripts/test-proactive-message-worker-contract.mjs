@@ -10,6 +10,7 @@ const scan = fs.readFileSync("supabase/migrations/20261227180000_proactive_calen
 const routineTemplates = fs.readFileSync("supabase/migrations/20261227190000_seed_relationship_checkin_templates.sql", "utf8");
 const scheduler = fs.readFileSync("supabase/migrations/20261227200000_schedule_proactive_message_worker.sql", "utf8");
 const lifecycleCancel = fs.readFileSync("supabase/migrations/20261227210000_cancel_proactive_jobs_on_archive.sql", "utf8");
+const personalityNormalizer = fs.readFileSync("supabase/migrations/20261227220000_proactive_personality_trait_normalizer.sql", "utf8");
 
 assert.match(worker, /req\.method !== "POST"/, "worker is POST-only");
 assert.match(worker, /Authorization"\) !== "Bearer " \+ serviceRoleKey/, "worker validates exact service-role bearer");
@@ -31,6 +32,9 @@ assert.match(scheduler, /vault\.decrypted_secrets/, "cron resolves secrets from 
 assert.match(scheduler, /poyozz_proactive_send_enabled/, "cron requires an explicit Vault send approval");
 assert.match(scheduler, /POYOZZ_PROACTIVE_SEND_ENABLED/, "actual send activation remains a separate worker environment gate");
 assert.match(scan, /story_relationship_states/, "calendar scan reads canonical per-Story affinity");
+assert.match(scan, /character_private_info/, "calendar scan reads private character personality profile");
+assert.match(scan, /personality_trait_keys/, "calendar scan applies normalized character personality traits");
+assert.match(personalityNormalizer, /outgoing_warm[\s\S]*clingy_dependent[\s\S]*tsundere[\s\S]*slow_warm_introverted[\s\S]*cool_independent[\s\S]*romantic_sentimental/, "private personality normalizer maps supported trait families");
 assert.match(scan, /calculate_proactive_message_min_interval/, "calendar scan applies affinity-based cooldown with safe neutral personality fallback");
 assert.match(queue, /unread_proactive_cap/, "queue RPC enforces unread cap");
 assert.match(queue, /read_without_player_reply/, "queue RPC suppresses read-without-reply");
@@ -41,6 +45,7 @@ assert.match(claim, /archivedAt/, "claim RPC excludes archived sessions from ret
 assert.match(lifecycleCancel, /status IN \(\x27queued\x27,\x27claimed\x27,\x27generated\x27,\x27failed\x27\)/, "archive lifecycle cancels pending and retryable jobs");
 assert.match(finalize, /FOR UPDATE OF s/, "finalizer locks parent session before job");
 assert.match(finalize, /proactive_cooldown/, "finalizer rechecks affinity cooldown immediately before send");
+assert.match(finalize, /personality_trait_keys/, "finalizer rechecks character personality cadence before send");
 assert.match(finalize, /message_source\s*=\s*'proactive'/, "sent messages are explicitly tagged proactive");
 assert.match(config, /\[functions\.proactive-message-worker\][\s\S]*?verify_jwt = false/, "function entry is registered for its own secret auth");
 console.log("proactive message worker contract passed");
