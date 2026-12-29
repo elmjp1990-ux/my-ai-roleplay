@@ -351,6 +351,9 @@ DO $proactive_queue_lifecycle_behavior$
 DECLARE
   v_user_id uuid := gen_random_uuid();
   v_session_id uuid := gen_random_uuid();
+  v_scan_session_id uuid := gen_random_uuid();
+  v_scan_counts record;
+  v_scan_job_count integer;
   v_job_id uuid;
   v_second_job_id uuid;
   v_pending_job_id uuid;
@@ -465,8 +468,38 @@ BEGIN
     RAISE EXCEPTION 'archived-status session must suppress queue creation: %',v_queue_result;
   END IF;
 
-  DELETE FROM public.proactive_message_jobs WHERE id IN (v_job_id,v_pending_job_id);
-  DELETE FROM public.chat_sessions WHERE id=v_session_id;
+  -- Exercise the actual candidate scanner on an independent active Story session.
+  INSERT INTO public.chat_sessions
+    (id,user_id,character_name,status,character_snapshot,session_data,chat_mode)
+  VALUES
+    (v_scan_session_id,v_user_id,'Scan Contract Character','active','{}'::jsonb,'{}'::jsonb,'story');
+  INSERT INTO public.story_relationship_states
+    (session_id,user_id,character_id,origin_mode,affinity)
+  VALUES
+    (v_scan_session_id,v_user_id,NULL,'fresh_story',50);
+
+  SELECT * INTO v_scan_counts
+  FROM public.scan_and_queue_proactive_calendar_jobs(200,date '2027-05-14');
+  IF v_scan_counts.scanned < 1 OR v_scan_counts.queued <> 1 THEN
+    RAISE EXCEPTION 'candidate scanner should queue one eligible routine/calendar template job: %',row_to_json(v_scan_counts);
+  END IF;
+
+  SELECT count(*) INTO v_scan_job_count
+  FROM public.proactive_message_jobs
+  WHERE session_id=v_scan_session_id AND status='queued';
+  IF v_scan_job_count <> 1 THEN
+    RAISE EXCEPTION 'candidate scanner must create exactly one queued job, got %',v_scan_job_count;
+  END IF;
+
+  PERFORM public.scan_and_queue_proactive_calendar_jobs(200,date '2027-05-14');
+  SELECT count(*) INTO v_scan_job_count
+  FROM public.proactive_message_jobs
+  WHERE session_id=v_scan_session_id;
+  IF v_scan_job_count <> 1 THEN
+    RAISE EXCEPTION 'repeated candidate scan must not duplicate daily/window jobs, got %',v_scan_job_count;
+  END IF;
+
+  DELETE FROM public.chat_sessions WHERE id IN (v_session_id,v_scan_session_id);
   DELETE FROM auth.users WHERE id=v_user_id;
 END
 $proactive_queue_lifecycle_behavior$;
