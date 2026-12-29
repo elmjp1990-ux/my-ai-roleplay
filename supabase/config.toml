@@ -43,3 +43,7 @@ verify_jwt = false
 [functions.ai-character-image-delete]
 # Handler verifies the caller JWT and character ownership before deleting an image from R2.
 verify_jwt = false
+
+[functions.proactive-message-worker]
+# Exact service-role bearer authentication; delivery remains disabled unless an explicit secret flag is enabled.
+verify_jwt = false
