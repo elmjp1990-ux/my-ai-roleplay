@@ -96,6 +96,6 @@ GRANT EXECUTE ON FUNCTION public.schedule_proactive_message_worker(boolean)
   TO service_role;
 
 COMMENT ON FUNCTION public.schedule_proactive_message_worker(boolean) IS
-  'Opt-in 30-minute dispatcher for the proactive Story worker. Disabled by default; requires Vault URL/key and deployed Edge Function. Scheduling additionally requires Vault poyozz_proactive_send_enabled=true; actual sends independently require POYOZZ_PROACTIVE_SEND_ENABLED=true.';
+  'Opt-in 30-minute dispatcher for the proactive Story worker. Disabled by default; requires Vault URL/key and deployed Edge Function. Scheduling additionally requires Vault poyozz_proactive_send_enabled=true; actual sends independently require public.is_proactive_message_send_enabled() to return true (Vault poyozz_proactive_send_enabled=true).';
 
 COMMIT;
