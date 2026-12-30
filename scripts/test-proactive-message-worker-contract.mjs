@@ -18,7 +18,7 @@ assert.match(worker, /scan_and_queue_proactive_calendar_jobs/, "worker runs boun
 assert.match(worker, /claim_proactive_message_jobs/, "worker uses atomic service-only lease claim");
 assert.match(worker, /job\.job_kind !== "template" \|\| !job\.template_key/, "unsupported jobs fail closed");
 assert.match(worker, /\.eq\("status", "claimed"\)\.select\("id"\)/, "generated write is fenced to claimed status");
-assert.match(worker, /POYOZZ_PROACTIVE_SEND_ENABLED.*=== "true"/, "actual sends require explicit opt-in flag");
+assert.match(worker, /is_proactive_message_send_enabled/, "actual sends require explicit fail-closed Vault opt-in flag");
 assert.match(worker, /generated_dry_run/, "default worker path is dry-run generation only");
 assert.match(worker, /function retryAvailableAt/, "worker computes bounded retry delay");
 assert.match(worker, /2 \*\* \(boundedAttempt - 1\)/, "worker uses exponential retry backoff");
