@@ -45,5 +45,5 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.proactive-message-worker]
-# Exact service-role bearer authentication; delivery remains disabled unless an explicit secret flag is enabled.
+# @supabase/server validates the default Secret Key from the apikey header.
 verify_jwt = false
