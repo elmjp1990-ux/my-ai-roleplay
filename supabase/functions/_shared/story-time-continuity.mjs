@@ -201,16 +201,41 @@ function explicitPlayerDateAnchor(current, proposed, playerMessage) {
   return parseTimestamp(anchored) === null ? "" : anchored;
 }
 
-export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, _playerMessage = "", _assistantReply = "", _phoneStatusText = "") {
+export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "", phoneStatusText = "") {
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
-  // AI controls elapsed story time. The backend only rejects rollback and never
-  // invents a fixed five-minute advance or caps a valid forward jump.
   if (!current) return proposed;
   if (!proposed || proposed === current) return current;
   const currentMs = parseTimestamp(current);
   const proposedMs = parseTimestamp(proposed);
-  if (currentMs !== null && proposedMs !== null) return proposedMs >= currentMs ? proposed : current;
+  const playerText = storyTimeEvidence(playerMessage, phoneStatusText);
+  const assistantText = storyTimeEvidence(assistantReply);
+  const playerDuration = explicitDurationMinutes(playerText);
+  const playerRequestedSleepOrSkip = /(?:睡到(?:天亮|早上|明天)|睡一晚|休息到明天|直接到隔天|跳到隔天|隔天早上|明天早上|時間跳到|過了(?:一夜|一晚))/u.test(playerText);
+  const playerExplicitOvernight = /(?:隔天|隔日|第二天|翌日|明天|明早)/u.test(playerText);
+  const assistantDuration = explicitDurationMinutes(assistantText);
+  const assistantEventMinimum = inferredEventMinimumMinutes(assistantText);
+  const intimacy = /(?:親吻|接吻|擁吻|做愛|做愛|性行為|親密(?:接觸|互動)|撫摸|愛撫|激情)/u.test(playerText + "\n" + assistantText);
+
+  // The player may explicitly authorize a time skip. Otherwise a single
+  // conversational turn advances only a small amount; romance/intimacy gets
+  // a little more room, but AI-generated sleep alone cannot jump to tomorrow.
+  let maxAdvanceMinutes = 10;
+  if (playerDuration > 0) maxAdvanceMinutes = Math.min(playerDuration, 7 * 1440);
+  else if (playerRequestedSleepOrSkip) maxAdvanceMinutes = 14 * 60;
+  else if (playerExplicitOvernight) maxAdvanceMinutes = 36 * 60;
+  // AI narration cannot use a claimed duration to fast-forward an intimate scene.
+  // Only an explicit player time-skip/duration above may override this cap.
+  else if (intimacy) maxAdvanceMinutes = 60;
+  else if (assistantDuration > 0) maxAdvanceMinutes = Math.min(assistantDuration, 7 * 1440);
+  else if (assistantEventMinimum > 0) maxAdvanceMinutes = Math.max(10, assistantEventMinimum);
+
+  if (currentMs !== null && proposedMs !== null) {
+    if (proposedMs < currentMs) return current;
+    const elapsedMinutes = Math.floor((proposedMs - currentMs) / 60000);
+    return elapsedMinutes <= maxAdvanceMinutes ? proposed
+      : addMinutesPreservingOffset(current, maxAdvanceMinutes);
+  }
 
   // Group sessions may persist weekday + HH:mm rather than an ISO timestamp.
   const weekdayClock = (value) => {
@@ -223,12 +248,14 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   };
   const from = weekdayClock(current), to = weekdayClock(proposed);
   if (from !== null && to !== null) {
-    if (from === to) return current;
-    const currentWeekday = Math.floor(from / 1440);
-    const proposedWeekday = Math.floor(to / 1440);
-    if (currentWeekday === proposedWeekday && to < from) return current;
-    return proposed;
+    if (to < from) return current;
+    if (to - from <= maxAdvanceMinutes) return proposed;
+    const total = from + maxAdvanceMinutes;
+    const weekday = Math.floor(total / 1440) % 7;
+    const hour = Math.floor((total % 1440) / 60);
+    const minute = total % 60;
+    return current.replace(/(?:星期|週|周)(?:日|天|一|二|三|四|五|六)\s*\d{1,2}:\d{2}/u,
+      "星期" + ["日","一","二","三","四","五","六"][weekday] + " " + String(hour).padStart(2,"0") + ":" + String(minute).padStart(2,"0"));
   }
-  // Unknown legacy formats cannot be ordered safely; preserve the saved value.
   return current;
 }

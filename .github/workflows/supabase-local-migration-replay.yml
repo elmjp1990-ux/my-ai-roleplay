@@ -35,6 +35,7 @@ on:
       - "supabase/drafts/verify-current-state-schema-fixture.sql"
       - "supabase/drafts/replay-test-diamond-package-purchases.sql"
       - "scripts/build-disposable-schema-fixture.mjs"
+      - "supabase/tests/proactive-message-queue-contract.sql"
       - "supabase/drafts/current-state-routines.json"
       - "supabase/drafts/test-whisper-author-identity-redaction.sql"
       - "supabase/drafts/verify-current-state-schema-fixture.sql"
@@ -179,6 +180,29 @@ jobs:
           # profiles/characters foundation is unavailable. Do not replay old migrations.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/current-state-schema.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/drafts/verify-current-state-schema-fixture.sql
+
+      - name: Apply and verify proactive message queue schema contract (disposable DB only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # This migration and contract test run only against the disposable local Supabase DB.
+          # No hosted Supabase credentials, AI provider calls, queue workers, or message sends.
+          # The synthetic schema fixture predates the unified read-state table, so replay its canonical migration first.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261208140000_unified_chat_read_states.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227100000_proactive_message_job_ledger.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227110000_claim_proactive_message_jobs.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227120000_proactive_calendar_event_templates.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227170000_guard_missing_taiwan_calendar_table.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227160000_seed_proactive_calendar_message_templates.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227130000_finalize_proactive_message_job.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227140000_resolve_proactive_birthday_from_profile.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227150000_proactive_frequency_policy.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227180000_proactive_calendar_candidate_scan.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227190000_seed_relationship_checkin_templates.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227200000_schedule_proactive_message_worker.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227210000_cancel_proactive_jobs_on_archive.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261227220000_proactive_personality_trait_normalizer.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/proactive-message-queue-contract.sql
 
       - name: Replay and behavior-test shared roleplay generation retry circuit
         shell: bash

@@ -43,3 +43,7 @@ verify_jwt = false
 [functions.ai-character-image-delete]
 # Handler verifies the caller JWT and character ownership before deleting an image from R2.
 verify_jwt = false
+
+[functions.proactive-message-worker]
+# @supabase/server validates the default Secret Key from the apikey header.
+verify_jwt = false
