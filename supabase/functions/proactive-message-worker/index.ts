@@ -108,7 +108,9 @@ Deno.serve(async (req: Request) => {
   if (!url) return new Response(JSON.stringify({ error: "supabase_url_missing" }), { status: 500, headers });
   const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const body = await req.json().catch(() => ({}));
-  // One authoritative fail-closed switch shared with the pg_cron scheduler.\n  const { data: sendFlag, error: sendFlagError } = await admin.rpc("is_proactive_message_send_enabled");\n  const sendEnabled = !sendFlagError && sendFlag === true;
+  // One authoritative fail-closed switch shared with the pg_cron scheduler.
+  const { data: sendFlag, error: sendFlagError } = await admin.rpc("is_proactive_message_send_enabled");
+  const sendEnabled = !sendFlagError && sendFlag === true;
   try {
     return new Response(JSON.stringify(await run(admin, safeBatchSize(body?.batch_size), sendEnabled)), { status: 200, headers });
   } catch (error) {
