@@ -35,7 +35,7 @@ assert.match(routineTemplates, /proactive_message_event_catalog_schedule_check/,
 assert.match(scheduler, /p_enabled boolean DEFAULT false/, "cron scheduler is disabled by default");
 assert.match(scheduler, /vault\.decrypted_secrets/, "cron resolves secrets from Vault at runtime");
 assert.match(scheduler, /poyozz_proactive_send_enabled/, "cron requires an explicit Vault send approval");
-assert.match(scheduler, /POYOZZ_PROACTIVE_SEND_ENABLED/, "actual send activation remains a separate worker environment gate");
+assert.match(worker, /is_proactive_message_send_enabled/, "worker uses the authoritative Vault send gate");
 assert.match(scan, /story_relationship_states/, "calendar scan reads canonical per-Story affinity");
 assert.match(scan, /character_private_info/, "calendar scan reads private character personality profile");
 assert.match(scan, /personality_trait_keys/, "calendar scan applies normalized character personality traits");
