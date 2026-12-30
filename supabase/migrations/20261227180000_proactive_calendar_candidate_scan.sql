@@ -89,11 +89,12 @@ BEGIN
         v_event_key || ':' || to_char(p_calendar_date,'YYYYMMDD');
     END IF;
 
+    -- Idempotency belongs to the candidate key, not a newly randomized template.
+    -- Reuse any persisted template for this session/key before applying rotation.
     SELECT j.template_key INTO v_existing_template_key
     FROM public.proactive_message_jobs j
     WHERE j.idempotency_key = v_idempotency_key
-      AND j.session_id = v_session.id
-      AND j.job_kind = 'template';
+    LIMIT 1;
 
     IF v_existing_template_key IS NOT NULL THEN
       v_template_key := v_existing_template_key;
