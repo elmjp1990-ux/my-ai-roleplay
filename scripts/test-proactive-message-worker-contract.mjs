@@ -13,7 +13,9 @@ const lifecycleCancel = fs.readFileSync("supabase/migrations/20261227210000_canc
 const personalityNormalizer = fs.readFileSync("supabase/migrations/20261227220000_proactive_personality_trait_normalizer.sql", "utf8");
 
 assert.match(worker, /req\.method !== "POST"/, "worker is POST-only");
-assert.match(worker, /Authorization"\) !== "Bearer " \+ serviceRoleKey/, "worker validates exact service-role bearer");
+assert.match(worker, /withSupabase\(\{ auth: "secret" \}/, "worker authenticates the default new secret key through @supabase/server");
+assert.match(worker, /ctx\.supabaseAdmin/, "worker uses the SDK-provided privileged client");
+assert.doesNotMatch(worker, /SUPABASE_SERVICE_ROLE_KEY|serviceRoleKey|Authorization.*Bearer/, "worker no longer depends on legacy service-role JWT bearer auth");
 assert.match(worker, /scan_and_queue_proactive_calendar_jobs/, "worker runs bounded candidate discovery before claiming jobs");
 assert.match(worker, /claim_proactive_message_jobs/, "worker uses atomic service-only lease claim");
 assert.match(worker, /job\.job_kind !== "template" \|\| !job\.template_key/, "unsupported jobs fail closed");
@@ -52,5 +54,5 @@ assert.match(finalize, /FOR UPDATE OF s/, "finalizer locks parent session before
 assert.match(finalize, /proactive_cooldown/, "finalizer rechecks affinity cooldown immediately before send");
 assert.match(finalize, /personality_trait_keys/, "finalizer rechecks character personality cadence before send");
 assert.match(finalize, /message_source\s*=\s*'proactive'/, "sent messages are explicitly tagged proactive");
-assert.match(config, /\[functions\.proactive-message-worker\][\s\S]*?verify_jwt = false/, "function entry is registered for its own secret auth");
+assert.match(config, /\[functions\.proactive-message-worker\][\s\S]*?verify_jwt = false/, "function entry disables platform JWT check; SDK validates secret key");
 console.log("proactive message worker contract passed");
