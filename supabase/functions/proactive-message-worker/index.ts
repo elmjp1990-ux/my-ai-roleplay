@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { withSupabase } from "npm:@supabase/server@1";
 
 const headers = { "Content-Type": "application/json" };
 const MAX_BATCH = 10;
@@ -98,25 +98,31 @@ async function run(admin: any, batchSize: number, sendEnabled: boolean) {
   return { scan: scan?.[0] ?? null, claimed: (jobs || []).length, send_enabled: sendEnabled, results };
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method !== "POST") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers });
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceRoleKey || req.headers.get("Authorization") !== "Bearer " + serviceRoleKey) {
-    return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers });
-  }
-  const url = Deno.env.get("SUPABASE_URL");
-  if (!url) return new Response(JSON.stringify({ error: "supabase_url_missing" }), { status: 500, headers });
-  const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const body = await req.json().catch(() => ({}));
-  // One authoritative fail-closed switch shared with the pg_cron scheduler.
-  const { data: sendFlag, error: sendFlagError } = await admin.rpc("is_proactive_message_send_enabled");
-  const sendEnabled = !sendFlagError && sendFlag === true;
-  try {
-    return new Response(JSON.stringify(await run(admin, safeBatchSize(body?.batch_size), sendEnabled)), { status: 200, headers });
-  } catch (error) {
-    const code = error instanceof Error ? error.message : "unknown_worker_error";
-    return new Response(JSON.stringify({ error: code.slice(0, 180) }), { status: 500, headers });
-  }
-});
+Deno.serve(
+  withSupabase({ auth: "secret" }, async (req: Request, ctx) => {
+    if (req.method !== "POST") {
+      return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers });
+    }
+
+    // @supabase/server validates the default sb_secret key from apikey and
+    // provides the privileged client without manually handling legacy JWT keys.
+    const admin = ctx.supabaseAdmin;
+    const body = await req.json().catch(() => ({}));
+
+    // One authoritative fail-closed switch shared with the pg_cron scheduler.
+    const { data: sendFlag, error: sendFlagError } = await admin.rpc("is_proactive_message_send_enabled");
+    const sendEnabled = !sendFlagError && sendFlag === true;
+
+    try {
+      return new Response(JSON.stringify(await run(admin, safeBatchSize(body?.batch_size), sendEnabled)), {
+        status: 200,
+        headers,
+      });
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "unknown_worker_error";
+      return new Response(JSON.stringify({ error: code.slice(0, 180) }), { status: 500, headers });
+    }
+  }),
+);
 
 export { run, safeBatchSize, retryAvailableAt };
