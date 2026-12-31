@@ -31,7 +31,8 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const publishableKey = getPublishableKey();
+  const requestKey = request.headers.get("apikey");
+  const publishableKey = requestKey?.startsWith("sb_publishable_") ? requestKey : getPublishableKey();
   const authorization = request.headers.get("Authorization");
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
 
