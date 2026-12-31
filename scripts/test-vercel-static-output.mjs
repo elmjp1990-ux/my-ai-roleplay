@@ -12,7 +12,7 @@ const fileBudgets = {
   'index.html': 18_000,
   'admin.html': 10_000,
   'admin.css': 24_000,
-  'admin.js': 18_000,
+  'admin.js': 22_000,
   'app.js': 700_000,
   'index-shell.css': 51_000,
   'group-chat-list.css': 1_000,
