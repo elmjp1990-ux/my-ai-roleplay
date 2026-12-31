@@ -118,7 +118,7 @@ const adminHtml = fs.readFileSync(path.join(outputDir, 'admin.html'), 'utf8');
 const adminJs = fs.readFileSync(path.join(outputDir, 'admin.js'), 'utf8');
 assert.ok(adminHtml.includes('<link rel="stylesheet" href="./admin.css">'), 'Admin console must load its isolated stylesheet.');
 assert.ok(adminHtml.includes('<script src="./admin.js"></script>'), 'Admin console must load its isolated client script.');
-assert.match(adminJs, /functions\\/v1\\/admin-context/);
+assert.ok(adminJs.includes('/functions/v1/admin-context'), 'Admin browser must call the authenticated context endpoint.');
 assert.match(adminJs, /admin-context/);
 assert.match(adminJs, /Authorization/);
 assert.doesNotMatch(adminJs, /service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY/i,
