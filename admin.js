@@ -176,6 +176,10 @@
         $('dataPanel').innerHTML='<div class="summary-grid ai-cost-grid">'+stats.map(([label,value,note])=>'<article class="summary-card glass"><span class="summary-label">'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(note)+'</small></article>').join('')+'</div><h3 style="margin:22px 0 12px">最近 50 筆 AI 生成紀錄</h3><p class="muted">每筆紀錄包含模型、供應商、輸入／輸出 Token、成本及失敗原因。成本來源為 AI 診斷紀錄中的 usage.cost；未回報成本的紀錄不會自行估算。</p><div id="aiGenerationRows"></div>';
         renderDataset($('aiGenerationRows'),payload.rows,'ai-generations');
       } else if (action==='wallet') {
+        $('dataPanel').innerHTML='<h3>錢包帳戶（最近 50）</h3><div id="walletAccounts"></div><h3 style="margin-top:22px">鑽石／銀幣異動（最近 50）</h3><div id="walletTransactions"></div><h3 style="margin-top:22px">測試購買請求</h3><div id="walletTestRequests"></div>';
+        renderDataset($('walletAccounts'),payload.accounts,'wallet-accounts');
+        renderDataset($('walletTransactions'),payload.transactions,'wallet-transactions');
+        renderDataset($('walletTestRequests'),payload.test_requests,'wallet-test-requests');
       } else if (action==='automation') {
         $('dataPanel').innerHTML='<h3>主動訊息任務佇列（最近 50）</h3><div id="automationJobs"></div><h3 style="margin-top:22px">事件目錄</h3><div id="automationEvents"></div><h3 style="margin-top:22px">事件訊息範本</h3><div id="automationTemplates"></div><h3 style="margin-top:22px">好感度頻率設定</h3><div id="automationAffection"></div><h3 style="margin-top:22px">人格特質頻率設定</h3><div id="automationPersonality"></div>';
         renderDataset($('automationJobs'),payload.jobs,'automation-jobs');
