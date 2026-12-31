@@ -11644,7 +11644,7 @@ async function createCharacterShareCard(character, format, url) {
   const gradient=ctx.createLinearGradient(0,0,0,height);gradient.addColorStop(0,'#f4e8dc');gradient.addColorStop(1,'#d8c0aa');ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
   const imageUrl=character.image||character.avatarUrl||'';
   if(imageUrl){
-    const image=new Image();image.src=imageUrl;
+    const image=new Image();image.crossOrigin='anonymous';image.src=imageUrl;
     await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('角色圖片載入失敗，請稍後重試。'));});
     if(format==='hero'){
       const scale=Math.max(width/image.width,height/image.height),sw=width/scale,sh=height/scale,sx=(image.width-sw)/2,sy=(image.height-sh)/2;
@@ -11682,10 +11682,10 @@ function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
 async function openCharacterShareChooser(character,url){
   showDialog('分享角色',`
     <p class="small muted">選擇一種分享版型，圖片會自動加上 POYOZZ 品牌標誌。</p>
-    <div class="character-share-options">
-      <button type="button" data-character-share-format="hero" class="character-share-option"><span class="character-share-preview hero">大圖<br><small>簡介壓在圖片上</small></span><strong>主視覺海報</strong><small>大圖＋角色簡介</small></button>
-      <button type="button" data-character-share-format="portrait" class="character-share-option"><span class="character-share-preview portrait">人物小圖</span><strong>人物卡片</strong><small>人物圖＋簡短介紹</small></button>
-      <button type="button" data-character-share-format="text" class="character-share-option"><span class="character-share-preview text">Aa<br>角色介紹</span><strong>純文字</strong><small>角色名稱、簡介與連結</small></button>
+    <div class="character-share-options" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0">
+      <button type="button" data-character-share-format="hero" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;min-width:0"><span class="character-share-preview hero" style="width:100%;aspect-ratio:4/5;border-radius:12px;background:linear-gradient(160deg,#d8c3ae,#765b4b);color:white;display:flex;flex-direction:column;align-items:center;justify-content:end;text-align:center;padding:8px;font-size:14px">大圖<br><small>簡介壓在圖片上</small></span><strong>主視覺海報</strong><small>大圖＋角色簡介</small></button>
+      <button type="button" data-character-share-format="portrait" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;min-width:0"><span class="character-share-preview portrait" style="width:100%;aspect-ratio:1;border-radius:12px;background:linear-gradient(145deg,#f4e8dc,#c6a98f);color:#654b3b;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px">人物小圖</span><strong>人物卡片</strong><small>人物圖＋簡短介紹</small></button>
+      <button type="button" data-character-share-format="text" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;min-width:0"><span class="character-share-preview text" style="width:100%;aspect-ratio:1;border-radius:12px;background:#f6f0e9;color:#76583e;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:20px">Aa<br>角色介紹</span><strong>純文字</strong><small>角色名稱、簡介與連結</small></button>
     </div>
     <p class="small muted">分享只會使用公開角色資料，不會包含私密設定或聊天內容。</p>`);
   const modal=$('modal');
