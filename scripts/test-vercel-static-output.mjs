@@ -125,8 +125,9 @@ assert.doesNotMatch(adminJs, /service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY/
   'The admin browser bundle must not contain privileged Supabase credentials.');
 assert.match(adminJs, /admin\.memberships\.read/, 'Admin console must expose the authorized membership read module.');
 assert.match(adminJs, /automation\.read/, 'Admin console must expose the authorized automation read module.');
-assert.match(adminJs, /renderDataset/, 'Admin data modules must use the searchable, paginated data renderer.');
-assert.match(adminJs, /匯出 CSV/, 'Admin data tables must provide CSV export.');
+assert.match(adminJs, /admin-data-toolbar/, 'Admin data modules must use the searchable data toolbar.');
+assert.match(adminJs, /admin-pager/, 'Admin data modules must use pagination controls.');
+assert.match(adminJs, /admin-export/, 'Admin data tables must provide CSV export.');
 assert.match(adminJs, /automationJobs/, 'Automation module must render the live job queue.');
 
 const memoryAlbumSource = fs.readFileSync(path.join(root, 'memory-album.js'), 'utf8');
