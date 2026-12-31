@@ -73,6 +73,9 @@ fs.rmSync(routeSmokePath, { force: true });
 // source assets in GitHub, but do not publish them as Vercel static files.
 const runtimeFiles = [
   'index.html',
+  'admin.html',
+  'admin.css',
+  'admin.js',
   'app.js',
   'index-shell.css',
   'group-chat-list.css',
