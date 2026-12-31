@@ -8,10 +8,10 @@ const corsHeaders = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
-const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit"]);
+const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit", "memberships"]);
 const permissionFor: Record<string, string> = {
   dashboard: "dashboard.read", players: "players.read", characters: "characters.read",
-  ai: "ai.read", wallet: "wallet.read", audit: "audit.read",
+  ai: "ai.read", wallet: "wallet.read", audit: "audit.read", memberships: "admin.memberships.read",
 };
 
 Deno.serve(async (request: Request) => {
@@ -100,6 +100,33 @@ Deno.serve(async (request: Request) => {
         .order("created_at", { ascending: false }).limit(limit);
       if (error) throw new Error("audit_query_failed");
       return json({ action, rows: data ?? [] });
+    }
+    if (action === "memberships") {
+      const [memberships, roles, assignments, users] = await Promise.all([
+        admin.schema("admin_private").from("memberships")
+          .select("user_id,role_key,is_active,valid_until,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(limit),
+        admin.schema("admin_private").from("roles")
+          .select("role_key,display_name,description,is_system").order("display_name"),
+        admin.schema("admin_private").from("role_permissions")
+          .select("role_key,permission_key").order("role_key"),
+        admin.schema("auth").from("users")
+          .select("id,email,created_at,last_sign_in_at").limit(500),
+      ]);
+      if (memberships.error || roles.error || assignments.error || users.error) {
+        throw new Error("admin_memberships_query_failed");
+      }
+      const userById = new Map((users.data ?? []).map((user: any) => [user.id, user]));
+      const roleRows = roles.data ?? [];
+      const permissionRows = assignments.data ?? [];
+      const rows = (memberships.data ?? []).map((membership: any) => ({
+        ...membership,
+        email: userById.get(membership.user_id)?.email ?? null,
+        last_sign_in_at: userById.get(membership.user_id)?.last_sign_in_at ?? null,
+        role_display_name: roleRows.find((role: any) => role.role_key === membership.role_key)?.display_name ?? membership.role_key,
+        permissions: permissionRows.filter((item: any) => item.role_key === membership.role_key).map((item: any) => item.permission_key),
+      }));
+      return json({ action, rows, roles: roleRows, permission_count: permissionRows.length });
     }
     return json({ error: "invalid_action" }, 400);
   } catch (error) {
