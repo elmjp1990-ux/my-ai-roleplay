@@ -8,10 +8,11 @@ const corsHeaders = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
-const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit", "memberships"]);
+const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit", "memberships", "automation"]);
 const permissionFor: Record<string, string> = {
   dashboard: "dashboard.read", players: "players.read", characters: "characters.read",
   ai: "ai.read", wallet: "wallet.read", audit: "audit.read", memberships: "admin.memberships.read",
+  automation: "automation.read",
 };
 
 Deno.serve(async (request: Request) => {
@@ -131,6 +132,36 @@ Deno.serve(async (request: Request) => {
         permissions: permissionRows.filter((item: any) => item.role_key === membership.role_key).map((item: any) => item.permission_key),
       }));
       return json({ action, rows, roles: roleRows, permission_count: permissionRows.length });
+    }
+    if (action === "automation") {
+      const [jobs, events, templates, affection, personality] = await Promise.all([
+        admin.from("proactive_message_jobs")
+          .select("id,user_id,character_id,job_kind,template_key,status,attempt_count,available_at,claimed_at,sent_at,cancelled_at,error_code,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(limit),
+        admin.from("proactive_message_event_catalog")
+          .select("event_key,display_name,recurrence,month_number,day_number,is_enabled,selection_policy,updated_at")
+          .order("month_number", { ascending: true }).order("day_number", { ascending: true }),
+        admin.from("proactive_message_event_templates")
+          .select("id,event_key,template_key,message_text,tone_tags,affection_min,affection_max,active,updated_at")
+          .order("event_key", { ascending: true }).limit(limit),
+        admin.from("proactive_message_affection_frequency")
+          .select("band_key,affinity_min,affinity_max,baseline_interval_hours,enabled,updated_at")
+          .order("affinity_min", { ascending: true }),
+        admin.from("proactive_message_personality_frequency")
+          .select("trait_key,interval_multiplier,enabled,updated_at")
+          .order("trait_key", { ascending: true }),
+      ]);
+      if (jobs.error || events.error || templates.error || affection.error || personality.error) {
+        throw new Error("automation_query_failed");
+      }
+      return json({
+        action,
+        jobs: jobs.data ?? [],
+        events: events.data ?? [],
+        templates: templates.data ?? [],
+        affection_frequency: affection.data ?? [],
+        personality_frequency: personality.data ?? [],
+      });
     }
     return json({ error: "invalid_action" }, 400);
   } catch (error) {
