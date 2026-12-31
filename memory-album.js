@@ -280,7 +280,7 @@
   }
   async function createPoyozzWatermarkedPhotoBlob(cached){
     const source=await fetchMemoryPhotoDownloadBlob(cached);
-    if(!/^image\\/(png|jpe?g|webp)$/i.test(source.type||''))throw new Error('目前圖片格式不支援分享。');
+    if(!/^image\/(png|jpe?g|webp)$/i.test(source.type||''))throw new Error('目前圖片格式不支援分享。');
     const bitmap=await createImageBitmap(source),canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
     const ctx=canvas.getContext('2d');if(!ctx)throw new Error('無法處理圖片，請稍後再試。');ctx.drawImage(bitmap,0,0);bitmap.close?.();
     const scale=Math.max(1,canvas.width/900),pad=Math.round(14*scale),fontSize=Math.round(24*scale),logoSize=Math.round(30*scale),label='POYOZZ';
