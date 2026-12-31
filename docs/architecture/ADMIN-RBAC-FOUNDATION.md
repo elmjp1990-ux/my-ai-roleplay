@@ -39,17 +39,19 @@ Permissions are granular, for example:
 
 ## Server API contract
 
-The next implementation step is an authenticated Edge Function. It must:
+The TEST authenticated context endpoint is deployed as `admin-context` with `verify_jwt = true`. It validates the caller's access token using Supabase Auth and returns only the caller's role and permission keys. Its implementation uses the project's `SUPABASE_PUBLISHABLE_KEYS` environment variable and the caller JWT; it does not require or expose a secret key. The database RPCs derive identity from `auth.uid()` and never accept a caller-supplied user ID.
+
+The management API must:
 
 1. Validate the user's access token with Supabase Auth (`auth.getUser(token)`), not trust a client-supplied user ID or email.
 2. Reject anonymous users, deleted/inactive accounts, and users without an active membership.
-3. Read the membership and permission list only from the server-side admin client.
+3. Read the membership and permission list only through the self-scoped `public.admin_get_my_context()` RPC; direct access to `admin_private` remains denied.
 4. Check the required permission on every management action, not only when rendering navigation.
 5. Write audit events server-side; never accept actor identity, role, or outcome from the browser.
 6. Never return service-role/secret keys or raw admin table access to the browser.
 7. Use short-lived, minimal response payloads and avoid returning secrets or unnecessary personal data.
 
-Do not deploy a management endpoint until its required Supabase key configuration is confirmed. Do not reuse the browser's publishable key as a privileged server key.
+The context endpoint is deployed only to TEST. It uses the publishable key for Auth verification and PostgREST plus the user's JWT; it performs no privileged table access. Future management mutations that need service-level access must use the named Secret Key via the supported `@supabase/server` flow, after verifying the Edge Function environment variables.
 
 ## Audit rules
 
@@ -62,11 +64,11 @@ High-risk actions (wallet adjustment, refund, account deletion, role change) mus
 Run `supabase/tests/admin-rbac-foundation-scenarios.sql` against TEST after applying migrations. It checks:
 
 - Exactly one active bootstrap super administrator.
-- Super-admin permission checks succeed; unknown users fail.
+- Super-admin permission checks succeed; unknown users and unknown permission keys fail.
 - Support cannot adjust wallets.
 - Finance cannot manage automations.
-- `anon` and `authenticated` cannot access the admin schema, tables, or permission function.
+- `anon` and `authenticated` cannot access the admin schema, tables, or private permission function; only authenticated callers can execute the self-scoped context RPCs.
 - RLS is enabled and forced.
 - Audit immutability trigger exists.
 
-These SQL assertions do not replace Edge Function integration tests. Those must additionally prove that an anonymous request receives 401, a signed-in non-admin receives 403, and an admin with insufficient permission receives 403.
+These SQL assertions do not replace Edge Function integration tests. Those must additionally prove that an anonymous request receives 401 and a signed-in non-admin receives 403. Permission-denied behavior for future management actions must be tested per action.
