@@ -9,10 +9,14 @@ assert.equal(resolveStoryTimeContinuity(current, ""), current,
   "Missing AI time preserves the saved clock");
 assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T19:59:00+08:00"), current,
   "Backend rejects backward movement");
-assert.equal(resolveStoryTimeContinuity(current, "2026-12-12T20:00:00+08:00"), "2026-12-12T20:00:00+08:00",
-  "AI may advance by a full day when the story supports it");
-assert.equal(resolveStoryTimeContinuity(current, "2027-01-27T18:05:00+08:00"), "2027-01-27T18:05:00+08:00",
-  "Backend does not impose a maximum forward jump");
+assert.equal(resolveStoryTimeContinuity(current, "2026-12-12T20:00:00+08:00", "我們隔天再見"), "2026-12-12T20:00:00+08:00",
+  "An explicit player-authored next-day transition may advance the clock");
+assert.equal(resolveStoryTimeContinuity(current, "2027-01-27T18:05:00+08:00", "過了兩小時，我們繼續聊天"), "2026-12-11T22:00:00+08:00",
+  "An explicit player-authored duration is allowed, but an oversized model jump is clamped");
+assert.equal(resolveStoryTimeContinuity(current, "2026-12-12T01:00:00+08:00", "*我們繼續親密互動*"), "2026-12-11T20:15:00+08:00",
+  "Intimacy without a player-authored time skip cannot jump several hours");
+assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T23:00:00+08:00", "我們繼續聊天"), "2026-12-11T20:05:00+08:00",
+  "Ordinary conversation is limited to five minutes per turn");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期四 00:30"), "星期四 00:30",
   "Weekday-only group clocks accept forward overnight progression");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:10"), "星期三 13:15",
