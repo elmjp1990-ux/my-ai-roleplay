@@ -292,7 +292,7 @@
   }
   async function shareWatermarkedMemoryPhoto(cached){
     try{const blob=await createPoyozzWatermarkedPhotoBlob(cached),file=new File([blob],'POYOZZ-memory.png',{type:'image/png'});
-      if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({title:'POYOZZ 回憶相片',text:'分享我的 POYOZZ 回憶',files:[file]});
+      if(navigator.share&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]}))await navigator.share({title:'POYOZZ 回憶相片',text:'分享我的 POYOZZ 回憶',files:[file]});
       else{const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='POYOZZ-memory.png';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('已下載加上 POYOZZ 標誌的分享圖片；此瀏覽器不支援直接分享圖片。');}
     }catch(error){if(error?.name!=='AbortError')toast('分享圖片失敗：'+(error.message||'請稍後再試。'));}
   }
