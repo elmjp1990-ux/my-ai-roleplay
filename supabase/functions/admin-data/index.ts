@@ -8,11 +8,11 @@ const corsHeaders = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
-const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit", "memberships", "automation"]);
+const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit", "memberships", "automation", "chats"]);
 const permissionFor: Record<string, string> = {
   dashboard: "dashboard.read", players: "players.read", characters: "characters.read",
   ai: "ai.read", wallet: "wallet.read", audit: "audit.read", memberships: "admin.memberships.read",
-  automation: "automation.read",
+  automation: "automation.read", chats: "chats.read",
 };
 
 Deno.serve(async (request: Request) => {
@@ -161,6 +161,29 @@ Deno.serve(async (request: Request) => {
         templates: templates.data ?? [],
         affection_frequency: affection.data ?? [],
         personality_frequency: personality.data ?? [],
+      });
+    }
+    if (action === "chats") {
+      const [sessions, turnEvents, failures] = await Promise.all([
+        admin.from("chat_sessions")
+          .select("id,user_id,character_id,character_name,status,chat_mode,created_at,updated_at,deleted_at")
+          .order("updated_at", { ascending: false }).limit(limit),
+        admin.from("chat_turn_events")
+          .select("event_id,turn_id,user_id,event_type,stage,error_code,retryable,attempt,duration_ms,http_status,created_at")
+          .order("created_at", { ascending: false }).limit(limit),
+        admin.from("roleplay_generation_failure_events")
+          .select("turn_id,user_id,failure_code,created_at")
+          .order("created_at", { ascending: false }).limit(limit),
+      ]);
+      if (sessions.error || turnEvents.error || failures.error) {
+        throw new Error("chat_diagnostics_query_failed");
+      }
+      // Do not expose message bodies or private conversation content in this view.
+      return json({
+        action,
+        sessions: sessions.data ?? [],
+        turn_events: turnEvents.data ?? [],
+        generation_failures: failures.data ?? [],
       });
     }
     return json({ error: "invalid_action" }, 400);
