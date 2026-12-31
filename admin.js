@@ -23,6 +23,7 @@
     {key:'automation.read',title:'自動化中心',description:'排程、角色訊息、任務佇列與執行紀錄。',symbol:'⟳'},
     {key:'ai.read',title:'AI 與成本',description:'模型用量、生成紀錄、Token 與成本追蹤。',symbol:'✧'},
     {key:'players.read',title:'玩家管理',description:'玩家帳號、狀態、回報與客服處理。',symbol:'♙'},
+    {key:'chats.read',title:'聊天室診斷',description:'聊天室狀態、回合錯誤與生成失敗事件，不顯示對話正文。',symbol:'☷'},
     {key:'characters.read',title:'角色管理',description:'角色內容、作者、審核與生成狀態。',symbol:'♧'},
     {key:'payments.read',title:'付款管理',description:'付款訂單、交易狀態與退款作業。',symbol:'◇'},
     {key:'wallet.read',title:'錢包與鑽石',description:'鑽石、銀幣、異動紀錄與對帳。',symbol:'◈'},
@@ -64,7 +65,7 @@
   const escapeHtml = value => String(value ?? '—').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const actionByPermission = {
     'dashboard.read':'dashboard','players.read':'players','characters.read':'characters',
-    'ai.read':'ai','wallet.read':'wallet','audit.read':'audit','admin.memberships.read':'memberships','automation.read':'automation'
+    'ai.read':'ai','wallet.read':'wallet','audit.read':'audit','admin.memberships.read':'memberships','automation.read':'automation','chats.read':'chats'
   };
   const tableState = new WeakMap();
   function renderDataset(container, rows, title) {
@@ -160,6 +161,11 @@
         renderDataset($('automationTemplates'),payload.templates,'automation-templates');
         renderDataset($('automationAffection'),payload.affection_frequency,'automation-affection');
         renderDataset($('automationPersonality'),payload.personality_frequency,'automation-personality');
+      } else if (action==='chats') {
+        $('dataPanel').innerHTML='<p class="muted">隱私保護：此模組只顯示聊天室中繼資料與錯誤事件，不讀取玩家與角色的對話正文。</p><h3>聊天室狀態（最近 50）</h3><div id="chatSessions"></div><h3 style="margin-top:22px">回合事件（最近 50）</h3><div id="chatTurnEvents"></div><h3 style="margin-top:22px">生成失敗事件（最近 50）</h3><div id="chatFailures"></div>';
+        renderDataset($('chatSessions'),payload.sessions,'chat-sessions');
+        renderDataset($('chatTurnEvents'),payload.turn_events,'chat-turn-events');
+        renderDataset($('chatFailures'),payload.generation_failures,'chat-generation-failures');
       } else {
         renderDataset($('dataPanel'),payload.rows,title);
       }
