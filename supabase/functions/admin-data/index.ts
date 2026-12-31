@@ -102,7 +102,7 @@ Deno.serve(async (request: Request) => {
       return json({ action, rows: data ?? [] });
     }
     if (action === "memberships") {
-      const [memberships, roles, assignments, users] = await Promise.all([
+      const [memberships, roles, assignments] = await Promise.all([
         admin.schema("admin_private").from("memberships")
           .select("user_id,role_key,is_active,valid_until,created_at,updated_at")
           .order("created_at", { ascending: false }).limit(limit),
@@ -110,13 +110,17 @@ Deno.serve(async (request: Request) => {
           .select("role_key,display_name,description,is_system").order("display_name"),
         admin.schema("admin_private").from("role_permissions")
           .select("role_key,permission_key").order("role_key"),
-        admin.schema("auth").from("users")
-          .select("id,email,created_at,last_sign_in_at").limit(500),
       ]);
-      if (memberships.error || roles.error || assignments.error || users.error) {
+      if (memberships.error || roles.error || assignments.error) {
         throw new Error("admin_memberships_query_failed");
       }
-      const userById = new Map((users.data ?? []).map((user: any) => [user.id, user]));
+      // The Auth schema is intentionally not exposed through PostgREST.
+      // Use the server-only Auth Admin API for email and sign-in metadata.
+      const { data: authUsers, error: authUsersError } = await admin.auth.admin.listUsers({
+        page: 1, perPage: 500,
+      });
+      if (authUsersError) throw new Error("admin_memberships_auth_lookup_failed");
+      const userById = new Map((authUsers.users ?? []).map((user: any) => [user.id, user]));
       const roleRows = roles.data ?? [];
       const permissionRows = assignments.data ?? [];
       const rows = (memberships.data ?? []).map((membership: any) => ({
