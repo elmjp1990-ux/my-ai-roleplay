@@ -40,10 +40,10 @@
     const allowed = new Set(permissions || []);
     const visible = modules.filter(item => allowed.has(item.key));
     $('adminNav').innerHTML = visible.map((item,index) =>
-      '<button class="nav-item'+(index===0?' active':'')+'" type="button" data-module="'+item.key+'"><span class="nav-symbol">'+item.symbol+'</span><span>'+item.title+'</span></button>'
+      '<button class="nav-item'+(index===0?' active':'')+'" type="button" data-module="'+item.key+'"'+(actionByPermission[item.key]?'':' disabled')+'><span class="nav-symbol">'+item.symbol+'</span><span>'+item.title+'</span></button>'
     ).join('');
     $('moduleGrid').innerHTML = visible.map(item =>
-      '<article class="module-card"><div class="module-top"><span class="module-symbol">'+item.symbol+'</span><span class="module-status">唯讀資料</span></div><h3>'+item.title+'</h3><p>'+item.description+'</p></article>'
+      '<article class="module-card"><div class="module-top"><span class="module-symbol">'+item.symbol+'</span><span class="module-status">'+(actionByPermission[item.key]?'資料已接通':'建置中')+'</span></div><h3>'+item.title+'</h3><p>'+item.description+'</p></article>'
     ).join('') || '<div class="module-card"><h3>目前沒有可顯示的管理模組</h3><p>請聯絡超級管理員確認授權。</p></div>';
     $('adminNav').querySelectorAll('[data-module]').forEach(button => button.addEventListener('click', () => {
       $('adminNav').querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item === button));
@@ -51,7 +51,7 @@
       $('pageHeading').textContent = selected?.title || '管理總覽';
       const target = $('moduleGrid').querySelectorAll('.module-card');
       target.forEach(card => card.classList.toggle('selected', card.querySelector('h3')?.textContent === selected?.title));
-      loadModule(button.dataset.module);
+      if (actionByPermission[button.dataset.module]) loadModule(button.dataset.module);
     }));
   }
 
