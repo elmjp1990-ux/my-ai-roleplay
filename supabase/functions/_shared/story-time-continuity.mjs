@@ -263,9 +263,9 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
       ? Math.min(playerDuration, 7 * 1440)
       : explicitDaySkip ? 36 * 60
       : completedEventAllowance > 0 ? completedEventAllowance : 5;
-    // Weekday-only clocks wrap modulo one week. A later weekday is not
-    // permission for an unexplained overnight jump: it is measured as elapsed
-    // minutes and bounded by the same event-aware policy as ISO story clocks.
+    // Same-weekday rollback is invalid. Other weekday changes are measured
+    // modulo one week, then bounded by the same event-aware policy as ISO clocks.
+    if (Math.floor(from / 1440) === Math.floor(to / 1440) && to < from) return current;
     const elapsed = (to - from + 7 * 1440) % (7 * 1440);
     if (elapsed <= 0) return current;
     if (elapsed <= maxAdvance) return proposed;
