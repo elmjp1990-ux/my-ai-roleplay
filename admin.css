@@ -10,3 +10,14 @@
 #dataTitle{scroll-margin-top:105px}
 .ai-cost-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:720px){.ai-cost-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Admin workspace tabs: keep one focused data workspace visible. */
+.module-tabs{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:5px 2px 12px;margin-bottom:4px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.module-tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:39px;padding:0 14px;border:1px solid transparent;border-radius:11px;background:transparent;color:#766d62;font-size:11px;font-weight:650;white-space:nowrap}
+.module-tab>span{color:#a18358;font-size:15px}
+.module-tab:hover{background:#f2eadf;color:#765a35}
+.module-tab.selected,.module-tab[aria-selected="true"]{background:#fff;border-color:#dfcfb6;color:#765a35;box-shadow:0 4px 14px #57442b0b}
+.module-tab.disabled{opacity:.4;cursor:not-allowed}
+#dataPanel{margin-top:12px}
+#dataTitle{scroll-margin-top:105px}
+@media(max-width:720px){.module-tabs{margin-right:-16px;padding-right:16px}.module-tab{min-height:36px;padding:0 11px;font-size:10px}}
