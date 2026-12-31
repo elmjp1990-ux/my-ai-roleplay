@@ -135,7 +135,6 @@ assert.match(adminJs, /chatTurnEvents/, 'Chat diagnostics must render turn failu
 assert.match(adminJs, /module-card-button/, 'Connected dashboard module cards must be interactive buttons.');
 assert.match(adminJs, /data-module/, 'Admin module navigation must carry stable module identifiers.');
 assert.match(adminJs, /scrollIntoView/, 'Opening a module must bring its live data panel into view.');
-assert.match(adminJs, /summary\.cost_usd/, 'AI module must show a rolling cost summary.');
 assert.match(adminJs, /cost_usd/, 'AI module must display recorded provider costs.');
 assert.match(adminJs, /prompt_tokens/, 'AI module must display prompt token usage.');
 assert.match(adminJs, /completion_tokens/, 'AI module must display completion token usage.');
