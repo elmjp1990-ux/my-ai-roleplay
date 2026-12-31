@@ -3,7 +3,7 @@
 create or replace function public.admin_get_my_context()
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = pg_catalog, admin_private
 as $$
