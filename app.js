@@ -11742,7 +11742,7 @@ async function openCharacterShareChooser(character,url){
     const blob=await createCharacterShareCard(character,'hero',url);
     const previewUrl=URL.createObjectURL(blob);
     const shareUrl='https://my-ai-roleplay.vercel.app/?utm_source=chatgpt.com#detail/'+encodeURIComponent(character.id);
-    const shareText='我在 POYOZZ 遇見了「'+(character.name||'一個角色')+'」！\\n\\nPOYOZZ｜遇見你的心動角色 '+shareUrl;
+    const shareText=['我在 POYOZZ 遇見了「'+(character.name||'一個角色')+'」！','','POYOZZ｜遇見你的心動角色 '+shareUrl].join('\n');
     showDialog('分享角色',`
       <div style="max-width:420px;margin:0 auto;text-align:center">
         <img src="${previewUrl}" alt="角色大圖分享預覽" style="display:block;width:100%;max-height:65vh;object-fit:contain;border-radius:14px">
