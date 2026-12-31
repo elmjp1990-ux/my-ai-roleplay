@@ -35,6 +35,20 @@ begin
     raise exception 'Unknown user must not receive permissions';
   end if;
 
+  if admin_private.has_permission(v_admin_id, 'unknown.permission') then
+    raise exception 'Even super admins must not receive unknown permission keys';
+  end if;
+
+  if not has_function_privilege('authenticated', 'public.admin_get_my_context()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.admin_get_my_context()', 'EXECUTE') then
+    raise exception 'Admin context RPC must be callable only by authenticated users';
+  end if;
+
+  if not has_function_privilege('authenticated', 'public.admin_has_my_permission(text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.admin_has_my_permission(text)', 'EXECUTE') then
+    raise exception 'Self permission RPC must be callable only by authenticated users';
+  end if;
+
   if exists (
     select 1 from admin_private.role_permissions
     where role_key = 'support_admin' and permission_key = 'wallet.adjust'
