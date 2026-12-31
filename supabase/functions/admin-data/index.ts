@@ -8,11 +8,11 @@ const corsHeaders = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
-const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit", "memberships", "automation", "chats"]);
+const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit", "memberships", "automation", "chats", "payments", "content", "assets", "system"]);
 const permissionFor: Record<string, string> = {
   dashboard: "dashboard.read", players: "players.read", characters: "characters.read",
   ai: "ai.read", wallet: "wallet.read", audit: "audit.read", memberships: "admin.memberships.read",
-  automation: "automation.read", chats: "chats.read",
+  automation: "automation.read", chats: "chats.read", payments: "payments.read", content: "content.read", assets: "assets.read", system: "system.read",
 };
 
 Deno.serve(async (request: Request) => {
@@ -199,6 +199,49 @@ Deno.serve(async (request: Request) => {
         affection_frequency: affection.data ?? [],
         personality_frequency: personality.data ?? [],
       });
+    }
+    if (action === "payments") {
+      const [requests, settings] = await Promise.all([
+        admin.from("diamond_test_purchase_requests")
+          .select("request_id,user_id,package_code,price_twd,base_diamonds,bonus_diamonds,created_at")
+          .order("created_at", { ascending: false }).limit(limit),
+        admin.from("diamond_test_purchase_settings").select("singleton,enabled,updated_at"),
+      ]);
+      if (requests.error || settings.error) throw new Error("payments_test_data_query_failed");
+      return json({ action, test_purchase_requests: requests.data ?? [], test_settings: settings.data ?? [] });
+    }
+    if (action === "content") {
+      const [events, templates] = await Promise.all([
+        admin.from("proactive_message_event_catalog")
+          .select("event_key,display_name,recurrence,month_number,day_number,is_enabled,selection_policy,updated_at")
+          .order("month_number", { ascending: true }).order("day_number", { ascending: true }),
+        admin.from("proactive_message_event_templates")
+          .select("id,event_key,template_key,message_text,tone_tags,affection_min,affection_max,active,updated_at")
+          .order("event_key", { ascending: true }).limit(500),
+      ]);
+      if (events.error || templates.error) throw new Error("content_query_failed");
+      return json({ action, event_catalog: events.data ?? [], message_templates: templates.data ?? [] });
+    }
+    if (action === "assets") {
+      const [characterJobs, chatJobs] = await Promise.all([
+        admin.from("character_asset_cleanup_jobs")
+          .select("id,bucket_id,object_path,owner_id,character_id,status,attempts,available_at,claimed_at,completed_at,last_error,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(limit),
+        admin.from("chat_storage_deletion_jobs")
+          .select("id,deletion_job_id,bucket_id,object_path,resource_type,resource_id,owner_id,status,attempt_count,next_attempt_at,lease_until,last_error_code,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(limit),
+      ]);
+      if (characterJobs.error || chatJobs.error) throw new Error("assets_queue_query_failed");
+      return json({ action, character_cleanup_jobs: characterJobs.data ?? [], chat_storage_jobs: chatJobs.data ?? [] });
+    }
+    if (action === "system") {
+      const [checkin, purchase, deletion] = await Promise.all([
+        admin.from("daily_checkin_settings").select("id,reward_silver,enabled,updated_at"),
+        admin.from("diamond_test_purchase_settings").select("singleton,enabled,updated_at"),
+        admin.from("account_deletion_settings").select("singleton,grace_period,updated_at"),
+      ]);
+      if (checkin.error || purchase.error || deletion.error) throw new Error("system_settings_query_failed");
+      return json({ action, daily_checkin: checkin.data ?? [], test_purchase: purchase.data ?? [], account_deletion: deletion.data ?? [] });
     }
     if (action === "chats") {
       const [sessions, turnEvents, failures] = await Promise.all([
