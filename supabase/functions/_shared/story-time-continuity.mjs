@@ -201,16 +201,33 @@ function explicitPlayerDateAnchor(current, proposed, playerMessage) {
   return parseTimestamp(anchored) === null ? "" : anchored;
 }
 
-export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, _playerMessage = "", _assistantReply = "", _phoneStatusText = "") {
+export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "", phoneStatusText = "") {
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
-  // AI controls elapsed story time. The backend only rejects rollback and never
-  // invents a fixed five-minute advance or caps a valid forward jump.
   if (!current) return proposed;
   if (!proposed || proposed === current) return current;
   const currentMs = parseTimestamp(current);
   const proposedMs = parseTimestamp(proposed);
-  if (currentMs !== null && proposedMs !== null) return proposedMs >= currentMs ? proposed : current;
+  if (currentMs !== null && proposedMs !== null) {
+    const elapsed = Math.round((proposedMs - currentMs) / 60000);
+    if (elapsed <= 0) return current;
+
+    // A long duration is authorized by the player's explicit time instruction,
+    // not by the model narrating its own invented time skip.
+    const playerDuration = explicitDurationMinutes(String(playerMessage || "").normalize("NFKC"));
+    const evidence = storyTimeEvidence(playerMessage, assistantReply, phoneStatusText);
+    const intimacyOrContinuousAction = /(?:做愛|性行為|親密|接吻|擁抱|撫摸|洗澡|淋浴|泡澡|躺在床上|躺床)/u.test(evidence);
+    const completedEventAllowance = inferredEventMinimumMinutes(evidence);
+    const maxAdvance = playerDuration > 0
+      ? Math.min(playerDuration, 7 * 1440)
+      : completedEventAllowance > 0
+        ? completedEventAllowance
+        : intimacyOrContinuousAction ? 15 : 5;
+
+    if (elapsed <= maxAdvance) return proposed;
+    // Keep the clock moving modestly rather than accepting a fabricated jump.
+    return addMinutesPreservingOffset(current, maxAdvance) || current;
+  }
 
   // Group sessions may persist weekday + HH:mm rather than an ISO timestamp.
   const weekdayClock = (value) => {
