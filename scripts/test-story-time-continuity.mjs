@@ -15,6 +15,8 @@ assert.equal(resolveStoryTimeContinuity(current, "2027-01-27T18:05:00+08:00", "�
   "An explicit player-authored duration is allowed, but an oversized model jump is clamped");
 assert.equal(resolveStoryTimeContinuity(current, "2026-12-12T01:00:00+08:00", "*我們繼續親密互動*"), "2026-12-11T20:15:00+08:00",
   "Intimacy without a player-authored time skip cannot jump several hours");
+assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T22:00:00+08:00", "我們繼續聊天", "過了兩小時，兩人仍坐在沙發上"), "2026-12-11T20:05:00+08:00",
+  "AI-generated narration cannot authorize its own explicit two-hour time skip");
 assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T23:00:00+08:00", "我們繼續聊天"), "2026-12-11T20:05:00+08:00",
   "Ordinary conversation is limited to five minutes per turn");
 assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T20:30:00+08:00", "我洗了個澡，然後出來，看到你還在沙發上"), "2026-12-11T20:30:00+08:00",
@@ -31,6 +33,8 @@ assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:45", "�
   "Weekday-only group clocks allow a completed shower its estimated duration");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 15:15", "我們明確等了兩小時"), "星期三 15:15",
   "Weekday-only group clocks honor explicit player-authored durations");
+assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 15:15", "我們繼續聊天", "過了兩小時，大家仍在餐桌旁"), "星期三 13:20",
+  "Group AI-generated narration cannot authorize its own explicit two-hour time skip");
 assert.equal(resolveStoryTimeContinuity("星期三 23:55", "星期四 00:10", "我們繼續聊天"), "星期四 00:00",
   "Weekday-only group clocks can cross midnight by a small realistic interval");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:10"), "星期三 13:15",
