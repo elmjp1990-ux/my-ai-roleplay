@@ -46,8 +46,9 @@ function explicitDurationMinutes(text) {
 
 function inferredEventMinimumMinutes(text) {
   const source = String(text || "").normalize("NFKC");
-  const explicit = explicitDurationMinutes(source);
-  if (explicit) return Math.min(explicit, 7 * 1440);
+  // Explicit duration is intentionally handled only from playerMessage in the
+  // resolver. Generated narration and phone metadata must never authorize a
+  // long time skip by claiming that hours have passed.
   // A completed physical action may consume meaningful time, but a mere
   // mention or a conversation about doing it must not consume the full block.
   if (/(?:洗完澡|洗了個澡|洗了澡|洗澡出來|淋浴後|泡完澡|泡了澡)/u.test(source)) return 30;
