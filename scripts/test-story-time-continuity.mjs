@@ -25,8 +25,14 @@ assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T20:40:00+08:00", "�
   "A scenic pause advances by a modest scene-sized interval");
 assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T20:40:00+08:00", "我們只是聊到洗澡這件事"), "2026-12-11T20:05:00+08:00",
   "Mentioning an action without completing it does not grant the action duration");
-assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期四 00:30"), "星期四 00:30",
-  "Weekday-only group clocks accept forward overnight progression");
+assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期四 00:30"), "星期三 13:20",
+  "Weekday-only group clocks clamp unexplained overnight jumps to five minutes");
+assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:45", "我洗了個澡，然後出來"), "星期三 13:45",
+  "Weekday-only group clocks allow a completed shower its estimated duration");
+assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 15:15", "我們明確等了兩小時"), "星期三 15:15",
+  "Weekday-only group clocks honor explicit player-authored durations");
+assert.equal(resolveStoryTimeContinuity("星期三 23:55", "星期四 00:10", "我們繼續聊天"), "星期四 00:00",
+  "Weekday-only group clocks can cross midnight by a small realistic interval");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:10"), "星期三 13:15",
   "Weekday-only group clocks reject backward movement");
 assert.equal(resolveStoryTimeContinuity("", current), current,
