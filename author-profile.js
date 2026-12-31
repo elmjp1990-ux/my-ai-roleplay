@@ -85,7 +85,7 @@
                 <div class="row">
                   ${currentUser()?.uid !== a.uid ? `<button data-action="follow"
                     data-id="${e(a.uid)}">${following ? '已追蹤' : '追蹤'}</button>` : ''}
-                  <button data-action="share" data-kind="author" data-id="${e(a.uid)}"><span class="share-action-glyph" aria-hidden="true">⋯&lt;</span> 分享</button>
+                  <button data-action="share" data-kind="author" data-id="${e(a.uid)}"><svg class="poyozz-share-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg> 分享</button>
                 </div>
               </div>
             </section>
