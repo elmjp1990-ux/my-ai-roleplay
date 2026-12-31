@@ -129,6 +129,10 @@ assert.match(adminJs, /admin-data-toolbar/, 'Admin data modules must use the sea
 assert.match(adminJs, /admin-pager/, 'Admin data modules must use pagination controls.');
 assert.match(adminJs, /admin-export/, 'Admin data tables must provide CSV export.');
 assert.match(adminJs, /automationJobs/, 'Automation module must render the live job queue.');
+assert.match(adminJs, /chats\.read/, 'Admin console must expose the privacy-scoped chat diagnostics module.');
+assert.match(adminJs, /chatSessions/, 'Chat diagnostics must render session metadata.');
+assert.match(adminJs, /chatTurnEvents/, 'Chat diagnostics must render turn failure events.');
+
 
 const memoryAlbumSource = fs.readFileSync(path.join(root, 'memory-album.js'), 'utf8');
 const memoryPhotoCaptureSource = fs.readFileSync(path.join(root, 'memory-photo-capture.js'), 'utf8');
