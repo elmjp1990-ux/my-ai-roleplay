@@ -144,6 +144,16 @@
     });
     render();
   }
+  function renderTabbedDatasets(container, sections) {
+    container.innerHTML = '<div class="inner-tabs" role="tablist" aria-label="資料分類">' + sections.map((section,index) => '<button class="inner-tab'+(index===0?' active':'')+'" type="button" role="tab" aria-selected="'+(index===0?'true':'false')+'" data-tab-index="'+index+'">'+section.label+'</button>').join('') + '</div><div class="inner-tab-panels">'+sections.map((section,index) => '<section class="inner-tab-panel" role="tabpanel"'+(index===0?'':' hidden')+'></section>').join('')+'</div>';
+    const panels = container.querySelectorAll('.inner-tab-panel');
+    sections.forEach((section,index) => renderDataset(panels[index],section.rows,section.name));
+    container.querySelectorAll('.inner-tab').forEach(button => button.addEventListener('click',() => {
+      const selected = Number(button.dataset.tabIndex);
+      container.querySelectorAll('.inner-tab').forEach((tab,i) => { const active=i===selected; tab.classList.toggle('active',active); tab.setAttribute('aria-selected',active?'true':'false'); });
+      panels.forEach((panel,i) => { panel.hidden=i!==selected; });
+    }));
+  }
   async function loadModule(permissionKey) {
     const action = actionByPermission[permissionKey] || 'dashboard';
     const title = modules.find(item=>item.key===permissionKey)?.title || '管理總覽';
@@ -175,39 +185,26 @@
         $('dataPanel').innerHTML='<div class="summary-grid ai-cost-grid">'+stats.map(([label,value,note])=>'<article class="summary-card glass"><span class="summary-label">'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(note)+'</small></article>').join('')+'</div><h3 style="margin:22px 0 12px">最近 50 筆 AI 生成紀錄</h3><p class="muted">每筆紀錄包含模型、供應商、輸入／輸出 Token、成本及失敗原因。成本來源為 AI 診斷紀錄中的 usage.cost；未回報成本的紀錄不會自行估算。</p><div id="aiGenerationRows"></div>';
         renderDataset($('aiGenerationRows'),payload.rows,'ai-generations');
       } else if (action==='payments') {
-        $('dataPanel').innerHTML='<p class="muted">此區目前顯示 TEST 測試購買請求與測試開關，尚未代表已接通 PAYUNI、藍新或其他金流商家的正式訂單。</p><h3>測試購買請求（最近 50）</h3><div id="paymentTestRequests"></div><h3 style="margin-top:22px">測試購買設定</h3><div id="paymentTestSettings"></div>';
-        renderDataset($('paymentTestRequests'),payload.test_purchase_requests,'payment-test-requests');
-        renderDataset($('paymentTestSettings'),payload.test_settings,'payment-test-settings');
+        $('dataPanel').innerHTML='<p class="muted">此區目前顯示 TEST 測試購買請求與測試開關，尚未代表已接通 PAYUNI、藍新或其他金流商家的正式訂單。</p><div id="paymentTabs"></div>';
+        renderTabbedDatasets($('paymentTabs'),[{label:'測試購買請求',rows:payload.test_purchase_requests,name:'payment-test-requests'},{label:'測試購買設定',rows:payload.test_settings,name:'payment-test-settings'}]);
       } else if (action==='content') {
-        $('dataPanel').innerHTML='<p class="muted">目前顯示已建立的事件目錄與主動訊息範本；公告、活動頁及全站推播編輯器尚未接通。</p><h3>事件目錄</h3><div id="contentEventCatalog"></div><h3 style="margin-top:22px">訊息範本（最多 500）</h3><div id="contentMessageTemplates"></div>';
-        renderDataset($('contentEventCatalog'),payload.event_catalog,'content-event-catalog');
-        renderDataset($('contentMessageTemplates'),payload.message_templates,'content-message-templates');
+        $('dataPanel').innerHTML='<p class="muted">目前顯示已建立的事件目錄與主動訊息範本；公告、活動頁及全站推播編輯器尚未接通。</p><div id="contentTabs"></div>';
+        renderTabbedDatasets($('contentTabs'),[{label:'事件目錄',rows:payload.event_catalog,name:'content-event-catalog'},{label:'訊息範本',rows:payload.message_templates,name:'content-message-templates'}]);
       } else if (action==='assets') {
-        $('dataPanel').innerHTML='<p class="muted">目前顯示素材清理與聊天儲存刪除佇列，不會列出或公開玩家的私有圖片網址。</p><h3>角色素材清理任務</h3><div id="assetCharacterJobs"></div><h3 style="margin-top:22px">聊天儲存刪除任務</h3><div id="assetChatJobs"></div>';
-        renderDataset($('assetCharacterJobs'),payload.character_cleanup_jobs,'asset-character-cleanup');
-        renderDataset($('assetChatJobs'),payload.chat_storage_jobs,'asset-chat-storage');
+        $('dataPanel').innerHTML='<p class="muted">目前顯示素材清理與聊天儲存刪除佇列，不會列出或公開玩家的私有圖片網址。</p><div id="assetTabs"></div>';
+        renderTabbedDatasets($('assetTabs'),[{label:'角色素材清理',rows:payload.character_cleanup_jobs,name:'asset-character-cleanup'},{label:'聊天儲存刪除',rows:payload.chat_storage_jobs,name:'asset-chat-storage'}]);
       } else if (action==='system') {
-        $('dataPanel').innerHTML='<p class="muted">系統設定目前為唯讀檢視；尚未開放直接修改服務設定或功能開關。</p><h3>每日簽到設定</h3><div id="systemCheckin"></div><h3 style="margin-top:22px">測試購買設定</h3><div id="systemPurchase"></div><h3 style="margin-top:22px">帳號刪除保護設定</h3><div id="systemDeletion"></div>';
-        renderDataset($('systemCheckin'),payload.daily_checkin,'system-daily-checkin');
-        renderDataset($('systemPurchase'),payload.test_purchase,'system-test-purchase');
-        renderDataset($('systemDeletion'),payload.account_deletion,'system-account-deletion');
+        $('dataPanel').innerHTML='<p class="muted">系統設定目前為唯讀檢視；尚未開放直接修改服務設定或功能開關。</p><div id="systemTabs"></div>';
+        renderTabbedDatasets($('systemTabs'),[{label:'每日簽到',rows:payload.daily_checkin,name:'system-daily-checkin'},{label:'測試購買',rows:payload.test_purchase,name:'system-test-purchase'},{label:'帳號刪除保護',rows:payload.account_deletion,name:'system-account-deletion'}]);
       } else if (action==='wallet') {
-        $('dataPanel').innerHTML='<h3>錢包帳戶（最近 50）</h3><div id="walletAccounts"></div><h3 style="margin-top:22px">鑽石／銀幣異動（最近 50）</h3><div id="walletTransactions"></div><h3 style="margin-top:22px">測試購買請求</h3><div id="walletTestRequests"></div>';
-        renderDataset($('walletAccounts'),payload.accounts,'wallet-accounts');
-        renderDataset($('walletTransactions'),payload.transactions,'wallet-transactions');
-        renderDataset($('walletTestRequests'),payload.test_requests,'wallet-test-requests');
+        $('dataPanel').innerHTML='<div id="walletTabs"></div>';
+        renderTabbedDatasets($('walletTabs'),[{label:'錢包帳戶',rows:payload.accounts,name:'wallet-accounts'},{label:'鑽石／銀幣異動',rows:payload.transactions,name:'wallet-transactions'},{label:'測試購買請求',rows:payload.test_requests,name:'wallet-test-requests'}]);
       } else if (action==='automation') {
-        $('dataPanel').innerHTML='<h3>主動訊息任務佇列（最近 50）</h3><div id="automationJobs"></div><h3 style="margin-top:22px">事件目錄</h3><div id="automationEvents"></div><h3 style="margin-top:22px">事件訊息範本</h3><div id="automationTemplates"></div><h3 style="margin-top:22px">好感度頻率設定</h3><div id="automationAffection"></div><h3 style="margin-top:22px">人格特質頻率設定</h3><div id="automationPersonality"></div>';
-        renderDataset($('automationJobs'),payload.jobs,'automation-jobs');
-        renderDataset($('automationEvents'),payload.events,'automation-events');
-        renderDataset($('automationTemplates'),payload.templates,'automation-templates');
-        renderDataset($('automationAffection'),payload.affection_frequency,'automation-affection');
-        renderDataset($('automationPersonality'),payload.personality_frequency,'automation-personality');
+        $('dataPanel').innerHTML='<div id="automationTabs"></div>';
+        renderTabbedDatasets($('automationTabs'),[{label:'任務佇列',rows:payload.jobs,name:'automation-jobs'},{label:'事件目錄',rows:payload.events,name:'automation-events'},{label:'訊息範本',rows:payload.templates,name:'automation-templates'},{label:'好感度頻率',rows:payload.affection_frequency,name:'automation-affection'},{label:'人格頻率',rows:payload.personality_frequency,name:'automation-personality'}]);
       } else if (action==='chats') {
-        $('dataPanel').innerHTML='<p class="muted">隱私保護：此模組只顯示聊天室中繼資料與錯誤事件，不讀取玩家與角色的對話正文。</p><h3>聊天室狀態（最近 50）</h3><div id="chatSessions"></div><h3 style="margin-top:22px">回合事件（最近 50）</h3><div id="chatTurnEvents"></div><h3 style="margin-top:22px">生成失敗事件（最近 50）</h3><div id="chatFailures"></div>';
-        renderDataset($('chatSessions'),payload.sessions,'chat-sessions');
-        renderDataset($('chatTurnEvents'),payload.turn_events,'chat-turn-events');
-        renderDataset($('chatFailures'),payload.generation_failures,'chat-generation-failures');
+        $('dataPanel').innerHTML='<p class="muted">隱私保護：此模組只顯示聊天室中繼資料與錯誤事件，不讀取玩家與角色的對話正文。</p><div id="chatTabs"></div>';
+        renderTabbedDatasets($('chatTabs'),[{label:'聊天室狀態',rows:payload.sessions,name:'chat-sessions'},{label:'回合事件',rows:payload.turn_events,name:'chat-turn-events'},{label:'生成失敗',rows:payload.generation_failures,name:'chat-generation-failures'}]);
       } else {
         renderDataset($('dataPanel'),payload.rows,title);
       }
