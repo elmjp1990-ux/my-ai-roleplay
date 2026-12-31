@@ -11698,22 +11698,14 @@ function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
 }
 function beginCharacterShareTaskTracking(){
   const uid=state.account?.uid,client=window.mySupabase;
-  if(!uid||!client||uid==='demo-local-account'||state.account?.accountDeletionPending)return async()=>{};
-  let hiddenAt=0,externalReturn=false,resolveExternalReturn;
+  if(!uid||!client||uid==='demo-local-account'||state.account?.accountDeletionPending)return ()=>{};
+  let hiddenAt=0,externalReturn=false,resolveExternalReturn,settled=false,timeoutId=0;
   const externalReturnSignal=new Promise(resolve=>{resolveExternalReturn=resolve;});
-  const onVisibilityChange=()=>{
-    if(document.visibilityState==='hidden')hiddenAt=Date.now();
-    else if(hiddenAt){
-      const awayDuration=Date.now()-hiddenAt;hiddenAt=0;
-      if(awayDuration>=1500){externalReturn=true;resolveExternalReturn(true);}
-    }
-  };
-  document.addEventListener('visibilitychange',onVisibilityChange);
-  return async(shareResolved)=>{
-    if(!shareResolved){document.removeEventListener('visibilitychange',onVisibilityChange);return;}
-    if(!externalReturn)await Promise.race([externalReturnSignal,new Promise(resolve=>setTimeout(resolve,5*60*1000))]);
+  const cleanup=()=>{
     document.removeEventListener('visibilitychange',onVisibilityChange);
-    if(!externalReturn)return;
+    if(timeoutId)clearTimeout(timeoutId);
+  };
+  const recordShare=async()=>{
     try{
       const {data,error}=await client.rpc('record_heartbeat_daily_share',{p_platform:'system_share'});
       if(error)throw error;
@@ -11722,6 +11714,25 @@ function beginCharacterShareTaskTracking(){
       if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
       if(result?.status!=='already_recorded')toast('已完成分享，可領取今日銀幣獎勵！');
     }catch(error){console.error('系統分享任務紀錄失敗：',error);toast(error?.message||'分享紀錄失敗，請稍後再試。');}
+  };
+  const onVisibilityChange=()=>{
+    if(document.visibilityState==='hidden')hiddenAt=Date.now();
+    else if(hiddenAt){
+      const awayDuration=Date.now()-hiddenAt;hiddenAt=0;
+      if(awayDuration>=1500){externalReturn=true;resolveExternalReturn(true);}
+    }
+  };
+  document.addEventListener('visibilitychange',onVisibilityChange);
+  return shareResolved=>{
+    if(!shareResolved){settled=true;cleanup();return;}
+    const finish=()=>{
+      if(settled)return;
+      settled=true;cleanup();
+      if(externalReturn)void recordShare();
+    };
+    if(externalReturn){finish();return;}
+    timeoutId=setTimeout(finish,5*60*1000);
+    externalReturnSignal.then(finish);
   };
 }
 
@@ -11743,7 +11754,7 @@ async function openCharacterShareChooser(character,url){
         if(navigator.share){
           const finishTracking=beginCharacterShareTaskTracking();let shared=false;
           try{await navigator.share({title:character.name||'POYOZZ 角色',text,url});shared=true;}
-          finally{await finishTracking(shared);}
+          finally{finishTracking(shared);}
         }else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);toast('角色分享文字已複製。');}
         else throw new Error('此瀏覽器不支援分享或複製。');
       }else{
