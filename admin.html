@@ -90,7 +90,7 @@
             <div>
               <p class="eyebrow">OVERVIEW</p>
               <h2>歡迎回到管理中心</h2>
-              <p class="muted">管理權限已由伺服器確認。點選下方已接通的管理模組卡片，或使用左側功能列，即可開啟該模組的即時資料；資料區會自動捲動至畫面。</p>
+              <p class="muted">管理權限已由伺服器確認。使用上方頁籤切換管理模組；畫面一次只呈現目前選取的模組資料。</p>
             </div>
             <div class="secure-chip"><span>✓</span> 身分驗證成功</div>
           </section>
@@ -117,10 +117,10 @@
           </section>
 
           <section class="section-heading">
-            <div><p class="eyebrow">MODULES</p><h2>管理功能</h2></div>
+            <div><p class="eyebrow">MODULES</p><h2>管理功能頁籤</h2></div>
             <span class="section-note">依目前帳號權限顯示</span>
           </section>
-          <section id="moduleGrid" class="module-grid"></section>
+          <section id="moduleGrid" class="module-tabs" role="tablist" aria-label="管理模組"></section>
           <section class="section-heading"><div><p class="eyebrow">LIVE DATA</p><h2 id="dataTitle">管理總覽即時數據</h2></div><span id="dataStatus" class="section-note">載入中…</span></section>
           <section id="dataPanel" class="glass" style="padding:18px;border-radius:16px;overflow:auto;min-height:120px"><p class="muted">正在安全讀取 TEST 資料…</p></section>
 
