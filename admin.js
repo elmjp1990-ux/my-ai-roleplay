@@ -64,7 +64,7 @@
   const escapeHtml = value => String(value ?? '—').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const actionByPermission = {
     'dashboard.read':'dashboard','players.read':'players','characters.read':'characters',
-    'ai.read':'ai','wallet.read':'wallet','payments.read':'wallet','audit.read':'audit'
+    'ai.read':'ai','wallet.read':'wallet','audit.read':'audit','admin.memberships.read':'memberships'
   };
   const tableState = new WeakMap();
   function renderDataset(container, rows, title) {
