@@ -64,7 +64,7 @@
   const escapeHtml = value => String(value ?? '—').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const actionByPermission = {
     'dashboard.read':'dashboard','players.read':'players','characters.read':'characters',
-    'ai.read':'ai','wallet.read':'wallet','audit.read':'audit','admin.memberships.read':'memberships'
+    'ai.read':'ai','wallet.read':'wallet','audit.read':'audit','admin.memberships.read':'memberships','automation.read':'automation'
   };
   const tableState = new WeakMap();
   function renderDataset(container, rows, title) {
@@ -153,6 +153,13 @@
         renderDataset($('walletAccounts'),payload.accounts,'wallet-accounts');
         renderDataset($('walletTransactions'),payload.transactions,'wallet-transactions');
         renderDataset($('walletTestRequests'),payload.test_requests,'wallet-test-requests');
+      } else if (action==='automation') {
+        $('dataPanel').innerHTML='<h3>主動訊息任務佇列（最近 50）</h3><div id="automationJobs"></div><h3 style="margin-top:22px">事件目錄</h3><div id="automationEvents"></div><h3 style="margin-top:22px">事件訊息範本</h3><div id="automationTemplates"></div><h3 style="margin-top:22px">好感度頻率設定</h3><div id="automationAffection"></div><h3 style="margin-top:22px">人格特質頻率設定</h3><div id="automationPersonality"></div>';
+        renderDataset($('automationJobs'),payload.jobs,'automation-jobs');
+        renderDataset($('automationEvents'),payload.events,'automation-events');
+        renderDataset($('automationTemplates'),payload.templates,'automation-templates');
+        renderDataset($('automationAffection'),payload.affection_frequency,'automation-affection');
+        renderDataset($('automationPersonality'),payload.personality_frequency,'automation-personality');
       } else {
         renderDataset($('dataPanel'),payload.rows,title);
       }
