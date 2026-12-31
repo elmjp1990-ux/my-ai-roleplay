@@ -184,7 +184,9 @@
       } else {
         renderDataset($('dataPanel'),payload.rows,title);
       }
-      $('dataStatus').textContent='已載入 · '+(payload.rows?.length ?? payload.accounts?.length ?? payload.sessions?.length ?? '統計完成');
+      $('dataStatus').textContent = action === 'ai'
+        ? '近 14 日 '+Number(payload.summary?.generation_count || 0).toLocaleString()+' 筆 · 顯示最近 '+(payload.rows?.length || 0)+' 筆'
+        : '已載入 · '+(payload.rows?.length ?? payload.accounts?.length ?? payload.sessions?.length ?? '統計完成');
     } catch(error) {
       $('dataPanel').innerHTML='<p style="color:#a44b42">'+escapeHtml(error?.message||'讀取失敗')+'</p><p class="muted">不會在前端繞過權限或直接讀取受保護資料。</p>';
       $('dataStatus').textContent='讀取失敗';
