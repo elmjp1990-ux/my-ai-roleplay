@@ -214,12 +214,15 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
 
     // A long duration is authorized by the player's explicit time instruction,
     // not by the model narrating its own invented time skip.
-    const playerDuration = explicitDurationMinutes(String(playerMessage || "").normalize("NFKC"));
+    const playerText = String(playerMessage || "").normalize("NFKC");
+    const playerDuration = explicitDurationMinutes(playerText);
+    const explicitDaySkip = /(?:隔天|隔日|第二天|翌日|明天|明早|下週|下周)/u.test(playerText);
     const evidence = storyTimeEvidence(playerMessage, assistantReply, phoneStatusText);
     const intimacyOrContinuousAction = /(?:做愛|性行為|親密|接吻|擁抱|撫摸|洗澡|淋浴|泡澡|躺在床上|躺床)/u.test(evidence);
     const completedEventAllowance = inferredEventMinimumMinutes(evidence);
     const maxAdvance = playerDuration > 0
       ? Math.min(playerDuration, 7 * 1440)
+      : explicitDaySkip ? 36 * 60
       : completedEventAllowance > 0
         ? completedEventAllowance
         : intimacyOrContinuousAction ? 15 : 5;
