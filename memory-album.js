@@ -251,7 +251,7 @@
     if(button.dataset.action==='memory-photo-download-all')void downloadCompressedMemoryPhoto(cached);
     else if(button.dataset.action==='memory-photo-share-all')void shareWatermarkedMemoryPhoto(cached);
     else{
-      const viewer=document.createElement('div');viewer.className='memory-viewer';viewer.innerHTML='<img src="'+e(cached.url)+'" alt="回憶相片"><div class="memory-viewer-controls visible"><button type="button" data-all-viewer-download aria-label="下載回憶相片" title="下載">⬇</button><button type="button" data-all-viewer-share aria-label="分享回憶相片" title="分享並加上 POYOZZ 標誌">↗</button><button type="button" data-all-viewer-close aria-label="關閉">✕</button></div>';
+      const viewer=document.createElement('div');viewer.className='memory-viewer';viewer.innerHTML='<img src="'+e(cached.url)+'" alt="回憶相片"><div class="memory-viewer-controls visible"><button type="button" data-all-viewer-download aria-label="下載回憶相片" title="下載">⬇</button><button type="button" data-all-viewer-share aria-label="分享回憶相片" title="分享並加上 POYOZZ 標誌">⋯&lt;</button><button type="button" data-all-viewer-close aria-label="關閉">✕</button></div>';
       viewer.querySelector('[data-all-viewer-close]').addEventListener('click',()=>viewer.remove());
       viewer.querySelector('[data-all-viewer-download]').addEventListener('click',()=>downloadCompressedMemoryPhoto(cached));
       viewer.querySelector('[data-all-viewer-share]').addEventListener('click',()=>shareWatermarkedMemoryPhoto(cached));
