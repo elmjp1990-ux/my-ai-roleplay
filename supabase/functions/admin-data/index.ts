@@ -80,11 +80,48 @@ Deno.serve(async (request: Request) => {
       return json({ action, rows: data ?? [] });
     }
     if (action === "ai") {
-      const { data, error } = await admin.from("ai_generation_diagnostics")
-        .select("id,generation_type,status,model,provider,http_status,finish_reason,failure_stage,failure_code,usage,created_at")
-        .order("created_at", { ascending: false }).limit(limit);
-      if (error) throw new Error("ai_query_failed");
-      return json({ action, rows: data ?? [] });
+      const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+      const [recent, windowRows] = await Promise.all([
+        admin.from("ai_generation_diagnostics")
+          .select("id,generation_type,status,model,provider,http_status,finish_reason,failure_stage,failure_code,usage,created_at")
+          .order("created_at", { ascending: false }).limit(limit),
+        admin.from("ai_generation_diagnostics")
+          .select("generation_type,status,usage,created_at")
+          .gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
+      ]);
+      if (recent.error || windowRows.error) throw new Error("ai_query_failed");
+      const summaryRows = windowRows.data ?? [];
+      const sum = (key: string) => summaryRows.reduce((total: number, row: any) =>
+        total + Number(row.usage?.[key] ?? 0), 0);
+      const costRows = summaryRows.filter((row: any) => Number.isFinite(Number(row.usage?.cost)));
+      const summary = {
+        generation_count: summaryRows.length,
+        cost_usd: costRows.reduce((total: number, row: any) => total + Number(row.usage.cost), 0),
+        cost_reported_count: costRows.length,
+        total_tokens: sum("total_tokens"),
+        prompt_tokens: sum("prompt_tokens"),
+        completion_tokens: sum("completion_tokens"),
+        failed_count: summaryRows.filter((row: any) => row.status !== "completed" && row.status !== "success").length,
+        window_days: 14,
+        capped_at_10000: summaryRows.length === 10000,
+      };
+      const rows = (recent.data ?? []).map((row: any) => ({
+        id: row.id,
+        generation_type: row.generation_type,
+        status: row.status,
+        model: row.model,
+        provider: row.provider,
+        cost_usd: row.usage?.cost ?? null,
+        prompt_tokens: row.usage?.prompt_tokens ?? null,
+        completion_tokens: row.usage?.completion_tokens ?? null,
+        total_tokens: row.usage?.total_tokens ?? null,
+        http_status: row.http_status,
+        finish_reason: row.finish_reason,
+        failure_stage: row.failure_stage,
+        failure_code: row.failure_code,
+        created_at: row.created_at,
+      }));
+      return json({ action, summary, rows });
     }
     if (action === "wallet") {
       const [accounts, transactions, testRequests] = await Promise.all([
