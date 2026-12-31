@@ -51,7 +51,7 @@ function inferredEventMinimumMinutes(text) {
   // A completed physical action may consume meaningful time, but a mere
   // mention or a conversation about doing it must not consume the full block.
   if (/(?:洗完澡|洗了個澡|洗了澡|洗澡出來|淋浴後|泡完澡|泡了澡)/u.test(source)) return 30;
-  if (/(?:洗澡|淋浴|沖澡|冲澡)/u.test(source)) return 15;
+  if (/(?:正在洗澡|去洗澡|開始洗澡|开始洗澡|正在淋浴|去淋浴)/u.test(source)) return 15;
   if (/(?:泡澡|泡在浴缸)/u.test(source)) return 30;
   if (/(?:睡了|睡著|睡着|睡了一覺|睡了一觉|睡到|一覺醒來|一觉醒来|睡醒)/u.test(source)) return 14 * 60;
   if (/(?:正式開始|進入正餐|主餐上桌|主菜上桌|吃完主餐|甜點上桌|甜品上桌)/u.test(source)) return 15;
