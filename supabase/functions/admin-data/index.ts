@@ -19,7 +19,7 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = request.headers.get("apikey");
-  const token = request.headers.get("Authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = request.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !anonKey || !serviceKey) return json({ error: "server_not_configured" }, 503);
   if (!token || token.startsWith("sb_")) return json({ error: "unauthorized" }, 401);
