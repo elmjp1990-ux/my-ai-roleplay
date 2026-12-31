@@ -139,6 +139,15 @@ assert.match(adminJs, /近 14 日 AI 成本/, 'AI module must show a rolling cos
 assert.match(adminJs, /cost_usd/, 'AI module must display recorded provider costs.');
 assert.match(adminJs, /prompt_tokens/, 'AI module must display prompt token usage.');
 assert.match(adminJs, /completion_tokens/, 'AI module must display completion token usage.');
+assert.match(adminJs, /payments\.read/, 'Admin console must expose the payment test request module.');
+assert.match(adminJs, /content\.read/, 'Admin console must expose event content read views.');
+assert.match(adminJs, /assets\.read/, 'Admin console must expose asset cleanup queue views.');
+assert.match(adminJs, /system\.read/, 'Admin console must expose system settings read views.');
+assert.match(adminJs, /paymentTestRequests/, 'Payment module must render test purchase requests.');
+assert.match(adminJs, /contentMessageTemplates/, 'Content module must render event message templates.');
+assert.match(adminJs, /assetCharacterJobs/, 'Assets module must render cleanup jobs.');
+assert.match(adminJs, /systemDeletion/, 'System module must render account deletion protection settings.');
+
 
 
 
