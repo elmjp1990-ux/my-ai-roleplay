@@ -11642,10 +11642,27 @@ async function createCharacterShareCard(character, format, url) {
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('無法製作分享圖片。');
   const gradient=ctx.createLinearGradient(0,0,0,height);gradient.addColorStop(0,'#f4e8dc');gradient.addColorStop(1,'#d8c0aa');ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
-  const imageUrl=character.image||character.avatarUrl||'';
+  let imageUrl=character.image||character.avatarUrl||'';
+  let illustrationPath=character.primaryIllustrationPath||character.imagePath||'';
+  if(!imageUrl&&illustrationPath){
+    try{imageUrl=await getCharacterIllustrationSignedUrl(illustrationPath);}
+    catch(error){console.warn('角色分享圖片簽名網址取得失敗：',error?.message||error);}
+  }
+  if(!imageUrl&&character.cloudPublic===true&&character.id){
+    await hydratePublicCharacterIllustrations(character.id);
+    const latest=state.characters.find(item=>item.id===character.id)||character;
+    imageUrl=latest.image||latest.avatarUrl||'';
+    illustrationPath=latest.primaryIllustrationPath||latest.imagePath||illustrationPath;
+    if(!imageUrl&&illustrationPath)imageUrl=await getCharacterIllustrationSignedUrl(illustrationPath);
+  }
   if(imageUrl){
     const image=new Image();image.crossOrigin='anonymous';image.src=imageUrl;
-    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('角色圖片載入失敗，請稍後重試。'));});
+    try{await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('角色圖片載入失敗'));});}
+    catch(firstError){
+      if(!illustrationPath)throw new Error('角色圖片載入失敗，請稍後重試。');
+      image.src=await getCharacterIllustrationSignedUrl(illustrationPath,{forceRefresh:true});
+      await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('角色圖片更新失敗，請稍後重試。'));});
+    }
     if(format==='hero'){
       const scale=Math.max(width/image.width,height/image.height),sw=width/scale,sh=height/scale,sx=(image.width-sw)/2,sy=(image.height-sh)/2;
       ctx.drawImage(image,sx,sy,sw,sh,0,0,width,height);
@@ -11731,7 +11748,7 @@ async function openCharacterShareChooser(character,url){
         else throw new Error('此瀏覽器不支援分享或複製。');
       }else{
         const blob=await createCharacterShareCard(character,format,url),file=new File([blob],'POYOZZ-character.png',{type:'image/png'});
-        if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+        if(navigator.share&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
           const finishTracking=beginCharacterShareTaskTracking();let shared=false;
           try{await navigator.share({title:character.name||'POYOZZ 角色',text:'我在 POYOZZ 遇見了這個角色！',url,files:[file]});shared=true;}
           finally{await finishTracking(shared);}
