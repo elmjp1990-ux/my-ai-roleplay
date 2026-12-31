@@ -11679,6 +11679,35 @@ function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
   for(const char of words){const next=line+char;if(ctx.measureText(next).width>maxWidth&&line){ctx.fillText(line,x,y+lines*lineHeight);line=char;lines++;if(lines>=maxLines)return;}else line=next;}
   if(line&&lines<maxLines)ctx.fillText(line,x,y+lines*lineHeight);
 }
+function beginCharacterShareTaskTracking(){
+  const uid=state.account?.uid,client=window.mySupabase;
+  if(!uid||!client||uid==='demo-local-account'||state.account?.accountDeletionPending)return async()=>{};
+  let hiddenAt=0,externalReturn=false,resolveExternalReturn;
+  const externalReturnSignal=new Promise(resolve=>{resolveExternalReturn=resolve;});
+  const onVisibilityChange=()=>{
+    if(document.visibilityState==='hidden')hiddenAt=Date.now();
+    else if(hiddenAt){
+      const awayDuration=Date.now()-hiddenAt;hiddenAt=0;
+      if(awayDuration>=1500){externalReturn=true;resolveExternalReturn(true);}
+    }
+  };
+  document.addEventListener('visibilitychange',onVisibilityChange);
+  return async(shareResolved)=>{
+    if(!shareResolved){document.removeEventListener('visibilitychange',onVisibilityChange);return;}
+    if(!externalReturn)await Promise.race([externalReturnSignal,new Promise(resolve=>setTimeout(resolve,5*60*1000))]);
+    document.removeEventListener('visibilitychange',onVisibilityChange);
+    if(!externalReturn)return;
+    try{
+      const {data,error}=await client.rpc('record_heartbeat_daily_share',{p_platform:'system_share'});
+      if(error)throw error;
+      const result=Array.isArray(data)?data[0]:data;
+      await refreshHeartbeatTaskProgress({force:true,silent:true});
+      if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
+      if(result?.status!=='already_recorded')toast('已完成分享，可領取今日銀幣獎勵！');
+    }catch(error){console.error('系統分享任務紀錄失敗：',error);toast(error?.message||'分享紀錄失敗，請稍後再試。');}
+  };
+}
+
 async function openCharacterShareChooser(character,url){
   showDialog('分享角色',`
     <p class="small muted">選擇一種分享版型，圖片會自動加上 POYOZZ 品牌標誌。</p>
@@ -11694,13 +11723,19 @@ async function openCharacterShareChooser(character,url){
     try{
       if(format==='text'){
         const text='我在 POYOZZ 遇見了「'+(character.name||'一個角色')+'」！\n'+String(character.intro||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,220)+'\n'+url+'\n\nPOYOZZ｜遇見你的心動角色';
-        if(navigator.share)await navigator.share({title:character.name||'POYOZZ 角色',text,url});
-        else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);toast('角色分享文字已複製。');}
+        if(navigator.share){
+          const finishTracking=beginCharacterShareTaskTracking();let shared=false;
+          try{await navigator.share({title:character.name||'POYOZZ 角色',text,url});shared=true;}
+          finally{await finishTracking(shared);}
+        }else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);toast('角色分享文字已複製。');}
         else throw new Error('此瀏覽器不支援分享或複製。');
       }else{
         const blob=await createCharacterShareCard(character,format,url),file=new File([blob],'POYOZZ-character.png',{type:'image/png'});
-        if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({title:character.name||'POYOZZ 角色',text:'我在 POYOZZ 遇見了這個角色！',url,files:[file]});
-        else{const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=objectUrl;a.download='POYOZZ-'+String(character.name||'character').replace(/[^\w\u4e00-\u9fff-]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);toast('已下載加上 POYOZZ 標誌的分享圖片。');}
+        if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+          const finishTracking=beginCharacterShareTaskTracking();let shared=false;
+          try{await navigator.share({title:character.name||'POYOZZ 角色',text:'我在 POYOZZ 遇見了這個角色！',url,files:[file]});shared=true;}
+          finally{await finishTracking(shared);}
+        }else{const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=objectUrl;a.download='POYOZZ-'+String(character.name||'character').replace(/[^\\w\\u4e00-\\u9fff-]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);toast('已下載加上 POYOZZ 標誌的分享圖片。');}
       }
       $('modal')?.close?.();
     }catch(error){if(error?.name!=='AbortError')toast('分享未完成：'+(error.message||'請稍後再試。'));}
