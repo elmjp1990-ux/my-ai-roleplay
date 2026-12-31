@@ -4389,7 +4389,7 @@ ${offline
             ? '<div class="character-status-label"><span class="character-status-dot" style="position:static;background:#8993a4"></span>離線／已下架</div>'
             : `<div class="row wrap" data-character-actions>
                 <button class="chat-cta" data-action="start-chat" data-id="${e(c.id)}">開始聊天</button>
-                <button data-action="share" data-kind="detail" data-id="${e(c.id)}">↗ 分享</button>
+                <button data-action="share" data-kind="detail" data-id="${e(c.id)}"><span class="share-action-glyph" aria-hidden="true">⋯&lt;</span>↗ 分享</button>
                 <button data-action="favorite" data-id="${e(c.id)}">${state.favorites.includes(c.id) ? '♥ 已喜愛' : '♡ 喜愛'}</button>
                 <button data-action="report" data-kind="角色" data-id="${e(c.id)}">⚑ 檢舉</button>
               </div>`}
@@ -11738,11 +11738,10 @@ function beginCharacterShareTaskTracking(){
 
 async function openCharacterShareChooser(character,url){
   showDialog('分享角色',`
-    <p class="small muted">選擇一種分享版型，圖片會自動加上 POYOZZ 品牌標誌。</p>
-    <div class="character-share-options" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0">
-      <button type="button" data-character-share-format="hero" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;min-width:0"><span class="character-share-preview hero" style="width:100%;aspect-ratio:4/5;border-radius:12px;background:linear-gradient(160deg,#d8c3ae,#765b4b);color:white;display:flex;flex-direction:column;align-items:center;justify-content:end;text-align:center;padding:8px;font-size:14px">大圖<br><small>簡介壓在圖片上</small></span><strong>主視覺海報</strong><small>大圖＋角色簡介</small></button>
-      <button type="button" data-character-share-format="portrait" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;min-width:0"><span class="character-share-preview portrait" style="width:100%;aspect-ratio:1;border-radius:12px;background:linear-gradient(145deg,#f4e8dc,#c6a98f);color:#654b3b;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px">人物小圖</span><strong>人物卡片</strong><small>人物圖＋簡短介紹</small></button>
-      <button type="button" data-character-share-format="text" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;min-width:0"><span class="character-share-preview text" style="width:100%;aspect-ratio:1;border-radius:12px;background:#f6f0e9;color:#76583e;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:20px">Aa<br>角色介紹</span><strong>純文字</strong><small>角色名稱、簡介與連結</small></button>
+    <p class="small muted">大圖分享會先顯示實際疊圖預覽；文字分享會使用簡潔固定格式。</p>
+    <div class="character-share-options" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0">
+      <button type="button" data-character-share-format="hero" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;min-width:0"><span class="character-share-preview hero" style="width:100%;aspect-ratio:4/5;border-radius:12px;background:linear-gradient(160deg,#d8c3ae,#765b4b);color:white;display:flex;flex-direction:column;align-items:center;justify-content:end;text-align:center;padding:8px;font-size:14px">大圖<br><small>點擊查看實際疊圖</small></span><strong>大圖分享</strong><small>大圖＋角色簡介</small></button>
+      <button type="button" data-character-share-format="text" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;min-width:0"><span class="character-share-preview text" style="width:100%;aspect-ratio:4/5;border-radius:12px;background:#f6f0e9;color:#76583e;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:20px">Aa<br>文字分享</span><strong>文字分享</strong><small>簡短角色訊息與連結</small></button>
     </div>
     <p class="small muted">分享只會使用公開角色資料，不會包含私密設定或聊天內容。</p>`);
   const modal=$('modal');
@@ -11750,22 +11749,43 @@ async function openCharacterShareChooser(character,url){
     const format=button.dataset.characterShareFormat;button.disabled=true;
     try{
       if(format==='text'){
-        const text='我在 POYOZZ 遇見了「'+(character.name||'一個角色')+'」！\n'+String(character.intro||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,220)+'\n'+url+'\n\nPOYOZZ｜遇見你的心動角色';
+        const text='我在 POYOZZ 遇見了「'+(character.name||'一個角色')+'」！\n\nPOYOZZ｜遇見你的心動角色 '+url;
         if(navigator.share){
           const finishTracking=beginCharacterShareTaskTracking();let shared=false;
-          try{await navigator.share({title:character.name||'POYOZZ 角色',text,url});shared=true;}
+          try{await navigator.share({title:character.name||'POYOZZ 角色',text});shared=true;}
           finally{finishTracking(shared);}
         }else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);toast('角色分享文字已複製。');}
         else throw new Error('此瀏覽器不支援分享或複製。');
+        $('modal')?.close?.();
       }else{
-        const blob=await createCharacterShareCard(character,format,url),file=new File([blob],'POYOZZ-character.png',{type:'image/png'});
-        if(navigator.share&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
-          const finishTracking=beginCharacterShareTaskTracking();let shared=false;
-          try{await navigator.share({title:character.name||'POYOZZ 角色',text:'我在 POYOZZ 遇見了這個角色！',url,files:[file]});shared=true;}
-          finally{await finishTracking(shared);}
-        }else{const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=objectUrl;a.download='POYOZZ-'+String(character.name||'character').replace(/[^\\w\\u4e00-\\u9fff-]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);toast('已下載加上 POYOZZ 標誌的分享圖片。');}
+        const blob=await createCharacterShareCard(character,'hero',url);
+        const previewUrl=URL.createObjectURL(blob);
+        showDialog('大圖分享預覽',`
+          <div style="max-width:420px;margin:0 auto;text-align:center">
+            <img src="${previewUrl}" alt="角色大圖分享預覽" style="display:block;width:100%;max-height:65vh;object-fit:contain;border-radius:14px">
+            <p class="small muted">這就是實際輸出的分享圖片，確認後可分享或下載。</p>
+            <div style="display:flex;gap:10px;justify-content:center">
+              <button type="button" class="button secondary" data-character-share-download>下載圖片</button>
+              <button type="button" class="button primary" data-character-share-send>分享圖片</button>
+            </div>
+          </div>`);
+        const previewModal=$('modal');
+        previewModal?.querySelector('[data-character-share-download]')?.addEventListener('click',()=>{
+          const a=document.createElement('a');a.href=previewUrl;a.download='POYOZZ-'+String(character.name||'character').replace(/[^\\w\\u4e00-\\u9fff-]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();toast('大圖分享圖片已下載。');
+        });
+        previewModal?.querySelector('[data-character-share-send]')?.addEventListener('click',async()=>{
+          const file=new File([blob],'POYOZZ-character.png',{type:'image/png'});
+          if(navigator.share&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
+            const finishTracking=beginCharacterShareTaskTracking();let shared=false;
+            try{await navigator.share({title:character.name||'POYOZZ 角色',text:'我在 POYOZZ 遇見了這個角色！',url,files:[file]});shared=true;}
+            finally{await finishTracking(shared);}
+          }else{
+            const a=document.createElement('a');a.href=previewUrl;a.download='POYOZZ-'+String(character.name||'character').replace(/[^\\w\\u4e00-\\u9fff-]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();toast('此瀏覽器不支援直接分享圖片，已下載分享圖。');
+          }
+          previewModal?.close?.();
+        });
+        modal?.close?.();
       }
-      $('modal')?.close?.();
     }catch(error){if(error?.name!=='AbortError')toast('分享未完成：'+(error.message||'請稍後再試。'));}
     finally{button.disabled=false;}
   }));
