@@ -55,8 +55,8 @@
   function renderModules(permissions) {
     const allowed = new Set(permissions || []);
     const visible = modules.filter(item => allowed.has(item.key));
-    $('adminNav').innerHTML = visible.map(item =>
-      '<button class="nav-item" type="button" data-module="'+item.key+'"'+(actionByPermission[item.key]?'':' disabled title="此模組尚未接通"')+'><span class="nav-symbol">'+item.symbol+'</span><span>'+item.title+'</span></button>'
+    $('adminNav').innerHTML = visible.map((item,index) =>
+      '<button class="nav-item'+(index===0?' active':'')+'" type="button" data-module="'+item.key+'"'+(actionByPermission[item.key]?'':' disabled title="此模組尚未接通"')+'><span class="nav-symbol">'+item.symbol+'</span><span>'+item.title+'</span></button>'
     ).join('');
     $('moduleGrid').innerHTML = visible.map(item => {
       const connected = Boolean(actionByPermission[item.key]);
