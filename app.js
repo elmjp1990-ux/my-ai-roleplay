@@ -11563,6 +11563,7 @@ document.addEventListener('click',async event => {
         const character=kind==='detail'?state.characters.find(item=>item.id===key):null;
         if (kind==='detail' && character?.visibility!=='public') return toast('私密角色不能公開分享。');
         const url=routeURL({page:kind,id:key}).href;
+        if(kind==='detail'&&character){void openCharacterShareChooser(character,url);break;}
         const uid=state.account?.uid;
         const client=window.mySupabase;
         if(!uid||!client||uid==='demo-local-account'){toast('請先登入後再分享。');break;}
@@ -11634,6 +11635,141 @@ document.addEventListener('click',async event => {
     if (error.name !== 'AbortError') toast(error.message || '操作未完成。');
   }
 });
+
+
+async function createCharacterShareCard(character, format, url) {
+  const width=1080,height=format==='hero'?1350:1080;
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('無法製作分享圖片。');
+  const gradient=ctx.createLinearGradient(0,0,0,height);gradient.addColorStop(0,'#f4e8dc');gradient.addColorStop(1,'#d8c0aa');ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
+  let imageUrl=character.image||character.avatarUrl||'';
+  let illustrationPath=character.primaryIllustrationPath||character.imagePath||'';
+  if(!imageUrl&&illustrationPath){
+    try{imageUrl=await getCharacterIllustrationSignedUrl(illustrationPath);}
+    catch(error){console.warn('角色分享圖片簽名網址取得失敗：',error?.message||error);}
+  }
+  if(!imageUrl&&character.cloudPublic===true&&character.id){
+    await hydratePublicCharacterIllustrations(character.id);
+    const latest=state.characters.find(item=>item.id===character.id)||character;
+    imageUrl=latest.image||latest.avatarUrl||'';
+    illustrationPath=latest.primaryIllustrationPath||latest.imagePath||illustrationPath;
+    if(!imageUrl&&illustrationPath)imageUrl=await getCharacterIllustrationSignedUrl(illustrationPath);
+  }
+  if(imageUrl){
+    const image=new Image();image.crossOrigin='anonymous';image.src=imageUrl;
+    try{await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('角色圖片載入失敗'));});}
+    catch(firstError){
+      if(!illustrationPath)throw new Error('角色圖片載入失敗，請稍後重試。');
+      image.src=await getCharacterIllustrationSignedUrl(illustrationPath,{forceRefresh:true});
+      await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('角色圖片更新失敗，請稍後重試。'));});
+    }
+    if(format==='hero'){
+      const scale=Math.max(width/image.width,height/image.height),sw=width/scale,sh=height/scale,sx=(image.width-sw)/2,sy=(image.height-sh)/2;
+      ctx.drawImage(image,sx,sy,sw,sh,0,0,width,height);
+      const shade=ctx.createLinearGradient(0,height*.38,0,height);shade.addColorStop(0,'rgba(25,18,16,0)');shade.addColorStop(1,'rgba(25,18,16,.86)');ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
+      ctx.textAlign='left';ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=12;
+      ctx.font='700 76px system-ui,sans-serif';ctx.fillText(String(character.name||'角色').slice(0,24),72,height-310,930);
+      ctx.font='400 34px system-ui,sans-serif';const intro=String(character.intro||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,76);wrapCanvasText(ctx,intro,72,height-220,900,52,3);
+      ctx.shadowBlur=0;
+    }else{
+      ctx.fillStyle='rgba(255,255,255,.78)';ctx.fillRect(0,0,width,height);
+      const size=format==='avatar'?720:620,x=(width-size)/2,y=70;
+      ctx.save();ctx.beginPath();ctx.roundRect(x,y,size,size,36);ctx.clip();
+      const scale=Math.max(size/image.width,size/image.height),sw=size/scale,sh=size/scale;ctx.drawImage(image,(image.width-sw)/2,(image.height-sh)/2,sw,sh,x,y,size,size);ctx.restore();
+      ctx.fillStyle='#5f493b';ctx.textAlign='center';ctx.font='700 64px system-ui,sans-serif';ctx.fillText(String(character.name||'角色').slice(0,24),width/2,880);
+      if(format==='portrait'){
+        ctx.font='400 30px system-ui,sans-serif';wrapCanvasText(ctx,String(character.intro||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,90),120,940,840,44,2);
+      }else{ctx.font='400 30px system-ui,sans-serif';ctx.fillText('在 POYOZZ 遇見',width/2,960);}
+    }
+  }else{
+    ctx.fillStyle='#6f5135';ctx.textAlign='center';ctx.font='700 72px system-ui,sans-serif';ctx.fillText(String(character.name||'POYOZZ 角色'),width/2,420);
+    ctx.font='36px system-ui,sans-serif';wrapCanvasText(ctx,String(character.intro||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,100),100,510,880,52,4);
+  }
+  const logo=new Image();logo.src='./LOGO_WEBICON.webp';
+  try{await logo.decode();ctx.drawImage(logo,width-126,height-126,62,62);}catch(_){}
+  ctx.font='600 30px system-ui,sans-serif';ctx.textAlign='right';ctx.fillStyle=format==='hero'?'#fff':'#76583e';ctx.fillText('POYOZZ',width-145,height-82);
+  ctx.font='24px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=format==='hero'?'rgba(255,255,255,.9)':'#8a7767';ctx.fillText('遇見你的心動角色',width/2,height-34);
+  return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('分享圖片產生失敗。')),'image/png'));
+}
+function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
+  const words=Array.from(String(text||''));let line='',lines=0;
+  for(const char of words){const next=line+char;if(ctx.measureText(next).width>maxWidth&&line){ctx.fillText(line,x,y+lines*lineHeight);line=char;lines++;if(lines>=maxLines)return;}else line=next;}
+  if(line&&lines<maxLines)ctx.fillText(line,x,y+lines*lineHeight);
+}
+function beginCharacterShareTaskTracking(){
+  const uid=state.account?.uid,client=window.mySupabase;
+  if(!uid||!client||uid==='demo-local-account'||state.account?.accountDeletionPending)return ()=>{};
+  let hiddenAt=0,externalReturn=false,resolveExternalReturn,settled=false,timeoutId=0;
+  const externalReturnSignal=new Promise(resolve=>{resolveExternalReturn=resolve;});
+  const cleanup=()=>{
+    document.removeEventListener('visibilitychange',onVisibilityChange);
+    if(timeoutId)clearTimeout(timeoutId);
+  };
+  const recordShare=async()=>{
+    try{
+      const {data,error}=await client.rpc('record_heartbeat_daily_share',{p_platform:'system_share'});
+      if(error)throw error;
+      const result=Array.isArray(data)?data[0]:data;
+      await refreshHeartbeatTaskProgress({force:true,silent:true});
+      if(route?.page==='tasks')renderHeartbeatTasksPage({skipRefresh:true});
+      if(result?.status!=='already_recorded')toast('已完成分享，可領取今日銀幣獎勵！');
+    }catch(error){console.error('系統分享任務紀錄失敗：',error);toast(error?.message||'分享紀錄失敗，請稍後再試。');}
+  };
+  const onVisibilityChange=()=>{
+    if(document.visibilityState==='hidden')hiddenAt=Date.now();
+    else if(hiddenAt){
+      const awayDuration=Date.now()-hiddenAt;hiddenAt=0;
+      if(awayDuration>=1500){externalReturn=true;resolveExternalReturn(true);}
+    }
+  };
+  document.addEventListener('visibilitychange',onVisibilityChange);
+  return shareResolved=>{
+    if(!shareResolved){settled=true;cleanup();return;}
+    const finish=()=>{
+      if(settled)return;
+      settled=true;cleanup();
+      if(externalReturn)void recordShare();
+    };
+    if(externalReturn){finish();return;}
+    timeoutId=setTimeout(finish,5*60*1000);
+    externalReturnSignal.then(finish);
+  };
+}
+
+async function openCharacterShareChooser(character,url){
+  showDialog('分享角色',`
+    <p class="small muted">選擇一種分享版型，圖片會自動加上 POYOZZ 品牌標誌。</p>
+    <div class="character-share-options" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0">
+      <button type="button" data-character-share-format="hero" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;min-width:0"><span class="character-share-preview hero" style="width:100%;aspect-ratio:4/5;border-radius:12px;background:linear-gradient(160deg,#d8c3ae,#765b4b);color:white;display:flex;flex-direction:column;align-items:center;justify-content:end;text-align:center;padding:8px;font-size:14px">大圖<br><small>簡介壓在圖片上</small></span><strong>主視覺海報</strong><small>大圖＋角色簡介</small></button>
+      <button type="button" data-character-share-format="portrait" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;min-width:0"><span class="character-share-preview portrait" style="width:100%;aspect-ratio:1;border-radius:12px;background:linear-gradient(145deg,#f4e8dc,#c6a98f);color:#654b3b;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px">人物小圖</span><strong>人物卡片</strong><small>人物圖＋簡短介紹</small></button>
+      <button type="button" data-character-share-format="text" class="character-share-option" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;min-width:0"><span class="character-share-preview text" style="width:100%;aspect-ratio:1;border-radius:12px;background:#f6f0e9;color:#76583e;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:20px">Aa<br>角色介紹</span><strong>純文字</strong><small>角色名稱、簡介與連結</small></button>
+    </div>
+    <p class="small muted">分享只會使用公開角色資料，不會包含私密設定或聊天內容。</p>`);
+  const modal=$('modal');
+  modal?.querySelectorAll('[data-character-share-format]').forEach(button=>button.addEventListener('click',async()=>{
+    const format=button.dataset.characterShareFormat;button.disabled=true;
+    try{
+      if(format==='text'){
+        const text='我在 POYOZZ 遇見了「'+(character.name||'一個角色')+'」！\n'+String(character.intro||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,220)+'\n'+url+'\n\nPOYOZZ｜遇見你的心動角色';
+        if(navigator.share){
+          const finishTracking=beginCharacterShareTaskTracking();let shared=false;
+          try{await navigator.share({title:character.name||'POYOZZ 角色',text,url});shared=true;}
+          finally{finishTracking(shared);}
+        }else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);toast('角色分享文字已複製。');}
+        else throw new Error('此瀏覽器不支援分享或複製。');
+      }else{
+        const blob=await createCharacterShareCard(character,format,url),file=new File([blob],'POYOZZ-character.png',{type:'image/png'});
+        if(navigator.share&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
+          const finishTracking=beginCharacterShareTaskTracking();let shared=false;
+          try{await navigator.share({title:character.name||'POYOZZ 角色',text:'我在 POYOZZ 遇見了這個角色！',url,files:[file]});shared=true;}
+          finally{await finishTracking(shared);}
+        }else{const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=objectUrl;a.download='POYOZZ-'+String(character.name||'character').replace(/[^\\w\\u4e00-\\u9fff-]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);toast('已下載加上 POYOZZ 標誌的分享圖片。');}
+      }
+      $('modal')?.close?.();
+    }catch(error){if(error?.name!=='AbortError')toast('分享未完成：'+(error.message||'請稍後再試。'));}
+    finally{button.disabled=false;}
+  }));
+}
 
 /* Form submissions */
 const DEFAULT_NSFW_TERMS=['18禁','成人','成人內容','成人向','成人情節','性愛','性行為','性暗示','性幻想','性器','性器官','性描寫','露骨','露骨性','情色','色情','色情內容','性交','做愛','約炮','口交','肛交','自慰','手淫','高潮','裸露','裸身','裸體','全裸','露點','乳房','乳頭','陰莖','陰道','性奴','性侵','強姦','亂倫','猥褻','淫亂','NSFW'];
