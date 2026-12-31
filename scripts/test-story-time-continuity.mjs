@@ -59,4 +59,12 @@ assert.match(groupTurnSource, /if \(nextStoryWorldState\.storyTime \|\| nextStor
 assert.doesNotMatch(groupTurnSource, /if \(parsed\.storyWorldState &&/,
   "Group story-time persistence must not be gated on AI metadata presence.");
 
+
+const singleTurnSource = readFileSync("supabase/functions/chat-turn/index.ts", "utf8");
+assert.match(singleTurnSource, /一般聊天或尚未完成的連續場景通常只推進 1～5 分鐘/);
+assert.match(singleTurnSource, /長時間跳轉必須由玩家明確提出經過時間或跨日要求/);
+assert.match(groupTurnSource, /【群組時間節奏】一般聊天與尚未完成的連續場景通常只推進 1～5 分鐘/);
+assert.match(groupTurnSource, /同一段活動持續中不可每回合重新計算整段活動的總時間/);
+assert.doesNotMatch(groupTurnSource, /後端只會阻止時間倒退，不限制向前推進/);
+
 console.log("Story time continuity and persistence regression tests passed.");
