@@ -17,6 +17,14 @@ assert.equal(resolveStoryTimeContinuity(current, "2026-12-12T01:00:00+08:00", "*
   "Intimacy without a player-authored time skip cannot jump several hours");
 assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T23:00:00+08:00", "我們繼續聊天"), "2026-12-11T20:05:00+08:00",
   "Ordinary conversation is limited to five minutes per turn");
+assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T20:30:00+08:00", "我洗了個澡，然後出來，看到你還在沙發上"), "2026-12-11T20:30:00+08:00",
+  "A completed shower may reasonably take up to thirty minutes");
+assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T20:40:00+08:00", "前菜上桌，我們邊吃邊聊天"), "2026-12-11T20:10:00+08:00",
+  "A dinner course advances modestly rather than consuming the whole dinner");
+assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T20:40:00+08:00", "我們坐在觀景台看夜景，聊了幾句"), "2026-12-11T20:15:00+08:00",
+  "A scenic pause advances by a modest scene-sized interval");
+assert.equal(resolveStoryTimeContinuity(current, "2026-12-11T20:40:00+08:00", "我們只是聊到洗澡這件事"), "2026-12-11T20:05:00+08:00",
+  "Mentioning an action without completing it does not grant the action duration");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期四 00:30"), "星期四 00:30",
   "Weekday-only group clocks accept forward overnight progression");
 assert.equal(resolveStoryTimeContinuity("星期三 13:15", "星期三 13:10"), "星期三 13:15",
