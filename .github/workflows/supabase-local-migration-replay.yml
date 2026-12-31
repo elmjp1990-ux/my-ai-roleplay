@@ -156,6 +156,13 @@ jobs:
           mkdir -p "$local_project/supabase/migrations"
           sed 's/^project_id = .*/project_id = "poyozz-local-synthetic"/' \
             supabase/config.toml > "$local_project/supabase/config.toml"
+          # Hosted runners may have another Supabase service occupying the CLI's
+          # default PostgreSQL port. Give this isolated replay DB a dedicated port.
+          cat >> "$local_project/supabase/config.toml" <<'TOML'
+          [db]
+          port = 55432
+          shadow_port = 55430
+          TOML
           cd "$local_project"
           supabase db start
           DB_URL="$(supabase status --output env | sed -n 's/^DB_URL=//p' | sed 's/^"//;s/"$//')"
