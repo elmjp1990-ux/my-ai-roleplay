@@ -11749,7 +11749,8 @@ async function openCharacterShareChooser(character,url){
     const format=button.dataset.characterShareFormat;button.disabled=true;
     try{
       if(format==='text'){
-        const shareUrl='https://my-ai-roleplay.vercel.app/?utm_source=chatgpt.com#detail/'+encodeURIComponent(character.id);\n        const text='我在 POYOZZ 遇見了「'+(character.name||'一個角色')+'」！\n\nPOYOZZ｜遇見你的心動角色 '+shareUrl;
+        const shareUrl='https://my-ai-roleplay.vercel.app/?utm_source=chatgpt.com#detail/'+encodeURIComponent(character.id);
+        const text='我在 POYOZZ 遇見了「'+(character.name||'一個角色')+'」！\n\nPOYOZZ｜遇見你的心動角色 '+shareUrl;
         if(navigator.share){
           const finishTracking=beginCharacterShareTaskTracking();let shared=false;
           try{await navigator.share({title:character.name||'POYOZZ 角色',text});shared=true;}
