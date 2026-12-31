@@ -164,11 +164,18 @@
         $('dataPanel').innerHTML='<div class="summary-grid">'+Object.entries(payload.metrics||{}).map(([key,value])=>'<article class="summary-card glass"><span class="summary-label">'+escapeHtml(labels[key]||key)+'</span><strong>'+escapeHtml(value)+'</strong><small>TEST 資料庫即時統計</small></article>').join('')+'</div><p class="muted" style="margin-top:12px">更新時間：'+escapeHtml(payload.generated_at)+'</p>';
       } else if (action==='ai') {
         const summary = payload.summary || {};
-        const money = value => '
-        $('dataPanel').innerHTML='<h3>錢包帳戶（最近 50）</h3><div id="walletAccounts"></div><h3 style="margin-top:22px">鑽石／銀幣異動（最近 50）</h3><div id="walletTransactions"></div><h3 style="margin-top:22px">測試購買請求</h3><div id="walletTestRequests"></div>';
-        renderDataset($('walletAccounts'),payload.accounts,'wallet-accounts');
-        renderDataset($('walletTransactions'),payload.transactions,'wallet-transactions');
-        renderDataset($('walletTestRequests'),payload.test_requests,'wallet-test-requests');
+        const money = value => '$' + Number(value || 0).toFixed(4);
+        const stats = [
+          ['近 14 日 AI 成本', money(summary.cost_usd), '依診斷紀錄 usage.cost 加總，美元'],
+          ['生成次數', Number(summary.generation_count || 0).toLocaleString(), '最近 14 日紀錄'],
+          ['Token 總量', Number(summary.total_tokens || 0).toLocaleString(), '輸入與輸出合計'],
+          ['輸入 Token', Number(summary.prompt_tokens || 0).toLocaleString(), 'Prompt tokens'],
+          ['輸出 Token', Number(summary.completion_tokens || 0).toLocaleString(), 'Completion tokens'],
+          ['失敗紀錄', Number(summary.failed_count || 0).toLocaleString(), '依診斷狀態統計']
+        ];
+        $('dataPanel').innerHTML='<div class="summary-grid ai-cost-grid">'+stats.map(([label,value,note])=>'<article class="summary-card glass"><span class="summary-label">'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(note)+'</small></article>').join('')+'</div><h3 style="margin:22px 0 12px">最近 50 筆 AI 生成紀錄</h3><p class="muted">每筆紀錄包含模型、供應商、輸入／輸出 Token、成本及失敗原因。成本來源為 AI 診斷紀錄中的 usage.cost；未回報成本的紀錄不會自行估算。</p><div id="aiGenerationRows"></div>';
+        renderDataset($('aiGenerationRows'),payload.rows,'ai-generations');
+      } else if (action==='wallet') {
       } else if (action==='automation') {
         $('dataPanel').innerHTML='<h3>主動訊息任務佇列（最近 50）</h3><div id="automationJobs"></div><h3 style="margin-top:22px">事件目錄</h3><div id="automationEvents"></div><h3 style="margin-top:22px">事件訊息範本</h3><div id="automationTemplates"></div><h3 style="margin-top:22px">好感度頻率設定</h3><div id="automationAffection"></div><h3 style="margin-top:22px">人格特質頻率設定</h3><div id="automationPersonality"></div>';
         renderDataset($('automationJobs'),payload.jobs,'automation-jobs');
