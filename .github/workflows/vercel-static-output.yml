@@ -71,6 +71,8 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Build the allowlisted static output and bundled API handler
         run: node scripts/build-vercel-static.mjs
+      - name: Parse standalone admin console script
+        run: node --check admin.js
       - name: Verify deployed files and local asset references
         run: node scripts/test-vercel-static-output.mjs
       - name: Verify Vercel security response headers
