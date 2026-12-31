@@ -78,7 +78,7 @@
   const escapeHtml = value => String(value ?? '—').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const actionByPermission = {
     'dashboard.read':'dashboard','players.read':'players','characters.read':'characters',
-    'ai.read':'ai','wallet.read':'wallet','audit.read':'audit','admin.memberships.read':'memberships','automation.read':'automation','chats.read':'chats'
+    'ai.read':'ai','wallet.read':'wallet','audit.read':'audit','admin.memberships.read':'memberships','automation.read':'automation','chats.read':'chats','payments.read':'payments','content.read':'content','assets.read':'assets','system.read':'system'
   };
   const tableState = new WeakMap();
   function renderDataset(container, rows, title) {
@@ -175,6 +175,23 @@
         ];
         $('dataPanel').innerHTML='<div class="summary-grid ai-cost-grid">'+stats.map(([label,value,note])=>'<article class="summary-card glass"><span class="summary-label">'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(note)+'</small></article>').join('')+'</div><h3 style="margin:22px 0 12px">最近 50 筆 AI 生成紀錄</h3><p class="muted">每筆紀錄包含模型、供應商、輸入／輸出 Token、成本及失敗原因。成本來源為 AI 診斷紀錄中的 usage.cost；未回報成本的紀錄不會自行估算。</p><div id="aiGenerationRows"></div>';
         renderDataset($('aiGenerationRows'),payload.rows,'ai-generations');
+      } else if (action==='payments') {
+        $('dataPanel').innerHTML='<p class="muted">此區目前顯示 TEST 測試購買請求與測試開關，尚未代表已接通 PAYUNI、藍新或其他金流商家的正式訂單。</p><h3>測試購買請求（最近 50）</h3><div id="paymentTestRequests"></div><h3 style="margin-top:22px">測試購買設定</h3><div id="paymentTestSettings"></div>';
+        renderDataset($('paymentTestRequests'),payload.test_purchase_requests,'payment-test-requests');
+        renderDataset($('paymentTestSettings'),payload.test_settings,'payment-test-settings');
+      } else if (action==='content') {
+        $('dataPanel').innerHTML='<p class="muted">目前顯示已建立的事件目錄與主動訊息範本；公告、活動頁及全站推播編輯器尚未接通。</p><h3>事件目錄</h3><div id="contentEventCatalog"></div><h3 style="margin-top:22px">訊息範本（最多 500）</h3><div id="contentMessageTemplates"></div>';
+        renderDataset($('contentEventCatalog'),payload.event_catalog,'content-event-catalog');
+        renderDataset($('contentMessageTemplates'),payload.message_templates,'content-message-templates');
+      } else if (action==='assets') {
+        $('dataPanel').innerHTML='<p class="muted">目前顯示素材清理與聊天儲存刪除佇列，不會列出或公開玩家的私有圖片網址。</p><h3>角色素材清理任務</h3><div id="assetCharacterJobs"></div><h3 style="margin-top:22px">聊天儲存刪除任務</h3><div id="assetChatJobs"></div>';
+        renderDataset($('assetCharacterJobs'),payload.character_cleanup_jobs,'asset-character-cleanup');
+        renderDataset($('assetChatJobs'),payload.chat_storage_jobs,'asset-chat-storage');
+      } else if (action==='system') {
+        $('dataPanel').innerHTML='<p class="muted">系統設定目前為唯讀檢視；尚未開放直接修改服務設定或功能開關。</p><h3>每日簽到設定</h3><div id="systemCheckin"></div><h3 style="margin-top:22px">測試購買設定</h3><div id="systemPurchase"></div><h3 style="margin-top:22px">帳號刪除保護設定</h3><div id="systemDeletion"></div>';
+        renderDataset($('systemCheckin'),payload.daily_checkin,'system-daily-checkin');
+        renderDataset($('systemPurchase'),payload.test_purchase,'system-test-purchase');
+        renderDataset($('systemDeletion'),payload.account_deletion,'system-account-deletion');
       } else if (action==='wallet') {
         $('dataPanel').innerHTML='<h3>錢包帳戶（最近 50）</h3><div id="walletAccounts"></div><h3 style="margin-top:22px">鑽石／銀幣異動（最近 50）</h3><div id="walletTransactions"></div><h3 style="margin-top:22px">測試購買請求</h3><div id="walletTestRequests"></div>';
         renderDataset($('walletAccounts'),payload.accounts,'wallet-accounts');
