@@ -66,10 +66,70 @@
     'dashboard.read':'dashboard','players.read':'players','characters.read':'characters',
     'ai.read':'ai','wallet.read':'wallet','payments.read':'wallet','audit.read':'audit'
   };
-  function renderRows(rows) {
-    if (!Array.isArray(rows) || !rows.length) return '<p class="muted">目前沒有資料。</p>';
-    const columns = Object.keys(rows[0]);
-    return '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>'+columns.map(c=>'<th style="text-align:left;padding:10px;border-bottom:1px solid var(--line)">'+escapeHtml(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+columns.map(c=>'<td style="padding:10px;border-bottom:1px solid var(--line);max-width:260px;overflow-wrap:anywhere">'+escapeHtml(typeof row[c]==='object'?JSON.stringify(row[c]):row[c])+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  const tableState = new WeakMap();
+  function renderDataset(container, rows, title) {
+    const safeRows = Array.isArray(rows) ? rows : [];
+    container.innerHTML = '';
+    const toolbar = document.createElement('div');
+    toolbar.className = 'admin-data-toolbar';
+    toolbar.innerHTML = '<label class="admin-search-label">搜尋資料<input class="admin-search" type="search" placeholder="輸入名稱、ID、狀態或關鍵字"></label><div class="admin-data-actions"><span class="admin-row-count"></span><button class="secondary-button admin-export" type="button">匯出 CSV</button></div>';
+    const tableWrap = document.createElement('div');
+    tableWrap.className = 'admin-table-wrap';
+    const pager = document.createElement('div');
+    pager.className = 'admin-pager';
+    pager.innerHTML = '<button class="secondary-button admin-prev" type="button">上一頁</button><span class="admin-page-label"></span><button class="secondary-button admin-next" type="button">下一頁</button>';
+    container.append(toolbar, tableWrap, pager);
+    const search = toolbar.querySelector('.admin-search');
+    const count = toolbar.querySelector('.admin-row-count');
+    const exportButton = toolbar.querySelector('.admin-export');
+    const prev = pager.querySelector('.admin-prev');
+    const next = pager.querySelector('.admin-next');
+    const pageLabel = pager.querySelector('.admin-page-label');
+    const pageSize = 20;
+    let page = 0;
+    let filtered = safeRows.slice();
+    const columns = safeRows.length ? Object.keys(safeRows[0]) : [];
+    const csvValue = value => {
+      let text = typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value ?? '');
+      if (/^[=+@-]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const render = () => {
+      const query = search.value.trim().toLocaleLowerCase();
+      filtered = !query ? safeRows.slice() : safeRows.filter(row => JSON.stringify(row).toLocaleLowerCase().includes(query));
+      const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+      page = Math.min(page, pageCount - 1);
+      const visible = filtered.slice(page * pageSize, (page + 1) * pageSize);
+      count.textContent = filtered.length + ' 筆符合 · 共 ' + safeRows.length + ' 筆';
+      pageLabel.textContent = '第 ' + (page + 1) + ' / ' + pageCount + ' 頁';
+      prev.disabled = page <= 0;
+      next.disabled = page >= pageCount - 1;
+      if (!visible.length) {
+        tableWrap.innerHTML = '<p class="muted">找不到符合條件的資料。</p>';
+        return;
+      }
+      const head = columns.map(key => '<th scope="col">' + escapeHtml(key) + '</th>').join('');
+      const body = visible.map(row => '<tr>' + columns.map(key => {
+        const value = row[key];
+        const display = value && typeof value === 'object' ? JSON.stringify(value) : value;
+        return '<td>' + escapeHtml(display) + '</td>';
+      }).join('') + '<td><details class="admin-row-detail"><summary>詳細</summary><pre>' + escapeHtml(JSON.stringify(row, null, 2)) + '</pre></details></td></tr>').join('');
+      tableWrap.innerHTML = '<table class="admin-data-table"><thead><tr>' + head + '<th scope="col">檢視</th></tr></thead><tbody>' + body + '</tbody></table>';
+    };
+    search.addEventListener('input', () => { page = 0; render(); });
+    prev.addEventListener('click', () => { page = Math.max(0, page - 1); render(); });
+    next.addEventListener('click', () => { page += 1; render(); });
+    exportButton.addEventListener('click', () => {
+      const csv = [columns.map(csvValue).join(','), ...filtered.map(row => columns.map(key => csvValue(row[key])).join(','))].join('\r\n');
+      const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'poyozz-admin-' + String(title || 'data').replace(/[^\w\u4e00-\u9fff-]/g, '-') + '.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+    render();
   }
   async function loadModule(permissionKey) {
     const action = actionByPermission[permissionKey] || 'dashboard';
@@ -89,8 +149,13 @@
         const labels={players:'玩家帳號',characters:'角色',chat_sessions:'聊天室',chat_messages:'訊息',ai_generations:'AI 生成紀錄',wallet_accounts:'錢包帳戶',proactive_jobs:'主動訊息任務'};
         $('dataPanel').innerHTML='<div class="summary-grid">'+Object.entries(payload.metrics||{}).map(([key,value])=>'<article class="summary-card glass"><span class="summary-label">'+escapeHtml(labels[key]||key)+'</span><strong>'+escapeHtml(value)+'</strong><small>TEST 資料庫即時統計</small></article>').join('')+'</div><p class="muted" style="margin-top:12px">更新時間：'+escapeHtml(payload.generated_at)+'</p>';
       } else if (action==='wallet') {
-        $('dataPanel').innerHTML='<h3>錢包帳戶（最近 50）</h3>'+renderRows(payload.accounts)+'<h3 style="margin-top:22px">鑽石／銀幣異動（最近 50）</h3>'+renderRows(payload.transactions)+'<h3 style="margin-top:22px">測試購買請求</h3>'+renderRows(payload.test_requests);
-      } else $('dataPanel').innerHTML=renderRows(payload.rows);
+        $('dataPanel').innerHTML='<h3>錢包帳戶（最近 50）</h3><div id="walletAccounts"></div><h3 style="margin-top:22px">鑽石／銀幣異動（最近 50）</h3><div id="walletTransactions"></div><h3 style="margin-top:22px">測試購買請求</h3><div id="walletTestRequests"></div>';
+        renderDataset($('walletAccounts'),payload.accounts,'wallet-accounts');
+        renderDataset($('walletTransactions'),payload.transactions,'wallet-transactions');
+        renderDataset($('walletTestRequests'),payload.test_requests,'wallet-test-requests');
+      } else {
+        renderDataset($('dataPanel'),payload.rows,title);
+      }
       $('dataStatus').textContent='已載入 · '+(payload.rows?.length ?? payload.accounts?.length ?? '統計完成');
     } catch(error) {
       $('dataPanel').innerHTML='<p style="color:#a44b42">'+escapeHtml(error?.message||'讀取失敗')+'</p><p class="muted">不會在前端繞過權限或直接讀取受保護資料。</p>';
