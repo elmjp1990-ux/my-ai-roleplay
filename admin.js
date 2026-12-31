@@ -60,11 +60,10 @@
     ).join('');
     $('moduleGrid').innerHTML = visible.map(item => {
       const connected = Boolean(actionByPermission[item.key]);
-      const card = '<div class="module-top"><span class="module-symbol">'+item.symbol+'</span><span class="module-status">'+(connected?'資料已接通':'建置中')+'</span></div><h3>'+item.title+'</h3><p>'+item.description+'</p>';
       return connected
-        ? '<button class="module-card module-card-button" type="button" data-module="'+item.key+'" aria-pressed="false">'+card+'</button>'
-        : '<article class="module-card module-card-pending" aria-disabled="true">'+card+'</article>';
-    }).join('') || '<div class="module-card"><h3>目前沒有可顯示的管理模組</h3><p>請聯絡超級管理員確認授權。</p></div>';
+        ? '<button class="module-tab" type="button" role="tab" aria-selected="false" data-module="'+item.key+'"><span>'+item.symbol+'</span>'+item.title+'</button>'
+        : '<span class="module-tab disabled" aria-disabled="true"><span>'+item.symbol+'</span>'+item.title+'</span>';
+    }).join('') || '<p class="muted">目前沒有可顯示的管理模組。</p>';
     $('adminNav').querySelectorAll('[data-module]').forEach(button => button.addEventListener('click', () => activateModule(button.dataset.module)));
     $('moduleGrid').querySelectorAll('[data-module]').forEach(button => button.addEventListener('click', () => activateModule(button.dataset.module)));
   }
