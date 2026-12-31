@@ -10,6 +10,9 @@ const fileBudgets = {
   'LOGO_WEBLOGO.webp': 40_000,
   'encounter-default-scene.webp': 350_000,
   'index.html': 18_000,
+  'admin.html': 10_000,
+  'admin.css': 24_000,
+  'admin.js': 12_000,
   'app.js': 700_000,
   'index-shell.css': 51_000,
   'group-chat-list.css': 1_000,
@@ -72,6 +75,8 @@ const assetExtensions = '(?:webp|png|jpe?g|svg|js|css|json|ico|woff2?|ttf|mp4|we
 const vercelConfig = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 assert.equal(vercelConfig.buildCommand, 'node scripts/build-vercel-static.mjs');
 assert.equal(vercelConfig.outputDirectory, 'dist');
+assert.ok(vercelConfig.rewrites?.some((item) => item.source === '/admin' && item.destination === '/admin.html'),
+  'The /admin route must rewrite to the standalone admin console.');
 
 assert.ok(fs.existsSync(outputDir), 'Vercel output directory must exist.');
 
@@ -109,6 +114,15 @@ console.log('Vercel static output total before global budget check: ' + totalByt
 assert.ok(totalBytes <= 1_520_000, 'Vercel static output exceeds the 1.52 MB deployment budget: ' + totalBytes + ' bytes.');
 
 const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
+const adminHtml = fs.readFileSync(path.join(outputDir, 'admin.html'), 'utf8');
+const adminJs = fs.readFileSync(path.join(outputDir, 'admin.js'), 'utf8');
+assert.ok(adminHtml.includes('<link rel="stylesheet" href="./admin.css">'), 'Admin console must load its isolated stylesheet.');
+assert.ok(adminHtml.includes('<script src="./admin.js"></script>'), 'Admin console must load its isolated client script.');
+assert.match(adminJs, /functions\\/v1\\/admin-context/);
+assert.match(adminJs, /admin-context/);
+assert.match(adminJs, /Authorization/);
+assert.doesNotMatch(adminJs, /service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY/i,
+  'The admin browser bundle must not contain privileged Supabase credentials.');
 const memoryAlbumSource = fs.readFileSync(path.join(root, 'memory-album.js'), 'utf8');
 const memoryPhotoCaptureSource = fs.readFileSync(path.join(root, 'memory-photo-capture.js'), 'utf8');
 assert.ok(html.includes('<script src="./memory-photo-capture.js"></script>'),
