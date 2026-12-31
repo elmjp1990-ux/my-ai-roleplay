@@ -85,7 +85,7 @@
                 <div class="row">
                   ${currentUser()?.uid !== a.uid ? `<button data-action="follow"
                     data-id="${e(a.uid)}">${following ? '已追蹤' : '追蹤'}</button>` : ''}
-                  <button data-action="share" data-kind="author" data-id="${e(a.uid)}">↗ 分享</button>
+                  <button data-action="share" data-kind="author" data-id="${e(a.uid)}"><span class="share-action-glyph" aria-hidden="true">⋯&lt;</span> 分享</button>
                 </div>
               </div>
             </section>
