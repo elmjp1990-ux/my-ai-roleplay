@@ -254,10 +254,28 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   const from = weekdayClock(current), to = weekdayClock(proposed);
   if (from !== null && to !== null) {
     if (from === to) return current;
-    const currentWeekday = Math.floor(from / 1440);
-    const proposedWeekday = Math.floor(to / 1440);
-    if (currentWeekday === proposedWeekday && to < from) return current;
-    return proposed;
+    const playerText = String(playerMessage || "").normalize("NFKC");
+    const playerDuration = explicitDurationMinutes(playerText);
+    const explicitDaySkip = /(?:隔天|隔日|第二天|翌日|明天|明早|下週|下周)/u.test(playerText);
+    const evidence = storyTimeEvidence(playerMessage, assistantReply, phoneStatusText);
+    const completedEventAllowance = inferredEventMinimumMinutes(evidence);
+    const maxAdvance = playerDuration > 0
+      ? Math.min(playerDuration, 7 * 1440)
+      : explicitDaySkip ? 36 * 60
+      : completedEventAllowance > 0 ? completedEventAllowance : 5;
+    // Weekday-only clocks wrap modulo one week. A later weekday is not
+    // permission for an unexplained overnight jump: it is measured as elapsed
+    // minutes and bounded by the same event-aware policy as ISO story clocks.
+    const elapsed = (to - from + 7 * 1440) % (7 * 1440);
+    if (elapsed <= 0) return current;
+    if (elapsed <= maxAdvance) return proposed;
+    const total = from + maxAdvance;
+    const weekday = Math.floor(total / 1440) % 7;
+    const minuteOfDay = total % 1440;
+    const weekdayName = ["日", "一", "二", "三", "四", "五", "六"][weekday];
+    return "星期" + weekdayName + " " +
+      String(Math.floor(minuteOfDay / 60)).padStart(2, "0") + ":" +
+      String(minuteOfDay % 60).padStart(2, "0");
   }
   // Unknown legacy formats cannot be ordered safely; preserve the saved value.
   return current;
