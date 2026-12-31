@@ -250,9 +250,10 @@
     const row=button.closest('[data-memory-all-photo]'),cached=row&&urlCache.get(row);if(!cached?.url){toast('圖片目前無法讀取。');return;}
     if(button.dataset.action==='memory-photo-download-all')void downloadCompressedMemoryPhoto(cached);
     else{
-      const viewer=document.createElement('div');viewer.className='memory-viewer';viewer.innerHTML='<img src="'+e(cached.url)+'" alt="回憶相片"><div class="memory-viewer-controls visible"><button type="button" data-all-viewer-download>⬇</button><button type="button" data-all-viewer-close>✕</button></div>';
+      const viewer=document.createElement('div');viewer.className='memory-viewer';viewer.innerHTML='<img src="'+e(cached.url)+'" alt="回憶相片"><div class="memory-viewer-controls visible"><button type="button" data-all-viewer-download aria-label="下載回憶相片" title="下載">⬇</button><button type="button" data-all-viewer-share aria-label="分享回憶相片" title="分享並加上 POYOZZ 標誌">↗</button><button type="button" data-all-viewer-close aria-label="關閉">✕</button></div>';
       viewer.querySelector('[data-all-viewer-close]').addEventListener('click',()=>viewer.remove());
       viewer.querySelector('[data-all-viewer-download]').addEventListener('click',()=>downloadCompressedMemoryPhoto(cached));
+      viewer.querySelector('[data-all-viewer-share]').addEventListener('click',()=>shareWatermarkedMemoryPhoto(cached));
       viewer.addEventListener('click',ev=>{if(ev.target===viewer)viewer.remove();});document.body.appendChild(viewer);
     }
   });
@@ -276,6 +277,24 @@
       throw new Error(detail);
     }
     return await response.blob();
+  }
+  async function createPoyozzWatermarkedPhotoBlob(cached){
+    const source=await fetchMemoryPhotoDownloadBlob(cached);
+    if(!/^image\\/(png|jpe?g|webp)$/i.test(source.type||''))throw new Error('目前圖片格式不支援分享。');
+    const bitmap=await createImageBitmap(source),canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('無法處理圖片，請稍後再試。');ctx.drawImage(bitmap,0,0);bitmap.close?.();
+    const scale=Math.max(1,canvas.width/900),pad=Math.round(14*scale),fontSize=Math.round(24*scale),logoSize=Math.round(30*scale),label='POYOZZ';
+    const textWidth=fontSize*label.length*.62,badgeWidth=pad*3+logoSize+textWidth,badgeHeight=logoSize+pad*2,x=canvas.width-pad-badgeWidth,y=canvas.height-pad-badgeHeight,r=Math.round(12*scale);
+    ctx.fillStyle='rgba(255,255,255,.88)';ctx.beginPath();ctx.roundRect(x,y,badgeWidth,badgeHeight,r);ctx.fill();
+    try{const logo=new Image();logo.src='./LOGO_WEBICON.webp';await logo.decode();ctx.drawImage(logo,x+pad,y+pad,logoSize,logoSize);}catch(_){ctx.fillStyle='#b58a56';ctx.beginPath();ctx.arc(x+pad+logoSize/2,y+pad+logoSize/2,logoSize/2,0,Math.PI*2);ctx.fill();}
+    ctx.font='600 '+fontSize+'px system-ui, sans-serif';ctx.fillStyle='#6f5135';ctx.textBaseline='middle';ctx.fillText(label,x+pad*2+logoSize,y+badgeHeight/2);
+    return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('圖片浮水印製作失敗。')),'image/png'));
+  }
+  async function shareWatermarkedMemoryPhoto(cached){
+    try{const blob=await createPoyozzWatermarkedPhotoBlob(cached),file=new File([blob],'POYOZZ-memory.png',{type:'image/png'});
+      if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({title:'POYOZZ 回憶相片',text:'分享我的 POYOZZ 回憶',files:[file]});
+      else{const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='POYOZZ-memory.png';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('已下載加上 POYOZZ 標誌的分享圖片；此瀏覽器不支援直接分享圖片。');}
+    }catch(error){if(error?.name!=='AbortError')toast('分享圖片失敗：'+(error.message||'請稍後再試。'));}
   }
   async function downloadCompressedMemoryPhoto(cached){
     let objectUrl='';
@@ -364,9 +383,9 @@ document.addEventListener('click',event=>{
     }
     if(action==='memory-photo-open'){
       let viewer=document.querySelector('.memory-viewer');if(viewer){viewer.remove();return;}
-      viewer=document.createElement('div');viewer.className='memory-viewer';viewer.innerHTML='<img src="'+e(cached.url)+'" alt="回憶相片" data-memory-viewer-image><div class="memory-viewer-controls"><button type="button" data-action="memory-viewer-download" aria-label="下載回憶相片" title="下載">⬇</button><button type="button" data-action="memory-viewer-close" aria-label="關閉" title="關閉">✕</button></div>';
+      viewer=document.createElement('div');viewer.className='memory-viewer';viewer.innerHTML='<img src="'+e(cached.url)+'" alt="回憶相片" data-memory-viewer-image><div class="memory-viewer-controls"><button type="button" data-action="memory-viewer-download" aria-label="下載回憶相片" title="下載">⬇</button><button type="button" data-action="memory-viewer-share" aria-label="分享回憶相片" title="分享並加上 POYOZZ 標誌">↗</button><button type="button" data-action="memory-viewer-close" aria-label="關閉" title="關閉">✕</button></div>';
       viewer.addEventListener('click',ev=>{if(ev.target===viewer){viewer.remove();return;}if(ev.target.matches('[data-memory-viewer-image]'))viewer.querySelector('.memory-viewer-controls')?.classList.toggle('visible');});
-      viewer.querySelector('[data-action="memory-viewer-close"]').addEventListener('click',()=>viewer.remove());viewer.querySelector('[data-action="memory-viewer-download"]').addEventListener('click',()=>downloadCompressedMemoryPhoto(cached));document.body.appendChild(viewer);return;
+      viewer.querySelector('[data-action="memory-viewer-close"]').addEventListener('click',()=>viewer.remove());viewer.querySelector('[data-action="memory-viewer-download"]').addEventListener('click',()=>downloadCompressedMemoryPhoto(cached));viewer.querySelector('[data-action="memory-viewer-share"]').addEventListener('click',()=>shareWatermarkedMemoryPhoto(cached));document.body.appendChild(viewer);return;
     }else{
       const ext=(cached.photo.storage_path.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'')||'jpg';
       try {
