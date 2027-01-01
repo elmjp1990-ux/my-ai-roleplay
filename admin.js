@@ -160,6 +160,9 @@
       if (action==='dashboard') {
         const labels={players:'玩家帳號',characters:'角色',chat_sessions:'聊天室',chat_messages:'訊息',ai_generations:'AI 生成紀錄',wallet_accounts:'錢包帳戶',proactive_jobs:'主動訊息任務'};
         $('dataPanel').innerHTML='<div class="summary-grid">'+Object.entries(payload.metrics||{}).map(([key,value])=>'<article class="summary-card glass"><span class="summary-label">'+escapeHtml(labels[key]||key)+'</span><strong>'+escapeHtml(value)+'</strong><small>TEST 資料庫即時統計</small></article>').join('')+'</div><p class="muted" style="margin-top:12px">更新時間：'+escapeHtml(payload.generated_at)+'</p>';
+      } else if (action==='players') {
+        $('dataPanel').innerHTML='<p class="muted">玩家帳號與成功建立的登入 Session 分開檢視。登入事件包含時間、IP、User-Agent；密碼錯誤等未建立 Session 的登入失敗不會出現在這份紀錄。</p><div id="playerTabs"></div>';
+        renderTabbedDatasets($('playerTabs'),[{label:'玩家帳號',rows:payload.rows,name:'player-accounts'},{label:'登入紀錄',rows:payload.login_events,name:'player-login-events'}]);
       } else if (action==='ai') {
         const summary = payload.summary || {};
         const money = value => '$' + Number(value || 0).toFixed(4);
