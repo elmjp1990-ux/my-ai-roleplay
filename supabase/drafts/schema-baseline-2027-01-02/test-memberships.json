@@ -1,0 +1,104 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only catalog metadata; no application row contents",
+  "objects": [
+    {
+      "granted_role": "anon",
+      "member_role": "authenticator",
+      "grantor": "supabase_admin",
+      "admin_option": false
+    },
+    {
+      "granted_role": "anon",
+      "member_role": "postgres",
+      "grantor": "supabase_admin",
+      "admin_option": true
+    },
+    {
+      "granted_role": "anon",
+      "member_role": "supabase_realtime_admin",
+      "grantor": "supabase_admin",
+      "admin_option": false
+    },
+    {
+      "granted_role": "authenticated",
+      "member_role": "authenticator",
+      "grantor": "supabase_admin",
+      "admin_option": false
+    },
+    {
+      "granted_role": "authenticated",
+      "member_role": "postgres",
+      "grantor": "supabase_admin",
+      "admin_option": true
+    },
+    {
+      "granted_role": "authenticated",
+      "member_role": "supabase_realtime_admin",
+      "grantor": "supabase_admin",
+      "admin_option": false
+    },
+    {
+      "granted_role": "authenticator",
+      "member_role": "postgres",
+      "grantor": "supabase_admin",
+      "admin_option": true
+    },
+    {
+      "granted_role": "authenticator",
+      "member_role": "supabase_storage_admin",
+      "grantor": "supabase_admin",
+      "admin_option": false
+    },
+    {
+      "granted_role": "pg_create_subscription",
+      "member_role": "postgres",
+      "grantor": "supabase_admin",
+      "admin_option": true
+    },
+    {
+      "granted_role": "pg_monitor",
+      "member_role": "postgres",
+      "grantor": "supabase_admin",
+      "admin_option": true
+    },
+    {
+      "granted_role": "pg_read_all_data",
+      "member_role": "postgres",
+      "grantor": "supabase_admin",
+      "admin_option": true
+    },
+    {
+      "granted_role": "pg_signal_backend",
+      "member_role": "postgres",
+      "grantor": "supabase_admin",
+      "admin_option": true
+    },
+    {
+      "granted_role": "service_role",
+      "member_role": "authenticator",
+      "grantor": "supabase_admin",
+      "admin_option": false
+    },
+    {
+      "granted_role": "service_role",
+      "member_role": "postgres",
+      "grantor": "supabase_admin",
+      "admin_option": true
+    },
+    {
+      "granted_role": "service_role",
+      "member_role": "supabase_realtime_admin",
+      "grantor": "supabase_admin",
+      "admin_option": false
+    },
+    {
+      "granted_role": "supabase_privileged_role",
+      "member_role": "postgres",
+      "grantor": "supabase_admin",
+      "admin_option": false
+    }
+  ]
+}
