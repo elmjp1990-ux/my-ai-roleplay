@@ -76,6 +76,7 @@ const runtimeFiles = [
   'admin.html',
   'admin.css',
   'admin.js',
+  'admin-config.js',
   'admin-data-tables.js',
   'app.js',
   'runtime-config.js',
