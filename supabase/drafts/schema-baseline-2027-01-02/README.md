@@ -1,0 +1,53 @@
+
+# TEST current-state schema snapshot — 2027-01-02
+
+This folder is a read-only catalog metadata capture for POYOZZ TEST. It is **not** a migration chain, not a pg_dump replacement, and not yet a replayable baseline. No application table rows or user content are included. Do not apply files in this folder to a hosted database.
+
+## Captured artifacts
+
+| Artifact | Scope |
+|---|---|
+| `test-tables-columns.json` | TEST verbose table and column inventory with RLS flags and structural metadata |
+| `test-extensions.json` | Installed extension metadata |
+| `test-functions.json` | Function definitions from public/private/admin_private |
+| `test-policies.json` | Policies from public/private/admin_private/storage |
+| `test-triggers.json` | Non-internal trigger definitions from public/private/admin_private/storage |
+| `test-indexes.json` | Index definitions from public/private/admin_private/storage |
+| `test-constraints.json` | Constraint definitions and validation state |
+| `test-views.json` | View/materialized-view definitions found in application schemas |
+| `test-grants.json` | Table grants |
+| `test-routine-grants.json` | Routine grants |
+| `test-default-acl.json` | Default ACL metadata |
+| `test-schemas.json` | Schema owners and ACLs |
+| `test-schema-acl.json` | Expanded schema privilege metadata |
+| `test-sequences.json` | Application schema sequence metadata |
+| `test-types.json` | Custom type inventory (zero rows in this capture) |
+| `test-cron-commands.json` | Cron job metadata and command definitions; secret-pattern scan found no matches for the checked patterns |
+| `test-buckets.json` | Storage bucket configuration metadata |
+| `14-ledger-exact-statements.json` | Exact TEST migration-ledger statements for the 14 meaningful drift entries; provenance archive only |
+
+## Capture summary
+
+- TEST migration history: 343 entries.
+- TEST verbose table inventory: 163 records across application and Supabase-managed schemas.
+- Function definitions captured: 266.
+- Policies captured: 115.
+- Non-internal triggers captured: 79.
+- Indexes captured: 329.
+- Constraints captured: 728.
+- Table grants captured: 1,695.
+- Cron jobs captured: 8.
+- Storage bucket configuration records: 3.
+- The 14-entry exact ledger archive includes all 14 expected versions, including embedded-name ledger entry `20261124092533`.
+
+## Important limitations
+
+1. The metadata capture is not yet proven complete. Review missing object families such as operators/casts, domains/composite types, publications/subscriptions, event triggers, extension-owned prerequisites, storage lifecycle configuration, auth hooks, and any provider-managed settings before calling it a complete baseline.
+2. The snapshot does not contain a full executable DDL sequence. It must be converted into a disposable current-state fixture, with dependency ordering and explicit grants/policies.
+3. The original pre-ledger `profiles` and `characters` historical DDL remains unrecovered. This current-state snapshot must not be represented as historical provenance.
+4. A successful disposable replay and schema fingerprint comparison are still required.
+5. Production currently has zero POYOZZ migration entries and no public application tables. Production bootstrap must be separately designed and approved; do not apply the TEST history wholesale.
+
+## Safety
+
+All captures in this folder were produced by read-only Supabase metadata/catalog queries on 2027-01-02. No TEST or PRODUCTION database mutation was performed. Files are for source review and fixture engineering only.
