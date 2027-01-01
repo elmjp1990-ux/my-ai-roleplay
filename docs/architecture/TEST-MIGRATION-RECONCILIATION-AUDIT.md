@@ -214,3 +214,16 @@ Observed live definitions:
 - `public.claim_account_deletion_work_items(integer)` exists in TEST; its live definition should be compared separately with the candidate rewrite before deciding whether the rewrite was applied. Do not infer equivalence from the function name alone.
 
 No database writes were performed during this cross-check.
+
+
+## Repo-only migration classification started
+
+The first targeted classification is `20270101050000_site_content_publication_timestamp.sql`:
+
+- It is one of the 30 repository-only migration files; it has no matching TEST history entry.
+- TEST already has `admin_private.site_content_items.starts_at` and `ends_at`, so the underlying scheduled-publication columns are present.
+- TEST's live `public.site_content_feed(uuid)` still uses `created_at` for the returned `at` timestamp and ordering.
+- The repo-only migration changes those display timestamps/orderings to `COALESCE(starts_at, created_at)`, preserving legacy records without a start time.
+- Therefore this migration's function change is not currently reflected in the live TEST feed. Classify it as a pending TEST behavior change, not as an already-applied migration. It has not been executed in this audit.
+
+This is consistent with the desired admin scheduling model: publication windows are already stored, but the displayed notification/banner timestamp has not yet been switched to the configured publication start.
