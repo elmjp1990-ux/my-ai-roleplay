@@ -169,3 +169,32 @@ Three additional batches (36 entries) were compared against the exact SQL bodies
 - The other mismatches in these batches were manually checked: storage policy relation qualification and equivalent regex literal spelling do not change behavior.
 
 Cumulative reviewed range: first 72 of 180 drift entries. The previously recorded three meaningful differences in entries 1–36 remain; this range adds three more meaningful differences (pg_cron extension prerequisite, phone_settings payload addition, and Story memory summary limit/blank-value change). This is still not a complete review of all drift entries.
+
+
+## SQL body comparison progress — entries 73–180 (complete filename-drift comparison)
+
+The remaining nine batches (108 entries) were compared with the TEST ledger SQL bodies. All 180 drift entries now have a candidate repository file located by normalized migration name and have been compared at the SQL-body level.
+
+Additional findings after entry 72:
+
+- Entries 73–84: 11/12 SQL bodies match after normalization. The remaining difference is wording in a COMMENT string (`not-applicable` versus `not_applicable`); no executable SQL change.
+- Entries 85–96: 12/12 equivalent.
+- Entries 97–108: 10/12 equivalent. Two substantive differences:
+  - `20261124083844` (`character_worldview_tags_and_construction_scene`): the candidate replaces the TEST ledger's one-time DO block that requeues selected old schedule jobs with a trigger drop/recreate definition. This is not the same migration action.
+  - `20261124092533` (recorded name `20261124170000_preserve_jiang_chengyuan_existing_schedule_without_ai`): the ledger cancels a specific pending AI generation job by source hash; the candidate instead updates existing schedule rows' location metadata. Different data operation.
+- Entries 109–120: 10/12 equivalent. Two substantive differences:
+  - `20261126034250` (`character_profile_runtime_identity_context`): candidate additionally includes `characters.phone_settings` in the generated payload.
+  - `20261127081141` (`atomic_author_schedule_editor_save`): candidate coalesces a nullable encounter greeting to an empty string in the saved result; ledger preserves the original nullable value. Candidate also wraps the file in explicit BEGIN/COMMIT.
+- Entries 121–132: 11/12 equivalent. `20261207100934` (`group_turn_atomic_suggestions`) candidate changes validation from requiring exactly three suggestions to accepting up to three, and adds a backward-compatible four-argument overload for the completion RPC. This is an API/validation change.
+- Entries 133–144: 12/12 equivalent.
+- Entries 145–156: 11/12 equivalent. `20261212114812` (`account_deletion_worker_durable_lease`) is a substantial rewrite of the claim-worker RPC: the candidate expands/rewrites the return contract and lease/batch recovery logic. This must be reconciled as a distinct later change, not treated as the historical migration body.
+- Entries 157–168: 10/12 equivalent. `20261214234928` (`heartbeat_daily_share_only`) candidate changes the daily progress denominator from 3 to 4 and revises the share-task description. The other mismatch (`20261215043940`) changes only the daily chat task description.
+- Entries 169–180: 11/12 equivalent. `20270101045916` (`site_content_banner_read_tracking`) candidate changes the read flag to COALESCE false and changes targeting logic so all-target banners can be returned without a user ID. This is a public-read behavior change.
+
+### Complete 180-entry comparison summary
+
+- 180/180 drift entries were compared to a candidate file found by normalized migration name.
+- 166 entries are SQL-equivalent after normalization or were manually confirmed as non-executable/comment-only or equivalent syntax differences.
+- 14 entries contain meaningful executable behavior, data-operation, API, or prerequisite differences and must be split into exact historical ledger SQL plus separately reviewed later changes.
+- This comparison resolves SQL-body correspondence for the filename-drift set only. It does NOT resolve the 13 embedded-timestamp names, the 30 repository-only migration classification, the missing `profiles`/`characters` foundation, or clean empty-database replay safety.
+- Do not bulk rename all 180 files or apply any of them to Production yet. For each of the 14 meaningful differences, first determine whether the candidate change is already represented by a later migration, is reflected in live TEST state, or is an untracked/manual change.
