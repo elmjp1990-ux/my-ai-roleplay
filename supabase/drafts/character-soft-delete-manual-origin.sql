@@ -1,3 +1,8 @@
+-- Historical manual SQL retained for provenance.
+-- Applied to TEST through the Supabase SQL Editor; it has no recorded migration version.
+-- Do not replay this file as a standalone migration. Production bootstrap must incorporate
+-- its current-state effects into the reviewed baseline reconstruction.
+
 -- PersonaX character soft-delete migration
 -- Apply this file in the Supabase SQL Editor before deploying the matching frontend.
 
