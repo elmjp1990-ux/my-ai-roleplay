@@ -1,0 +1,63 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only catalog metadata; no application row contents",
+  "objects": [
+    {
+      "schemaname": "admin_private",
+      "sequencename": "player_login_events_id_seq",
+      "sequenceowner": "postgres",
+      "data_type": "bigint",
+      "start_value": 1,
+      "min_value": 1,
+      "max_value": "9223372036854775807",
+      "increment_by": 1,
+      "cycle": false
+    },
+    {
+      "schemaname": "private",
+      "sequencename": "heartbeat_task_claims_id_seq",
+      "sequenceowner": "postgres",
+      "data_type": "bigint",
+      "start_value": 1,
+      "min_value": 1,
+      "max_value": "9223372036854775807",
+      "increment_by": 1,
+      "cycle": false
+    },
+    {
+      "schemaname": "private",
+      "sequencename": "heartbeat_task_events_id_seq",
+      "sequenceowner": "postgres",
+      "data_type": "bigint",
+      "start_value": 1,
+      "min_value": 1,
+      "max_value": "9223372036854775807",
+      "increment_by": 1,
+      "cycle": false
+    },
+    {
+      "schemaname": "public",
+      "sequencename": "chat_turn_events_event_id_seq",
+      "sequenceowner": "postgres",
+      "data_type": "bigint",
+      "start_value": 1,
+      "min_value": 1,
+      "max_value": "9223372036854775807",
+      "increment_by": 1,
+      "cycle": false
+    },
+    {
+      "schemaname": "public",
+      "sequencename": "messages_sequence_order_seq",
+      "sequenceowner": "postgres",
+      "data_type": "integer",
+      "start_value": 1,
+      "min_value": 1,
+      "max_value": 2147483647,
+      "increment_by": 1,
+      "cycle": false
+    }
+  ]
+}
