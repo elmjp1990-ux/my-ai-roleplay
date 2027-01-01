@@ -27,6 +27,7 @@ const notifications = Array.from({ length: 12 }, (_, index) => ({
   body: "內容 " + (index + 1),
   at: index,
   read: false,
+  itemType: "activity",
 }));
 let markup = "";
 let observerCallback = null;
