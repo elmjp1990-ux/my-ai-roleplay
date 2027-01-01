@@ -317,3 +317,35 @@ The Supabase MCP tools available in this workflow expose table metadata, migrati
 ### Safety
 
 Only GitHub source/tree reads and a failed read-only catalog query were performed in this follow-up. No hosted database state was changed, no migration was run, and no Production operation was attempted.
+
+
+## Meaningful 180-entry drift deltas — later-source mapping pass (2027-01-02)
+
+A second source pass searched later repository migrations and checked selected live TEST function definitions. This narrows several differences but does not authorize bulk renames: where a candidate file combines two historical operations, the exact ledger body still needs to be preserved separately from the later change.
+
+| Drifted TEST ledger entry | Candidate-file delta | Later source / live TEST evidence | Current disposition |
+|---|---|---|---|
+| `20261015153435 harden_character_soft_delete_helper_rpc` | Candidate changes SECURITY DEFINER to SECURITY INVOKER instead of only revoking client EXECUTE. | Live helper remains SECURITY DEFINER. No later source establishing the candidate mode was identified. | Keep exact ledger SQL; candidate security-mode change is not reflected and requires independent security review. |
+| `20261021093628 add_character_phone_settings` | Candidate adds a DROP CONSTRAINT IF EXISTS before re-adding the check. | Live column/check exist; this is an idempotence/replay delta, not a schema-state difference. | Preserve exact historical body; treat idempotent rewrite as separate replay-hardening change if desired. |
+| `20261028075129 trusted_chat_mode_marker` | Candidate replaces catalog-guarded constraint creation with unguarded ADD CONSTRAINT. | No later migration needed to explain this; the difference is replay safety. | Preserve ledger guard; candidate is not a safe historical substitute. |
+| `20261031240000 encounter_evaluation_dispatch_queue` | Candidate adds pg_cron extension creation. | TEST has pg_cron 1.6.4; the extension is a separate prerequisite. | Keep extension prerequisite separate from the historical queue migration. |
+| `20261110133736 character_ai_profile_organization_queue` | Candidate adds `characters.phone_settings` to the profile payload. | The later `character_profile_runtime_identity_context` migration also adds this runtime identity context; live profile payload includes `characters.phone_settings`. | Candidate delta is later behavior; do not fold it into the earlier ledger body. |
+| `20261110212137 story_memory_summary_edit` | Candidate reduces the limit from 10,000 to 1,000 and changes cleared summary to empty string. | Live function retains 10,000 limit and empty-string clearing. | 1,000 limit is not reflected; separate API change requiring product decision. |
+| `20261124083844 character_worldview_tags_and_construction_scene` | Candidate substitutes a trigger drop/recreate for a one-time job requeue DO block. | Later migration `20261124160000_character_worldview_tags_and_construction_scene.sql` explicitly installs the worldview-aware trigger. | Split the historical requeue action from the later trigger definition; candidate is a squashed later state. |
+| `20261124092533 preserve_jiang_chengyuan_existing_schedule_without_ai` | Candidate updates location metadata instead of cancelling one specific pending AI job by source hash. | Later `20261124180000_map_jiang_chengyuan_existing_venues_without_ai.sql` performs the location-key mapping; the 20261124170000 ledger entry preserves the targeted cancellation. | Keep both as distinct ordered operations; candidate must not replace the cancellation ledger body. |
+| `20261126034250 character_profile_runtime_identity_context` | Candidate adds phone_settings to profile source payload. | Live `character_profile_source_payload(uuid,uuid)` contains `characters.phone_settings`; this is the expected runtime identity context. | Candidate behavior is reflected live; verify the exact later ledger source before any file alignment. |
+| `20261127081141 atomic_author_schedule_editor_save` | Candidate coalesces nullable greeting to empty string and adds explicit transaction wrapper. | Live editor function coalesces `encounter_greeting` to empty string. | Behavior is reflected live; transaction wrapper is a source/replay formatting concern to compare before alignment. |
+| `20261207100934 group_turn_atomic_suggestions` | Candidate relaxes exactly-three validation to up-to-three and adds a four-argument overload. | Later repo migration `20261207110000_group_turn_atomic_suggestions.sql` exists, but live TEST exposes only the five-argument overload and still requires exactly three suggestions. | Candidate relaxation is not reflected live; inspect exact ledger ordering and do not add the overload based only on the later filename. |
+| `20261212114812 account_deletion_worker_durable_lease` | Candidate substantially rewrites the claim-worker lease/recovery contract. | Later source `20261212190000_account_deletion_worker_durable_lease.sql` exists; live claim RPC still matches the compact ledger implementation. | Candidate rewrite is not reflected in live TEST. Keep worker execution disabled; reconcile durable-lease migration as its own change. |
+| `20261214234928 heartbeat_daily_share_only` | Candidate changes the daily progress denominator from 3 to 4 and revises share-task text. | Later migration `20261215103000_fix_heartbeat_daily_progress_denominator.sql` explicitly changes the denominator; live TEST has the later task description, but the current function check still needs exact denominator inspection. | Split denominator fix from original daily-share migration; do not attribute it to the earlier ledger entry. |
+| `20270101045916 site_content_banner_read_tracking` | Candidate changes COALESCE/read targeting behavior. | Later ledger-restored migration `20270101045921_site_content_public_banner_visibility.sql` contains the public banner visibility implementation; live feed includes anonymous all-target banners and read-state COALESCE behavior. | Candidate reflects later public-visibility behavior; keep the two recorded ledger steps distinct. |
+
+### Follow-up query results
+
+- Live `character_profile_source_payload(uuid,uuid)` includes `characters.phone_settings`.
+- Live `replace_character_schedules_from_editor(uuid,jsonb)` coalesces nullable `encounter_greeting` to an empty string.
+- Live group completion has only the five-argument overload; no four-argument compatibility overload was found.
+- Live `site_content_feed(uuid)` still uses `created_at`, not `starts_at`, for feed timestamps.
+- The named Encounter evaluation cron command was not found in the current `cron.job` table.
+
+The 14 differences are now mapped to exact later sources or explicitly marked as unresolved/security/replay decisions. The map is provenance guidance only; no migration file has been renamed, overwritten, applied or marked applied as part of this pass.
