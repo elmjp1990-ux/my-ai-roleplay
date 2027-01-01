@@ -66,11 +66,19 @@ Deno.serve(async (request: Request) => {
       }, environment: "TEST", generated_at: new Date().toISOString() });
     }
     if (action === "players") {
-      const { data, error } = await admin.from("profiles")
-        .select("id,handle,nickname,status,created_at,membership_tier,membership_expires_at")
-        .order("created_at", { ascending: false }).limit(limit);
-      if (error) throw new Error("players_query_failed");
-      return json({ action, rows: data ?? [] });
+      const [{ data, error }, { data: authUsers, error: authError }] = await Promise.all([
+        admin.from("profiles")
+          .select("id,handle,nickname,status,created_at,membership_tier,membership_expires_at")
+          .order("created_at", { ascending: false }).limit(limit),
+        admin.auth.admin.listUsers({ page: 1, perPage: 500 }),
+      ]);
+      if (error || authError) throw new Error("players_query_failed");
+      const authById = new Map((authUsers.users ?? []).map((user: any) => [user.id, user]));
+      const rows = (data ?? []).map((profile: any) => {
+        const authUser: any = authById.get(profile.id);
+        return { ...profile, email: authUser?.email ?? null, last_sign_in_at: authUser?.last_sign_in_at ?? null, auth_created_at: authUser?.created_at ?? null };
+      });
+      return json({ action, rows, login_history_note: "目前提供 Auth 最後登入時間；完整逐次登入事件仍需建立獨立登入事件紀錄。" });
     }
     if (action === "characters") {
       const { data, error } = await admin.from("characters")
@@ -124,13 +132,19 @@ Deno.serve(async (request: Request) => {
       return json({ action, summary, rows });
     }
     if (action === "wallet") {
-      const [accounts, transactions, testRequests] = await Promise.all([
+      const [accounts, transactions, testRequests, profiles] = await Promise.all([
         admin.from("wallet_accounts").select("user_id,diamonds,silver_coins,image_generation_vouchers,updated_at").order("updated_at", { ascending: false }).limit(limit),
-        admin.from("wallet_transactions").select("id,user_id,currency_type,amount,biz_type,created_at").order("created_at", { ascending: false }).limit(limit),
-        admin.from("diamond_test_purchase_requests").select("*").order("created_at", { ascending: false }).limit(limit),
+        admin.from("wallet_transactions").select("id,user_id,currency_type,amount,biz_type,reference_id,created_at").order("created_at", { ascending: false }).limit(limit),
+        admin.from("diamond_test_purchase_requests").select("request_id,user_id,package_code,price_twd,base_diamonds,bonus_diamonds,created_at").order("created_at", { ascending: false }).limit(limit),
+        admin.from("profiles").select("id,handle,nickname").limit(1000),
       ]);
-      if (accounts.error || transactions.error || testRequests.error) throw new Error("wallet_query_failed");
-      return json({ action, accounts: accounts.data ?? [], transactions: transactions.data ?? [], test_requests: testRequests.data ?? [] });
+      if (accounts.error || transactions.error || testRequests.error || profiles.error) throw new Error("wallet_query_failed");
+      const profileById = new Map((profiles.data ?? []).map((profile: any) => [profile.id, profile]));
+      const identify = (row: any) => {
+        const profile: any = profileById.get(row.user_id);
+        return { ...row, player_handle: profile?.handle ?? null, player_nickname: profile?.nickname ?? null };
+      };
+      return json({ action, accounts: (accounts.data ?? []).map(identify), transactions: (transactions.data ?? []).map(identify), test_requests: (testRequests.data ?? []).map(identify) });
     }
     if (action === "audit") {
       const { data, error } = await admin.schema("admin_private").from("audit_logs")
@@ -208,7 +222,20 @@ Deno.serve(async (request: Request) => {
         admin.from("diamond_test_purchase_settings").select("singleton,enabled,updated_at"),
       ]);
       if (requests.error || settings.error) throw new Error("payments_test_data_query_failed");
-      return json({ action, test_purchase_requests: requests.data ?? [], test_settings: settings.data ?? [] });
+      const byDay = new Map<string, { date: string; request_count: number; unique_players: Set<string>; requested_amount_twd: number }>();
+      for (const row of requests.data ?? []) {
+        const date = String(row.created_at).slice(0, 10);
+        const current = byDay.get(date) ?? { date, request_count: 0, unique_players: new Set<string>(), requested_amount_twd: 0 };
+        current.request_count += 1;
+        current.unique_players.add(row.user_id);
+        current.requested_amount_twd += Number(row.price_twd ?? 0);
+        byDay.set(date, current);
+      }
+      const dailyTestSummary = [...byDay.values()].sort((a, b) => b.date.localeCompare(a.date)).map(row => ({
+        date: row.date, request_count: row.request_count, unique_players: row.unique_players.size,
+        requested_amount_twd: row.requested_amount_twd,
+      }));
+      return json({ action, test_purchase_requests: requests.data ?? [], test_settings: settings.data ?? [], daily_test_summary: dailyTestSummary, data_scope: "TEST_REQUESTS_NOT_CONFIRMED_PAYMENTS" });
     }
     if (action === "content") {
       const [events, templates] = await Promise.all([
