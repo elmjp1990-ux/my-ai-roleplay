@@ -11,7 +11,7 @@ Deno.serve(async(request:Request)=>{
   const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const body=await request.json().catch(()=>({})) as Record<string,unknown>;
   const authorization=request.headers.get("authorization")||"";
-  const token=authorization.match(/^Bearer\\s+(.+)$/i)?.[1]||"";
+  const token=authorization.match(/^Bearer\s+(.+)$/i)?.[1]||"";
   let userId:string|null=null;
   if(token){
    const {data,error}=await admin.auth.getUser(token);
