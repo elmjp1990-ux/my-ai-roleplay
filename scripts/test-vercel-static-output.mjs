@@ -128,13 +128,13 @@ assert.match(adminJs, /automation\.read/, 'Admin console must expose the authori
 assert.match(adminJs, /admin-data-toolbar/, 'Admin data modules must use the searchable data toolbar.');
 assert.match(adminJs, /admin-pager/, 'Admin data modules must use pagination controls.');
 assert.match(adminJs, /admin-export/, 'Admin data tables must provide CSV export.');
-assert.match(adminJs, /automationJobs/, 'Automation module must render the live job queue.');
+assert.match(adminJs, /automation-jobs/, 'Automation module must expose the live job queue tab.');
 assert.match(adminJs, /chats\.read/, 'Admin console must expose the privacy-scoped chat diagnostics module.');
-assert.match(adminJs, /chatSessions/, 'Chat diagnostics must render session metadata.');
-assert.match(adminJs, /chatTurnEvents/, 'Chat diagnostics must render turn failure events.');
-assert.match(adminJs, /module-card-button/, 'Connected dashboard module cards must be interactive buttons.');
+assert.match(adminJs, /chat-sessions/, 'Chat diagnostics must expose session metadata tab.');
+assert.match(adminJs, /chat-turn-events/, 'Chat diagnostics must expose turn event tab.');
+assert.match(adminJs, /class="module-tab/, 'Connected admin modules must render as accessible tabs.');
 assert.match(adminJs, /data-module/, 'Admin module navigation must carry stable module identifiers.');
-assert.match(adminJs, /scrollIntoView/, 'Opening a module must bring its live data panel into view.');
+assert.match(adminJs, /role="tab"/, 'Admin module navigation must use tab semantics.');
 assert.match(adminJs, /cost_usd/, 'AI module must display recorded provider costs.');
 assert.match(adminJs, /prompt_tokens/, 'AI module must display prompt token usage.');
 assert.match(adminJs, /completion_tokens/, 'AI module must display completion token usage.');
