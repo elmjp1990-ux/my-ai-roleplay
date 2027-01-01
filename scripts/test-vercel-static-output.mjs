@@ -142,10 +142,10 @@ assert.match(adminJs, /payments\.read/, 'Admin console must expose the payment t
 assert.match(adminJs, /content\.read/, 'Admin console must expose event content read views.');
 assert.match(adminJs, /assets\.read/, 'Admin console must expose asset cleanup queue views.');
 assert.match(adminJs, /system\.read/, 'Admin console must expose system settings read views.');
-assert.match(adminJs, /paymentTestRequests/, 'Payment module must render test purchase requests.');
-assert.match(adminJs, /contentMessageTemplates/, 'Content module must render event message templates.');
-assert.match(adminJs, /assetCharacterJobs/, 'Assets module must render cleanup jobs.');
-assert.match(adminJs, /systemDeletion/, 'System module must render account deletion protection settings.');
+assert.match(adminJs, /payment-test-requests/, 'Payment module must expose test purchase requests tab.');
+assert.match(adminJs, /content-message-templates/, 'Content module must expose event message templates tab.');
+assert.match(adminJs, /asset-character-cleanup/, 'Assets module must expose cleanup jobs tab.');
+assert.match(adminJs, /system-account-deletion/, 'System module must expose account deletion protection settings tab.');
 
 
 
