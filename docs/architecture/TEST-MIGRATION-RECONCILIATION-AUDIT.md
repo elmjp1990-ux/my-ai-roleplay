@@ -399,3 +399,19 @@ Conclusion: PRODUCTION is currently an uninitialized POYOZZ application database
 - No migration was applied, marked applied, renamed, or deleted.
 - No Production schema, users, wallet data, Storage objects, or DNS settings were changed.
 - Before Production bootstrap: finish canonical 14-entry source split; review all captured schema categories for completeness; generate a clean disposable current-state fixture; replay it on a disposable database and compare schema fingerprints; then design a separately reviewed Production bootstrap path. Production execution remains gated on explicit approval.
+
+
+## 2027-01-02 correction — distinguish repository candidates from TEST-applied later migrations
+
+A follow-up query searched the actual TEST migration ledger for later definitions and corrected several source labels in the earlier drift map:
+
+- The worldview trigger candidate file `20261124160000_character_worldview_tags_and_construction_scene.sql` is a repository candidate, not a matching TEST ledger entry. The current TEST trigger inventory did not show a corresponding worldview trigger, and the function-name search found no matching worldview/construction trigger function. It must remain unverified/pending; do not describe it as already applied.
+- The Jiang Chenyuan venue mapping has a separate TEST ledger entry at version `20261124093950`, recorded name `20261124180000_map_jiang_chengyuan_existing_venues_without_ai`. The exact historical preservation/cancellation entry is `20261124092533`.
+- The later TEST-applied phone-settings payload source is `20261217041735_character_profile_source_payload_registry_sync`. This is the source for the phone_settings payload reflected in the live profile source function; do not attribute it to the earlier queue migration.
+- The nullable greeting coalesce is separately recorded at `20261127081328_normalize_nullable_greeting_in_schedule_editor_save`.
+- The daily progress denominator correction is separately recorded at `20261214234951_fix_heartbeat_daily_progress_denominator`; this is the actual TEST ledger version, not the similarly named repository timestamp mentioned in the earlier mapping.
+- Public banner visibility is separately recorded at `20270101045921_site_content_public_banner_visibility`.
+- The repository candidates `20261207110000_group_turn_atomic_suggestions.sql` and `20261212190000_account_deletion_worker_durable_lease.sql` are not later TEST ledger entries. Live TEST still requires exactly three group suggestions and exposes only the five-argument completion function; the live account-deletion claim function remains the compact ledger implementation. Treat both candidates as un-applied proposals until separately reviewed.
+- The 1,000-character story-summary limit candidate and the SECURITY INVOKER helper candidate are not reflected in the inspected live TEST definitions and have no later applied ledger source identified in this pass.
+
+The full candidate-to-ledger disposition is maintained in `supabase/drafts/schema-baseline-2027-01-02/14-drift-source-split-register.md`. This correction supersedes any wording above that described a repository-only candidate as a later TEST-applied migration.
