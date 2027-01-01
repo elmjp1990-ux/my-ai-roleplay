@@ -43,11 +43,6 @@
     $('adminNav').querySelectorAll('[data-module]').forEach(item => {
       item.classList.toggle('active', item.dataset.module === permissionKey);
     });
-    $('moduleGrid').querySelectorAll('[data-module]').forEach(item => {
-      const active = item.dataset.module === permissionKey;
-      item.classList.toggle('selected', active);
-      item.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
     $('pageHeading').textContent = selected.title;
     loadModule(permissionKey);
     $('dataTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -59,14 +54,7 @@
     $('adminNav').innerHTML = visible.map((item,index) =>
       '<button class="nav-item'+(index===0?' active':'')+'" type="button" data-module="'+item.key+'"'+(actionByPermission[item.key]?'':' disabled title="此模組尚未接通"')+'><span class="nav-symbol">'+item.symbol+'</span><span>'+item.title+'</span></button>'
     ).join('');
-    $('moduleGrid').innerHTML = visible.map(item => {
-      const connected = Boolean(actionByPermission[item.key]);
-      return connected
-        ? '<button class="module-tab" type="button" role="tab" aria-selected="false" data-module="'+item.key+'"><span>'+item.symbol+'</span>'+item.title+'</button>'
-        : '<span class="module-tab disabled" aria-disabled="true"><span>'+item.symbol+'</span>'+item.title+'</span>';
-    }).join('') || '<p class="muted">目前沒有可顯示的管理模組。</p>';
     $('adminNav').querySelectorAll('[data-module]').forEach(button => button.addEventListener('click', () => activateModule(button.dataset.module)));
-    $('moduleGrid').querySelectorAll('[data-module]').forEach(button => button.addEventListener('click', () => activateModule(button.dataset.module)));
   }
 
   function showDenied(user) {
