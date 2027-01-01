@@ -1,0 +1,1982 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only pg_catalog/information_schema metadata; no application row contents",
+  "objects": [
+    {
+      "schemaname": "admin_private",
+      "tablename": "action_requests",
+      "indexname": "action_requests_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX action_requests_idempotency_key_key ON admin_private.action_requests USING btree (idempotency_key)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "action_requests",
+      "indexname": "action_requests_pkey",
+      "indexdef": "CREATE UNIQUE INDEX action_requests_pkey ON admin_private.action_requests USING btree (id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "action_requests",
+      "indexname": "admin_action_requests_status_created_idx",
+      "indexdef": "CREATE INDEX admin_action_requests_status_created_idx ON admin_private.action_requests USING btree (status, created_at)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "audit_logs",
+      "indexname": "admin_audit_logs_actor_created_idx",
+      "indexdef": "CREATE INDEX admin_audit_logs_actor_created_idx ON admin_private.audit_logs USING btree (actor_user_id, created_at DESC)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "audit_logs",
+      "indexname": "admin_audit_logs_created_at_idx",
+      "indexdef": "CREATE INDEX admin_audit_logs_created_at_idx ON admin_private.audit_logs USING btree (created_at DESC)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "audit_logs",
+      "indexname": "admin_audit_logs_target_idx",
+      "indexdef": "CREATE INDEX admin_audit_logs_target_idx ON admin_private.audit_logs USING btree (target_type, target_id, created_at DESC)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "audit_logs",
+      "indexname": "audit_logs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX audit_logs_pkey ON admin_private.audit_logs USING btree (id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_definitions",
+      "indexname": "automation_definitions_automation_key_key",
+      "indexdef": "CREATE UNIQUE INDEX automation_definitions_automation_key_key ON admin_private.automation_definitions USING btree (automation_key)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_definitions",
+      "indexname": "automation_definitions_enabled_idx",
+      "indexdef": "CREATE INDEX automation_definitions_enabled_idx ON admin_private.automation_definitions USING btree (enabled, updated_at DESC)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_definitions",
+      "indexname": "automation_definitions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX automation_definitions_pkey ON admin_private.automation_definitions USING btree (id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_queue",
+      "indexname": "automation_queue_due_idx",
+      "indexdef": "CREATE INDEX automation_queue_due_idx ON admin_private.automation_queue USING btree (status, available_at, created_at) WHERE (status = 'queued'::text)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_queue",
+      "indexname": "automation_queue_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX automation_queue_idempotency_key_key ON admin_private.automation_queue USING btree (idempotency_key)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_queue",
+      "indexname": "automation_queue_pkey",
+      "indexdef": "CREATE UNIQUE INDEX automation_queue_pkey ON admin_private.automation_queue USING btree (id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_runs",
+      "indexname": "automation_runs_definition_recent_idx",
+      "indexdef": "CREATE INDEX automation_runs_definition_recent_idx ON admin_private.automation_runs USING btree (automation_id, created_at DESC)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_runs",
+      "indexname": "automation_runs_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX automation_runs_idempotency_key_key ON admin_private.automation_runs USING btree (idempotency_key)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_runs",
+      "indexname": "automation_runs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX automation_runs_pkey ON admin_private.automation_runs USING btree (id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_runs",
+      "indexname": "automation_runs_recent_idx",
+      "indexdef": "CREATE INDEX automation_runs_recent_idx ON admin_private.automation_runs USING btree (created_at DESC)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "automation_runs",
+      "indexname": "automation_runs_status_retry_idx",
+      "indexdef": "CREATE INDEX automation_runs_status_retry_idx ON admin_private.automation_runs USING btree (status, retry_after) WHERE (status = ANY (ARRAY['queued'::text, 'failed'::text]))"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "image_studio_generations",
+      "indexname": "image_studio_generations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX image_studio_generations_pkey ON admin_private.image_studio_generations USING btree (id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "image_studio_prompt_template_versions",
+      "indexname": "image_studio_prompt_template_ve_template_key_version_number_key",
+      "indexdef": "CREATE UNIQUE INDEX image_studio_prompt_template_ve_template_key_version_number_key ON admin_private.image_studio_prompt_template_versions USING btree (template_key, version_number)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "image_studio_prompt_template_versions",
+      "indexname": "image_studio_prompt_template_versions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX image_studio_prompt_template_versions_pkey ON admin_private.image_studio_prompt_template_versions USING btree (id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "image_studio_prompt_templates",
+      "indexname": "image_studio_prompt_templates_pkey",
+      "indexdef": "CREATE UNIQUE INDEX image_studio_prompt_templates_pkey ON admin_private.image_studio_prompt_templates USING btree (template_key)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "memberships",
+      "indexname": "admin_memberships_role_active_idx",
+      "indexdef": "CREATE INDEX admin_memberships_role_active_idx ON admin_private.memberships USING btree (role_key, is_active) WHERE (is_active = true)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "memberships",
+      "indexname": "memberships_pkey",
+      "indexdef": "CREATE UNIQUE INDEX memberships_pkey ON admin_private.memberships USING btree (user_id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "permissions",
+      "indexname": "permissions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX permissions_pkey ON admin_private.permissions USING btree (permission_key)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "player_login_events",
+      "indexname": "player_login_events_login_at_idx",
+      "indexdef": "CREATE INDEX player_login_events_login_at_idx ON admin_private.player_login_events USING btree (login_at DESC)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "player_login_events",
+      "indexname": "player_login_events_pkey",
+      "indexdef": "CREATE UNIQUE INDEX player_login_events_pkey ON admin_private.player_login_events USING btree (id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "player_login_events",
+      "indexname": "player_login_events_session_unique",
+      "indexdef": "CREATE UNIQUE INDEX player_login_events_session_unique ON admin_private.player_login_events USING btree (auth_session_id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "player_login_events",
+      "indexname": "player_login_events_user_login_idx",
+      "indexdef": "CREATE INDEX player_login_events_user_login_idx ON admin_private.player_login_events USING btree (user_id, login_at DESC)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "role_permissions",
+      "indexname": "role_permissions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX role_permissions_pkey ON admin_private.role_permissions USING btree (role_key, permission_key)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "roles",
+      "indexname": "roles_pkey",
+      "indexdef": "CREATE UNIQUE INDEX roles_pkey ON admin_private.roles USING btree (role_key)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "site_content_items",
+      "indexname": "site_content_items_pkey",
+      "indexdef": "CREATE UNIQUE INDEX site_content_items_pkey ON admin_private.site_content_items USING btree (id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "site_content_items",
+      "indexname": "site_content_items_type_status_idx",
+      "indexdef": "CREATE INDEX site_content_items_type_status_idx ON admin_private.site_content_items USING btree (item_type, status, display_order)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "site_content_user_reads",
+      "indexname": "site_content_user_reads_pkey",
+      "indexdef": "CREATE UNIQUE INDEX site_content_user_reads_pkey ON admin_private.site_content_user_reads USING btree (content_id, user_id)"
+    },
+    {
+      "schemaname": "admin_private",
+      "tablename": "site_content_user_reads",
+      "indexname": "site_content_user_reads_user_idx",
+      "indexdef": "CREATE INDEX site_content_user_reads_user_idx ON admin_private.site_content_user_reads USING btree (user_id, read_at DESC)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "account_classifications",
+      "indexname": "account_classifications_pkey",
+      "indexdef": "CREATE UNIQUE INDEX account_classifications_pkey ON private.account_classifications USING btree (user_id)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "character_private_draft_origins",
+      "indexname": "character_private_draft_origins_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_private_draft_origins_pkey ON private.character_private_draft_origins USING btree (character_id)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "heartbeat_task_claims",
+      "indexname": "heartbeat_task_claims_pkey",
+      "indexdef": "CREATE UNIQUE INDEX heartbeat_task_claims_pkey ON private.heartbeat_task_claims USING btree (id)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "heartbeat_task_claims",
+      "indexname": "heartbeat_task_claims_user_id_task_id_period_key_key",
+      "indexdef": "CREATE UNIQUE INDEX heartbeat_task_claims_user_id_task_id_period_key_key ON private.heartbeat_task_claims USING btree (user_id, task_id, period_key)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "heartbeat_task_claims",
+      "indexname": "heartbeat_task_claims_user_time_idx",
+      "indexdef": "CREATE INDEX heartbeat_task_claims_user_time_idx ON private.heartbeat_task_claims USING btree (user_id, claimed_at DESC)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "heartbeat_task_events",
+      "indexname": "heartbeat_task_events_pkey",
+      "indexdef": "CREATE UNIQUE INDEX heartbeat_task_events_pkey ON private.heartbeat_task_events USING btree (id)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "heartbeat_task_events",
+      "indexname": "heartbeat_task_events_user_date_idx",
+      "indexdef": "CREATE INDEX heartbeat_task_events_user_date_idx ON private.heartbeat_task_events USING btree (user_id, event_date_taipei, event_type)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "heartbeat_task_events",
+      "indexname": "heartbeat_task_events_user_id_event_type_source_ref_key",
+      "indexdef": "CREATE UNIQUE INDEX heartbeat_task_events_user_id_event_type_source_ref_key ON private.heartbeat_task_events USING btree (user_id, event_type, source_ref)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "heartbeat_task_events",
+      "indexname": "heartbeat_task_events_user_photo_date_idx",
+      "indexdef": "CREATE INDEX heartbeat_task_events_user_photo_date_idx ON private.heartbeat_task_events USING btree (user_id, event_date_taipei) WHERE (event_type = 'memory_photo_generated'::text)"
+    },
+    {
+      "schemaname": "private",
+      "tablename": "heartbeat_task_events",
+      "indexname": "heartbeat_task_events_user_time_idx",
+      "indexdef": "CREATE INDEX heartbeat_task_events_user_time_idx ON private.heartbeat_task_events USING btree (user_id, occurred_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_archive_batches",
+      "indexname": "account_deletion_archive_batches_pkey",
+      "indexdef": "CREATE UNIQUE INDEX account_deletion_archive_batches_pkey ON public.account_deletion_archive_batches USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_archive_batches",
+      "indexname": "account_deletion_batches_active_user_idx",
+      "indexdef": "CREATE UNIQUE INDEX account_deletion_batches_active_user_idx ON public.account_deletion_archive_batches USING btree (target_user_id) WHERE ((target_user_id IS NOT NULL) AND (status <> ALL (ARRAY['completed'::text, 'cancelled'::text])))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_archive_batches",
+      "indexname": "account_deletion_batches_due_idx",
+      "indexdef": "CREATE INDEX account_deletion_batches_due_idx ON public.account_deletion_archive_batches USING btree (scheduled_for) WHERE (status = ANY (ARRAY['pending'::text, 'failed'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_archive_items",
+      "indexname": "account_deletion_archive_item_batch_id_source_table_source__key",
+      "indexdef": "CREATE UNIQUE INDEX account_deletion_archive_item_batch_id_source_table_source__key ON public.account_deletion_archive_items USING btree (batch_id, source_table, source_record_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_archive_items",
+      "indexname": "account_deletion_archive_items_batch_idx",
+      "indexdef": "CREATE INDEX account_deletion_archive_items_batch_idx ON public.account_deletion_archive_items USING btree (batch_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_archive_items",
+      "indexname": "account_deletion_archive_items_pkey",
+      "indexdef": "CREATE UNIQUE INDEX account_deletion_archive_items_pkey ON public.account_deletion_archive_items USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_archive_items",
+      "indexname": "account_deletion_archive_items_retention_idx",
+      "indexdef": "CREATE INDEX account_deletion_archive_items_retention_idx ON public.account_deletion_archive_items USING btree (retention_until) WHERE (retention_until IS NOT NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_reference_cleanup_jobs",
+      "indexname": "account_deletion_reference_cleanup_claim_idx",
+      "indexdef": "CREATE INDEX account_deletion_reference_cleanup_claim_idx ON public.account_deletion_reference_cleanup_jobs USING btree (next_attempt_at, created_at) WHERE (status = ANY (ARRAY['queued'::text, 'retry'::text, 'processing'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_reference_cleanup_jobs",
+      "indexname": "account_deletion_reference_cleanup_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX account_deletion_reference_cleanup_jobs_pkey ON public.account_deletion_reference_cleanup_jobs USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_reference_cleanup_jobs",
+      "indexname": "account_deletion_reference_cleanup_jobs_source_request_id_key",
+      "indexdef": "CREATE UNIQUE INDEX account_deletion_reference_cleanup_jobs_source_request_id_key ON public.account_deletion_reference_cleanup_jobs USING btree (source_request_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_requests",
+      "indexname": "account_deletion_requests_pkey",
+      "indexdef": "CREATE UNIQUE INDEX account_deletion_requests_pkey ON public.account_deletion_requests USING btree (user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_settings",
+      "indexname": "account_deletion_settings_pkey",
+      "indexdef": "CREATE UNIQUE INDEX account_deletion_settings_pkey ON public.account_deletion_settings USING btree (singleton)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "account_deletion_work_leases",
+      "indexname": "account_deletion_work_leases_pkey",
+      "indexdef": "CREATE UNIQUE INDEX account_deletion_work_leases_pkey ON public.account_deletion_work_leases USING btree (target_user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_character_creation_charges",
+      "indexname": "ai_character_creation_charges_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_character_creation_charges_pkey ON public.ai_character_creation_charges USING btree (request_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_cost_ledger",
+      "indexname": "ai_generation_cost_ledger_created_idx",
+      "indexdef": "CREATE INDEX ai_generation_cost_ledger_created_idx ON public.ai_generation_cost_ledger USING btree (created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_cost_ledger",
+      "indexname": "ai_generation_cost_ledger_feature_created_idx",
+      "indexdef": "CREATE INDEX ai_generation_cost_ledger_feature_created_idx ON public.ai_generation_cost_ledger USING btree (feature_type, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_cost_ledger",
+      "indexname": "ai_generation_cost_ledger_generation_uidx",
+      "indexdef": "CREATE UNIQUE INDEX ai_generation_cost_ledger_generation_uidx ON public.ai_generation_cost_ledger USING btree (generation_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_cost_ledger",
+      "indexname": "ai_generation_cost_ledger_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_generation_cost_ledger_pkey ON public.ai_generation_cost_ledger USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_cost_ledger",
+      "indexname": "ai_generation_cost_ledger_provider_request_idx",
+      "indexdef": "CREATE INDEX ai_generation_cost_ledger_provider_request_idx ON public.ai_generation_cost_ledger USING btree (provider_request_id) WHERE (provider_request_id IS NOT NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_diagnostics",
+      "indexname": "ai_generation_diagnostics_created_idx",
+      "indexdef": "CREATE INDEX ai_generation_diagnostics_created_idx ON public.ai_generation_diagnostics USING btree (created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_diagnostics",
+      "indexname": "ai_generation_diagnostics_expiry_idx",
+      "indexdef": "CREATE INDEX ai_generation_diagnostics_expiry_idx ON public.ai_generation_diagnostics USING btree (expires_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_diagnostics",
+      "indexname": "ai_generation_diagnostics_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_generation_diagnostics_pkey ON public.ai_generation_diagnostics USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_diagnostics",
+      "indexname": "ai_generation_diagnostics_session_idx",
+      "indexdef": "CREATE INDEX ai_generation_diagnostics_session_idx ON public.ai_generation_diagnostics USING btree (session_id, created_at DESC) WHERE (session_id IS NOT NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_diagnostics",
+      "indexname": "ai_generation_diagnostics_turn_idx",
+      "indexdef": "CREATE INDEX ai_generation_diagnostics_turn_idx ON public.ai_generation_diagnostics USING btree (turn_id) WHERE (turn_id IS NOT NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_diagnostics",
+      "indexname": "ai_generation_diagnostics_type_created_idx",
+      "indexdef": "CREATE INDEX ai_generation_diagnostics_type_created_idx ON public.ai_generation_diagnostics USING btree (generation_type, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_raw_records",
+      "indexname": "ai_generation_raw_records_expiry_idx",
+      "indexdef": "CREATE INDEX ai_generation_raw_records_expiry_idx ON public.ai_generation_raw_records USING btree (expires_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_raw_records",
+      "indexname": "ai_generation_raw_records_feature_created_idx",
+      "indexdef": "CREATE INDEX ai_generation_raw_records_feature_created_idx ON public.ai_generation_raw_records USING btree (feature_type, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_raw_records",
+      "indexname": "ai_generation_raw_records_generation_id_key",
+      "indexdef": "CREATE UNIQUE INDEX ai_generation_raw_records_generation_id_key ON public.ai_generation_raw_records USING btree (generation_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_raw_records",
+      "indexname": "ai_generation_raw_records_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_generation_raw_records_pkey ON public.ai_generation_raw_records USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_records",
+      "indexname": "ai_generation_records_assistant_message_id_key",
+      "indexdef": "CREATE UNIQUE INDEX ai_generation_records_assistant_message_id_key ON public.ai_generation_records USING btree (assistant_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_records",
+      "indexname": "ai_generation_records_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_generation_records_pkey ON public.ai_generation_records USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_records",
+      "indexname": "ai_generation_records_user_id_request_id_key",
+      "indexdef": "CREATE UNIQUE INDEX ai_generation_records_user_id_request_id_key ON public.ai_generation_records USING btree (user_id, request_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_records",
+      "indexname": "idx_ai_generation_records_session_id",
+      "indexdef": "CREATE INDEX idx_ai_generation_records_session_id ON public.ai_generation_records USING btree (session_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_records",
+      "indexname": "idx_ai_generation_records_user_message_id",
+      "indexdef": "CREATE INDEX idx_ai_generation_records_user_message_id ON public.ai_generation_records USING btree (user_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_model_usage",
+      "indexname": "ai_model_usage_chat_assistant_idx",
+      "indexdef": "CREATE INDEX ai_model_usage_chat_assistant_idx ON public.ai_model_usage USING btree (assistant_message_id, created_at DESC) WHERE ((generation_type = 'chat_response'::text) AND (assistant_message_id IS NOT NULL))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_model_usage",
+      "indexname": "ai_model_usage_owner_session_created_idx",
+      "indexdef": "CREATE INDEX ai_model_usage_owner_session_created_idx ON public.ai_model_usage USING btree (user_id, session_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_model_usage",
+      "indexname": "ai_model_usage_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_model_usage_pkey ON public.ai_model_usage USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_model_usage",
+      "indexname": "ai_model_usage_summary_batch_unique",
+      "indexdef": "CREATE UNIQUE INDEX ai_model_usage_summary_batch_unique ON public.ai_model_usage USING btree (session_id, batch_number) WHERE (generation_type = 'memory_summary'::text)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "author_follows",
+      "indexname": "author_follows_author_id_idx",
+      "indexdef": "CREATE INDEX author_follows_author_id_idx ON public.author_follows USING btree (author_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "author_follows",
+      "indexname": "author_follows_pkey",
+      "indexdef": "CREATE UNIQUE INDEX author_follows_pkey ON public.author_follows USING btree (follower_id, author_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_asset_cleanup_jobs",
+      "indexname": "character_asset_cleanup_jobs_bucket_id_object_path_key",
+      "indexdef": "CREATE UNIQUE INDEX character_asset_cleanup_jobs_bucket_id_object_path_key ON public.character_asset_cleanup_jobs USING btree (bucket_id, object_path)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_asset_cleanup_jobs",
+      "indexname": "character_asset_cleanup_jobs_due_idx",
+      "indexdef": "CREATE INDEX character_asset_cleanup_jobs_due_idx ON public.character_asset_cleanup_jobs USING btree (available_at, created_at) WHERE (status = ANY (ARRAY['pending'::text, 'failed'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_asset_cleanup_jobs",
+      "indexname": "character_asset_cleanup_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_asset_cleanup_jobs_pkey ON public.character_asset_cleanup_jobs USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comment_likes",
+      "indexname": "character_comment_likes_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_comment_likes_pkey ON public.character_comment_likes USING btree (comment_id, user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comment_likes",
+      "indexname": "character_comment_likes_user_idx",
+      "indexdef": "CREATE INDEX character_comment_likes_user_idx ON public.character_comment_likes USING btree (user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comments",
+      "indexname": "character_comments_author_idx",
+      "indexdef": "CREATE INDEX character_comments_author_idx ON public.character_comments USING btree (author_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comments",
+      "indexname": "character_comments_character_created_idx",
+      "indexdef": "CREATE INDEX character_comments_character_created_idx ON public.character_comments USING btree (character_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comments",
+      "indexname": "character_comments_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_comments_pkey ON public.character_comments USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustration_cleanup_jobs",
+      "indexname": "character_illustration_cleanup_jobs_author_created_idx",
+      "indexdef": "CREATE INDEX character_illustration_cleanup_jobs_author_created_idx ON public.character_illustration_cleanup_jobs USING btree (author_id, created_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustration_cleanup_jobs",
+      "indexname": "character_illustration_cleanup_jobs_owner_path_unique",
+      "indexdef": "CREATE UNIQUE INDEX character_illustration_cleanup_jobs_owner_path_unique ON public.character_illustration_cleanup_jobs USING btree (author_id, storage_path)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustration_cleanup_jobs",
+      "indexname": "character_illustration_cleanup_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_illustration_cleanup_jobs_pkey ON public.character_illustration_cleanup_jobs USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "indexname": "character_illustrations_character_lookup_idx",
+      "indexdef": "CREATE INDEX character_illustrations_character_lookup_idx ON public.character_illustrations USING btree (character_id, asset_type, sort_order)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "indexname": "character_illustrations_gallery_position_uidx",
+      "indexdef": "CREATE UNIQUE INDEX character_illustrations_gallery_position_uidx ON public.character_illustrations USING btree (character_id, sort_order) WHERE (asset_type = 'gallery'::text)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "indexname": "character_illustrations_one_primary_per_character_uidx",
+      "indexdef": "CREATE UNIQUE INDEX character_illustrations_one_primary_per_character_uidx ON public.character_illustrations USING btree (character_id) WHERE (asset_type = 'primary'::text)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "indexname": "character_illustrations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_illustrations_pkey ON public.character_illustrations USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "indexname": "character_illustrations_storage_path_key",
+      "indexdef": "CREATE UNIQUE INDEX character_illustrations_storage_path_key ON public.character_illustrations USING btree (storage_path)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_private_info",
+      "indexname": "character_private_info_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_private_info_pkey ON public.character_private_info USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_private_info",
+      "indexname": "idx_character_private_info_author_id",
+      "indexdef": "CREATE INDEX idx_character_private_info_author_id ON public.character_private_info USING btree (author_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_profile_organization",
+      "indexname": "character_profile_organization_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_profile_organization_pkey ON public.character_profile_organization USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_profile_organization_jobs",
+      "indexname": "character_profile_jobs_claim_idx",
+      "indexdef": "CREATE INDEX character_profile_jobs_claim_idx ON public.character_profile_organization_jobs USING btree (available_at, created_at) WHERE (status = ANY (ARRAY['pending'::text, 'processing'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_profile_organization_jobs",
+      "indexname": "character_profile_organization_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_profile_organization_jobs_pkey ON public.character_profile_organization_jobs USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_profile_organization_usage",
+      "indexname": "character_profile_organization_usage_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_profile_organization_usage_pkey ON public.character_profile_organization_usage USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_profile_organization_usage",
+      "indexname": "character_profile_usage_author_created_idx",
+      "indexdef": "CREATE INDEX character_profile_usage_author_created_idx ON public.character_profile_organization_usage USING btree (author_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedule_descriptions",
+      "indexname": "character_schedule_descriptions_author_id_idx",
+      "indexdef": "CREATE INDEX character_schedule_descriptions_author_id_idx ON public.character_schedule_descriptions USING btree (author_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedule_descriptions",
+      "indexname": "character_schedule_descriptions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_schedule_descriptions_pkey ON public.character_schedule_descriptions USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "indexname": "character_schedules_ai_hourly_option_unique_idx",
+      "indexdef": "CREATE UNIQUE INDEX character_schedules_ai_hourly_option_unique_idx ON public.character_schedules USING btree (character_id, day_type, start_time, end_time, variant_key) WHERE ((source_type = 'ai'::text) AND (is_active IS TRUE) AND (special_event_key IS NULL) AND (variant_key = ANY (ARRAY['option_1'::text, 'option_2'::text, 'option_3'::text])))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "indexname": "character_schedules_character_active_idx",
+      "indexdef": "CREATE INDEX character_schedules_character_active_idx ON public.character_schedules USING btree (character_id, is_active, priority DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "indexname": "character_schedules_current_variant_idx",
+      "indexdef": "CREATE INDEX character_schedules_current_variant_idx ON public.character_schedules USING btree (character_id, is_active, day_type, variant_key, start_time) WHERE (is_active IS TRUE)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "indexname": "character_schedules_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_schedules_pkey ON public.character_schedules USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "indexname": "character_schedules_special_event_idx",
+      "indexdef": "CREATE INDEX character_schedules_special_event_idx ON public.character_schedules USING btree (character_id, special_event_key, start_time) WHERE ((is_active IS TRUE) AND (special_event_key IS NOT NULL))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_stories",
+      "indexname": "character_stories_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_stories_pkey ON public.character_stories USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_stories",
+      "indexname": "idx_character_stories_character_id",
+      "indexdef": "CREATE INDEX idx_character_stories_character_id ON public.character_stories USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_turn_daily_stats",
+      "indexname": "character_turn_daily_stats_date_character_idx",
+      "indexdef": "CREATE INDEX character_turn_daily_stats_date_character_idx ON public.character_turn_daily_stats USING btree (activity_date DESC, character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_turn_daily_stats",
+      "indexname": "character_turn_daily_stats_pkey",
+      "indexdef": "CREATE UNIQUE INDEX character_turn_daily_stats_pkey ON public.character_turn_daily_stats USING btree (character_id, activity_date)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "characters",
+      "indexname": "characters_active_public_idx",
+      "indexdef": "CREATE INDEX characters_active_public_idx ON public.characters USING btree (visibility, review_status, first_published_at DESC) WHERE (deleted_at IS NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "characters",
+      "indexname": "characters_pkey",
+      "indexdef": "CREATE UNIQUE INDEX characters_pkey ON public.characters USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "characters",
+      "indexname": "idx_characters_author_id",
+      "indexdef": "CREATE INDEX idx_characters_author_id ON public.characters USING btree (author_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_conversation_read_states",
+      "indexname": "chat_conversation_read_states_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_conversation_read_states_pkey ON public.chat_conversation_read_states USING btree (user_id, conversation_type, conversation_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_deletion_character_history",
+      "indexname": "chat_deletion_character_history_character_idx",
+      "indexdef": "CREATE INDEX chat_deletion_character_history_character_idx ON public.chat_deletion_character_history USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_deletion_character_history",
+      "indexname": "chat_deletion_character_history_resource_character_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_deletion_character_history_resource_character_key ON public.chat_deletion_character_history USING btree (resource_type, resource_id, character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_deletion_character_turn_stats",
+      "indexname": "chat_deletion_character_turn_stats_character_idx",
+      "indexdef": "CREATE INDEX chat_deletion_character_turn_stats_character_idx ON public.chat_deletion_character_turn_stats USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_deletion_character_turn_stats",
+      "indexname": "chat_deletion_character_turn_stats_resource_character_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_deletion_character_turn_stats_resource_character_key ON public.chat_deletion_character_turn_stats USING btree (resource_type, resource_id, character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_deletion_jobs",
+      "indexname": "chat_deletion_jobs_due_idx",
+      "indexdef": "CREATE INDEX chat_deletion_jobs_due_idx ON public.chat_deletion_jobs USING btree (purge_after, next_attempt_at, created_at) WHERE (status = ANY (ARRAY['queued'::text, 'retry'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_deletion_jobs",
+      "indexname": "chat_deletion_jobs_lease_idx",
+      "indexdef": "CREATE INDEX chat_deletion_jobs_lease_idx ON public.chat_deletion_jobs USING btree (lease_until) WHERE (status = 'processing'::text)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_deletion_jobs",
+      "indexname": "chat_deletion_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_deletion_jobs_pkey ON public.chat_deletion_jobs USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_deletion_jobs",
+      "indexname": "chat_deletion_jobs_resource_unique",
+      "indexdef": "CREATE UNIQUE INDEX chat_deletion_jobs_resource_unique ON public.chat_deletion_jobs USING btree (resource_type, resource_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_ai_usage",
+      "indexname": "chat_group_ai_usage_group_turn_id_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_ai_usage_group_turn_id_key ON public.chat_group_ai_usage USING btree (group_turn_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_ai_usage",
+      "indexname": "chat_group_ai_usage_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_ai_usage_pkey ON public.chat_group_ai_usage USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_diary",
+      "indexname": "chat_group_diary_owner_id_idx",
+      "indexdef": "CREATE INDEX chat_group_diary_owner_id_idx ON public.chat_group_diary USING btree (owner_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_diary",
+      "indexname": "chat_group_diary_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_diary_pkey ON public.chat_group_diary USING btree (group_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_members",
+      "indexname": "chat_group_members_group_id_character_id_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_members_group_id_character_id_key ON public.chat_group_members USING btree (group_id, character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_members",
+      "indexname": "chat_group_members_group_id_position_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_members_group_id_position_key ON public.chat_group_members USING btree (group_id, \"position\")"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_members",
+      "indexname": "chat_group_members_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_members_pkey ON public.chat_group_members USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_members",
+      "indexname": "idx_chat_group_members_character_id",
+      "indexdef": "CREATE INDEX idx_chat_group_members_character_id ON public.chat_group_members USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_members",
+      "indexname": "idx_chat_group_members_scene_id_group_id",
+      "indexdef": "CREATE INDEX idx_chat_group_members_scene_id_group_id ON public.chat_group_members USING btree (scene_id, group_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_memory_photos",
+      "indexname": "chat_group_memory_photos_group_created_idx",
+      "indexdef": "CREATE INDEX chat_group_memory_photos_group_created_idx ON public.chat_group_memory_photos USING btree (group_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_memory_photos",
+      "indexname": "chat_group_memory_photos_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_memory_photos_pkey ON public.chat_group_memory_photos USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_memory_summaries",
+      "indexname": "chat_group_memory_summaries_group_id_batch_number_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_memory_summaries_group_id_batch_number_key ON public.chat_group_memory_summaries USING btree (group_id, batch_number)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_memory_summaries",
+      "indexname": "chat_group_memory_summaries_owner_batch_idx",
+      "indexdef": "CREATE INDEX chat_group_memory_summaries_owner_batch_idx ON public.chat_group_memory_summaries USING btree (user_id, group_id, batch_number)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_memory_summaries",
+      "indexname": "chat_group_memory_summaries_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_memory_summaries_pkey ON public.chat_group_memory_summaries USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "indexname": "chat_group_messages_group_id_turn_id_sequence_no_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_messages_group_id_turn_id_sequence_no_key ON public.chat_group_messages USING btree (group_id, turn_id, sequence_no)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "indexname": "chat_group_messages_history_idx",
+      "indexdef": "CREATE INDEX chat_group_messages_history_idx ON public.chat_group_messages USING btree (group_id, created_at, sequence_no)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "indexname": "chat_group_messages_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_messages_pkey ON public.chat_group_messages USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "indexname": "chat_group_messages_turn_idx",
+      "indexdef": "CREATE INDEX chat_group_messages_turn_idx ON public.chat_group_messages USING btree (turn_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "indexname": "idx_chat_group_messages_character_id",
+      "indexdef": "CREATE INDEX idx_chat_group_messages_character_id ON public.chat_group_messages USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "indexname": "idx_chat_group_messages_scene_id_group_id",
+      "indexdef": "CREATE INDEX idx_chat_group_messages_scene_id_group_id ON public.chat_group_messages USING btree (scene_id, group_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_scenes",
+      "indexname": "chat_group_scenes_group_id_position_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_scenes_group_id_position_key ON public.chat_group_scenes USING btree (group_id, \"position\")"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_scenes",
+      "indexname": "chat_group_scenes_id_group_id_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_scenes_id_group_id_key ON public.chat_group_scenes USING btree (id, group_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_scenes",
+      "indexname": "chat_group_scenes_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_scenes_pkey ON public.chat_group_scenes USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turn_charges",
+      "indexname": "chat_group_turn_charges_group_request_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_turn_charges_group_request_key ON public.chat_group_turn_charges USING btree (group_id, request_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turn_charges",
+      "indexname": "chat_group_turn_charges_group_turn_id_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_turn_charges_group_turn_id_key ON public.chat_group_turn_charges USING btree (group_turn_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turn_charges",
+      "indexname": "chat_group_turn_charges_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_turn_charges_pkey ON public.chat_group_turn_charges USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turns",
+      "indexname": "chat_group_turns_group_created_idx",
+      "indexdef": "CREATE INDEX chat_group_turns_group_created_idx ON public.chat_group_turns USING btree (group_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turns",
+      "indexname": "chat_group_turns_group_id_request_key_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_turns_group_id_request_key_key ON public.chat_group_turns USING btree (group_id, request_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turns",
+      "indexname": "chat_group_turns_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_group_turns_pkey ON public.chat_group_turns USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turns",
+      "indexname": "idx_chat_group_turns_user_id",
+      "indexdef": "CREATE INDEX idx_chat_group_turns_user_id ON public.chat_group_turns USING btree (user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_groups",
+      "indexname": "chat_groups_owner_updated_idx",
+      "indexdef": "CREATE INDEX chat_groups_owner_updated_idx ON public.chat_groups USING btree (owner_id, updated_at DESC) WHERE (archived_at IS NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_groups",
+      "indexname": "chat_groups_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_groups_pkey ON public.chat_groups USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "indexname": "chat_memory_photos_expiry_idx",
+      "indexdef": "CREATE INDEX chat_memory_photos_expiry_idx ON public.chat_memory_photos USING btree (expires_at) WHERE ((status = ANY (ARRAY['active'::text, 'delete_failed'::text])) AND (deleted_at IS NULL))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "indexname": "chat_memory_photos_group_active_idx",
+      "indexdef": "CREATE INDEX chat_memory_photos_group_active_idx ON public.chat_memory_photos USING btree (owner_id, group_id, created_at DESC) WHERE ((status = 'active'::text) AND (deleted_at IS NULL))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "indexname": "chat_memory_photos_group_id_fkey_idx",
+      "indexdef": "CREATE INDEX chat_memory_photos_group_id_fkey_idx ON public.chat_memory_photos USING btree (group_id) WHERE (group_id IS NOT NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "indexname": "chat_memory_photos_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_memory_photos_pkey ON public.chat_memory_photos USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "indexname": "chat_memory_photos_r2_expiry_retry_idx",
+      "indexdef": "CREATE INDEX chat_memory_photos_r2_expiry_retry_idx ON public.chat_memory_photos USING btree (expires_at, status) WHERE (status = ANY (ARRAY['active'::text, 'deleting'::text, 'delete_failed'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "indexname": "chat_memory_photos_session_id_fkey_idx",
+      "indexdef": "CREATE INDEX chat_memory_photos_session_id_fkey_idx ON public.chat_memory_photos USING btree (session_id) WHERE (session_id IS NOT NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "indexname": "chat_memory_photos_single_active_idx",
+      "indexdef": "CREATE INDEX chat_memory_photos_single_active_idx ON public.chat_memory_photos USING btree (owner_id, session_id, created_at DESC) WHERE ((status = 'active'::text) AND (deleted_at IS NULL))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "indexname": "chat_memory_photos_storage_path_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_memory_photos_storage_path_key ON public.chat_memory_photos USING btree (storage_path)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_message_versions",
+      "indexname": "chat_message_versions_message_created_idx",
+      "indexdef": "CREATE INDEX chat_message_versions_message_created_idx ON public.chat_message_versions USING btree (message_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_message_versions",
+      "indexname": "chat_message_versions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_message_versions_pkey ON public.chat_message_versions USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_message_versions",
+      "indexname": "idx_chat_message_versions_edited_by",
+      "indexdef": "CREATE INDEX idx_chat_message_versions_edited_by ON public.chat_message_versions USING btree (edited_by)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_messages",
+      "indexname": "chat_messages_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_messages_pkey ON public.chat_messages USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_messages",
+      "indexname": "chat_messages_proactive_unread_idx",
+      "indexdef": "CREATE INDEX chat_messages_proactive_unread_idx ON public.chat_messages USING btree (session_id, created_at DESC, id DESC) WHERE ((role = 'assistant'::text) AND (message_source = 'proactive'::text) AND (deleted_at IS NULL))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_messages",
+      "indexname": "idx_chat_messages_session_created",
+      "indexdef": "CREATE INDEX idx_chat_messages_session_created ON public.chat_messages USING btree (session_id, created_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "indexname": "chat_sessions_active_story_character_page_idx",
+      "indexdef": "CREATE INDEX chat_sessions_active_story_character_page_idx ON public.chat_sessions USING btree (user_id, chat_mode, status, character_id, updated_at DESC, id DESC) WHERE (deleted_at IS NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "indexname": "chat_sessions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_sessions_pkey ON public.chat_sessions USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "indexname": "chat_sessions_user_mode_active_idx",
+      "indexdef": "CREATE INDEX chat_sessions_user_mode_active_idx ON public.chat_sessions USING btree (user_id, chat_mode, created_at DESC) WHERE (deleted_at IS NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "indexname": "idx_chat_sessions_character",
+      "indexdef": "CREATE INDEX idx_chat_sessions_character ON public.chat_sessions USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "indexname": "idx_chat_sessions_user_created",
+      "indexdef": "CREATE INDEX idx_chat_sessions_user_created ON public.chat_sessions USING btree (user_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "indexname": "idx_chat_sessions_user_updated",
+      "indexdef": "CREATE INDEX idx_chat_sessions_user_updated ON public.chat_sessions USING btree (user_id, updated_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_storage_deletion_jobs",
+      "indexname": "chat_storage_deletion_jobs_due_idx",
+      "indexdef": "CREATE INDEX chat_storage_deletion_jobs_due_idx ON public.chat_storage_deletion_jobs USING btree (next_attempt_at, created_at) WHERE (status = ANY (ARRAY['queued'::text, 'retry'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_storage_deletion_jobs",
+      "indexname": "chat_storage_deletion_jobs_lease_idx",
+      "indexdef": "CREATE INDEX chat_storage_deletion_jobs_lease_idx ON public.chat_storage_deletion_jobs USING btree (lease_until) WHERE (status = 'processing'::text)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_storage_deletion_jobs",
+      "indexname": "chat_storage_deletion_jobs_object_unique",
+      "indexdef": "CREATE UNIQUE INDEX chat_storage_deletion_jobs_object_unique ON public.chat_storage_deletion_jobs USING btree (bucket_id, object_path)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_storage_deletion_jobs",
+      "indexname": "chat_storage_deletion_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_storage_deletion_jobs_pkey ON public.chat_storage_deletion_jobs USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_charges",
+      "indexname": "chat_turn_charges_expected_assistant_message_id_key",
+      "indexdef": "CREATE UNIQUE INDEX chat_turn_charges_expected_assistant_message_id_key ON public.chat_turn_charges USING btree (expected_assistant_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_charges",
+      "indexname": "chat_turn_charges_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_turn_charges_pkey ON public.chat_turn_charges USING btree (turn_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_charges",
+      "indexname": "chat_turn_charges_status_updated_idx",
+      "indexdef": "CREATE INDEX chat_turn_charges_status_updated_idx ON public.chat_turn_charges USING btree (status, updated_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_charges",
+      "indexname": "chat_turn_charges_user_created_idx",
+      "indexdef": "CREATE INDEX chat_turn_charges_user_created_idx ON public.chat_turn_charges USING btree (user_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_charges",
+      "indexname": "chat_turn_charges_user_message_id_uidx",
+      "indexdef": "CREATE UNIQUE INDEX chat_turn_charges_user_message_id_uidx ON public.chat_turn_charges USING btree (user_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_charges",
+      "indexname": "idx_chat_turn_charges_assistant_message_id",
+      "indexdef": "CREATE INDEX idx_chat_turn_charges_assistant_message_id ON public.chat_turn_charges USING btree (assistant_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_charges",
+      "indexname": "idx_chat_turn_charges_session_id",
+      "indexdef": "CREATE INDEX idx_chat_turn_charges_session_id ON public.chat_turn_charges USING btree (session_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_charges",
+      "indexname": "idx_chat_turn_charges_user_message_id",
+      "indexdef": "CREATE INDEX idx_chat_turn_charges_user_message_id ON public.chat_turn_charges USING btree (user_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_events",
+      "indexname": "chat_turn_events_pkey",
+      "indexdef": "CREATE UNIQUE INDEX chat_turn_events_pkey ON public.chat_turn_events USING btree (event_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_events",
+      "indexname": "chat_turn_events_turn_created_idx",
+      "indexdef": "CREATE INDEX chat_turn_events_turn_created_idx ON public.chat_turn_events USING btree (turn_id, created_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_events",
+      "indexname": "idx_chat_turn_events_user_id",
+      "indexdef": "CREATE INDEX idx_chat_turn_events_user_id ON public.chat_turn_events USING btree (user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "content_restriction_terms",
+      "indexname": "content_restriction_terms_pkey",
+      "indexdef": "CREATE UNIQUE INDEX content_restriction_terms_pkey ON public.content_restriction_terms USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "content_restriction_terms",
+      "indexname": "content_restriction_terms_term_key",
+      "indexdef": "CREATE UNIQUE INDEX content_restriction_terms_term_key ON public.content_restriction_terms USING btree (term)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "conversations",
+      "indexname": "conversations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX conversations_pkey ON public.conversations USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "conversations",
+      "indexname": "idx_conversations_story_id",
+      "indexdef": "CREATE INDEX idx_conversations_story_id ON public.conversations USING btree (story_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "conversations",
+      "indexname": "idx_conversations_user_id",
+      "indexdef": "CREATE INDEX idx_conversations_user_id ON public.conversations USING btree (user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "daily_checkin_settings",
+      "indexname": "daily_checkin_settings_pkey",
+      "indexdef": "CREATE UNIQUE INDEX daily_checkin_settings_pkey ON public.daily_checkin_settings USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "daily_checkins",
+      "indexname": "daily_checkins_pkey",
+      "indexdef": "CREATE UNIQUE INDEX daily_checkins_pkey ON public.daily_checkins USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "daily_checkins",
+      "indexname": "daily_checkins_user_date_idx",
+      "indexdef": "CREATE INDEX daily_checkins_user_date_idx ON public.daily_checkins USING btree (user_id, checkin_date DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "daily_checkins",
+      "indexname": "daily_checkins_user_date_unique",
+      "indexdef": "CREATE UNIQUE INDEX daily_checkins_user_date_unique ON public.daily_checkins USING btree (user_id, checkin_date)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "diamond_test_purchase_requests",
+      "indexname": "diamond_test_purchase_requests_pkey",
+      "indexdef": "CREATE UNIQUE INDEX diamond_test_purchase_requests_pkey ON public.diamond_test_purchase_requests USING btree (user_id, request_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "diamond_test_purchase_settings",
+      "indexname": "diamond_test_purchase_settings_pkey",
+      "indexdef": "CREATE UNIQUE INDEX diamond_test_purchase_settings_pkey ON public.diamond_test_purchase_settings USING btree (singleton)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_character_greeting_history",
+      "indexname": "encounter_character_greeting_history_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_character_greeting_history_pkey ON public.encounter_character_greeting_history USING btree (user_id, character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_character_greeting_pools",
+      "indexname": "encounter_character_greeting_pools_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_character_greeting_pools_pkey ON public.encounter_character_greeting_pools USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_character_state",
+      "indexname": "encounter_character_state_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_character_state_pkey ON public.encounter_character_state USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_character_state",
+      "indexname": "encounter_character_state_user_id_character_id_key",
+      "indexdef": "CREATE UNIQUE INDEX encounter_character_state_user_id_character_id_key ON public.encounter_character_state USING btree (user_id, character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_character_state",
+      "indexname": "encounter_state_character_idx",
+      "indexdef": "CREATE INDEX encounter_state_character_idx ON public.encounter_character_state USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_city_weather",
+      "indexname": "encounter_city_weather_fetched_idx",
+      "indexdef": "CREATE INDEX encounter_city_weather_fetched_idx ON public.encounter_city_weather USING btree (fetched_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_city_weather",
+      "indexname": "encounter_city_weather_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_city_weather_pkey ON public.encounter_city_weather USING btree (city_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_city_weather_forecast_hourly",
+      "indexname": "encounter_city_weather_forecast_hourly_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_city_weather_forecast_hourly_pkey ON public.encounter_city_weather_forecast_hourly USING btree (city_key, forecast_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_diary",
+      "indexname": "encounter_diary_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_diary_pkey ON public.encounter_diary USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_diary",
+      "indexname": "encounter_diary_user_character_time_idx",
+      "indexdef": "CREATE INDEX encounter_diary_user_character_time_idx ON public.encounter_diary USING btree (user_id, character_id, occurred_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_scene_backgrounds",
+      "indexname": "encounter_scene_backgrounds_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_scene_backgrounds_pkey ON public.encounter_scene_backgrounds USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_scene_registry",
+      "indexname": "encounter_scene_registry_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_scene_registry_pkey ON public.encounter_scene_registry USING btree (location_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_batch_runs",
+      "indexname": "encounter_schedule_batch_runs_lease_token_key",
+      "indexdef": "CREATE UNIQUE INDEX encounter_schedule_batch_runs_lease_token_key ON public.encounter_schedule_batch_runs USING btree (lease_token)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_batch_runs",
+      "indexname": "encounter_schedule_batch_runs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_schedule_batch_runs_pkey ON public.encounter_schedule_batch_runs USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_batch_runs",
+      "indexname": "encounter_schedule_batch_runs_started_idx",
+      "indexdef": "CREATE INDEX encounter_schedule_batch_runs_started_idx ON public.encounter_schedule_batch_runs USING btree (started_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_jobs",
+      "indexname": "encounter_schedule_generation_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_schedule_generation_jobs_pkey ON public.encounter_schedule_generation_jobs USING btree (character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_jobs",
+      "indexname": "encounter_schedule_jobs_author_review_idx",
+      "indexdef": "CREATE INDEX encounter_schedule_jobs_author_review_idx ON public.encounter_schedule_generation_jobs USING btree (author_id, updated_at DESC) WHERE (status = 'needs_review'::text)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_jobs",
+      "indexname": "encounter_schedule_jobs_ready_idx",
+      "indexdef": "CREATE INDEX encounter_schedule_jobs_ready_idx ON public.encounter_schedule_generation_jobs USING btree (status, available_at, queued_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_output_revisions",
+      "indexname": "encounter_schedule_generation_output_revisions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_schedule_generation_output_revisions_pkey ON public.encounter_schedule_generation_output_revisions USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_output_revisions",
+      "indexname": "encounter_schedule_output_revisions_output_idx",
+      "indexdef": "CREATE INDEX encounter_schedule_output_revisions_output_idx ON public.encounter_schedule_generation_output_revisions USING btree (output_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_outputs",
+      "indexname": "encounter_schedule_generation_outputs_actor_idx",
+      "indexdef": "CREATE INDEX encounter_schedule_generation_outputs_actor_idx ON public.encounter_schedule_generation_outputs USING btree (actor_user_id, created_at DESC) WHERE (actor_user_id IS NOT NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_outputs",
+      "indexname": "encounter_schedule_generation_outputs_batch_id_character_id_key",
+      "indexdef": "CREATE UNIQUE INDEX encounter_schedule_generation_outputs_batch_id_character_id_key ON public.encounter_schedule_generation_outputs USING btree (batch_id, character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_outputs",
+      "indexname": "encounter_schedule_generation_outputs_expiry_idx",
+      "indexdef": "CREATE INDEX encounter_schedule_generation_outputs_expiry_idx ON public.encounter_schedule_generation_outputs USING btree (expires_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_outputs",
+      "indexname": "encounter_schedule_generation_outputs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_schedule_generation_outputs_pkey ON public.encounter_schedule_generation_outputs USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_outputs",
+      "indexname": "encounter_schedule_generation_outputs_visible_actor_idx",
+      "indexdef": "CREATE INDEX encounter_schedule_generation_outputs_visible_actor_idx ON public.encounter_schedule_generation_outputs USING btree (actor_user_id, created_at DESC) WHERE (removed_at IS NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_generation_usage",
+      "indexname": "encounter_schedule_generation_usage_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_schedule_generation_usage_pkey ON public.encounter_schedule_generation_usage USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_weather_decisions",
+      "indexname": "encounter_schedule_weather_decisions_end_idx",
+      "indexdef": "CREATE INDEX encounter_schedule_weather_decisions_end_idx ON public.encounter_schedule_weather_decisions USING btree (scheduled_end_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_schedule_weather_decisions",
+      "indexname": "encounter_schedule_weather_decisions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_schedule_weather_decisions_pkey ON public.encounter_schedule_weather_decisions USING btree (schedule_id, scheduled_start_at)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_evaluation_jobs",
+      "indexname": "encounter_evaluation_jobs_claim_idx",
+      "indexdef": "CREATE INDEX encounter_evaluation_jobs_claim_idx ON public.encounter_session_evaluation_jobs USING btree (status, claimed_at, created_at) WHERE (status = ANY (ARRAY['pending'::text, 'failed'::text, 'processing'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_evaluation_jobs",
+      "indexname": "encounter_session_evaluation_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_session_evaluation_jobs_pkey ON public.encounter_session_evaluation_jobs USING btree (session_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_lifecycle",
+      "indexname": "encounter_session_lifecycle_due_idx",
+      "indexdef": "CREATE INDEX encounter_session_lifecycle_due_idx ON public.encounter_session_lifecycle USING btree (scheduled_end_at, session_id) WHERE (status = ANY (ARRAY['active'::text, 'paused'::text, 'ready_to_settle'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_lifecycle",
+      "indexname": "encounter_session_lifecycle_owner_character_idx",
+      "indexdef": "CREATE INDEX encounter_session_lifecycle_owner_character_idx ON public.encounter_session_lifecycle USING btree (user_id, character_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_lifecycle",
+      "indexname": "encounter_session_lifecycle_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_session_lifecycle_pkey ON public.encounter_session_lifecycle USING btree (session_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_turns",
+      "indexname": "encounter_session_turns_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_session_turns_pkey ON public.encounter_session_turns USING btree (turn_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_turns",
+      "indexname": "encounter_session_turns_session_order_idx",
+      "indexdef": "CREATE INDEX encounter_session_turns_session_order_idx ON public.encounter_session_turns USING btree (session_id, turn_number)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_turns",
+      "indexname": "encounter_session_turns_unique_assistant_message",
+      "indexdef": "CREATE UNIQUE INDEX encounter_session_turns_unique_assistant_message ON public.encounter_session_turns USING btree (assistant_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_turns",
+      "indexname": "encounter_session_turns_unique_number",
+      "indexdef": "CREATE UNIQUE INDEX encounter_session_turns_unique_number ON public.encounter_session_turns USING btree (session_id, turn_number)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_session_turns",
+      "indexname": "encounter_session_turns_unique_user_message",
+      "indexdef": "CREATE UNIQUE INDEX encounter_session_turns_unique_user_message ON public.encounter_session_turns USING btree (user_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_turn_affinity_receipts",
+      "indexname": "encounter_turn_affinity_receipts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_turn_affinity_receipts_pkey ON public.encounter_turn_affinity_receipts USING btree (turn_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_turn_interaction_receipts",
+      "indexname": "encounter_turn_interaction_receipts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_turn_interaction_receipts_pkey ON public.encounter_turn_interaction_receipts USING btree (turn_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_turn_visuals",
+      "indexname": "encounter_turn_visuals_character_idx",
+      "indexdef": "CREATE INDEX encounter_turn_visuals_character_idx ON public.encounter_turn_visuals USING btree (character_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_turn_visuals",
+      "indexname": "encounter_turn_visuals_pkey",
+      "indexdef": "CREATE UNIQUE INDEX encounter_turn_visuals_pkey ON public.encounter_turn_visuals USING btree (message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_turn_visuals",
+      "indexname": "encounter_turn_visuals_session_idx",
+      "indexdef": "CREATE INDEX encounter_turn_visuals_session_idx ON public.encounter_turn_visuals USING btree (session_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "memory_photo_album_notice_state",
+      "indexname": "memory_photo_album_notice_state_pkey",
+      "indexdef": "CREATE UNIQUE INDEX memory_photo_album_notice_state_pkey ON public.memory_photo_album_notice_state USING btree (owner_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "memory_photo_generation_charges",
+      "indexname": "memory_photo_generation_charges_pkey",
+      "indexdef": "CREATE UNIQUE INDEX memory_photo_generation_charges_pkey ON public.memory_photo_generation_charges USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "memory_photo_generation_charges",
+      "indexname": "memory_photo_generation_charges_request_id_key",
+      "indexdef": "CREATE UNIQUE INDEX memory_photo_generation_charges_request_id_key ON public.memory_photo_generation_charges USING btree (request_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "memory_photo_generation_jobs",
+      "indexname": "memory_photo_generation_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX memory_photo_generation_jobs_pkey ON public.memory_photo_generation_jobs USING btree (request_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "memory_photo_generation_jobs",
+      "indexname": "memory_photo_generation_jobs_queue_idx",
+      "indexdef": "CREATE INDEX memory_photo_generation_jobs_queue_idx ON public.memory_photo_generation_jobs USING btree (status, created_at) WHERE (status = ANY (ARRAY['queued'::text, 'processing'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "messages",
+      "indexname": "idx_messages_conversation_id",
+      "indexdef": "CREATE INDEX idx_messages_conversation_id ON public.messages USING btree (conversation_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "messages",
+      "indexname": "messages_pkey",
+      "indexdef": "CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_affection_frequency",
+      "indexname": "proactive_message_affection_frequency_int4range_excl",
+      "indexdef": "CREATE INDEX proactive_message_affection_frequency_int4range_excl ON public.proactive_message_affection_frequency USING gist (int4range((affinity_min)::integer, (affinity_max)::integer, '[]'::text))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_affection_frequency",
+      "indexname": "proactive_message_affection_frequency_pkey",
+      "indexdef": "CREATE UNIQUE INDEX proactive_message_affection_frequency_pkey ON public.proactive_message_affection_frequency USING btree (band_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_event_catalog",
+      "indexname": "proactive_message_event_catalog_pkey",
+      "indexdef": "CREATE UNIQUE INDEX proactive_message_event_catalog_pkey ON public.proactive_message_event_catalog USING btree (event_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_event_templates",
+      "indexname": "proactive_event_templates_selection_idx",
+      "indexdef": "CREATE INDEX proactive_event_templates_selection_idx ON public.proactive_message_event_templates USING btree (event_key, active, affection_min, affection_max)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_event_templates",
+      "indexname": "proactive_message_event_templates_event_key_template_key_key",
+      "indexdef": "CREATE UNIQUE INDEX proactive_message_event_templates_event_key_template_key_key ON public.proactive_message_event_templates USING btree (event_key, template_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_event_templates",
+      "indexname": "proactive_message_event_templates_pkey",
+      "indexdef": "CREATE UNIQUE INDEX proactive_message_event_templates_pkey ON public.proactive_message_event_templates USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_jobs",
+      "indexname": "proactive_message_jobs_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX proactive_message_jobs_idempotency_key_key ON public.proactive_message_jobs USING btree (idempotency_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_jobs",
+      "indexname": "proactive_message_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX proactive_message_jobs_pkey ON public.proactive_message_jobs USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_jobs",
+      "indexname": "proactive_message_jobs_ready_idx",
+      "indexdef": "CREATE INDEX proactive_message_jobs_ready_idx ON public.proactive_message_jobs USING btree (available_at, created_at) WHERE (status = ANY (ARRAY['queued'::text, 'failed'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_jobs",
+      "indexname": "proactive_message_jobs_session_status_idx",
+      "indexdef": "CREATE INDEX proactive_message_jobs_session_status_idx ON public.proactive_message_jobs USING btree (session_id, status, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "proactive_message_personality_frequency",
+      "indexname": "proactive_message_personality_frequency_pkey",
+      "indexdef": "CREATE UNIQUE INDEX proactive_message_personality_frequency_pkey ON public.proactive_message_personality_frequency USING btree (trait_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "indexname": "profiles_handle_key",
+      "indexdef": "CREATE UNIQUE INDEX profiles_handle_key ON public.profiles USING btree (handle)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "indexname": "profiles_pkey",
+      "indexdef": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "relationship_events",
+      "indexname": "relationship_events_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX relationship_events_idempotency_key_key ON public.relationship_events USING btree (idempotency_key)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "relationship_events",
+      "indexname": "relationship_events_owner_character_time_idx",
+      "indexdef": "CREATE INDEX relationship_events_owner_character_time_idx ON public.relationship_events USING btree (user_id, character_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "relationship_events",
+      "indexname": "relationship_events_pkey",
+      "indexdef": "CREATE UNIQUE INDEX relationship_events_pkey ON public.relationship_events USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "relationship_events",
+      "indexname": "relationship_events_scope_character_time_idx",
+      "indexdef": "CREATE INDEX relationship_events_scope_character_time_idx ON public.relationship_events USING btree (user_id, character_id, relationship_scope_key, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "relationship_events",
+      "indexname": "relationship_events_session_time_idx",
+      "indexdef": "CREATE INDEX relationship_events_session_time_idx ON public.relationship_events USING btree (session_id, created_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "roleplay_generation_failure_events",
+      "indexname": "roleplay_generation_failure_events_pkey",
+      "indexdef": "CREATE UNIQUE INDEX roleplay_generation_failure_events_pkey ON public.roleplay_generation_failure_events USING btree (user_id, turn_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "roleplay_generation_guard",
+      "indexname": "roleplay_generation_guard_pkey",
+      "indexdef": "CREATE UNIQUE INDEX roleplay_generation_guard_pkey ON public.roleplay_generation_guard USING btree (user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "roleplay_provider_circuit",
+      "indexname": "roleplay_provider_circuit_pkey",
+      "indexdef": "CREATE UNIQUE INDEX roleplay_provider_circuit_pkey ON public.roleplay_provider_circuit USING btree (singleton)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_phone_events",
+      "indexname": "story_phone_events_pkey",
+      "indexdef": "CREATE UNIQUE INDEX story_phone_events_pkey ON public.story_phone_events USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_phone_events",
+      "indexname": "story_phone_events_session_created_idx",
+      "indexdef": "CREATE INDEX story_phone_events_session_created_idx ON public.story_phone_events USING btree (session_id, created_at DESC, id DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_phone_events",
+      "indexname": "story_phone_events_turn_index_unique",
+      "indexdef": "CREATE UNIQUE INDEX story_phone_events_turn_index_unique ON public.story_phone_events USING btree (turn_id, event_index)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_phone_states",
+      "indexname": "story_phone_states_pkey",
+      "indexdef": "CREATE UNIQUE INDEX story_phone_states_pkey ON public.story_phone_states USING btree (session_id, field_index)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_relationship_batches",
+      "indexname": "story_relationship_batches_pending_idx",
+      "indexdef": "CREATE INDEX story_relationship_batches_pending_idx ON public.story_relationship_batches USING btree (status, created_at) WHERE (status = ANY (ARRAY['pending'::text, 'failed'::text]))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_relationship_batches",
+      "indexname": "story_relationship_batches_pkey",
+      "indexdef": "CREATE UNIQUE INDEX story_relationship_batches_pkey ON public.story_relationship_batches USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_relationship_batches",
+      "indexname": "story_relationship_batches_session_batch_unique",
+      "indexdef": "CREATE UNIQUE INDEX story_relationship_batches_session_batch_unique ON public.story_relationship_batches USING btree (session_id, batch_number)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_relationship_states",
+      "indexname": "story_relationship_states_owner_character_idx",
+      "indexdef": "CREATE INDEX story_relationship_states_owner_character_idx ON public.story_relationship_states USING btree (user_id, character_id, updated_at DESC)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_relationship_states",
+      "indexname": "story_relationship_states_pkey",
+      "indexdef": "CREATE UNIQUE INDEX story_relationship_states_pkey ON public.story_relationship_states USING btree (session_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_turn_evaluations",
+      "indexname": "story_turn_evaluations_assistant_message_unique",
+      "indexdef": "CREATE UNIQUE INDEX story_turn_evaluations_assistant_message_unique ON public.story_turn_evaluations USING btree (assistant_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_turn_evaluations",
+      "indexname": "story_turn_evaluations_pending_idx",
+      "indexdef": "CREATE INDEX story_turn_evaluations_pending_idx ON public.story_turn_evaluations USING btree (created_at) WHERE (status = 'pending'::text)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_turn_evaluations",
+      "indexname": "story_turn_evaluations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX story_turn_evaluations_pkey ON public.story_turn_evaluations USING btree (turn_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_turn_evaluations",
+      "indexname": "story_turn_evaluations_user_message_unique",
+      "indexdef": "CREATE UNIQUE INDEX story_turn_evaluations_user_message_unique ON public.story_turn_evaluations USING btree (user_message_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_world_states",
+      "indexname": "story_world_states_pkey",
+      "indexdef": "CREATE UNIQUE INDEX story_world_states_pkey ON public.story_world_states USING btree (session_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "taiwan_calendar_days",
+      "indexname": "taiwan_calendar_days_pkey",
+      "indexdef": "CREATE UNIQUE INDEX taiwan_calendar_days_pkey ON public.taiwan_calendar_days USING btree (calendar_date)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "user_topup_totals",
+      "indexname": "user_topup_totals_pkey",
+      "indexdef": "CREATE UNIQUE INDEX user_topup_totals_pkey ON public.user_topup_totals USING btree (user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "wallet_accounts",
+      "indexname": "wallet_accounts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX wallet_accounts_pkey ON public.wallet_accounts USING btree (user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "wallet_transactions",
+      "indexname": "wallet_transactions_chat_turn_idempotency_uidx",
+      "indexdef": "CREATE UNIQUE INDEX wallet_transactions_chat_turn_idempotency_uidx ON public.wallet_transactions USING btree (user_id, biz_type, reference_id, currency_type) WHERE ((reference_id IS NOT NULL) AND (biz_type = ANY (ARRAY['chat_turn_charge'::text, 'chat_turn_refund'::text])))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "wallet_transactions",
+      "indexname": "wallet_transactions_first_package_bonus_uidx",
+      "indexdef": "CREATE UNIQUE INDEX wallet_transactions_first_package_bonus_uidx ON public.wallet_transactions USING btree (user_id, reference_id) WHERE ((currency_type = 'diamonds'::text) AND (biz_type = 'diamond_first_purchase_bonus'::text))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "wallet_transactions",
+      "indexname": "wallet_transactions_group_turn_idempotency_uidx",
+      "indexdef": "CREATE UNIQUE INDEX wallet_transactions_group_turn_idempotency_uidx ON public.wallet_transactions USING btree (user_id, biz_type, reference_id, currency_type) WHERE ((reference_id IS NOT NULL) AND (biz_type = ANY (ARRAY['group_chat_turn_charge'::text, 'group_chat_turn_refund'::text])))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "wallet_transactions",
+      "indexname": "wallet_transactions_memory_photo_voucher_idempotency_uidx",
+      "indexdef": "CREATE UNIQUE INDEX wallet_transactions_memory_photo_voucher_idempotency_uidx ON public.wallet_transactions USING btree (user_id, reference_id, biz_type) WHERE ((currency_type = 'image_generation_vouchers'::text) AND (biz_type = ANY (ARRAY['memory_photo_generation_voucher_grant'::text, 'memory_photo_generation_voucher_charge'::text, 'memory_photo_generation_voucher_refund'::text])))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "wallet_transactions",
+      "indexname": "wallet_transactions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX wallet_transactions_pkey ON public.wallet_transactions USING btree (id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "bucket_lifecycle_states",
+      "indexname": "bucket_lifecycle_states_due_idx",
+      "indexdef": "CREATE INDEX bucket_lifecycle_states_due_idx ON storage.bucket_lifecycle_states USING btree (next_run_at, bucket_id) WHERE (next_run_at IS NOT NULL)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "bucket_lifecycle_states",
+      "indexname": "bucket_lifecycle_states_pkey",
+      "indexdef": "CREATE UNIQUE INDEX bucket_lifecycle_states_pkey ON storage.bucket_lifecycle_states USING btree (bucket_id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "buckets",
+      "indexname": "bname",
+      "indexdef": "CREATE UNIQUE INDEX bname ON storage.buckets USING btree (name)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "buckets",
+      "indexname": "buckets_pkey",
+      "indexdef": "CREATE UNIQUE INDEX buckets_pkey ON storage.buckets USING btree (id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "buckets_analytics",
+      "indexname": "buckets_analytics_pkey",
+      "indexdef": "CREATE UNIQUE INDEX buckets_analytics_pkey ON storage.buckets_analytics USING btree (id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "buckets_analytics",
+      "indexname": "buckets_analytics_unique_name_idx",
+      "indexdef": "CREATE UNIQUE INDEX buckets_analytics_unique_name_idx ON storage.buckets_analytics USING btree (name) WHERE (deleted_at IS NULL)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "buckets_vectors",
+      "indexname": "buckets_vectors_pkey",
+      "indexdef": "CREATE UNIQUE INDEX buckets_vectors_pkey ON storage.buckets_vectors USING btree (id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "lifecycle_abandoned_artifacts",
+      "indexname": "lifecycle_abandoned_artifacts_attempted_at_idx",
+      "indexdef": "CREATE INDEX lifecycle_abandoned_artifacts_attempted_at_idx ON storage.lifecycle_abandoned_artifacts USING btree (attempted_at)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "lifecycle_abandoned_artifacts",
+      "indexname": "lifecycle_abandoned_artifacts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX lifecycle_abandoned_artifacts_pkey ON storage.lifecycle_abandoned_artifacts USING btree (bucket_id, key)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "migrations",
+      "indexname": "migrations_name_key",
+      "indexdef": "CREATE UNIQUE INDEX migrations_name_key ON storage.migrations USING btree (name)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "migrations",
+      "indexname": "migrations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX migrations_pkey ON storage.migrations USING btree (id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "idx_objects_bucket_id_name",
+      "indexdef": "CREATE INDEX idx_objects_bucket_id_name ON storage.objects USING btree (bucket_id, name COLLATE \"C\")"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "idx_objects_bucket_id_name_lower",
+      "indexdef": "CREATE INDEX idx_objects_bucket_id_name_lower ON storage.objects USING btree (bucket_id, lower(name) COLLATE \"C\")"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "idx_objects_current_version",
+      "indexdef": "CREATE UNIQUE INDEX idx_objects_current_version ON storage.objects USING btree (bucket_id, name COLLATE \"C\") WHERE (archived_at IS NULL)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "idx_objects_delete_markers",
+      "indexdef": "CREATE INDEX idx_objects_delete_markers ON storage.objects USING btree (bucket_id, name COLLATE \"C\") WHERE is_delete_marker"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "idx_objects_null_version",
+      "indexdef": "CREATE UNIQUE INDEX idx_objects_null_version ON storage.objects USING btree (bucket_id, name COLLATE \"C\") WHERE (NOT is_versioned)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "name_prefix_search",
+      "indexdef": "CREATE INDEX name_prefix_search ON storage.objects USING btree (name text_pattern_ops)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "objects_archived_due_idx",
+      "indexdef": "CREATE INDEX objects_archived_due_idx ON storage.objects USING btree (bucket_id, archived_at, name COLLATE \"C\") INCLUDE (id, version, is_delete_marker) WHERE (archived_at IS NOT NULL)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "objects_archived_order_uq",
+      "indexdef": "CREATE UNIQUE INDEX objects_archived_order_uq ON storage.objects USING btree (bucket_id, name COLLATE \"C\", archived_at) WHERE (archived_at IS NOT NULL)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "objects_bucket_id_name_version_key",
+      "indexdef": "CREATE UNIQUE INDEX objects_bucket_id_name_version_key ON storage.objects USING btree (bucket_id, name COLLATE \"C\", version) NULLS NOT DISTINCT"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "indexname": "objects_pkey",
+      "indexdef": "CREATE UNIQUE INDEX objects_pkey ON storage.objects USING btree (id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "s3_multipart_uploads",
+      "indexname": "idx_multipart_uploads_list",
+      "indexdef": "CREATE INDEX idx_multipart_uploads_list ON storage.s3_multipart_uploads USING btree (bucket_id, key, created_at)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "s3_multipart_uploads",
+      "indexname": "s3_multipart_uploads_pkey",
+      "indexdef": "CREATE UNIQUE INDEX s3_multipart_uploads_pkey ON storage.s3_multipart_uploads USING btree (id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "s3_multipart_uploads_parts",
+      "indexname": "idx_multipart_uploads_parts_upload_part",
+      "indexdef": "CREATE INDEX idx_multipart_uploads_parts_upload_part ON storage.s3_multipart_uploads_parts USING btree (upload_id, part_number)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "s3_multipart_uploads_parts",
+      "indexname": "s3_multipart_uploads_parts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX s3_multipart_uploads_parts_pkey ON storage.s3_multipart_uploads_parts USING btree (id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "vector_indexes",
+      "indexname": "vector_indexes_name_bucket_id_idx",
+      "indexdef": "CREATE UNIQUE INDEX vector_indexes_name_bucket_id_idx ON storage.vector_indexes USING btree (name, bucket_id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "vector_indexes",
+      "indexname": "vector_indexes_pkey",
+      "indexdef": "CREATE UNIQUE INDEX vector_indexes_pkey ON storage.vector_indexes USING btree (id)"
+    }
+  ]
+}
