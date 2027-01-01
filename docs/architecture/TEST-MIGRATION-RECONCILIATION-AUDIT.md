@@ -147,7 +147,7 @@ No database was modified during this audit. No migration was applied or marked a
 
 A read-only sample of the first 36 drift entries (ordered by TEST migration history) was compared against the matching repository candidate files. Comparison ignores SQL comments and whitespace; files that failed this normalization were manually inspected before classifying them.
 
-- 35 of 36 sampled entries are semantically equivalent after manual review.
+- 33 of 36 sampled entries are semantically equivalent after manual review.
 - 3 entries contain meaningful SQL differences and must not be silently renamed or overwritten:
   - TEST version `20261015153435` (`harden_character_soft_delete_helper_rpc`): ledger revokes EXECUTE on the helper from PUBLIC/anon/authenticated; repository candidate changes the function to SECURITY INVOKER instead. These are different security decisions.
   - TEST version `20261021093628` (`add_character_phone_settings`): ledger adds the JSON object constraint directly; repository candidate first drops the constraint if it exists, then adds it. This is an idempotence/replay behavior difference.
