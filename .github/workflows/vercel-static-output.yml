@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "app.js"
       - "admin.js"
+      - "admin-config.js"
       - "admin.html"
       - "runtime-config.js"
       - "scripts/**"
