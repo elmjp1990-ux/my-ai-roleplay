@@ -1,8 +1,13 @@
 
 'use strict';
 
-  const SUPABASE_URL = 'https://ouyewoagbmtqehbofrje.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd';
+  const runtimeConfig = window.POYOZZ_RUNTIME_CONFIG;
+  if (!runtimeConfig?.supabaseUrl || !runtimeConfig?.supabasePublishableKey) {
+    throw new Error('POYOZZ runtime environment is not configured.');
+  }
+  const SUPABASE_URL = runtimeConfig.supabaseUrl;
+  const SUPABASE_ANON_KEY = runtimeConfig.supabasePublishableKey;
+  window.POYOZZ_ENVIRONMENT = runtimeConfig.environment;
 
   if (!window.mySupabase) {
     window.mySupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
