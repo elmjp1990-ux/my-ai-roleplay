@@ -9677,6 +9677,29 @@ async function renderNotifications() {
   if (route.page !== 'notifications') return;
   const renderer = window.PoyozzNotifications?.render;
   if (typeof renderer !== 'function') return;
+  // Pull server-published announcements for the authenticated player.
+  try {
+    const {data:{session}} = await window.mySupabase?.auth.getSession() || {data:{session:null}};
+    if (session?.access_token) {
+      const response = await fetch(SUPABASE_URL + '/functions/v1/site-content', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token},
+        body:JSON.stringify({action:'list'})
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        const cloudItems = (payload.announcements || []).map(item => ({
+          id:'site-content:'+item.id, siteContentId:item.id, cloud:true,
+          title:item.title, body:item.body, at:item.at ? Date.parse(item.at) : Date.now(),
+          read:item.read===true, cta_text:item.cta_text||'', cta_url:item.cta_url||''
+        }));
+        const localItems = (state.notifications || []).filter(item => !item.cloud);
+        state.notifications = [...cloudItems, ...localItems].sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
+      }
+    }
+  } catch (error) {
+    console.warn('伺服器公告暫時無法同步，保留本機通知：',error?.message||error);
+  }
   return renderer({
     route, state, $, e, timeText,
     PoyozzListPagination: window.PoyozzListPagination
@@ -11530,11 +11553,23 @@ document.addEventListener('click',async event => {
       case 'purchases':openModal('purchases');break;
       case 'delete-account':openModal('delete-account');break;
       case 'bug':openModal('bug');break;
-      case 'read-all':
-        state.notifications.forEach(n=>n.read=true);persist();render();break;
+      case 'read-all': {
+        const cloudItems=(state.notifications||[]).filter(n=>n.cloud&&n.siteContentId);
+        state.notifications.forEach(n=>n.read=true);
+        persist();
+        if(cloudItems.length){
+          try{const {data:{session}}=await window.mySupabase.auth.getSession();if(session?.access_token)await fetch(SUPABASE_URL+'/functions/v1/site-content',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'mark_all_read'})});}catch(error){console.warn('公告已讀狀態同步失敗：',error);}
+        }
+        render();break;
+      }
       case 'read-notice': {
         const n=state.notifications.find(n=>n.id===key);
-        if (n) n.read=true;
+        if (n) {
+          n.read=true;
+          if(n.cloud&&n.siteContentId){
+            try{const {data:{session}}=await window.mySupabase.auth.getSession();if(session?.access_token)await fetch(SUPABASE_URL+'/functions/v1/site-content',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'mark_read',content_id:n.siteContentId})});}catch(error){console.warn('公告已讀狀態同步失敗：',error);}
+          }
+        }
         persist();render();break;
       }
       case 'notice-tab':
