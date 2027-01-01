@@ -271,10 +271,17 @@ Deno.serve(async (request: Request) => {
       if (!["draft", "scheduled", "published", "archived"].includes(status)) return json({ error: "invalid_status" }, 400);
       const targetType = String(item.target_type ?? "all");
       if (!["all", "selected"].includes(targetType)) return json({ error: "invalid_target" }, 400);
+      if (item.target_user_ids !== undefined && !Array.isArray(item.target_user_ids)) return json({ error: "invalid_target_user_ids" }, 400);
       const rawTargetIds = Array.isArray(item.target_user_ids) ? item.target_user_ids : [];
       if (rawTargetIds.length > 500 || rawTargetIds.some(v => typeof v !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v))) return json({ error: "invalid_target_user_ids" }, 400);
-      const targetIds = [...new Set(rawTargetIds as string[])];
+      const targetIds = targetType === "selected" ? [...new Set(rawTargetIds as string[])] : [];
       if (targetType === "selected" && !targetIds.length) return json({ error: "target_players_required" }, 400);
+      if (targetType === "selected") {
+        const { data: matchedPlayers, error: playerLookupError } = await admin.from("profiles")
+          .select("id").in("id", targetIds);
+        if (playerLookupError) throw new Error("content_target_lookup_failed");
+        if ((matchedPlayers ?? []).length !== targetIds.length) return json({ error: "target_players_not_found" }, 400);
+      }
       const startsAt = item.starts_at ? new Date(String(item.starts_at)) : null;
       const endsAt = item.ends_at ? new Date(String(item.ends_at)) : null;
       if (status === "published" && !startsAt) return json({ error: "published_start_time_required" }, 400);
