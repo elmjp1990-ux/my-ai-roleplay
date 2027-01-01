@@ -24,6 +24,12 @@ This folder is a read-only catalog metadata capture for POYOZZ TEST. It is **not
 | `test-types.json` | Custom type inventory (zero rows in this capture) |
 | `test-cron-commands.json` | Cron job metadata and command definitions; secret-pattern scan found no matches for the checked patterns |
 | `test-buckets.json` | Storage bucket configuration metadata |
+| `test-table-security.json` | Relation kind, RLS/force-RLS flags, relation options |
+| `test-roles.json` / `test-memberships.json` | Relevant database role attributes and memberships |
+| `test-event-triggers.json` | Event trigger definitions and owners |
+| `test-publications.json` | Logical publication metadata |
+| `test-schema-acl.json` / `test-schemas.json` | Schema ACLs and owners |
+| `test-sequences.json` / `test-types.json` | Sequence and custom-type metadata |
 | `14-ledger-exact-statements.json` | Exact TEST migration-ledger statements for the 14 meaningful drift entries; provenance archive only |
 
 ## Capture summary
@@ -42,11 +48,12 @@ This folder is a read-only catalog metadata capture for POYOZZ TEST. It is **not
 
 ## Important limitations
 
-1. The metadata capture is not yet proven complete. Review missing object families such as operators/casts, domains/composite types, publications/subscriptions, event triggers, extension-owned prerequisites, storage lifecycle configuration, auth hooks, and any provider-managed settings before calling it a complete baseline.
+1. The metadata capture is not yet proven complete. Publications and event triggers are now captured, and the custom-type query returned zero rows. Still review operators/casts, storage lifecycle configuration, auth hooks, extension-owned prerequisites, and provider-managed settings before calling it a complete baseline.
 2. The snapshot does not contain a full executable DDL sequence. It must be converted into a disposable current-state fixture, with dependency ordering and explicit grants/policies.
 3. The original pre-ledger `profiles` and `characters` historical DDL remains unrecovered. This current-state snapshot must not be represented as historical provenance.
 4. A successful disposable replay and schema fingerprint comparison are still required.
 5. Production currently has zero POYOZZ migration entries and no public application tables. Production bootstrap must be separately designed and approved; do not apply the TEST history wholesale.
+6. The 14 exact ledger SQL bodies are also archived as individual `.sql` files under `historical-ledger/`, with candidate dispositions recorded in `14-drift-source-split-register.md`. These are provenance records, not runnable migrations.
 
 ## Safety
 
