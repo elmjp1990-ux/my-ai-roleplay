@@ -11,3 +11,7 @@ alter table admin_private.image_studio_prompt_template_versions enable row level
 alter table admin_private.image_studio_prompt_template_versions force row level security;
 revoke all on admin_private.image_studio_prompt_template_versions from anon, authenticated;
 grant select,insert on admin_private.image_studio_prompt_template_versions to service_role;
+insert into admin_private.image_studio_prompt_template_versions(template_key,version_number,prompt_text,changed_by)
+select template_key,1,prompt_text,updated_by
+from admin_private.image_studio_prompt_templates
+on conflict(template_key,version_number) do nothing;
