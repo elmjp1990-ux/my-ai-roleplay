@@ -15,3 +15,6 @@ This directory contains durable engineering rules and dated technical evidence. 
 - Change the standard only when the long-term process rules change.
 - Keep migration SQL in `supabase/migrations/`; do not put fixtures or reconstructed baselines there unless they are approved forward migrations.
 - Never infer permission to mutate TEST or PRODUCTION from a general request to continue development.
+
+3. **[14 Migration Drift Source Split Register](../../supabase/drafts/schema-baseline-2027-01-02/14-drift-source-split-register.md)** — exact ledger evidence and dispositions for the 14 meaningful SQL differences.
+4. **[TEST Schema Snapshot README](../../supabase/drafts/schema-baseline-2027-01-02/README.md)** — catalog capture scope, evidence files, and outstanding replay requirements.
