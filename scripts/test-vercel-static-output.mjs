@@ -13,6 +13,7 @@ const fileBudgets = {
   'admin.html': 10_000,
   'admin.css': 24_000,
   'admin.js': 36_000,
+  'admin-config.js': 6_000,
   'admin-data-tables.js': 10_000,
   'runtime-config.js': 1_500,
   'app.js': 700_000,
@@ -118,6 +119,7 @@ assert.ok(totalBytes <= 1_520_000, 'Vercel static output exceeds the 1.52 MB dep
 const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
 const adminHtml = fs.readFileSync(path.join(outputDir, 'admin.html'), 'utf8');
 const adminJs = fs.readFileSync(path.join(outputDir, 'admin.js'), 'utf8');
+const adminConfigJs = fs.readFileSync(path.join(outputDir, 'admin-config.js'), 'utf8');
 const adminTablesJs = fs.readFileSync(path.join(outputDir, 'admin-data-tables.js'), 'utf8');
 assert.ok(adminHtml.includes('<link rel="stylesheet" href="./admin.css">'), 'Admin console must load its isolated stylesheet.');
 assert.ok(html.includes('<script src="./runtime-config.js"></script>'), 'Player app must load its deployment config before app.js.');
@@ -135,6 +137,9 @@ assert.match(buildScript, /Supabase URL and publishable key must be configured t
 assert.doesNotMatch(adminJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
 const appJs = fs.readFileSync(path.join(outputDir, 'app.js'), 'utf8');
 assert.doesNotMatch(appJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
+assert.ok(adminHtml.includes('<script src="./admin-config.js"></script>'), 'Admin console must load its configuration module.');
+assert.ok(adminHtml.indexOf('admin-config.js') < adminHtml.indexOf('admin.js'), 'Admin configuration must load before the console script.');
+assert.ok(adminConfigJs.includes('POYOZZAdminConfig'), 'Admin configuration module must expose its configuration.');
 assert.ok(adminHtml.includes('<script src="./admin.js"></script>'), 'Admin console must load its isolated client script.');
 assert.ok(adminHtml.includes('<script src="./admin-data-tables.js"></script>'), 'Admin console must load its extracted data table module.');
 assert.ok(adminHtml.indexOf('admin-data-tables.js') < adminHtml.indexOf('admin.js'), 'Admin data table module must load before the console.');
