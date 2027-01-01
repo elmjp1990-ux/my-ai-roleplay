@@ -148,8 +148,8 @@ assert.match(adminJs, /admin-context/);
 assert.match(adminJs, /Authorization/);
 assert.doesNotMatch(adminJs, /service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY/i,
   'The admin browser bundle must not contain privileged Supabase credentials.');
-assert.match(adminJs, /admin\.memberships\.read/, 'Admin console must expose the authorized membership read module.');
-assert.match(adminJs, /automation\.read/, 'Admin console must expose the authorized automation read module.');
+assert.match(adminConfigJs, /admin\.memberships\.read/, 'Admin configuration must expose the authorized membership read module.');
+assert.match(adminConfigJs, /automation\.read/, 'Admin configuration must expose the authorized automation read module.');
 assert.match(adminTablesJs, /admin-data-toolbar/, 'Admin data modules must use the searchable data toolbar.');
 assert.match(adminTablesJs, /admin-pager/, 'Admin data modules must use pagination controls.');
 assert.match(adminTablesJs, /admin-export/, 'Admin data tables must provide CSV export.');
