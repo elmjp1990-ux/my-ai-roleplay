@@ -286,3 +286,34 @@ All 30 repository-only migration files were read and checked against the live TE
 The 30 repo-only files are now individually classified at the live-catalog level. The highest-priority unresolved items are: (1) the 81 eligible snapshot image-path backfill rows; (2) the missing Story author batch RPC and followed-author batch RPC; (3) the incomplete chat-message timestamp guard; (4) Encounter end-of-schedule metadata behavior and rain-fallback validation; (5) the missing stale-Story reconciliation function; and (6) the pending site-content publication timestamp change. The cron-history retention job is also pending but should be treated as an operational scheduler change, not silently enabled.
 
 All checks in this section were read-only. No TEST or Production data, schema, policy, function, trigger, or cron job was changed.
+
+
+## Pre-ledger foundation source recovery — follow-up (2027-01-02)
+
+### Repository provenance checks
+
+The two existing draft investigations were re-read, and the earliest identified application commit `79760d81e2d72b73808ac8807c7ec0b75bb61ecf` (2026-10-14, "Connect character editor to Supabase") was inspected through its commit tree.
+
+- The commit already contains application upsert paths for `public.characters` and `public.profiles`; it does not contain SQL/schema source files.
+- The commit tree contains no SQL, schema, or Supabase migration path that defines either table.
+- The existing provenance investigation records that the first hosted migration `20261015065943 / isolate_character_private_info` assumes both tables exist and that no recorded migration statement creates `public.profiles`.
+- The current-state catalog fingerprints in the earlier draft are detailed, but they include columns and policies added by later migrations. They cannot be relabeled as the pre-ledger schema.
+
+### Finding
+
+The original pre-ledger `CREATE TABLE` source for `profiles` and `characters` remains **unrecovered**. The repository history checked so far does not establish the original DDL. A current-state reconstruction would not be historically accurate and would collide with later migrations if placed at the start of the historical chain.
+
+No synthetic baseline was generated in this pass. No migration file was created or applied.
+
+### Correct next artifact
+
+Keep the two replay goals separate:
+
+1. **Historical chain:** blocked until original source is recovered, or a clearly labeled and separately approved pre-ledger reconstruction is designed with a migration-by-migration delta map.
+2. **Disposable current-state fixture:** may be generated from a complete schema-only catalog export, outside `supabase/migrations/`, with no application rows and no claim of historical provenance. It must include exact functions/ACLs, policies, triggers, views, constraints, indexes, default privileges, extension assumptions and Storage policies, then pass a fingerprint comparison after disposable replay.
+
+The Supabase MCP tools available in this workflow expose table metadata, migration history, SQL execution and TypeScript type generation, but do not expose a schema-only `pg_dump` artifact. Catalog queries can continue to capture individual objects, but that is not yet a verified full dump. Do not call the fixture complete until the export and replay comparison exist.
+
+### Safety
+
+Only GitHub source/tree reads and a failed read-only catalog query were performed in this follow-up. No hosted database state was changed, no migration was run, and no Production operation was attempted.
