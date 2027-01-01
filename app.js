@@ -9688,11 +9688,17 @@ async function renderNotifications() {
       });
       if (response.ok) {
         const payload = await response.json();
-        const cloudItems = (payload.announcements || []).map(item => ({
+        const noticeItems = (payload.announcements || []).map(item => ({
           id:'site-content:'+item.id, siteContentId:item.id, cloud:true,
           title:item.title, body:item.body, itemType:item.itemType||item.item_type||'system_announcement', at:item.at ? Date.parse(item.at) : Date.now(),
           read:item.read===true, cta_text:item.cta_text||'', cta_url:item.cta_url||''
         }));
+        const bannerItems = (payload.banners || []).map(item => ({
+          id:'site-banner:'+item.id, siteContentId:item.id, cloud:true,
+          title:item.title, body:item.body||'', itemType:'activity', at:item.at ? Date.parse(item.at) : Date.now(),
+          read:item.read===true, cta_text:item.cta_text||'', cta_url:item.cta_url||'', image_url:item.image_url||''
+        }));
+        const cloudItems = [...noticeItems, ...bannerItems];
         const localItems = (state.notifications || []).filter(item => !item.cloud);
         state.notifications = [...cloudItems, ...localItems].sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
       }
