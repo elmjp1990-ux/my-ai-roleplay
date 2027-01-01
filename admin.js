@@ -7,7 +7,7 @@
   const SUPABASE_URL = runtimeConfig.supabaseUrl;
   const SUPABASE_PUBLISHABLE_KEY = runtimeConfig.supabasePublishableKey;
   const ENVIRONMENT = runtimeConfig.environment;
-  const ENVIRONMENT_LABEL = ENVIRONMENT === 'PRODUCTION' ? '正式環境' : 'TEST 測試環境';
+  const ENVIRONMENT_LABEL = ENVIRONMENT === 'PRODUCTION' ? 'PRODUCTION 正式環境' : 'TEST 測試環境';
   const FUNCTION_URL = SUPABASE_URL + '/functions/v1/admin-context';
   const DATA_URL = SUPABASE_URL + '/functions/v1/admin-data';
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -16,6 +16,8 @@
 
   const views = ['loadingView','loginView','deniedView','errorView','dashboardView'];
   const $ = id => document.getElementById(id);
+  if ($('environmentPill')) $('environmentPill').lastChild.textContent = ' ' + ENVIRONMENT_LABEL;
+  if ($('environmentMetric')) $('environmentMetric').textContent = ENVIRONMENT;
   const show = id => views.forEach(view => $(view).classList.toggle('hidden', view !== id));
   const roleNames = {
     super_admin: '超級管理員',
