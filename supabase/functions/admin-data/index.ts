@@ -271,7 +271,9 @@ Deno.serve(async (request: Request) => {
       if (!["draft", "scheduled", "published", "archived"].includes(status)) return json({ error: "invalid_status" }, 400);
       const targetType = String(item.target_type ?? "all");
       if (!["all", "selected"].includes(targetType)) return json({ error: "invalid_target" }, 400);
-      const targetIds = Array.isArray(item.target_user_ids) ? item.target_user_ids.filter((v): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v)).slice(0, 500) : [];
+      const rawTargetIds = Array.isArray(item.target_user_ids) ? item.target_user_ids : [];
+      if (rawTargetIds.length > 500 || rawTargetIds.some(v => typeof v !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v))) return json({ error: "invalid_target_user_ids" }, 400);
+      const targetIds = [...new Set(rawTargetIds as string[])];
       if (targetType === "selected" && !targetIds.length) return json({ error: "target_players_required" }, 400);
       const startsAt = item.starts_at ? new Date(String(item.starts_at)) : null;
       const endsAt = item.ends_at ? new Date(String(item.ends_at)) : null;
