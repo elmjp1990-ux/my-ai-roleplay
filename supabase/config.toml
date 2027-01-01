@@ -47,3 +47,7 @@ verify_jwt = false
 [functions.admin-context]
 # User JWT is mandatory; handler validates the caller and reads only self-scoped admin context.
 verify_jwt = true
+
+[functions.site-content]
+# Public read-only endpoint; returns only published, all-player Explore banners.
+verify_jwt = false
