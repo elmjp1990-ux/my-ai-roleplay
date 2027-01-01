@@ -198,3 +198,19 @@ Additional findings after entry 72:
 - 14 entries contain meaningful executable behavior, data-operation, API, or prerequisite differences and must be split into exact historical ledger SQL plus separately reviewed later changes.
 - This comparison resolves SQL-body correspondence for the filename-drift set only. It does NOT resolve the 13 embedded-timestamp names, the 30 repository-only migration classification, the missing `profiles`/`characters` foundation, or clean empty-database replay safety.
 - Do not bulk rename all 180 files or apply any of them to Production yet. For each of the 14 meaningful differences, first determine whether the candidate change is already represented by a later migration, is reflected in live TEST state, or is an untracked/manual change.
+
+
+## Live TEST object cross-check after the 180-entry comparison
+
+Read-only catalog/function-definition checks were run against TEST after the file-to-ledger comparison. These checks help distinguish candidate-file drift from behavior already reflected in the live database; they do not establish the exact migration that introduced each live change.
+
+Observed live definitions:
+
+- `public.character_is_not_soft_deleted(uuid)` is currently SECURITY DEFINER. The candidate-file change to SECURITY INVOKER is not reflected in this live function.
+- `public.update_story_memory_summary(uuid,integer,text)` currently enforces a 10,000-character total limit and stores a cleared summary as an empty string. The candidate's 1,000-character limit is not reflected; the empty-string behavior is present.
+- `public.complete_group_chat_turn(uuid,uuid,jsonb,jsonb,jsonb)` currently requires exactly three suggested replies and exactly three distinct values. The candidate's up-to-three validation is not reflected in this live function. The queried catalog result showed the five-argument overload; no four-argument compatibility overload was returned in that query.
+- `public.claim_encounter_evaluation_jobs(integer)` and `public.enqueue_due_encounter_evaluations(integer)` currently include additional retry limits, delayed retries, and settled-charge/evidence consistency checks beyond the earlier ledger bodies. These are live hardening changes and need to be traced to later migrations or manual execution.
+- `public.site_content_feed(uuid)` currently contains the candidate behavior for anonymous all-target banners and COALESCE(false) read flags. This behavior is live in TEST, despite the original ledger body being different.
+- `public.claim_account_deletion_work_items(integer)` exists in TEST; its live definition should be compared separately with the candidate rewrite before deciding whether the rewrite was applied. Do not infer equivalence from the function name alone.
+
+No database writes were performed during this cross-check.
