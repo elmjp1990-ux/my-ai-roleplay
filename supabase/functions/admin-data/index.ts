@@ -253,9 +253,7 @@ Deno.serve(async (request: Request) => {
         admin.from("proactive_message_event_templates")
           .select("id,event_key,template_key,message_text,tone_tags,affection_min,affection_max,active,updated_at")
           .order("event_key", { ascending: true }).limit(500),
-        admin.schema("admin_private").from("site_content_items")
-          .select("id,item_type,title,body,image_url,cta_text,cta_url,target_type,target_user_ids,status,display_order,starts_at,ends_at,created_at,updated_at")
-          .order("created_at", { ascending: false }).limit(200),
+        admin.rpc("admin_site_content_list"),
       ]);
       if (events.error || templates.error || siteContent.error) {
         console.error("admin content query failed", { events: events.error?.message, templates: templates.error?.message, siteContent: siteContent.error?.message });
@@ -286,12 +284,12 @@ Deno.serve(async (request: Request) => {
         ends_at: item.ends_at ? String(item.ends_at) : null,
         updated_by: auth.user.id, updated_at: new Date().toISOString(),
       };
-      const id = String(item.id ?? "");
-      const result = id
-        ? await admin.schema("admin_private").from("site_content_items").update(row).eq("id", id).select("id").maybeSingle()
-        : await admin.schema("admin_private").from("site_content_items").insert({...row,created_by:auth.user.id}).select("id").single();
-      if (result.error || !result.data) throw new Error("content_save_failed");
-      return json({ action, id: result.data.id, saved: true, status });
+      const result = await admin.rpc("admin_site_content_save", { p_item: { ...row, id: item.id || null }, p_actor_id: auth.user.id });
+      if (result.error || !result.data) {
+        console.error("admin content save failed", result.error?.message);
+        throw new Error("content_save_failed");
+      }
+      return json({ action, id: result.data, saved: true, status });
     }
     if (action === "assets") {
       const [characterJobs, chatJobs] = await Promise.all([
