@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
-import { putR2Object, signR2ReadUrl } from "./_shared/r2-memory-storage.ts";
-import { recordAiGenerationCost } from "./_shared/ai-generation-cost-ledger.ts";
-import { recordAiGenerationRaw } from "./_shared/ai-generation-raw-records.ts";
+import { putR2Object, signR2ReadUrl } from "../_shared/r2-memory-storage.ts";
+import { recordAiGenerationCost } from "../_shared/ai-generation-cost-ledger.ts";
+import { recordAiGenerationRaw } from "../_shared/ai-generation-raw-records.ts";
 
 const cors={ "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods":"POST, OPTIONS", "Content-Type":"application/json" };
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
