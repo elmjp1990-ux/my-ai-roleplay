@@ -45,13 +45,25 @@ function explicitDurationMinutes(text) {
 }
 
 function inferredEventMinimumMinutes(text) {
-  const explicit = explicitDurationMinutes(text);
-  if (explicit) return explicit;
-  if (/(?:睡了|睡著|睡着|睡了一覺|睡了一觉|睡到|一覺醒來|一觉醒来|睡醒)/u.test(text)) return 0;
-  if (/(?:買|買了|買完|買好|買到|去買|買回|購買|购买).{0,16}(?:午餐|午飯|午饭|便當|便当|晚餐|早餐).{0,30}(?:回來|回到|帶回|拿回|返程|回家)?/u.test(text)) return 45;
-  if (/(?:午餐|午飯|午饭|晚餐|早餐).{0,24}(?:(?<!快)(?:吃完|用完)|吃過|吃过|回來|回到)|(?:(?<!快)(?:吃完|用完)).{0,12}(?:午餐|午飯|午饭|晚餐|早餐)/u.test(text)) return 30;
-  if (/(?:開始|準備|正在)?(?:吃飯|用餐|吃午餐|吃晚餐|吃早餐)/u.test(text)) return 25;
-  if (/(?:逛街|購物|购物|採買|采买).{0,24}(?:回來|回到|結束|结束)/u.test(text)) return 45;
+  const source = String(text || "").normalize("NFKC");
+  // Explicit duration is intentionally handled only from playerMessage in the
+  // resolver. Generated narration and phone metadata must never authorize a
+  // long time skip by claiming that hours have passed.
+  // A completed physical action may consume meaningful time, but a mere
+  // mention or a conversation about doing it must not consume the full block.
+  if (/(?:洗完澡|洗了個澡|洗了澡|洗澡出來|淋浴後|泡完澡|泡了澡)/u.test(source)) return 30;
+  if (/(?:正在洗澡|去洗澡|開始洗澡|开始洗澡|正在淋浴|去淋浴)/u.test(source)) return 15;
+  if (/(?:泡澡|泡在浴缸)/u.test(source)) return 30;
+  if (/(?:睡了|睡著|睡着|睡了一覺|睡了一觉|睡到|一覺醒來|一觉醒来|睡醒)/u.test(source)) return 14 * 60;
+  if (/(?:正式開始|進入正餐|主餐上桌|主菜上桌|吃完主餐|甜點上桌|甜品上桌)/u.test(source)) return 15;
+  if (/(?:前菜上桌|開始吃前菜|吃完前菜)/u.test(source)) return 10;
+  if (/(?:吃完甜點|吃完甜品|用完餐|吃完飯|吃完晚餐|吃完午餐|吃完早餐)/u.test(source)) return 30;
+  if (/(?:晚餐|午餐|早餐|用餐|吃飯)/u.test(source)) return 15;
+  if (/(?:夜景|看夜景|看著夜景|觀景|觀賞夜景)/u.test(source)) return 15;
+  if (/(?:前戲|親吻|接吻|撫摸|愛撫)/u.test(source)) return 10;
+  if (/(?:做愛|性行為|親密互動|進入|繼續親密|第二回合|再來一次)/u.test(source)) return 15;
+  if (/(?:逛街|購物|购物|採買|采买).{0,24}(?:回來|回到|結束|结束)/u.test(source)) return 45;
+  if (/(?:搭車|搭车|開車|开车|乘車|乘车|前往|抵達|抵达)/u.test(source)) return 60;
   return 0;
 }
 
@@ -201,16 +213,35 @@ function explicitPlayerDateAnchor(current, proposed, playerMessage) {
   return parseTimestamp(anchored) === null ? "" : anchored;
 }
 
-export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, _playerMessage = "", _assistantReply = "", _phoneStatusText = "") {
+export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, playerMessage = "", assistantReply = "", phoneStatusText = "") {
   const current = typeof currentStoryTime === "string" ? currentStoryTime.trim() : "";
   const proposed = typeof proposedStoryTime === "string" ? proposedStoryTime.trim() : "";
-  // AI controls elapsed story time. The backend only rejects rollback and never
-  // invents a fixed five-minute advance or caps a valid forward jump.
   if (!current) return proposed;
   if (!proposed || proposed === current) return current;
   const currentMs = parseTimestamp(current);
   const proposedMs = parseTimestamp(proposed);
-  if (currentMs !== null && proposedMs !== null) return proposedMs >= currentMs ? proposed : current;
+  if (currentMs !== null && proposedMs !== null) {
+    const elapsed = Math.round((proposedMs - currentMs) / 60000);
+    if (elapsed <= 0) return current;
+
+    // A long duration is authorized by the player's explicit time instruction,
+    // not by the model narrating its own invented time skip.
+    const playerText = String(playerMessage || "").normalize("NFKC");
+    const playerDuration = explicitDurationMinutes(playerText);
+    const explicitDaySkip = /(?:隔天|隔日|第二天|翌日|明天|明早|下週|下周)/u.test(playerText);
+    const evidence = storyTimeEvidence(playerMessage, assistantReply, phoneStatusText);
+    const completedEventAllowance = inferredEventMinimumMinutes(evidence);
+    const maxAdvance = playerDuration > 0
+      ? Math.min(playerDuration, 7 * 1440)
+      : explicitDaySkip ? 36 * 60
+      : completedEventAllowance > 0
+        ? completedEventAllowance
+        : 5;
+
+    if (elapsed <= maxAdvance) return proposed;
+    // Keep the clock moving modestly rather than accepting a fabricated jump.
+    return addMinutesPreservingOffset(current, maxAdvance) || current;
+  }
 
   // Group sessions may persist weekday + HH:mm rather than an ISO timestamp.
   const weekdayClock = (value) => {
@@ -224,10 +255,28 @@ export function resolveStoryTimeContinuity(currentStoryTime, proposedStoryTime, 
   const from = weekdayClock(current), to = weekdayClock(proposed);
   if (from !== null && to !== null) {
     if (from === to) return current;
-    const currentWeekday = Math.floor(from / 1440);
-    const proposedWeekday = Math.floor(to / 1440);
-    if (currentWeekday === proposedWeekday && to < from) return current;
-    return proposed;
+    const playerText = String(playerMessage || "").normalize("NFKC");
+    const playerDuration = explicitDurationMinutes(playerText);
+    const explicitDaySkip = /(?:隔天|隔日|第二天|翌日|明天|明早|下週|下周)/u.test(playerText);
+    const evidence = storyTimeEvidence(playerMessage, assistantReply, phoneStatusText);
+    const completedEventAllowance = inferredEventMinimumMinutes(evidence);
+    const maxAdvance = playerDuration > 0
+      ? Math.min(playerDuration, 7 * 1440)
+      : explicitDaySkip ? 36 * 60
+      : completedEventAllowance > 0 ? completedEventAllowance : 5;
+    // Same-weekday rollback is invalid. Other weekday changes are measured
+    // modulo one week, then bounded by the same event-aware policy as ISO clocks.
+    if (Math.floor(from / 1440) === Math.floor(to / 1440) && to < from) return current;
+    const elapsed = (to - from + 7 * 1440) % (7 * 1440);
+    if (elapsed <= 0) return current;
+    if (elapsed <= maxAdvance) return proposed;
+    const total = from + maxAdvance;
+    const weekday = Math.floor(total / 1440) % 7;
+    const minuteOfDay = total % 1440;
+    const weekdayName = ["日", "一", "二", "三", "四", "五", "六"][weekday];
+    return "星期" + weekdayName + " " +
+      String(Math.floor(minuteOfDay / 60)).padStart(2, "0") + ":" +
+      String(minuteOfDay % 60).padStart(2, "0");
   }
   // Unknown legacy formats cannot be ordered safely; preserve the saved value.
   return current;
