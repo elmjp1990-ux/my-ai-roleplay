@@ -3916,11 +3916,29 @@ function render() {
 }
 
 /* Explore */
-const banners = [
-  ['找到一個，真正屬於你的角色。','探索不同性格、故事與世界觀，讓每次相遇成為故事的開始。'],
-  ['你的想像，值得成為主角。','建立角色，設定介紹、開場白與對話風格。'],
-  ['把相遇，收藏成日記。','收藏喜愛的角色，保存每段故事與回憶。']
+let banners = [
+  ['找到一個，真正屬於你的角色。','探索不同性格、故事與世界觀，讓每次相遇成為故事的開始。','', '開始探索',''],
+  ['你的想像，值得成為主角。','建立角色，設定介紹、開場白與對話風格。','', '開始探索',''],
+  ['把相遇，收藏成日記。','收藏喜愛的角色，保存每段故事與回憶。','', '開始探索','']
 ];
+async function loadManagedExploreBanners() {
+  try {
+    const response = await fetch(SUPABASE_URL + '/functions/v1/site-content', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY},
+      body: JSON.stringify({surface:'explore'})
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    const managed = (data.banners || []).filter(item => item && item.title);
+    if (!managed.length) return;
+    banners = managed.map(item => [item.title, item.body || '', item.image_url || '', item.cta_text || '開始探索', item.cta_url || '']);
+    banner = 0;
+    if (route.page === 'home') renderBanner();
+  } catch (error) {
+    console.warn('探索 Banner 載入失敗，使用預設內容：', error?.message || error);
+  }
+}
 function renderHome() {
   if (route.tag) {
     exploreTags = [route.tag];
@@ -3959,6 +3977,7 @@ function renderHome() {
       <div id="moreArea" style="text-align:center"></div>
     </div>`;
   renderBanner();
+  loadManagedExploreBanners();
   renderGrid();
 }
 function refreshExploreListing() {
@@ -3975,11 +3994,13 @@ function renderBanner() {
   $('hero').innerHTML = `
     <span class="badge" style="color:#c7d2fe;width:max-content">✦ 最新活動</span>
     <h1>${e(item[0])}</h1><p>${e(item[1])}</p>
-    <div><button class="primary" data-action="scroll-grid">開始探索 →</button></div>
+    <div><button class="primary" data-action="banner-cta" data-url="${e(item[4] || '#explore-grid')}">${e(item[3] || '開始探索')} →</button></div>
     <div class="hero-controls">
       ${banners.map((_,i) => `<button class="hero-dot ${banner === i ? 'active' : ''}"
         data-action="banner" data-index="${i}" aria-label="活動${i+1}"></button>`).join('')}
     </div>`;
+  const image = item[2];
+  if (image && /^https:\/\//i.test(image)) $('hero').style.backgroundImage = 'linear-gradient(90deg,rgba(17,21,32,.9),rgba(17,21,32,.42)),url("' + image.replace(/["\\\\]/g,'') + '")';
 }
 setInterval(() => {
   if (route.page === 'home' && !document.hidden && !route.overlay) {
@@ -10866,6 +10887,7 @@ document.addEventListener('click',async event => {
         refreshExploreListing();
         break;
       case 'banner':banner=Number(button.dataset.index);renderBanner();break;
+      case 'banner-cta':{const target=button.dataset.url||'#explore-grid';if(target.startsWith('/')||target.startsWith('#')){if(target.startsWith('#'))$('characterGrid')?.scrollIntoView({behavior:'smooth'});else location.assign(target)}else{try{const u=new URL(target,location.origin);if(u.protocol==='https:')location.assign(u.href)}catch{}}break;}
       case 'scroll-grid':$('characterGrid')?.scrollIntoView({behavior:'smooth'});break;
       case 'load-more':limit+=window.PoyozzListPagination.pageSize('explore');renderGrid({append:true});break;
       case 'new-batch':batch+=7;limit=20;renderGrid();break;
