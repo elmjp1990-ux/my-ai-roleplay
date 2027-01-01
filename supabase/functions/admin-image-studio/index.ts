@@ -22,6 +22,11 @@ Deno.serve(async(req:Request)=>{
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  let body:Record<string,any>={};try{body=row(await req.json())}catch{return json({error:"invalid_json"},400)}
  const action=text(body.action,40);
+ if(!["list","save_template","generate"].includes(action))return json({error:"invalid_action"},400);
+ if(action!=="list"){
+  const {data:canManage,error:manageError}=await userClient.rpc("admin_has_my_permission",{p_permission_key:"assets.manage"});
+  if(manageError||canManage!==true)return json({error:"admin_forbidden"},403);
+ }
  try{
   if(action==="list"){
    const [templates,history]=await Promise.all([
@@ -48,10 +53,7 @@ Deno.serve(async(req:Request)=>{
   const validCustomSize = Boolean(width&&height&&Number.isInteger(width)&&Number.isInteger(height)&&width>=256&&height>=256&&width<=4096&&height<=4096&&width%16===0&&height%16===0&&Math.max(width,height)/Math.min(width,height)<=3&&(width*height)<=16_777_216);
   const ratio=customSize&&validCustomSize?width+":"+height:requestedRatio;
   if(!allowedPurposes.includes(purpose)||!prompt||(customSize&&!validCustomSize))return json({error:"invalid_generation_options",hint:"自訂寬高需為 256–4096、16 的倍數、長短邊比例不超過 3:1，總像素不超過 16.7MP。"},400);
-  if(action!=="list"){
-    const {data:canManage,error:manageError}=await userClient.rpc("admin_has_my_permission",{p_permission_key:"assets.manage"});
-    if(manageError||canManage!==true)return json({error:"admin_forbidden"},403);
-  }
+
   const apiKey=Deno.env.get("OPENROUTER_API_KEY");if(!apiKey)return json({error:"image_provider_unavailable"},503);
   const generationId=crypto.randomUUID(),started=Date.now();let chosen="",payload:Record<string,any>={},response:Response|null=null,lastError="";
   for(const model of models){
