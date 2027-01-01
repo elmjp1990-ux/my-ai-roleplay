@@ -445,7 +445,7 @@ for (const reference of references) {
 }
 
 for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-default-scene.webp', 'memory-capture.js', 'chat-render-lifecycle.js', 'image-compression.js', 'signed-url-manager.js', 'modal-renderer.js', 'core-utils.js', 'city-map-clock.js', 'city-presence.js', 'city-map.js', 'character-editor-cloud.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'custom-tag-picker.js', 'memory-photo-generation.js', 'memory-album.js', 'encounter-scene.js', 'group-opening-presets.js', 'admin-data-tables.js']) {
-  assert.ok(references.has('./' + required) || references.has('/' + required) || html.includes(required),
+  assert.ok(references.has('./' + required) || references.has('/' + required) || html.includes(required) || adminHtml.includes(required),
     'Required runtime asset must remain referenced: ' + required);
 }
 
