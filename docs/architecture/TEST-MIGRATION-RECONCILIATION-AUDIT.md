@@ -155,3 +155,17 @@ A read-only sample of the first 36 drift entries (ordered by TEST migration hist
 - One additional normalized-text mismatch in the sample (`20261021023530`) was manually reviewed and is formatting/alias compression only; the SQL logic is equivalent.
 
 These are sample findings, not a completed review of all 180 drift entries. Preserve the exact ledger SQL under its historical version when reconciling filenames, and keep any meaningful repository-only edit as a separately reviewed later migration or draft. Do not replace one with the other without checking subsequent migrations and the current live object definition.
+
+
+## SQL body comparison progress — entries 37–72
+
+Three additional batches (36 entries) were compared against the exact SQL bodies in TEST's `schema_migrations.statements`. Comparison ignores comments and whitespace, followed by manual inspection of every mismatch.
+
+- Entries 37–48: 12/12 equivalent. One query alias differs (`charge.*` versus an unqualified row reference); behavior is equivalent.
+- Entries 49–60: 11/12 equivalent. The candidate for `encounter_evaluation_dispatch_queue` additionally executes `CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog`; the TEST ledger body does not. TEST currently has pg_cron 1.6.4 installed, but that does not make the extra statement part of the historical migration. Preserve as a separate prerequisite/change, not as the original migration body.
+- Entries 61–72: 10/12 equivalent. Two meaningful candidate-file deltas:
+  - TEST version `20261110133736` (`character_ai_profile_organization_queue`): the repository candidate additionally includes `characters.phone_settings` in the payload. This is later behavior and must remain separate from the original ledger body.
+  - TEST version `20261110212137` (`story_memory_summary_edit`): the candidate changes the maximum summary length from 10,000 to 1,000 characters and stores cleared summaries as an empty string rather than NULL. This is a behavioral change, not formatting.
+- The other mismatches in these batches were manually checked: storage policy relation qualification and equivalent regex literal spelling do not change behavior.
+
+Cumulative reviewed range: first 72 of 180 drift entries. The previously recorded three meaningful differences in entries 1–36 remain; this range adds three more meaningful differences (pg_cron extension prerequisite, phone_settings payload addition, and Story memory summary limit/blank-value change). This is still not a complete review of all drift entries.
