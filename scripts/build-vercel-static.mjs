@@ -182,7 +182,7 @@ for (const relativePath of runtimeFiles) {
     if (deploymentEnvironment === 'PRODUCTION' && runtimeConfig.supabaseUrl.includes('ouyewoagbmtqehbofrje')) {
       throw new Error('Production deployment cannot use the TEST Supabase project.');
     }
-    fs.writeFileSync(destination, "'use strict';\\nwindow.POYOZZ_RUNTIME_CONFIG = Object.freeze(" + JSON.stringify(runtimeConfig) + ");\\n");
+    fs.writeFileSync(destination, "'use strict';\nwindow.POYOZZ_RUNTIME_CONFIG = Object.freeze(" + JSON.stringify(runtimeConfig) + ");\n");
   } else if (relativePath === 'index.html') {
     const sourceHtml = fs.readFileSync(source, 'utf8');
     const lowerHtml = sourceHtml.toLowerCase();
