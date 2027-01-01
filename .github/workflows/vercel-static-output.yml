@@ -6,6 +6,9 @@ on:
     paths:
       - "index.html"
       - "app.js"
+      - "admin.js"
+      - "admin.html"
+      - "runtime-config.js"
       - "scripts/**"
       - "phone-modal.js"
       - "*.css"
