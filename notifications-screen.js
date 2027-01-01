@@ -36,7 +36,7 @@
         <div class="row between"><h3 style="margin:0">${item.read ? '' : '● '}${e(item.title)}</h3>
           ${!item.read ? `<button data-action="read-notice" data-id="${e(item.id)}">已讀</button>` : ''}</div>
         <p class="muted" style="margin:12px 0">${e(item.body)}</p>
-        ${item.cta_url && (/^\\//.test(item.cta_url) || /^https:\\/\\//i.test(item.cta_url)) ? '<a class="secondary" href="'+e(item.cta_url)+'" rel="noopener noreferrer">'+e(item.cta_text || '查看內容')+' →</a>' : ''}
+        ${item.cta_url && (item.cta_url.startsWith("/") || item.cta_url.startsWith("https://")) ? '<a class="secondary" href="'+e(item.cta_url)+'" rel="noopener noreferrer">'+e(item.cta_text || '查看內容')+' →</a>' : ''}
         <span class="small muted">${e(timeText(item.at))}</span>
       </article>`).join('') || '<div class="empty">目前沒有訊息。</div>'}</div>
       ${filtered.length > pager.limit ? '<div id="notificationsSentinel" class="small muted" style="text-align:center;padding:16px">向下滑動載入更多通知…</div>' : ''}
