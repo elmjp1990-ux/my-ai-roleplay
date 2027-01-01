@@ -1,0 +1,170 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only pg_catalog/information_schema metadata; no application row contents",
+  "objects": [
+    {
+      "schema_name": "auth",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_auth_admin,dashboard_user=rwU/supabase_auth_admin}"
+    },
+    {
+      "schema_name": "auth",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_auth_admin,dashboard_user=X/supabase_auth_admin}"
+    },
+    {
+      "schema_name": "auth",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/supabase_auth_admin,dashboard_user=arwdDxtm/supabase_auth_admin}"
+    },
+    {
+      "schema_name": "cron",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "S",
+      "acl": "{postgres=r*w*U*/supabase_admin}"
+    },
+    {
+      "schema_name": "cron",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X*/supabase_admin}"
+    },
+    {
+      "schema_name": "cron",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "r",
+      "acl": "{postgres=a*r*w*d*D*x*t*m*/supabase_admin}"
+    },
+    {
+      "schema_name": "extensions",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "S",
+      "acl": "{postgres=r*w*U*/supabase_admin}"
+    },
+    {
+      "schema_name": "extensions",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X*/supabase_admin}"
+    },
+    {
+      "schema_name": "extensions",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "r",
+      "acl": "{postgres=a*r*w*d*D*x*t*m*/supabase_admin}"
+    },
+    {
+      "schema_name": "graphql",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}"
+    },
+    {
+      "schema_name": "graphql",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}"
+    },
+    {
+      "schema_name": "graphql",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}"
+    },
+    {
+      "schema_name": "graphql_public",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}"
+    },
+    {
+      "schema_name": "graphql_public",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}"
+    },
+    {
+      "schema_name": "graphql_public",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}"
+    },
+    {
+      "schema_name": "public",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/postgres,service_role=rwU/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}"
+    },
+    {
+      "schema_name": "public",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}"
+    },
+    {
+      "schema_name": "public",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}"
+    },
+    {
+      "schema_name": "public",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "schema_name": "realtime",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_admin,dashboard_user=rwU/supabase_admin}"
+    },
+    {
+      "schema_name": "realtime",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_admin,dashboard_user=X/supabase_admin}"
+    },
+    {
+      "schema_name": "realtime",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "r",
+      "acl": "{postgres=a*r*wdDxtm/supabase_admin,dashboard_user=arwdDxtm/supabase_admin}"
+    },
+    {
+      "schema_name": "storage",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}"
+    },
+    {
+      "schema_name": "storage",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema_name": "storage",
+      "grantee_role": "PUBLIC",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    }
+  ]
+}
