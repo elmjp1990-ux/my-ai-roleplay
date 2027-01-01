@@ -275,6 +275,7 @@ Deno.serve(async (request: Request) => {
       if (targetType === "selected" && !targetIds.length) return json({ error: "target_players_required" }, 400);
       const startsAt = item.starts_at ? new Date(String(item.starts_at)) : null;
       const endsAt = item.ends_at ? new Date(String(item.ends_at)) : null;
+      if (status === "published" && !startsAt) return json({ error: "published_start_time_required" }, 400);
       if (startsAt && Number.isNaN(startsAt.getTime())) return json({ error: "invalid_start_time" }, 400);
       if (endsAt && Number.isNaN(endsAt.getTime())) return json({ error: "invalid_end_time" }, 400);
       if (startsAt && endsAt && endsAt <= startsAt) return json({ error: "end_time_must_follow_start_time" }, 400);
