@@ -155,7 +155,7 @@ assert.match(adminTablesJs, /admin-pager/, 'Admin data modules must use paginati
 assert.match(adminTablesJs, /admin-export/, 'Admin data tables must provide CSV export.');
 assert.match(adminJs, /window\.POYOZZAdminTables/, 'Admin console must consume the extracted table renderer.');
 assert.match(adminJs, /automation-jobs/, 'Automation module must expose the live job queue tab.');
-assert.match(adminJs, /chats\.read/, 'Admin console must expose the privacy-scoped chat diagnostics module.');
+assert.match(adminConfigJs, /chats\\.read/, 'Admin configuration must expose the chats.read permission.');
 assert.match(adminJs, /chat-sessions/, 'Chat diagnostics must expose session metadata tab.');
 assert.match(adminJs, /chat-turn-events/, 'Chat diagnostics must expose turn event tab.');
 assert.doesNotMatch(adminJs, /moduleGrid|module-tab/, 'A duplicate lower module tab strip must not be rendered.');
@@ -164,10 +164,10 @@ assert.match(adminJs, /role="tab"/, 'Admin module navigation must use tab semant
 assert.match(adminJs, /cost_usd/, 'AI module must display recorded provider costs.');
 assert.match(adminJs, /prompt_tokens/, 'AI module must display prompt token usage.');
 assert.match(adminJs, /completion_tokens/, 'AI module must display completion token usage.');
-assert.match(adminJs, /payments\.read/, 'Admin console must expose the payment test request module.');
-assert.match(adminJs, /content\.read/, 'Admin console must expose event content read views.');
-assert.match(adminJs, /assets\.read/, 'Admin console must expose asset cleanup queue views.');
-assert.match(adminJs, /system\.read/, 'Admin console must expose system settings read views.');
+assert.match(adminConfigJs, /payments\\.read/, 'Admin configuration must expose the payments.read permission.');
+assert.match(adminConfigJs, /content\\.read/, 'Admin configuration must expose the content.read permission.');
+assert.match(adminConfigJs, /assets\\.read/, 'Admin configuration must expose the assets.read permission.');
+assert.match(adminConfigJs, /system\\.read/, 'Admin configuration must expose the system.read permission.');
 assert.match(adminJs, /payment-test-requests/, 'Payment module must expose test purchase requests tab.');
 assert.match(adminJs, /content-message-templates/, 'Content module must expose event message templates tab.');
 assert.match(adminJs, /asset-character-cleanup/, 'Assets module must expose cleanup jobs tab.');
