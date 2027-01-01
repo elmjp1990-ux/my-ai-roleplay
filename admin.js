@@ -44,8 +44,9 @@
       item.classList.toggle('active', item.dataset.module === permissionKey);
     });
     $('moduleGrid').querySelectorAll('[data-module]').forEach(item => {
-      item.classList.toggle('selected', item.dataset.module === permissionKey);
-      item.setAttribute('aria-pressed', item.dataset.module === permissionKey ? 'true' : 'false');
+      const active = item.dataset.module === permissionKey;
+      item.classList.toggle('selected', active);
+      item.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     $('pageHeading').textContent = selected.title;
     loadModule(permissionKey);
