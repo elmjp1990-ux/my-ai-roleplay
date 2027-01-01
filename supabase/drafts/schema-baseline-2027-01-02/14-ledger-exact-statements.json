@@ -54,6 +54,13 @@
       ]
     },
     {
+      "version": "20261124092533",
+      "name": "20261124170000_preserve_jiang_chengyuan_existing_schedule_without_ai",
+      "statements": [
+        "-- Preserve Jiang Chenyuan's existing AI schedules without another provider call.\n-- The previous worldview migration re-queued this character solely because the\n-- source payload version gained an empty legacy worldview_tags array.\n-- Keep all 96 existing schedule rows; only map the nine generic indoor-work rows\n-- to the already-enabled high-end apartment scene so the character can appear.\nBEGIN;\n\nDO $repair$\nDECLARE\n  v_character_id uuid := '19000b3d-6a0a-4266-8248-4acafab82305';\n  v_generic_rows integer;\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1 FROM public.characters\n    WHERE id = v_character_id\n      AND name = '江辰遠'\n      AND visibility = 'public'\n      AND review_status = 'approved'\n      AND rights_confirmed IS TRUE\n      AND deleted_at IS NULL\n  ) THEN\n    RETURN;\n  END IF;\n\n  SELECT count(*) INTO v_generic_rows\n  FROM public.character_schedules\n  WHERE character_id = v_character_id\n    AND source_type = 'ai'\n    AND is_active IS TRUE\n    AND location_description = '工地'\n    AND is_outdoor IS FALSE;\n\n  IF v_generic_rows <> 9 THEN\n    RAISE EXCEPTION 'jiang_chengyuan_expected_9_generic_indoor_work_rows_got_%', v_generic_rows;\n  END IF;\n\n  UPDATE public.character_schedules\n  SET location_description = '高級公寓',\n      location_key = 'luxury-apartment',\n      updated_at = pg_catalog.now()\n  WHERE character_id = v_character_id\n    AND source_type = 'ai'\n    AND is_active IS TRUE\n    AND location_description = '工地'\n    AND is_outdoor IS FALSE;\n\n  UPDATE public.encounter_schedule_generation_jobs\n  SET status = 'cancelled',\n      last_error_code = 'preserved_existing_schedule_no_ai',\n      lease_token = NULL,\n      lease_expires_at = NULL,\n      completed_at = NULL,\n      updated_at = pg_catalog.now()\n  WHERE character_id = v_character_id\n    AND status = 'pending'\n    AND attempt_count = 0\n    AND source_hash = '19c71030f2835739a1b4e9c57df7f083'\n    AND last_completed_source_hash = '4424703d84484c1cff255c8bb0d37e15';\nEND;\n$repair$;\n\nCOMMIT;"
+      ]
+    },
+    {
       "version": "20261126034250",
       "name": "character_profile_runtime_identity_context",
       "statements": [
