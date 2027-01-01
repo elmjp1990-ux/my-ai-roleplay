@@ -3,7 +3,7 @@
 Audit date: 2027-01-01 (Asia/Taipei)  
 Repository: `elmjp1990-ux/my-ai-roleplay`  
 Branch: `feature/admin-rbac-foundation`  
-Audited branch HEAD: `1fd35d2c549c55a89cfe228ef43bf692cc91efdc`  
+Audited branch HEAD: `be43749fd51df9a15b81a1fcd51a7d5d115cbe6f`  
 TEST project ref: `ouyewoagbmtqehbofrje`
 
 ## Counts
@@ -141,3 +141,17 @@ Consequently, the current synthetic CI replay is useful for testing selected iso
 ## Safety
 
 No database was modified during this audit. No migration was applied or marked as applied. Production remains empty. TEST remains unchanged. Do not deploy to PRODUCTION, alter DNS, or copy TEST user data as part of this reconciliation.
+
+
+## SQL body comparison progress — first 36 drift entries
+
+A read-only sample of the first 36 drift entries (ordered by TEST migration history) was compared against the matching repository candidate files. Comparison ignores SQL comments and whitespace; files that failed this normalization were manually inspected before classifying them.
+
+- 35 of 36 sampled entries are semantically equivalent after manual review.
+- 3 entries contain meaningful SQL differences and must not be silently renamed or overwritten:
+  - TEST version `20261015153435` (`harden_character_soft_delete_helper_rpc`): ledger revokes EXECUTE on the helper from PUBLIC/anon/authenticated; repository candidate changes the function to SECURITY INVOKER instead. These are different security decisions.
+  - TEST version `20261021093628` (`add_character_phone_settings`): ledger adds the JSON object constraint directly; repository candidate first drops the constraint if it exists, then adds it. This is an idempotence/replay behavior difference.
+  - TEST version `20261028075129` (`trusted_chat_mode_marker`): ledger guards constraint creation with a catalog check; repository candidate uses an unguarded ADD CONSTRAINT. This changes replay safety.
+- One additional normalized-text mismatch in the sample (`20261021023530`) was manually reviewed and is formatting/alias compression only; the SQL logic is equivalent.
+
+These are sample findings, not a completed review of all 180 drift entries. Preserve the exact ledger SQL under its historical version when reconciling filenames, and keep any meaningful repository-only edit as a separately reviewed later migration or draft. Do not replace one with the other without checking subsequent migrations and the current live object definition.
