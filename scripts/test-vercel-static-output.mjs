@@ -128,9 +128,10 @@ const runtimeConfig = fs.readFileSync(path.join(outputDir, 'runtime-config.js'),
 assert.match(runtimeConfig, /"environment":"TEST"/, 'Local and CI builds must remain explicitly on TEST.');
 assert.match(runtimeConfig, /"supabaseUrl":"https:\\/\\/ouyewoagbmtqehbofrje\\.supabase\\.co"/);
 const buildScript = fs.readFileSync(path.join(root, 'scripts/build-vercel-static.mjs'), 'utf8');
-assert.match(buildScript, /Production build requires POYOZZ_SUPABASE_URL/);
+assert.match(buildScript, /Explicit environment builds require POYOZZ_SUPABASE_URL/);
 assert.match(buildScript, /A Vercel production deployment must explicitly target POYOZZ PRODUCTION/);
 assert.match(buildScript, /Production deployment cannot use the TEST Supabase project/);
+assert.match(buildScript, /Supabase URL and publishable key must be configured together/);
 assert.doesNotMatch(adminJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
 const appJs = fs.readFileSync(path.join(outputDir, 'app.js'), 'utf8');
 assert.doesNotMatch(appJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
