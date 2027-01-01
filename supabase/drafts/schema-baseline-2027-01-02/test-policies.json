@@ -1,0 +1,1158 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only pg_catalog/information_schema metadata; no application row contents",
+  "objects": [
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_records",
+      "policyname": "ai_generation_records_active_session_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = ai_generation_records.session_id) AND (s.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = ai_generation_records.session_id) AND (s.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ai_generation_records",
+      "policyname": "ai_generation_records_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND account_is_active())",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "author_follows",
+      "policyname": "author_follows_delete_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(( SELECT auth.uid() AS uid) = follower_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "author_follows",
+      "policyname": "author_follows_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((( SELECT auth.uid() AS uid) = follower_id) AND (( SELECT auth.uid() AS uid) <> author_id))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "author_follows",
+      "policyname": "author_follows_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = follower_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comment_likes",
+      "policyname": "comment_likes_delete_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comment_likes",
+      "policyname": "comment_likes_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM character_comments c\n  WHERE ((c.id = character_comment_likes.comment_id) AND (c.is_deleted = false)))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comment_likes",
+      "policyname": "comment_likes_select_visible",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM character_comments c\n  WHERE ((c.id = character_comment_likes.comment_id) AND ((c.author_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n           FROM characters ch\n          WHERE ((ch.id = c.character_id) AND (ch.author_id = ( SELECT auth.uid() AS uid))))) OR ((c.is_whisper = false) AND (EXISTS ( SELECT 1\n           FROM characters ch\n          WHERE ((ch.id = c.character_id) AND (ch.visibility = 'public'::text) AND (ch.deleted_at IS NULL)))))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comments",
+      "policyname": "comments_delete_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(author_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comments",
+      "policyname": "comments_insert_author",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM characters ch\n  WHERE ((ch.id = character_comments.character_id) AND (ch.deleted_at IS NULL) AND ((ch.visibility = 'public'::text) OR (ch.author_id = ( SELECT auth.uid() AS uid)))))) AND ((parent_id IS NULL) OR private.comment_reply_allowed(parent_id, character_id, ( SELECT auth.uid() AS uid))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comments",
+      "policyname": "comments_select_visible",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n   FROM characters ch\n  WHERE ((ch.id = character_comments.character_id) AND (ch.author_id = ( SELECT auth.uid() AS uid))))) OR ((NOT private.comment_is_whisper_thread(id)) AND (EXISTS ( SELECT 1\n   FROM characters ch\n  WHERE ((ch.id = character_comments.character_id) AND (ch.visibility = 'public'::text) AND (ch.deleted_at IS NULL))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_comments",
+      "policyname": "comments_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(author_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(author_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustration_cleanup_jobs",
+      "policyname": "character_illustration_cleanup_jobs_delete_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(author_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustration_cleanup_jobs",
+      "policyname": "character_illustration_cleanup_jobs_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND (\"left\"(storage_path, (length((( SELECT auth.uid() AS uid))::text) + 1)) = ((( SELECT auth.uid() AS uid))::text || '/'::text)))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustration_cleanup_jobs",
+      "policyname": "character_illustration_cleanup_jobs_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(author_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustration_cleanup_jobs",
+      "policyname": "character_illustration_cleanup_jobs_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(author_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND (\"left\"(storage_path, (length((( SELECT auth.uid() AS uid))::text) + 1)) = ((( SELECT auth.uid() AS uid))::text || '/'::text)))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "policyname": "Authors can add their own character illustrations",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND account_is_active() AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_illustrations.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL) AND ((c.is_nsfw IS NOT TRUE) OR private.current_user_is_adult())))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "policyname": "Authors can delete their own character illustrations",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_illustrations.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "policyname": "Authors can update their own character illustrations",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) AND account_is_active() AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_illustrations.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND account_is_active() AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_illustrations.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL) AND ((c.is_nsfw IS NOT TRUE) OR private.current_user_is_adult())))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "policyname": "Character illustrations visible to eligible viewers",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_illustrations.character_id) AND ((c.author_id = ( SELECT auth.uid() AS uid)) OR ((c.visibility = 'public'::text) AND (c.deleted_at IS NULL) AND ((c.is_nsfw IS NOT TRUE) OR ((( SELECT auth.uid() AS uid) IS NOT NULL) AND private.current_user_is_adult())))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "policyname": "Existing session owners can read character illustration metadat",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "private.user_has_existing_character_session(character_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_illustrations",
+      "policyname": "account_must_be_active",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "account_is_active()",
+      "with_check": "account_is_active()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_private_info",
+      "policyname": "Authors manage their own character private info",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_private_info.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_private_info.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid))))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_private_info",
+      "policyname": "account_must_be_active",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "account_is_active()",
+      "with_check": "account_is_active()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedule_descriptions",
+      "policyname": "account_must_be_active",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "account_is_active()",
+      "with_check": "account_is_active()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedule_descriptions",
+      "policyname": "character_schedule_descriptions_delete_author",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedule_descriptions.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedule_descriptions",
+      "policyname": "character_schedule_descriptions_insert_author",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedule_descriptions.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL)))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedule_descriptions",
+      "policyname": "character_schedule_descriptions_select_author",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedule_descriptions.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedule_descriptions",
+      "policyname": "character_schedule_descriptions_update_author",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedule_descriptions.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL)))))",
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedule_descriptions.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL)))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "policyname": "account_must_be_active",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "account_is_active()",
+      "with_check": "account_is_active()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "policyname": "character_schedules_delete_author",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedules.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "policyname": "character_schedules_insert_author",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedules.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "policyname": "character_schedules_select_author",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedules.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_schedules",
+      "policyname": "character_schedules_update_author",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedules.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_schedules.character_id) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_stories",
+      "policyname": "account_must_be_active",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "account_is_active()",
+      "with_check": "account_is_active()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_stories",
+      "policyname": "作者可管理故事",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(( SELECT auth.uid() AS uid) IN ( SELECT c.author_id\n   FROM characters c\n  WHERE (c.id = character_stories.character_id)))",
+      "with_check": "(( SELECT auth.uid() AS uid) IN ( SELECT c.author_id\n   FROM characters c\n  WHERE (c.id = character_stories.character_id)))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "character_stories",
+      "policyname": "公開檢視故事",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((visibility = 'public'::text) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = character_stories.character_id) AND (c.visibility = 'public'::text) AND (c.deleted_at IS NULL)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "characters",
+      "policyname": "account_must_be_active",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "account_is_active()",
+      "with_check": "account_is_active()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "characters",
+      "policyname": "作者可刪除自己的角色",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) AND ((is_nsfw IS NOT TRUE) OR private.current_user_is_adult()))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "characters",
+      "policyname": "作者可新增自己的角色",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND ((is_nsfw IS NOT TRUE) OR private.current_user_is_adult()))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "characters",
+      "policyname": "作者可更新自己的角色",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) AND ((is_nsfw IS NOT TRUE) OR private.current_user_is_adult()))",
+      "with_check": "((author_id = ( SELECT auth.uid() AS uid)) AND ((is_nsfw IS NOT TRUE) OR private.current_user_is_adult()))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "characters",
+      "policyname": "角色讀取須符合可見性與年齡限制",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((author_id = ( SELECT auth.uid() AS uid)) OR ((visibility = 'public'::text) AND (deleted_at IS NULL) AND (account_archived_at IS NULL) AND ((is_nsfw IS NOT TRUE) OR ((( SELECT auth.uid() AS uid) IS NOT NULL) AND private.current_user_is_adult()))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_diary",
+      "policyname": "chat_group_diary_active_group_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_diary.group_id) AND (g.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_diary.group_id) AND (g.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_diary",
+      "policyname": "chat_group_diary_owner_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((owner_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_diary.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid))))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_diary",
+      "policyname": "chat_group_diary_owner_select",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((owner_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_diary.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_diary",
+      "policyname": "chat_group_diary_owner_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((owner_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_diary.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": "((owner_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_diary.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid))))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_members",
+      "policyname": "chat_group_members_active_group_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_members.group_id) AND (g.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_members.group_id) AND (g.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_members",
+      "policyname": "chat_group_members_owner_access",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_members.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_members",
+      "policyname": "pending_deletion_account_active_only",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "( SELECT account_is_active() AS account_is_active)",
+      "with_check": "( SELECT account_is_active() AS account_is_active)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_memory_photos",
+      "policyname": "chat_group_memory_photos_active_group_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_memory_photos.group_id) AND (g.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_memory_photos.group_id) AND (g.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_memory_photos",
+      "policyname": "chat_group_memory_photos_owner_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((owner_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_memory_photos.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_memory_photos",
+      "policyname": "chat_group_memory_photos_owner_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((owner_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_memory_photos.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid))))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_memory_photos",
+      "policyname": "chat_group_memory_photos_owner_select",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "policyname": "chat_group_messages_active_group_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_messages.group_id) AND (g.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_messages.group_id) AND (g.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "policyname": "chat_group_messages_owner_access",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_messages.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "policyname": "chat_group_messages_update_owner_content",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_messages.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid)) AND (g.archived_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_messages.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid)) AND (g.archived_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_messages",
+      "policyname": "pending_deletion_account_active_only",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "( SELECT account_is_active() AS account_is_active)",
+      "with_check": "( SELECT account_is_active() AS account_is_active)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_scenes",
+      "policyname": "chat_group_scenes_active_group_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_scenes.group_id) AND (g.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_scenes.group_id) AND (g.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_scenes",
+      "policyname": "chat_group_scenes_owner_access",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_scenes.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_scenes",
+      "policyname": "pending_deletion_account_active_only",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "( SELECT account_is_active() AS account_is_active)",
+      "with_check": "( SELECT account_is_active() AS account_is_active)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turns",
+      "policyname": "chat_group_turns_active_group_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_turns.group_id) AND (g.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_turns.group_id) AND (g.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turns",
+      "policyname": "chat_group_turns_owner_select",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_group_turns.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_group_turns",
+      "policyname": "pending_deletion_account_active_only",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "( SELECT account_is_active() AS account_is_active)",
+      "with_check": "( SELECT account_is_active() AS account_is_active)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_groups",
+      "policyname": "chat_groups_active_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(deleted_at IS NULL)",
+      "with_check": "(deleted_at IS NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_groups",
+      "policyname": "chat_groups_owner_select",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_groups",
+      "policyname": "chat_groups_owner_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(owner_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_groups",
+      "policyname": "pending_deletion_account_active_only",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "( SELECT account_is_active() AS account_is_active)",
+      "with_check": "( SELECT account_is_active() AS account_is_active)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "policyname": "chat_memory_photos_active_parent_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(((chat_type = 'single'::text) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_memory_photos.session_id) AND (s.deleted_at IS NULL))))) OR ((chat_type = 'group'::text) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_memory_photos.group_id) AND (g.deleted_at IS NULL))))))",
+      "with_check": "(((chat_type = 'single'::text) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_memory_photos.session_id) AND (s.deleted_at IS NULL))))) OR ((chat_type = 'group'::text) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_memory_photos.group_id) AND (g.deleted_at IS NULL))))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "policyname": "memory_photos_insert_owner",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((owner_id = ( SELECT auth.uid() AS uid)) AND (status = 'active'::text) AND (deleted_at IS NULL) AND (expires_at > created_at) AND (((chat_type = 'single'::text) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_memory_photos.session_id) AND (s.user_id = ( SELECT auth.uid() AS uid)) AND (s.deleted_at IS NULL))))) OR ((chat_type = 'group'::text) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_memory_photos.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid)) AND (g.archived_at IS NULL)))))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "policyname": "memory_photos_select_owner",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((owner_id = ( SELECT auth.uid() AS uid)) AND (deleted_at IS NULL) AND (((chat_type = 'single'::text) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_memory_photos.session_id) AND (s.user_id = ( SELECT auth.uid() AS uid)) AND (s.deleted_at IS NULL))))) OR ((chat_type = 'group'::text) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE ((g.id = chat_memory_photos.group_id) AND (g.owner_id = ( SELECT auth.uid() AS uid)) AND (g.archived_at IS NULL)))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_memory_photos",
+      "policyname": "memory_photos_update_owner",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(owner_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_message_versions",
+      "policyname": "chat_message_versions_active_session_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM (chat_messages m\n     JOIN chat_sessions s ON ((s.id = m.session_id)))\n  WHERE ((m.id = chat_message_versions.message_id) AND (s.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (chat_messages m\n     JOIN chat_sessions s ON ((s.id = m.session_id)))\n  WHERE ((m.id = chat_message_versions.message_id) AND (s.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_message_versions",
+      "policyname": "chat_message_versions_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(account_is_active() AND (EXISTS ( SELECT 1\n   FROM (chat_messages m\n     JOIN chat_sessions s ON ((s.id = m.session_id)))\n  WHERE ((m.id = chat_message_versions.message_id) AND (s.user_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_messages",
+      "policyname": "chat_messages_active_session_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_messages.session_id) AND (s.deleted_at IS NULL))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_messages.session_id) AND (s.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_messages",
+      "policyname": "chat_messages_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((role = 'user'::text) AND ( SELECT account_is_active() AS account_is_active) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_messages.session_id) AND (s.user_id = ( SELECT auth.uid() AS uid)) AND (s.deleted_at IS NULL)))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_messages",
+      "policyname": "chat_messages_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT account_is_active() AS account_is_active) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_messages.session_id) AND (s.user_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_messages",
+      "policyname": "chat_messages_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(( SELECT account_is_active() AS account_is_active) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_messages.session_id) AND (s.user_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": "(( SELECT account_is_active() AS account_is_active) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = chat_messages.session_id) AND (s.user_id = ( SELECT auth.uid() AS uid))))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "policyname": "chat_sessions_active_lifecycle_guard",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(deleted_at IS NULL)",
+      "with_check": "(deleted_at IS NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "policyname": "chat_sessions_character_must_be_accessible_for_new_chat",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "character_can_start_chat(character_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "policyname": "chat_sessions_insert_public_or_own_character",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND account_is_active() AND (character_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = chat_sessions.character_id) AND (((c.visibility = 'public'::text) AND (c.review_status = 'approved'::text)) OR (c.author_id = ( SELECT auth.uid() AS uid)))))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "policyname": "chat_sessions_no_new_deleted_character",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.id = chat_sessions.character_id) AND (c.deleted_at IS NULL))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "policyname": "chat_sessions_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND ( SELECT account_is_active() AS account_is_active))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "policyname": "chat_sessions_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND ( SELECT account_is_active() AS account_is_active))",
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND ( SELECT account_is_active() AS account_is_active))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chat_turn_charges",
+      "policyname": "chat_turn_charges_owner_select",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND ( SELECT account_is_active() AS account_is_active))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "content_restriction_terms",
+      "policyname": "Anyone can read active restriction terms",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((is_active = true) OR (( SELECT ((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text)) = 'admin'::text))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "content_restriction_terms",
+      "policyname": "Only admins manage restriction terms",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(( SELECT ((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text)) = 'admin'::text)",
+      "with_check": "(( SELECT ((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text)) = 'admin'::text)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "conversations",
+      "policyname": "account_must_be_active",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "account_is_active()",
+      "with_check": "account_is_active()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "conversations",
+      "policyname": "玩家僅能存取自己的聊天",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_character_state",
+      "policyname": "encounter_state_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "encounter_diary",
+      "policyname": "encounter_diary_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "memory_photo_album_notice_state",
+      "policyname": "memory_photo_album_notice_owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = owner_id)",
+      "with_check": "(auth.uid() = owner_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "messages",
+      "policyname": "account_must_be_active",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "account_is_active()",
+      "with_check": "account_is_active()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "messages",
+      "policyname": "玩家僅能存取自己聊天的訊息",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(( SELECT auth.uid() AS uid) IN ( SELECT c.user_id\n   FROM conversations c\n  WHERE (c.id = messages.conversation_id)))",
+      "with_check": "(( SELECT auth.uid() AS uid) IN ( SELECT c.user_id\n   FROM conversations c\n  WHERE (c.id = messages.conversation_id)))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "account_must_be_active",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "account_is_active()",
+      "with_check": "account_is_active()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "profiles_public_read_six_columns",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "使用者僅能修改自己的檔案",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "UPDATE",
+      "qual": "(( SELECT auth.uid() AS uid) = id)",
+      "with_check": "(( SELECT auth.uid() AS uid) = id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "使用者僅能建立自己的個人檔案",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((auth.uid() = id) AND account_is_active())"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "使用者只能讀取自己的檔案",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "story_world_states",
+      "policyname": "Story owners can read their world state",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE ((s.id = story_world_states.session_id) AND (s.user_id = ( SELECT auth.uid() AS uid)) AND (s.deleted_at IS NULL))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "user_topup_totals",
+      "policyname": "user_topup_totals_read_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(user_id = auth.uid())",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "wallet_accounts",
+      "policyname": "wallet_accounts_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "wallet_accounts",
+      "policyname": "玩家僅能檢視自己的錢包",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "wallet_transactions",
+      "policyname": "玩家僅能檢視自己的帳本",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Character illustration owner delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'character-illustrations'::text) AND (split_part(name, '/'::text, 1) = (( SELECT auth.uid() AS uid))::text) AND account_is_active() AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE (((c.id)::text = split_part(objects.name, '/'::text, 2)) AND (c.author_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Character illustration owner update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((bucket_id = 'character-illustrations'::text) AND (split_part(name, '/'::text, 1) = (( SELECT auth.uid() AS uid))::text) AND account_is_active() AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE (((c.id)::text = split_part(objects.name, '/'::text, 2)) AND (c.author_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": "((bucket_id = 'character-illustrations'::text) AND (name ~* (('^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/'::text || '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/'::text) || '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|jpeg|png|webp)$'::text)) AND (split_part(name, '/'::text, 1) = (( SELECT auth.uid() AS uid))::text) AND account_is_active() AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE (((c.id)::text = split_part(objects.name, '/'::text, 2)) AND (c.author_id = ( SELECT auth.uid() AS uid))))))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Character illustration owner upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'character-illustrations'::text) AND (name ~* (('^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/'::text || '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/'::text) || '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|jpeg|png|webp)$'::text)) AND (split_part(name, '/'::text, 1) = (( SELECT auth.uid() AS uid))::text) AND account_is_active() AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE (((c.id)::text = split_part(objects.name, '/'::text, 2)) AND (c.author_id = ( SELECT auth.uid() AS uid)) AND (c.deleted_at IS NULL) AND ((c.is_nsfw IS NOT TRUE) OR private.current_user_is_adult())))))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Character illustrations visible to eligible viewers",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'character-illustrations'::text) AND (((split_part(name, '/'::text, 1) = (( SELECT auth.uid() AS uid))::text) AND (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE (((c.id)::text = split_part(objects.name, '/'::text, 2)) AND (c.author_id = ( SELECT auth.uid() AS uid)))))) OR (EXISTS ( SELECT 1\n   FROM (character_illustrations ci\n     JOIN characters c ON ((c.id = ci.character_id)))\n  WHERE ((ci.storage_path = objects.name) AND (c.visibility = 'public'::text) AND (c.deleted_at IS NULL) AND ((c.is_nsfw IS NOT TRUE) OR ((( SELECT auth.uid() AS uid) IS NOT NULL) AND private.current_user_is_adult())))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Character video owner delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'character-avatar-videos'::text) AND (split_part(name, '/'::text, 1) = (( SELECT auth.uid() AS uid))::text) AND account_is_active())",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Character video owner update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((bucket_id = 'character-avatar-videos'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND account_is_active())",
+      "with_check": "((bucket_id = 'character-avatar-videos'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND account_is_active())"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Character video owner upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'character-avatar-videos'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND account_is_active())"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Character video visible to eligible viewers",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'character-avatar-videos'::text) AND (((( SELECT auth.uid() AS uid) IS NOT NULL) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)) OR (EXISTS ( SELECT 1\n   FROM characters c\n  WHERE ((c.avatar_video_path = objects.name) AND (c.visibility = 'public'::text) AND (c.deleted_at IS NULL) AND ((c.is_nsfw IS NOT TRUE) OR ((( SELECT auth.uid() AS uid) IS NOT NULL) AND private.current_user_is_adult())))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Existing session owners can read archived character assets",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "private.can_read_character_asset(bucket_id, name)",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "memory_photo_objects_delete_owner",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'personax-memory-photos'::text) AND (split_part(name, '/'::text, 1) = (( SELECT auth.uid() AS uid))::text) AND (name ~* (('^'::text || (( SELECT auth.uid() AS uid))::text) || '/(single|group)/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](jpg|jpeg|png|webp)$'::text)) AND (((split_part(name, '/'::text, 2) = 'single'::text) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE (((s.id)::text = split_part(objects.name, '/'::text, 3)) AND (s.user_id = ( SELECT auth.uid() AS uid)) AND (s.deleted_at IS NULL))))) OR ((split_part(name, '/'::text, 2) = 'group'::text) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE (((g.id)::text = split_part(objects.name, '/'::text, 3)) AND (g.owner_id = ( SELECT auth.uid() AS uid)) AND (g.archived_at IS NULL) AND (g.deleted_at IS NULL)))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "memory_photo_objects_insert_owner",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'personax-memory-photos'::text) AND account_is_active() AND (split_part(name, '/'::text, 1) = (( SELECT auth.uid() AS uid))::text) AND (name ~* ((('^'::text || (( SELECT auth.uid() AS uid))::text) || '/(single|group)/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/'::text) || '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](jpg|jpeg|png|webp)$'::text)) AND (((split_part(name, '/'::text, 2) = 'single'::text) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE (((s.id)::text = split_part(objects.name, '/'::text, 3)) AND (s.user_id = ( SELECT auth.uid() AS uid)) AND (s.deleted_at IS NULL))))) OR ((split_part(name, '/'::text, 2) = 'group'::text) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE (((g.id)::text = split_part(objects.name, '/'::text, 3)) AND (g.owner_id = ( SELECT auth.uid() AS uid)) AND (g.archived_at IS NULL) AND (g.deleted_at IS NULL)))))))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "memory_photo_objects_select_owner",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'personax-memory-photos'::text) AND (split_part(name, '/'::text, 1) = (( SELECT auth.uid() AS uid))::text) AND (name ~* (('^'::text || (( SELECT auth.uid() AS uid))::text) || '/(single|group)/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](jpg|jpeg|png|webp)$'::text)) AND (((split_part(name, '/'::text, 2) = 'single'::text) AND (EXISTS ( SELECT 1\n   FROM chat_sessions s\n  WHERE (((s.id)::text = split_part(objects.name, '/'::text, 3)) AND (s.user_id = ( SELECT auth.uid() AS uid)) AND (s.deleted_at IS NULL))))) OR ((split_part(name, '/'::text, 2) = 'group'::text) AND (EXISTS ( SELECT 1\n   FROM chat_groups g\n  WHERE (((g.id)::text = split_part(objects.name, '/'::text, 3)) AND (g.owner_id = ( SELECT auth.uid() AS uid)) AND (g.archived_at IS NULL) AND (g.deleted_at IS NULL)))))))",
+      "with_check": null
+    }
+  ]
+}
