@@ -235,3 +235,54 @@ Additional read-only observations from the repo-only classification pass:
 - The live `public.site_content_feed(uuid)` includes the anonymous all-target banner/read-flag behavior from the banner-read-tracking candidate, but it still returns `created_at` as the display timestamp. This independently confirms that `site_content_publication_timestamp` is a later, still-pending function change.
 - The live `public.complete_group_chat_turn(..., jsonb)` continues to enforce exactly three suggested replies; the candidate's relaxed count and compatibility overload are not reflected in the live function body.
 - The live `public.character_is_not_soft_deleted(uuid)` remains SECURITY DEFINER, not the candidate's SECURITY INVOKER variant.
+
+
+## Repo-only migration classification — TEST catalog cross-check (2027-01-02)
+
+All 30 repository-only migration files were read and checked against the live TEST catalog using SELECT-only queries. The classifications below describe current object/function/policy evidence; object existence alone is not proof that every statement in a migration ran. No migration or backfill was executed.
+
+| Repo-only migration | Classification | TEST evidence / remaining issue |
+|---|---|---|
+| `20261015151500_optimize_rls_auth_initplan_policies` | Reflected | All seven named ownership policies inspected use scalar `(SELECT auth.uid())` predicates for their existing checks. |
+| `20261016003000_guard_chat_turn_assistant_upsert` | Reflected | `guard_chat_turn_assistant_insert()` exists and is attached to `chat_messages` as an enabled trigger. |
+| `20261017013000_validate_group_name_length_constraint` | Reflected | `chat_groups_name_max_25` exists and is validated. |
+| `20261019100000_add_chat_group_pinned` | Reflected | `chat_groups.pinned` exists. |
+| `20261020120000_restrict_test_diamond_grant_rpc` | Obsolete / absent | `test_grant_diamonds_200()` is absent. Do not restore a test-only currency-grant endpoint to a production bootstrap. |
+| `20261020150000_soft_delete_memory_photo_rpc` | Reflected | `soft_delete_chat_memory_photo(uuid)` exists. |
+| `20261021090000_public_character_turn_count` | Reflected / evolved | Public and batch turn-count functions exist; later definitions include broader group/deletion/visibility handling. |
+| `20261024170000_fix_owner_nsfw_character_read` | Reflected / evolved | The character SELECT policy exists with owner access and an additional account-archive restriction. |
+| `20261024180000_fix_nsfw_public_rpc_age_gate` | Superseded / reflected in later read APIs | Bounded safe comment and turn-count functions exist with owner/public eligibility logic; do not replay the old function bodies over newer implementations. |
+| `20261104130000_reconcile_stale_story_chat_turns` | Not reflected / needs decision | The exact `reconcile_stale_story_chat_turns(integer,integer,integer)` routine is absent. Determine whether the recovery path was intentionally replaced before treating it as pending. |
+| `20261104140000_restrict_chat_turn_rpc_execution` | Reflected | Reserve/settle/refund RPCs are executable by `service_role`, not `anon` or `authenticated`. |
+| `20261106140000_expand_story_phone_events_to_five_fields` | Reflected / evolved | Phone event fields and the bounded event-index/JSON constraints exist; the queue evaluation RPC also exists. |
+| `20261111130000_activate_chat_message_write_guards` | Partially reflected | Assistant INSERT and UPDATE guards are enabled and the user-only INSERT policy exists. The timestamp-immutability function/trigger from this file is absent. |
+| `20261113040000_retain_cron_job_history_seven_days` | Pending | pg_cron 1.6.4 exists, but the named retention job is absent. This would create a scheduled DELETE job and must be reviewed separately. |
+| `20261113050000_allow_existing_chat_character_media_read` | Reflected | Both private read helpers and the existing-session metadata/Storage policy are present. |
+| `20261113060000_allow_chat_snapshot_image_storage_reads` | Reflected / evolved | The private Storage helper exists and the archived-chat asset policy is present. Verify exact current helper body before replay; do not layer an older body over it. |
+| `20261114130000_add_bounded_character_comment_reads` | Reflected | `get_character_comments_safe_page(uuid,integer,integer)` exists. |
+| `20261114200000_batch_character_story_and_encounter_schedule_reads` | Partially reflected | Batch Encounter schedules and existing Story-session lookup exist. `get_latest_owned_character_stories(uuid[])` is absent. |
+| `20261115090000_batch_followed_author_latest_characters` | Not reflected / pending | `get_public_author_latest_characters(uuid[])` is absent. |
+| `20261116170000_preserve_group_character_avatar_snapshots` | Partially reflected | Group creation and soft-delete RPCs exist, but the migration's `characters_mark_existing_chat_snapshots_offline` trigger is absent. Confirm current function snapshot behavior before deciding whether a later implementation superseded the trigger. |
+| `20261116171000_allow_existing_chat_portrait_access` | Not reflected as written / superseded | The current policy with the same display name only covers owner/public eligible reads; it does not contain the migration's exact existing-chat snapshot-path clauses. A separate archived-chat policy exists from the earlier helper migration. |
+| `20261116172000_backfill_existing_chat_snapshot_image_paths` | Backfill incomplete / not proven | A read-only check found 63 active single-chat snapshots and 18 active group-member snapshots with empty `imagePath` despite a matching non-empty primary illustration path (81 eligible rows). No backfill was run. |
+| `20261120030000_seed_encounter_relationship_state` | Reflected | `create_encounter_session_with_lifecycle(...)` exists. |
+| `20261120040000_mark_encounter_ended_when_schedule_closes` | Not reflected / pending decision | The named trigger function and trigger are absent. Check later Encounter lifecycle code before reintroducing this historical metadata update. |
+| `20261120151000_atomic_encounter_pause_resume_metadata` | Reflected | `persist_encounter_session_pause_resume_metadata(uuid,uuid,text)` exists. |
+| `20261120152000_opt_in_encounter_evaluation_worker_scheduler` | Reflected, intentionally not scheduled | The service-role-only scheduler control function exists. No matching cron job is installed; the migration itself specifies disabled-by-default opt-in behavior. |
+| `20261121100000_character_age_as_text` | Reflected | `characters.age` is `text`. |
+| `20261122140000_encounter_schedule_natural_locations_and_rain_fallbacks` | Partially reflected | Live schedule validation accepts 1–20-character natural location labels and 8–30-character activity text. The new rain-fallback validation branch from the candidate is absent from the live function body. |
+| `20261215153000_update_daily_companion_task_description` | Reflected / superseded | The current task description is present; the live function also uses the later four-task daily denominator. |
+| `20270101050000_site_content_publication_timestamp` | Pending | The live feed still orders/displays `created_at`; the publication-start timestamp change is not present. |
+
+### Additional data and scheduler observations
+
+- For the snapshot image-path backfill, 81 active rows currently meet the migration's eligibility predicate but still have an empty `imagePath`. This does not mean every one is necessarily safe to backfill without reviewing the associated character and storage metadata; it does establish that the candidate's backfill effect is not fully reflected.
+- The Encounter scheduler control function exists, but no matching cron job is present. This matches its disabled-by-default design and is not a missing migration by itself.
+- The cron-history retention extension prerequisite exists, but the named maintenance job does not.
+- The classification contains reflected, evolved, partial, pending, absent, and obsolete outcomes. The pending/partial entries must not be bulk-applied: some are old implementations that may need a newly authored forward migration after reviewing current callers and security boundaries.
+
+### Classification conclusion
+
+The 30 repo-only files are now individually classified at the live-catalog level. The highest-priority unresolved items are: (1) the 81 eligible snapshot image-path backfill rows; (2) the missing Story author batch RPC and followed-author batch RPC; (3) the incomplete chat-message timestamp guard; (4) Encounter end-of-schedule metadata behavior and rain-fallback validation; (5) the missing stale-Story reconciliation function; and (6) the pending site-content publication timestamp change. The cron-history retention job is also pending but should be treated as an operational scheduler change, not silently enabled.
+
+All checks in this section were read-only. No TEST or Production data, schema, policy, function, trigger, or cron job was changed.
