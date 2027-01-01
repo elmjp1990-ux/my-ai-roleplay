@@ -3,85 +3,22 @@
 Audit date: 2027-01-01 (Asia/Taipei)  
 Repository: `elmjp1990-ux/my-ai-roleplay`  
 Branch: `feature/admin-rbac-foundation`  
-Audited branch HEAD: `c5c9ca8ce160edbd573cf7490728ecadd8a1ef1e`  
+Audited branch HEAD: `d784827b12ca8a7ec1abbf3c932120ee89fa2446`  
 TEST project ref: `ouyewoagbmtqehbofrje`
 
 ## Counts
 
 - TEST migration history: 343 entries.
-- SQL migration files in the current audited branch: 309.
-- 281 TEST entries match a repository migration filename after removing repeated leading timestamp prefixes from the migration name.
-- 62 TEST entries do not have an exact normalized filename match in the repository.
+- SQL migration files in the current audited branch: 371.
+- All 343 TEST entries now match a repository migration filename after removing repeated leading timestamp prefixes from the migration name.
+- 0 TEST entries remain without a matching repository migration filename.
 - 31 repository migration files do not have an exact normalized name match in TEST migration history.
 
 These are filename/name reconciliation counts only. They do **not** prove that the SQL changes are missing: some may have been renamed, consolidated, replaced, or applied manually. Each unmatched item requires SQL-level review.
 
 ## TEST history entries without exact normalized filename match
 
-```text
-20261015083812 harden_handle_new_user_trigger
-20261015101628 wallet_chat_turn_charging
-20261015150143 add_missing_foreign_key_indexes
-20261016091809 enforce_shared_group_scene_mode
-20261016093844 validate_shared_group_scene_mode_constraint
-20261016100806 allow_users_to_read_own_chat_turn_charges
-20261016102307 grant_select_chat_turn_charges_authenticated
-20261016103434 restrict_group_creation_to_shared_scene
-20261016103450 harden_shared_scene_input_validation
-20261016104121 require_public_approved_characters_for_groups
-20261016104703 remove_character_review_approval_gate
-20261016112636 restrict_private_character_reads
-20261016112651 restrict_story_reads_to_public_characters
-20261016140139 limit_chat_group_name_to_25_chars
-20261018015010 add_group_player_persona_and_world_character
-20261018083612 character_comments_cloud_rls
-20261018083915 secure_comment_likes_visibility
-20261018084032 tighten_comment_mutation_permissions
-20261018084237 restrict_comment_table_grants
-20261018090441 secure_whisper_comment_redaction
-20261018090505 fix_whisper_safe_reads_and_reply_policy
-20261018090614 harden_whisper_redaction_deleted_content
-20261018090636 fix_anonymous_whisper_redaction
-20261018103025 profiles_insert_own_row_rls_fix
-20261018103253 wallet_ledger_character_name_lookup
-20261018103858 persist_persona_presets_on_profiles
-20261018115226 add_profile_birthdate
-20261019123547 create_private_personax_memory_photo_storage
-20261020054843 fix_memory_album_mutation_permissions_and_group_storage_policy
-20261020061836 secure_memory_photo_soft_delete_rpc
-20261022064137 author_follow_tracking
-20261022065558 character_nsfw_workplace_warning
-20261022072751 grant_public_profile_columns_select
-20261022072918 secure_public_profiles_and_restore_profile_reads
-20261022073159 limit_public_profiles_view_to_select_only
-20261023092523 restrict_postgres_public_sequence_defaults
-20261023092715 revoke_anon_public_sequence_access
-20261023111142 guard_whisper_thread_cycles
-20261023112911 allow_anon_rls_whisper_helper
-20261024050120 revoke_direct_profile_writes
-20261109214825 expand_story_phone_events_to_eight_fields
-20261118083404 20261118170000_character_profile_worker_timeout_observability
-20261121040852 character_age_as_text_trigger_safe
-20261125133740 encounter_schedule_location_description_limit_20
-20261212010059 guard_background_workers_for_pending_account_deletion
-20261217041735 character_profile_source_payload_registry_sync
-20261229234250 20261227100000_proactive_message_job_ledger
-20261229234253 20261227110000_claim_proactive_message_jobs
-20261229234257 20261227120000_proactive_calendar_event_templates
-20261229234300 20261227130000_finalize_proactive_message_job
-20261229234303 20261227140000_resolve_proactive_birthday_from_profile
-20261229234306 20261227150000_proactive_frequency_policy
-20261229234309 20261227160000_seed_proactive_calendar_message_templates
-20261229234312 20261227170000_guard_missing_taiwan_calendar_table
-20261229234316 20261227180000_proactive_calendar_candidate_scan
-20261229234319 20261227190000_seed_relationship_checkin_templates
-20261229234326 20261227200000_schedule_proactive_message_worker
-20261229234330 20261227210000_cancel_proactive_jobs_on_archive
-20261229234332 20261227220000_proactive_personality_trait_normalizer
-20261230000248 20261230100000_proactive_message_send_flag_from_vault
-20261231185330 admin_automation_center_foundation
-20270101045921 site_content_public_banner_visibility
-```
+None. All 343 applied TEST migration names now have matching SQL files in the branch. The 62 previously unmatched entries were restored from the applied TEST ledger; see the provenance section below.
 
 ## Repository files without exact normalized TEST history name
 
@@ -140,6 +77,12 @@ No exact duplicate logical migration names remain after removing the four malfor
 
 Do not simply rename and apply them: a rename changes migration identity and can create duplicate schema operations.
 
+## Restored migration SQL from the TEST ledger
+
+On 2027-01-01, all 62 previously unmatched TEST migration SQL bodies were read from the existing `supabase_migrations.schema_migrations.statements` ledger using SELECT-only queries. The 62 files were added in one Git commit under their exact recorded version and name. The SQL bodies are the ledger's stored statements; original source comments and formatting are not guaranteed, and embedded historical comments may be stale. The recovered set includes the proactive messaging/calendar worker migrations and admin automation/site-content migrations from late December and January.
+
+No migration was executed or marked applied during recovery. No TEST or PRODUCTION database state was changed. Secret-pattern, Vault-secret-call, email-address, UUID-literal, and direct Auth/profile/wallet seed-insert scans found no suspicious content in the recovered statements.
+
 ## Foundational schema and later direct-SQL provenance
 
 Existing investigation documents in this repository already establish an additional replay blocker:
@@ -151,7 +94,7 @@ Existing investigation documents in this repository already establish an additio
 
 The malformed `20261015_character_soft_delete.sql` file also says it was manually applied through the Supabase SQL Editor. A read-only catalog check on current TEST confirms its main effects exist: `characters.deleted_at`, `characters.deletion_reason`, `soft_delete_character()`, `character_is_not_soft_deleted()`, and the soft-delete restore trigger. The specific policy from that old SQL is no longer present under its original name, indicating later policy changes. The original SQL must be treated as a historical manual change, not blindly replayed as-is.
 
-The TEST migration history also includes 13 proactive-message / calendar-worker entries from 2026-12-29 whose normalized migration names have no matching SQL file in the current branch. Exact identifier searches did not locate those migration SQL sources. Their current schema effects and source SQL need recovery or a reviewed current-state baseline.
+The 13 proactive-message / calendar-worker migration SQL bodies from 2026-12-29 were included in the 62 recovered ledger entries. Their exact SQL statement bodies are now tracked, though their historical comments may be stale.
 
 Consequently, the current synthetic CI replay is useful for testing selected isolated migrations against a synthetic schema, but it is not evidence that the complete hosted TEST schema can be recreated from the repository's migration folder alone.
 
