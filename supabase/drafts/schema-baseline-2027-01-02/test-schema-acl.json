@@ -1,0 +1,158 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only catalog metadata; no application row contents",
+  "objects": [
+    {
+      "schema_name": "admin_private",
+      "grantee": "postgres",
+      "privilege_type": "CREATE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "admin_private",
+      "grantee": "postgres",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "admin_private",
+      "grantee": "service_role",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "private",
+      "grantee": "anon",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "private",
+      "grantee": "authenticated",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "private",
+      "grantee": "postgres",
+      "privilege_type": "CREATE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "private",
+      "grantee": "postgres",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "private",
+      "grantee": "service_role",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "public",
+      "grantee": "PUBLIC",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "public",
+      "grantee": "anon",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "public",
+      "grantee": "authenticated",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "public",
+      "grantee": "pg_database_owner",
+      "privilege_type": "CREATE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "public",
+      "grantee": "pg_database_owner",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "public",
+      "grantee": "postgres",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "public",
+      "grantee": "service_role",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "anon",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "authenticated",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "dashboard_user",
+      "privilege_type": "CREATE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "dashboard_user",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "postgres",
+      "privilege_type": "USAGE",
+      "is_grantable": true
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "service_role",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "supabase_admin",
+      "privilege_type": "CREATE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "supabase_admin",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "supabase_storage_admin",
+      "privilege_type": "CREATE",
+      "is_grantable": true
+    },
+    {
+      "schema_name": "storage",
+      "grantee": "supabase_storage_admin",
+      "privilege_type": "USAGE",
+      "is_grantable": true
+    }
+  ]
+}
