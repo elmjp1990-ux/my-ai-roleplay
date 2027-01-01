@@ -3,28 +3,28 @@
 Audit date: 2027-01-01 (Asia/Taipei)  
 Repository: `elmjp1990-ux/my-ai-roleplay`  
 Branch: `feature/admin-rbac-foundation`  
-Audited branch HEAD: `d784827b12ca8a7ec1abbf3c932120ee89fa2446`  
+Audited branch HEAD: `9fcb95efb421030c7fe50c5e78ea7f872d9db4f2`  
 TEST project ref: `ouyewoagbmtqehbofrje`
 
 ## Counts
 
 - TEST migration history: 343 entries.
-- SQL migration files in the current audited branch: 371.
-- All 343 TEST entries now match a repository migration filename after removing repeated leading timestamp prefixes from the migration name.
-- 0 TEST entries remain without a matching repository migration filename.
-- 31 repository migration files do not have an exact normalized name match in TEST migration history.
+- SQL migration files in the current audited branch: 370.
+- Exact version + name matches: 160 of 343 applied TEST entries.
+- 183 entries have version/name drift: 169 share a migration name with a local file but use a different timestamp; 14 have a timestamp embedded in the recorded migration name and require a second normalization step.
+- After normalizing repeated timestamp prefixes, all 343 TEST entries have a candidate local SQL file by name.
+- 30 repository migration files have no matching normalized name in TEST history.
 
-These are filename/name reconciliation counts only. They do **not** prove that the SQL changes are missing: some may have been renamed, consolidated, replaced, or applied manually. Each unmatched item requires SQL-level review.
+These are filename/name reconciliation counts only. A name match does not prove that the SQL bodies are identical. The 183 drifted entries must be compared with the stored TEST ledger statements before the filenames can safely be aligned.
 
 ## TEST history entries without exact normalized filename match
 
-None. All 343 applied TEST migration names now have matching SQL files in the branch. The 62 previously unmatched entries were restored from the applied TEST ledger; see the provenance section below.
+No TEST entry is completely unmatched after normalizing repeated timestamp prefixes. However, only 160 entries currently have exact version + name filenames. The remaining 183 are timestamp/name drift and are not yet replay-safe.
 
 ## Repository files without exact normalized TEST history name
 
 ```text
 20261015151500 optimize_rls_auth_initplan_policies
-20261015_chara character_soft_delete
 20261016003000 guard_chat_turn_assistant_upsert
 20261017013000 validate_group_name_length_constraint
 20261019100000 add_chat_group_pinned
@@ -58,24 +58,51 @@ None. All 343 applied TEST migration names now have matching SQL files in the br
 
 ## Repository structural blockers
 
-Four malformed, timestamp-less copies of migrations already present under valid timestamped filenames were removed from this branch:
-- `20261015_chat_session_character_access.sql`
-- `20261015_chat_turn_transaction_functions.sql`
-- `20261015_chat_turn_ledger_idempotency.sql`
-- `20261015_fix_reserve_chat_turn_conflict_target.sql`
+The following cleanup has been completed:
 
-The remaining branch has five duplicate version-prefix groups:
-- `20261015151500` (2 files)
-- `20261020120000` (2 files)
-- `20261023120000` (2 files)
-- `20261024170000` (2 files)
-- `20261031120000` (3 files)
+- Removed four malformed timestamp-less copies that duplicated valid timestamped migrations.
+- Aligned eight already-applied migration files to the exact version recorded in TEST. Their SQL was compared with the ledger; the whisper policy's extra schema-usage grant was separated because the following `allow_anon_rls_whisper_helper` migration owns that grant.
+- Moved the historical manual SQL `20261015_character_soft_delete.sql` to `supabase/drafts/character-soft-delete-manual-origin.sql`. It is no longer treated as a tracked migration.
+- Current migration directory has **no duplicate version prefixes** and **no malformed version prefixes**.
 
-One malformed migration filename remains: `20261015_character_soft_delete.sql`. Its header explicitly says it was manually applied in the Supabase SQL Editor. A read-only check confirms the live TEST schema contains its key columns/functions/trigger, although later migrations changed the related policy. This manual SQL must be represented in the clean production baseline without blindly replaying it as a historical migration.
+The remaining 183 version/name drift entries still need SQL-level comparison. Do not bulk-rename them based on names alone. Some local files differ from the ledger SQL body, so blindly renaming could make the production replay diverge from TEST.
 
-No exact duplicate logical migration names remain after removing the four malformed copies. The duplicate version groups still need reconciliation; some files already match a different applied TEST version by migration name, while others are not present in TEST migration history.
+## Repository-only migrations requiring classification
 
-Do not simply rename and apply them: a rename changes migration identity and can create duplicate schema operations.
+```text
+20261015151500 optimize_rls_auth_initplan_policies
+20261016003000 guard_chat_turn_assistant_upsert
+20261017013000 validate_group_name_length_constraint
+20261019100000 add_chat_group_pinned
+20261020120000 restrict_test_diamond_grant_rpc
+20261020150000 soft_delete_memory_photo_rpc
+20261021090000 public_character_turn_count
+20261024170000 fix_owner_nsfw_character_read
+20261024180000 fix_nsfw_public_rpc_age_gate
+20261104130000 reconcile_stale_story_chat_turns
+20261104140000 restrict_chat_turn_rpc_execution
+20261106140000 expand_story_phone_events_to_five_fields
+20261111130000 activate_chat_message_write_guards
+20261113040000 retain_cron_job_history_seven_days
+20261113050000 allow_existing_chat_character_media_read
+20261113060000 allow_chat_snapshot_image_storage_reads
+20261114130000 add_bounded_character_comment_reads
+20261114200000 batch_character_story_and_encounter_schedule_reads
+20261115090000 batch_followed_author_latest_characters
+20261116170000 preserve_group_character_avatar_snapshots
+20261116171000 allow_existing_chat_portrait_access
+20261116172000 backfill_existing_chat_snapshot_image_paths
+20261120030000 seed_encounter_relationship_state
+20261120040000 mark_encounter_ended_when_schedule_closes
+20261120151000 atomic_encounter_pause_resume_metadata
+20261120152000 opt_in_encounter_evaluation_worker_scheduler
+20261121100000 character_age_as_text
+20261122140000 encounter_schedule_natural_locations_and_rain_fallbacks
+20261215153000 update_daily_companion_task_description
+20270101050000 site_content_publication_timestamp
+```
+
+A read-only catalog pass confirms that some effects represented by repository-only migrations already exist in TEST or have been superseded: for example `chat_groups.pinned`, `characters.age` as text, the chat-message assistant-update guard trigger, bounded character-comment reads, and the character-media read helpers. The `test_grant_diamonds_200()` routine is absent. These findings are not sufficient to classify every migration; each SQL file must be compared with current object definitions and the later applied migrations.
 
 ## Restored migration SQL from the TEST ledger
 
@@ -92,7 +119,7 @@ Existing investigation documents in this repository already establish an additio
 - The same investigation found no tracked migration that creates the original `public.characters` or `public.profiles` tables.
 - `supabase/drafts/synthetic-disposable-baseline-design-2026-11-02.md` explicitly warns against inventing an original baseline from current state and calling it historical truth.
 
-The malformed `20261015_character_soft_delete.sql` file also says it was manually applied through the Supabase SQL Editor. A read-only catalog check on current TEST confirms its main effects exist: `characters.deleted_at`, `characters.deletion_reason`, `soft_delete_character()`, `character_is_not_soft_deleted()`, and the soft-delete restore trigger. The specific policy from that old SQL is no longer present under its original name, indicating later policy changes. The original SQL must be treated as a historical manual change, not blindly replayed as-is.
+The moved `supabase/drafts/character-soft-delete-manual-origin.sql` file records that this SQL was manually applied through the Supabase SQL Editor. A read-only catalog check on current TEST confirms its main effects exist: `characters.deleted_at`, `characters.deletion_reason`, `soft_delete_character()`, `character_is_not_soft_deleted()`, and the soft-delete restore trigger. The specific policy from that old SQL is no longer present under its original name, indicating later policy changes. The original SQL must be treated as a historical manual change, not blindly replayed as-is.
 
 The 13 proactive-message / calendar-worker migration SQL bodies from 2026-12-29 were included in the 62 recovered ledger entries. Their exact SQL statement bodies are now tracked, though their historical comments may be stale.
 
@@ -101,12 +128,13 @@ Consequently, the current synthetic CI replay is useful for testing selected iso
 ## Required next review
 
 
-1. Fetch and inspect SQL for all 62 TEST-only name mismatches and all 32 repository-only name mismatches.
-2. For each, classify as exact rename, equivalent replacement, consolidated migration, already-manually-applied SQL, intentionally unapplied change, or genuinely missing SQL.
-3. Inspect all duplicate version/name groups and decide which migration is canonical.
-4. Compare live TEST schema (tables, columns, constraints, indexes, RLS, grants, functions, triggers, extensions, storage policies and scheduled jobs) with the resulting repository replay.
-5. Produce a clean, reproducible baseline and test it against a disposable empty database.
-6. Only after a successful replay and review may migrations be applied to PRODUCTION.
+1. Compare all 183 version/name-drift files against their exact TEST ledger statement bodies; preserve any later un-applied edits separately.
+2. Recover exact files for duplicate remote migration names where one local file currently represents more than one TEST history entry.
+3. Classify the 30 repository-only migrations as already-manually-applied, superseded, intentionally pending, data backfill, or obsolete.
+4. Recover/reconstruct the missing pre-ledger `profiles` / `characters` foundation with catalog-level verification; do not invent it from partial column lists.
+5. Compare live TEST schema (tables, columns, constraints, indexes, RLS, grants, functions, triggers, extensions, storage policies and scheduled jobs) with the resulting replay.
+6. Build and validate a clean baseline + migration chain against a disposable empty database.
+7. Only after a successful replay and review may migrations be applied to PRODUCTION.
 
 ## Safety
 
