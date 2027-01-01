@@ -10,6 +10,12 @@ const fileBudgets = {
   'LOGO_WEBLOGO.webp': 40_000,
   'encounter-default-scene.webp': 350_000,
   'index.html': 18_000,
+  'admin.html': 10_000,
+  'admin.css': 24_000,
+  'admin.js': 36_000,
+  'admin-config.js': 6_000,
+  'admin-data-tables.js': 10_000,
+  'runtime-config.js': 1_500,
   'app.js': 700_000,
   'index-shell.css': 51_000,
   'group-chat-list.css': 1_000,
@@ -72,6 +78,8 @@ const assetExtensions = '(?:webp|png|jpe?g|svg|js|css|json|ico|woff2?|ttf|mp4|we
 const vercelConfig = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 assert.equal(vercelConfig.buildCommand, 'node scripts/build-vercel-static.mjs');
 assert.equal(vercelConfig.outputDirectory, 'dist');
+assert.ok(vercelConfig.rewrites?.some((item) => item.source === '/admin' && item.destination === '/admin.html'),
+  'The /admin route must rewrite to the standalone admin console.');
 
 assert.ok(fs.existsSync(outputDir), 'Vercel output directory must exist.');
 
@@ -109,6 +117,65 @@ console.log('Vercel static output total before global budget check: ' + totalByt
 assert.ok(totalBytes <= 1_520_000, 'Vercel static output exceeds the 1.52 MB deployment budget: ' + totalBytes + ' bytes.');
 
 const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
+const adminHtml = fs.readFileSync(path.join(outputDir, 'admin.html'), 'utf8');
+const adminJs = fs.readFileSync(path.join(outputDir, 'admin.js'), 'utf8');
+const adminConfigJs = fs.readFileSync(path.join(outputDir, 'admin-config.js'), 'utf8');
+const adminTablesJs = fs.readFileSync(path.join(outputDir, 'admin-data-tables.js'), 'utf8');
+assert.ok(adminHtml.includes('<link rel="stylesheet" href="./admin.css">'), 'Admin console must load its isolated stylesheet.');
+assert.ok(html.includes('<script src="./runtime-config.js"></script>'), 'Player app must load its deployment config before app.js.');
+assert.ok(adminHtml.includes('<script src="./runtime-config.js"></script>'), 'Admin console must load its deployment config before admin.js.');
+assert.ok(html.indexOf('runtime-config.js') < html.indexOf('app.js'), 'Player runtime config must load before app.js.');
+assert.ok(adminHtml.indexOf('runtime-config.js') < adminHtml.indexOf('admin.js'), 'Admin runtime config must load before admin.js.');
+const runtimeConfig = fs.readFileSync(path.join(outputDir, 'runtime-config.js'), 'utf8');
+assert.ok(runtimeConfig.includes("environment: 'TEST'"), 'Local and CI builds must remain explicitly on TEST.');
+assert.ok(runtimeConfig.includes("supabaseUrl: 'https://ouyewoagbmtqehbofrje.supabase.co'"), 'Local and CI builds must use the TEST Supabase URL.');
+const buildScript = fs.readFileSync(path.join(root, 'scripts/build-vercel-static.mjs'), 'utf8');
+assert.match(buildScript, /Explicit environment builds require POYOZZ_SUPABASE_URL/);
+assert.match(buildScript, /A Vercel production deployment must explicitly target POYOZZ PRODUCTION/);
+assert.match(buildScript, /Production deployment cannot use the TEST Supabase project/);
+assert.match(buildScript, /Supabase URL and publishable key must be configured together/);
+assert.doesNotMatch(adminJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
+const appJs = fs.readFileSync(path.join(outputDir, 'app.js'), 'utf8');
+assert.doesNotMatch(appJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
+assert.ok(adminHtml.includes('<script src="./admin-config.js"></script>'), 'Admin console must load its configuration module.');
+assert.ok(adminHtml.indexOf('admin-config.js') < adminHtml.indexOf('admin.js'), 'Admin configuration must load before the console script.');
+assert.ok(adminConfigJs.includes('POYOZZAdminConfig'), 'Admin configuration module must expose its configuration.');
+assert.ok(adminHtml.includes('<script src="./admin.js"></script>'), 'Admin console must load its isolated client script.');
+assert.ok(adminHtml.includes('<script src="./admin-data-tables.js"></script>'), 'Admin console must load its extracted data table module.');
+assert.ok(adminHtml.indexOf('admin-data-tables.js') < adminHtml.indexOf('admin.js'), 'Admin data table module must load before the console.');
+assert.ok(adminJs.includes('/functions/v1/admin-context'), 'Admin browser must call the authenticated context endpoint.');
+assert.match(adminJs, /admin-context/);
+assert.match(adminJs, /Authorization/);
+assert.doesNotMatch(adminJs, /service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY/i,
+  'The admin browser bundle must not contain privileged Supabase credentials.');
+assert.match(adminConfigJs, /admin\.memberships\.read/, 'Admin configuration must expose the authorized membership read module.');
+assert.match(adminConfigJs, /automation\.read/, 'Admin configuration must expose the authorized automation read module.');
+assert.match(adminTablesJs, /admin-data-toolbar/, 'Admin data modules must use the searchable data toolbar.');
+assert.match(adminTablesJs, /admin-pager/, 'Admin data modules must use pagination controls.');
+assert.match(adminTablesJs, /admin-export/, 'Admin data tables must provide CSV export.');
+assert.match(adminJs, /window\.POYOZZAdminTables/, 'Admin console must consume the extracted table renderer.');
+assert.match(adminJs, /automation-jobs/, 'Automation module must expose the live job queue tab.');
+assert.match(adminConfigJs, /chats\.read/, 'Admin configuration must expose the chats.read permission.');
+assert.match(adminJs, /chat-sessions/, 'Chat diagnostics must expose session metadata tab.');
+assert.match(adminJs, /chat-turn-events/, 'Chat diagnostics must expose turn event tab.');
+assert.doesNotMatch(adminJs, /moduleGrid|module-tab/, 'A duplicate lower module tab strip must not be rendered.');
+assert.match(adminJs, /data-module/, 'Admin module navigation must carry stable module identifiers.');
+assert.match(adminJs, /role="tab"/, 'Admin module navigation must use tab semantics.');
+assert.match(adminJs, /cost_usd/, 'AI module must display recorded provider costs.');
+assert.match(adminJs, /prompt_tokens/, 'AI module must display prompt token usage.');
+assert.match(adminJs, /completion_tokens/, 'AI module must display completion token usage.');
+assert.match(adminConfigJs, /payments\.read/, 'Admin configuration must expose the payments.read permission.');
+assert.match(adminConfigJs, /content\.read/, 'Admin configuration must expose the content.read permission.');
+assert.match(adminConfigJs, /assets\.read/, 'Admin configuration must expose the assets.read permission.');
+assert.match(adminConfigJs, /system\.read/, 'Admin configuration must expose the system.read permission.');
+assert.match(adminJs, /payment-test-requests/, 'Payment module must expose test purchase requests tab.');
+assert.match(adminJs, /content-message-templates/, 'Content module must expose event message templates tab.');
+assert.match(adminJs, /asset-character-cleanup/, 'Assets module must expose cleanup jobs tab.');
+assert.match(adminJs, /system-account-deletion/, 'System module must expose account deletion protection settings tab.');
+
+
+
+
 const memoryAlbumSource = fs.readFileSync(path.join(root, 'memory-album.js'), 'utf8');
 const memoryPhotoCaptureSource = fs.readFileSync(path.join(root, 'memory-photo-capture.js'), 'utf8');
 assert.ok(html.includes('<script src="./memory-photo-capture.js"></script>'),
@@ -357,6 +424,7 @@ const runtimeJs = [
   fs.readFileSync(path.join(outputDir, 'encounter-scene.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'relationship-status-ui.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'group-opening-presets.js'), 'utf8'),
+  adminTablesJs,
 ];
 const localAssetPatterns = [
   new RegExp('"((?:\\.\\/|\\/)[^"\\s?#]+' + assetExtensions + ')"', 'gi'),
@@ -376,8 +444,8 @@ for (const reference of references) {
   assert.ok(fs.existsSync(resolved) && fs.statSync(resolved).isFile(), 'Local runtime reference is missing from Vercel output: ' + reference);
 }
 
-for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-default-scene.webp', 'memory-capture.js', 'chat-render-lifecycle.js', 'image-compression.js', 'signed-url-manager.js', 'modal-renderer.js', 'core-utils.js', 'city-map-clock.js', 'city-presence.js', 'city-map.js', 'character-editor-cloud.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'custom-tag-picker.js', 'memory-photo-generation.js', 'memory-album.js', 'encounter-scene.js', 'group-opening-presets.js']) {
-  assert.ok(references.has('./' + required) || references.has('/' + required) || html.includes(required),
+for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-default-scene.webp', 'memory-capture.js', 'chat-render-lifecycle.js', 'image-compression.js', 'signed-url-manager.js', 'modal-renderer.js', 'core-utils.js', 'city-map-clock.js', 'city-presence.js', 'city-map.js', 'character-editor-cloud.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'custom-tag-picker.js', 'memory-photo-generation.js', 'memory-album.js', 'encounter-scene.js', 'group-opening-presets.js', 'admin-data-tables.js']) {
+  assert.ok(references.has('./' + required) || references.has('/' + required) || html.includes(required) || adminHtml.includes(required),
     'Required runtime asset must remain referenced: ' + required);
 }
 

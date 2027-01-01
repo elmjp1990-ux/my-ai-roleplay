@@ -1,0 +1,72 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only pg_catalog/information_schema metadata; no application row contents",
+  "objects": [
+    {
+      "jobid": 2,
+      "jobname": "poyozz-chat-deletion-purge",
+      "schedule": "*/5 * * * *",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 3,
+      "jobname": "poyozz-group-chat-turn-watchdog",
+      "schedule": "* * * * *",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 4,
+      "jobname": "poyozz-group-watchdog-cron-history-cleanup",
+      "schedule": "17 3 * * *",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 5,
+      "jobname": "poyozz-ai-generation-diagnostics-purge",
+      "schedule": "23 3 * * *",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 6,
+      "jobname": "poyozz-encounter-weather-weekly-sync",
+      "schedule": "0 0 * * 0",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 7,
+      "jobname": "poyozz-encounter-weather-hourly-update",
+      "schedule": "55 * * * *",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 8,
+      "jobname": "personax-memory-album-generation-worker",
+      "schedule": "*/2 * * * *",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 9,
+      "jobname": "personax-memory-album-expiry",
+      "schedule": "17 3 * * *",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    }
+  ]
+}

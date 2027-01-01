@@ -1,0 +1,1162 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only catalog metadata; no application row contents",
+  "objects": [
+    {
+      "schema_name": "admin_private",
+      "table_name": "action_requests",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "audit_logs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "automation_definitions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "automation_queue",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "automation_runs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "image_studio_generations",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "image_studio_prompt_template_versions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "image_studio_prompt_templates",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "memberships",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "permissions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "player_login_events",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "role_permissions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "roles",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": true,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "site_content_items",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": false,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "admin_private",
+      "table_name": "site_content_user_reads",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": false,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "private",
+      "table_name": "account_classifications",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "private",
+      "table_name": "character_private_draft_origins",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "private",
+      "table_name": "heartbeat_task_claims",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "private",
+      "table_name": "heartbeat_task_events",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "account_deletion_archive_batches",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "account_deletion_archive_items",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "account_deletion_reference_cleanup_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "account_deletion_requests",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "account_deletion_settings",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "account_deletion_work_leases",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ai_character_creation_charges",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ai_generation_cost_ledger",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ai_generation_diagnostics",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ai_generation_raw_records",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ai_generation_records",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ai_model_usage",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "author_follows",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_asset_cleanup_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_comment_likes",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_comments",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_illustration_cleanup_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_illustrations",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_private_info",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_profile_organization",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_profile_organization_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_profile_organization_usage",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_schedule_descriptions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_schedules",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_stories",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_turn_daily_stats",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_conversation_read_states",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_deletion_character_history",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_deletion_character_turn_stats",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_deletion_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_ai_usage",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_diary",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_members",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_memory_photos",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_memory_summaries",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_messages",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_scenes",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_turn_charges",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_turns",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_groups",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_memory_photos",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_message_versions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_messages",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_sessions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_storage_deletion_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_turn_charges",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_turn_events",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "content_restriction_terms",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "conversations",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "daily_checkin_settings",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "daily_checkins",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "diamond_test_purchase_requests",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "diamond_test_purchase_settings",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_character_greeting_history",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_character_greeting_pools",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_character_state",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_city_weather",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_city_weather_forecast_hourly",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_diary",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_scene_backgrounds",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_scene_registry",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_schedule_batch_runs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_schedule_generation_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_schedule_generation_output_revisions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_schedule_generation_outputs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_schedule_generation_usage",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_schedule_weather_decisions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_session_evaluation_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_session_lifecycle",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_session_turns",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_turn_affinity_receipts",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_turn_interaction_receipts",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_turn_visuals",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "memory_photo_album_notice_state",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "memory_photo_generation_charges",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "memory_photo_generation_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "messages",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "proactive_message_affection_frequency",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "proactive_message_event_catalog",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "proactive_message_event_templates",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "proactive_message_jobs",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "proactive_message_personality_frequency",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "profiles",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "public_profiles",
+      "relkind": "v",
+      "relpersistence": "p",
+      "rls_enabled": false,
+      "force_rls": false,
+      "reloptions": [
+        "security_invoker=true"
+      ]
+    },
+    {
+      "schema_name": "public",
+      "table_name": "relationship_events",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "roleplay_generation_failure_events",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "roleplay_generation_guard",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "roleplay_provider_circuit",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_phone_events",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_phone_states",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_relationship_batches",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_relationship_states",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_turn_evaluations",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_world_states",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "taiwan_calendar_days",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "user_topup_totals",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "wallet_accounts",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "public",
+      "table_name": "wallet_transactions",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "bucket_lifecycle_states",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets_analytics",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets_vectors",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "lifecycle_abandoned_artifacts",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "migrations",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "objects",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "s3_multipart_uploads",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "s3_multipart_uploads_parts",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "vector_indexes",
+      "relkind": "r",
+      "relpersistence": "p",
+      "rls_enabled": true,
+      "force_rls": false,
+      "reloptions": []
+    }
+  ]
+}

@@ -1,0 +1,4068 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only catalog metadata; no application row contents",
+  "objects": [
+    {
+      "routine_schema": "admin_private",
+      "routine_name": "capture_player_login_session",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "admin_private",
+      "routine_name": "has_permission",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "admin_private",
+      "routine_name": "has_permission",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "admin_private",
+      "routine_name": "reject_audit_mutation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "archive_account_characters",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "archive_account_characters",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "can_read_character_asset",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "can_read_character_asset",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "capture_account_deletion_reference_cleanup",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "capture_heartbeat_character_published",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "capture_heartbeat_chat_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "capture_heartbeat_encounter_charge",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "capture_heartbeat_encounter_interaction",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "capture_heartbeat_group_charge",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "capture_heartbeat_group_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "capture_heartbeat_memory_photo",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "capture_heartbeat_public_comment",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "character_has_history",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "comment_is_whisper_thread",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "comment_is_whisper_thread",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "comment_is_whisper_thread",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "comment_parent_matches",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "comment_parent_matches",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "comment_reply_allowed",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "comment_reply_allowed",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "current_user_is_adult",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "current_user_is_adult",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "current_user_is_adult",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "enqueue_account_chat_memory_photo_cleanup",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "guard_memory_photo_generation_against_account_deletion",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "heartbeat_task_state",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "is_test_account",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "is_test_account",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "lock_character_asset_path",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "preserve_character_first_publication_timestamp",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "prevent_character_story_delete_with_conversations",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "prevent_reuse_queued_character_asset",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "record_character_private_draft_origin",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "record_character_turn_daily_stat",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "record_heartbeat_task_event",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "reject_account_archived_character_entry",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "set_account_deletion_ai_archive_retention",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "snapshot_account_chat_character_history",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "snapshot_chat_deletion_character_turn_stats",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "sync_heartbeat_character_comment_events",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "user_has_existing_character_session",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "private",
+      "routine_name": "user_has_existing_character_session",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "account_is_active",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "account_is_active",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "account_is_active",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "account_is_active_for_user",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "account_is_active_for_user",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "add_test_purchase_to_topup_total",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "add_test_purchase_to_topup_total",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_get_my_context",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_get_my_context",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_get_my_context",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_has_my_permission",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_has_my_permission",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_has_my_permission",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_image_studio_insert_generation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_image_studio_insert_generation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_image_studio_list",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_image_studio_list",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_image_studio_save_template",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_image_studio_save_template",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_site_content_list",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_site_content_list",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_site_content_save",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "admin_site_content_save",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "append_chat_group_mock_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "apply_encounter_turn_affinity",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "apply_encounter_turn_affinity",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "apply_group_memory_capacity",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "apply_group_memory_capacity",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "apply_story_memory_capacity",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "apply_story_memory_capacity",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "apply_story_turn_evaluation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "apply_story_turn_evaluation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "archive_account_deletion_data",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "assert_roleplay_generation_allowed",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "assert_roleplay_generation_allowed",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "begin_ai_character_creation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "begin_ai_character_creation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "begin_memory_photo_generation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "begin_memory_photo_generation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "calculate_proactive_message_min_interval",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "calculate_proactive_message_min_interval",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "can_open_encounter_session",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "can_open_encounter_session",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "can_open_encounter_session",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "can_process_character_illustration_cleanup",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "can_process_character_illustration_cleanup",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "cancel_account_deletion",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "cancel_account_deletion",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "cancel_proactive_message_jobs_for_inactive_session",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "cancel_proactive_message_jobs_for_inactive_session",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "character_can_start_chat",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "character_can_start_chat",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "character_can_start_chat",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "character_is_not_soft_deleted",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "character_is_not_soft_deleted",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "character_profile_source_hash_payload",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "character_profile_source_hash_payload",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "character_profile_source_payload",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "character_profile_source_payload",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_account_deletion_reference_cleanup_jobs",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_account_deletion_reference_cleanup_jobs",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_account_deletion_work_items",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_account_deletion_work_items",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_character_asset_cleanup_jobs",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_character_asset_cleanup_jobs",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_character_profile_organization_jobs",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_character_profile_organization_jobs",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_chat_deletion_jobs",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_chat_deletion_jobs",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_chat_storage_deletion_jobs",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_chat_storage_deletion_jobs",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_daily_checkin",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_daily_checkin",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_daily_checkin",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_encounter_evaluation_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_encounter_evaluation_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_encounter_evaluation_jobs",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_encounter_evaluation_jobs",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_encounter_schedule_batch",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_encounter_schedule_batch",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_encounter_schedule_repair",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_encounter_schedule_repair",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_heartbeat_task",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_heartbeat_task",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_heartbeat_task",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_memory_photo_generation_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_memory_photo_generation_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_next_encounter_character_profile_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_next_encounter_character_profile_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_proactive_message_jobs",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "claim_proactive_message_jobs",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "cleanup_character_profile_organization_on_soft_delete",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "cleanup_character_profile_organization_on_soft_delete",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_account_deletion_reference_cleanup_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_account_deletion_reference_cleanup_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_account_deletion_reference_cleanup_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_account_deletion_reference_cleanup_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_ai_character_creation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_ai_character_creation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_character_profile_organization_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_character_profile_organization_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_group_chat_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_group_chat_turn",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_memory_photo_generation_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_memory_photo_generation_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_story_relationship_batch",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "complete_story_relationship_batch",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "create_chat_group",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "create_chat_group",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "create_chat_group",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "create_encounter_session_with_lifecycle",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "create_encounter_session_with_lifecycle",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "create_story_session_with_relationship",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "create_story_session_with_relationship",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "create_story_session_with_relationship",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "create_story_session_with_relationship",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "delete_chat_group_with_related_data",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "delete_chat_group_with_related_data",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "delete_chat_group_with_related_data",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "delete_chat_session_content",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "delete_chat_session_content",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "delete_chat_session_content",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "encounter_schedule_source_payload",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "encounter_schedule_source_payload",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_chat_group_member_limit",
+      "grantee": "PUBLIC",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_chat_group_member_limit",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_chat_group_member_limit",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_chat_group_member_limit",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_chat_group_member_limit",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_chat_memory_photo_expiry",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_chat_memory_photo_expiry",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_music_performance_venue_by_time",
+      "grantee": "PUBLIC",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_music_performance_venue_by_time",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_music_performance_venue_by_time",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_shared_group_scene_mode",
+      "grantee": "PUBLIC",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_shared_group_scene_mode",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_shared_group_scene_mode",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_shared_group_scene_mode",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_shared_group_scene_mode",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_trusted_chat_mode",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enforce_trusted_chat_mode",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_character_profile_organization",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_character_profile_organization",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_character_profile_organization",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_character_profile_organization",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_character_profile_organization",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_character_profile_organization",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_due_encounter_evaluations",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_due_encounter_evaluations",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_encounter_schedule_generation",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_encounter_schedule_generation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_encounter_schedule_generation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_encounter_schedule_generation_internal",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_encounter_schedule_generation_internal",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_encounter_schedule_generation_internal",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_encounter_schedule_generation_internal",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_encounter_schedule_generation_test_batch",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_encounter_schedule_generation_test_batch",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_memory_photo_generation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "enqueue_memory_photo_generation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "ensure_wallet_account",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "ensure_wallet_account",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "ensure_wallet_account",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "expire_group_chat_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "expire_group_chat_turn",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "expire_stale_memory_photo_generation_jobs",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "expire_stale_memory_photo_generation_jobs",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_account_deletion_reference_cleanup_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_account_deletion_reference_cleanup_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_account_deletion_reference_cleanup_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_account_deletion_reference_cleanup_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_character_profile_organization_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_character_profile_organization_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_encounter_evaluation_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_encounter_evaluation_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_encounter_schedule_batch",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "fail_encounter_schedule_batch",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "finalize_account_deletion",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "finalize_account_deletion_leased",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "finalize_account_deletion_leased",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "finalize_proactive_message_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "finalize_proactive_message_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "find_existing_story_chat_session",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "find_existing_story_chat_session",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "find_existing_story_chat_session",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "finish_character_asset_cleanup_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "finish_character_asset_cleanup_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "finish_memory_photo_generation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "finish_memory_photo_generation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_account_deletion_status",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_account_deletion_status",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_account_deletion_work_items",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_active_character_tags",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_active_character_tags",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_active_character_tags",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_ai_profile_for_chat",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_ai_profile_for_chat",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_comments_safe",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_comments_safe",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_comments_safe",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_comments_safe",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_comments_safe_page",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_comments_safe_page",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_comments_safe_page",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_comments_safe_page",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_turn_counts",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_turn_counts",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_turn_counts",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_character_turn_counts",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_daily_checkin_status",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_daily_checkin_status",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_daily_checkin_status",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_affinity",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_affinity",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_affinity",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedule",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedule",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedule",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedule",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedules",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedules",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedules",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedules",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedules_with_scene",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedules_with_scene",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedules_with_scene",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_character_schedules_with_scene",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_city_weather",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_city_weather",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_city_weather",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_city_weather",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_city_weather_v2",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_city_weather_v2",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_city_weather_v2",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_city_weather_v2",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_dynamic_scene_usage",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_dynamic_scene_usage",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_scene_catalog",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_scene_catalog",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_scene_catalog",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_scene_catalog",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_scene_registry",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_scene_registry",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_scene_registry",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_encounter_scene_registry",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_group_memory_summaries",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_group_memory_summaries",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_group_memory_summaries",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_heartbeat_task_progress",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_heartbeat_task_progress",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_heartbeat_task_progress",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_latest_settled_encounter_affinity",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_latest_settled_encounter_affinity",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_latest_settled_encounter_affinity",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_latest_settled_encounter_session",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_latest_settled_encounter_session",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_latest_settled_encounter_session",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_memory_photo_generation_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_memory_photo_generation_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_chat_conversation_read_states",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_chat_conversation_read_states",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_chat_conversation_read_states",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_group_list_previews",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_group_list_previews",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_group_list_previews",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_image_generation_voucher_balance",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_image_generation_voucher_balance",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_image_generation_voucher_balance",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_memory_photo_transaction_chat_names",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_memory_photo_transaction_chat_names",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_memory_photo_transaction_chat_names",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_private_profile_data",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_private_profile_data",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_private_profile_data",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_wallet_transaction_character_names",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_wallet_transaction_character_names",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_my_wallet_transaction_character_names",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_next_encounter_schedule_character_for_author",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_next_encounter_schedule_character_for_author",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_public_character_leaderboard",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_public_character_leaderboard",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_public_character_leaderboard",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_public_character_leaderboard",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_public_character_turn_count",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_public_character_turn_count",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_public_character_turn_count",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_public_character_turn_count",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_relationship_status",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_relationship_status",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_relationship_status",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_chat_sessions_page",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_chat_sessions_page",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_chat_sessions_page",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_memory_summaries",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_memory_summaries",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_memory_summaries",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_memory_summary",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_memory_summary",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_memory_summary",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_phone_events",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_phone_events",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_phone_events",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_phone_state",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_phone_state",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_phone_state",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_relationship_state",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_relationship_state",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_relationship_state",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_world_state",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_world_state",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "get_story_world_state",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "grant_image_generation_vouchers",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "grant_image_generation_vouchers",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_chat_turn_assistant_insert",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_chat_turn_assistant_insert",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_chat_turn_assistant_update",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_chat_turn_assistant_update",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_pending_account_character_write",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_pending_account_chat_session_update",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_pending_account_group_activity",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_pending_account_group_activity",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_roleplay_generation_reservation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "guard_roleplay_generation_reservation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "handle_new_user",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "handle_new_user",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "initialize_relationship_status",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "initialize_relationship_status",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "is_proactive_message_send_enabled",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "is_proactive_message_send_enabled",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "is_roleplay_provider_failure",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "is_roleplay_provider_failure",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "is_service_role_request",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_conversation_read",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_conversation_read",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_conversation_read",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_deletion_job_failed",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_deletion_job_failed",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_session_read",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_session_read",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_session_read",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_storage_deletion_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_chat_storage_deletion_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_encounter_evaluation_job_completed",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "mark_encounter_evaluation_job_completed",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "on_encounter_character_private_info_changed",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "on_encounter_character_private_info_changed",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "on_encounter_character_visibility_changed",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "on_encounter_character_visibility_changed",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "on_encounter_manual_schedule_changed",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "on_encounter_schedule_description_changed",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "on_encounter_schedule_description_changed",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "persist_encounter_session_end_metadata",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "persist_encounter_session_end_metadata",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "persist_encounter_session_pause_resume_metadata",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "persist_encounter_session_pause_resume_metadata",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prepare_account_deletion",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prepare_account_deletion_leased",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prepare_account_deletion_leased",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prevent_character_soft_delete_restore",
+      "grantee": "PUBLIC",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prevent_character_soft_delete_restore",
+      "grantee": "anon",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prevent_character_soft_delete_restore",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prevent_character_soft_delete_restore",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prevent_character_soft_delete_restore",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prevent_encounter_schedule_raw_output_rewrite",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prevent_encounter_schedule_raw_output_rewrite",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prevent_encounter_schedule_revision_rewrite",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "prevent_encounter_schedule_revision_rewrite",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "proactive_personality_trait_keys",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "publish_encounter_scene_metadata",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "publish_encounter_scene_metadata",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "publish_encounter_schedule_batch",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "publish_encounter_schedule_batch",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "purge_chat_deletion_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "purge_chat_deletion_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "purge_expired_account_deletion_ai_generation_content",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "purge_expired_account_deletion_ai_generation_content",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "purge_expired_ai_generation_diagnostics",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "purge_expired_ai_generation_diagnostics",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "purge_expired_ai_generation_raw_records",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "purge_expired_ai_generation_raw_records",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "queue_proactive_message_job",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "queue_proactive_message_job",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "queue_story_turn_evaluation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "queue_story_turn_evaluation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_account_deletion_failure",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_account_deletion_failure_leased",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_account_deletion_failure_leased",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_encounter_interaction",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_encounter_interaction",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_encounter_session_turn_evidence",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_encounter_session_turn_evidence",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_encounter_turn_interaction",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_encounter_turn_interaction",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_heartbeat_daily_share",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_heartbeat_daily_share",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_heartbeat_daily_share",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_memory_photo_generation_attempt",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_memory_photo_generation_attempt",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_relationship_event",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_relationship_event",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_roleplay_generation_failure",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_roleplay_generation_failure",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_roleplay_generation_failure_once",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "record_roleplay_generation_failure_once",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "refund_ai_character_creation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "refund_ai_character_creation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "refund_chat_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "refund_chat_turn",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "refund_group_chat_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "refund_group_chat_turn",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "refund_memory_photo_generation",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "refund_memory_photo_generation",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "renew_account_deletion_lease",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "renew_account_deletion_lease",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "replace_character_schedules_from_editor",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "replace_character_schedules_from_editor",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "replace_character_schedules_from_editor",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "request_account_deletion",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "request_account_deletion",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "reserve_chat_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "reserve_chat_turn",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "reserve_encounter_chat_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "reserve_encounter_chat_turn",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "reserve_group_chat_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "reserve_group_chat_turn",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_character_schedule",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_character_schedule",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_character_schedule_internal",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_character_schedule_internal",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_character_schedule_with_scene",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_character_schedule_with_scene",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_scene_location_key",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_scene_location_key",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_special_event_key",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_encounter_special_event_key",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_proactive_calendar_event",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_proactive_calendar_event",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_proactive_calendar_event_for_user",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "resolve_proactive_calendar_event_for_user",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "review_encounter_schedule_worldview",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "review_encounter_schedule_worldview",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "review_encounter_schedule_worldview",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "run_group_chat_turn_watchdog",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "run_group_chat_turn_watchdog",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "save_character_schedules",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "save_character_schedules",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "save_character_schedules",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "save_chat_message_version",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "save_chat_message_version",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "save_my_profile",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "save_my_profile",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "save_my_profile",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "scan_and_queue_proactive_calendar_jobs",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "scan_and_queue_proactive_calendar_jobs",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_character_profile_organization_worker",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_character_profile_organization_worker",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_evaluation_worker",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_evaluation_worker",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_schedule_organizer",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_schedule_organizer",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_taiwan_calendar_sync",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_taiwan_calendar_sync",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_weather_hourly_update",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_weather_hourly_update",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_weather_weekly_sync",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_weather_weekly_sync",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_worker",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_encounter_worker",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_proactive_message_worker",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "schedule_proactive_message_worker",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "seed_encounter_affinity_from_shared_story",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "seed_encounter_affinity_from_shared_story",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "set_encounter_session_lifecycle_state",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "set_encounter_session_lifecycle_state",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "set_group_memory_summary_important",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "set_group_memory_summary_important",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "set_group_memory_summary_important",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "set_story_memory_summary_important",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "set_story_memory_summary_important",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "set_story_memory_summary_important",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "settle_chat_turn",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "settle_chat_turn",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "settle_encounter_session",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "settle_encounter_session",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "site_content_feed",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "site_content_feed",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "site_content_mark_read",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "site_content_mark_read",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "soft_delete_character",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "soft_delete_character",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "soft_delete_character",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "soft_delete_chat_memory_photo",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "soft_delete_chat_memory_photo",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "soft_delete_chat_memory_photo",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "story_relationship_stage_for_affinity",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "sync_author_follower_count",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "sync_author_follower_count",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "sync_character_chat_snapshot",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "sync_character_chat_snapshot",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "sync_character_chat_snapshot",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "sync_shared_affinity_from_story",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "sync_shared_affinity_from_story",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "sync_shared_affinity_to_story",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "sync_shared_affinity_to_story",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "test_purchase_diamond_package",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "test_purchase_diamond_package",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "test_purchase_diamond_package",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "track_group_roleplay_generation_outcome",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "track_group_roleplay_generation_outcome",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "track_single_roleplay_generation_outcome",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "track_single_roleplay_generation_outcome",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "update_group_memory_summary",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "update_group_memory_summary",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "update_group_memory_summary",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "update_story_memory_summary",
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "update_story_memory_summary",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "update_story_memory_summary",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_affinity_session_link",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_affinity_session_link",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_chat_group_background_photo",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_chat_group_background_photo",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_encounter_evaluation_job_link",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_encounter_evaluation_job_link",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_encounter_turn_evidence",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_encounter_turn_evidence",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_relationship_event_session",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_relationship_event_session",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_story_relationship_batch_sources",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_story_relationship_batch_sources",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_story_relationship_origin",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "validate_story_relationship_origin",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "verify_encounter_weather_cron_key",
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "YES"
+    },
+    {
+      "routine_schema": "public",
+      "routine_name": "verify_encounter_weather_cron_key",
+      "grantee": "service_role",
+      "privilege_type": "EXECUTE",
+      "is_grantable": "NO"
+    }
+  ]
+}

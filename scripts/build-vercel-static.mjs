@@ -73,7 +73,13 @@ fs.rmSync(routeSmokePath, { force: true });
 // source assets in GitHub, but do not publish them as Vercel static files.
 const runtimeFiles = [
   'index.html',
+  'admin.html',
+  'admin.css',
+  'admin.js',
+  'admin-config.js',
+  'admin-data-tables.js',
   'app.js',
+  'runtime-config.js',
   'index-shell.css',
   'group-chat-list.css',
   'city-character-card.css',
@@ -145,7 +151,45 @@ for (const relativePath of runtimeFiles) {
     throw new Error('Vercel runtime source must be a regular, non-symlink file: ' + relativePath);
   }
   const destination = path.join(outputDir, relativePath);
-  if (relativePath === 'index.html') {
+  if (relativePath === 'runtime-config.js') {
+    const explicitEnvironment = String(process.env.POYOZZ_ENVIRONMENT || '').trim().toUpperCase();
+    const deploymentEnvironment = explicitEnvironment || (process.env.VERCEL_ENV === 'production' ? 'PRODUCTION' : 'TEST');
+    const supabaseUrl = String(process.env.POYOZZ_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+    const supabasePublishableKey = String(process.env.POYOZZ_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+    if (!['TEST', 'PRODUCTION'].includes(deploymentEnvironment)) {
+      throw new Error('POYOZZ_ENVIRONMENT must be TEST or PRODUCTION.');
+    }
+    if (process.env.VERCEL_ENV === 'production' && deploymentEnvironment !== 'PRODUCTION') {
+      throw new Error('A Vercel production deployment must explicitly target POYOZZ PRODUCTION.');
+    }
+    if ((deploymentEnvironment === 'PRODUCTION' || explicitEnvironment) && (!supabaseUrl || !supabasePublishableKey)) {
+      throw new Error('Explicit environment builds require POYOZZ_SUPABASE_URL and POYOZZ_SUPABASE_PUBLISHABLE_KEY.');
+    }
+    if ((supabaseUrl && !supabasePublishableKey) || (!supabaseUrl && supabasePublishableKey)) {
+      throw new Error('Supabase URL and publishable key must be configured together.');
+    }
+    if (supabaseUrl && !/^https:\/\//i.test(supabaseUrl)) {
+      throw new Error('POYOZZ_SUPABASE_URL must use HTTPS.');
+    }
+    if (supabasePublishableKey && !/^(sb_publishable_|eyJ)/.test(supabasePublishableKey)) {
+      throw new Error('POYOZZ_SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable or legacy anon key.');
+    }
+    if (deploymentEnvironment === 'PRODUCTION' && supabaseUrl.includes('ouyewoagbmtqehbofrje')) {
+      throw new Error('Production deployment cannot use the TEST Supabase project.');
+    }
+    if (!supabaseUrl && !supabasePublishableKey) {
+      // Local development and CI retain the checked-in TEST defaults. Vercel
+      // production cannot reach this branch because its config is mandatory.
+      fs.copyFileSync(source, destination);
+    } else {
+      const runtimeConfig = {
+        environment: deploymentEnvironment,
+        supabaseUrl,
+        supabasePublishableKey,
+      };
+      fs.writeFileSync(destination, "'use strict';\nwindow.POYOZZ_RUNTIME_CONFIG = Object.freeze(" + JSON.stringify(runtimeConfig) + ");\n");
+    }
+  } else if (relativePath === 'index.html') {
     const sourceHtml = fs.readFileSync(source, 'utf8');
     const lowerHtml = sourceHtml.toLowerCase();
     const scriptMatches = [];

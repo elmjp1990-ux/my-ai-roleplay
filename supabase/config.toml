@@ -43,3 +43,11 @@ verify_jwt = false
 [functions.ai-character-image-delete]
 # Handler verifies the caller JWT and character ownership before deleting an image from R2.
 verify_jwt = false
+
+[functions.admin-context]
+# User JWT is mandatory; handler validates the caller and reads only self-scoped admin context.
+verify_jwt = true
+
+[functions.site-content]
+# Public read-only endpoint; returns only published, all-player Explore banners.
+verify_jwt = false

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151821">
+  <meta name="robots" content="noindex,nofollow">
+  <title>POYOZZ 管理中心</title>
+  <link rel="icon" type="image/webp" href="./LOGO_WEBICON.webp">
+  <link rel="stylesheet" href="./admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./runtime-config.js"></script>
+</head>
+<body>
+  <main id="adminRoot" class="admin-root">
+    <section id="loadingView" class="state-screen" aria-live="polite">
+      <div class="brand-mark">P</div>
+      <p class="eyebrow">POYOZZ · MANAGEMENT</p>
+      <h1>正在確認管理員身分</h1>
+      <p class="muted">請稍候，系統正在驗證目前登入帳號。</p>
+      <span class="loader" aria-hidden="true"></span>
+    </section>
+
+    <section id="loginView" class="state-screen hidden">
+      <div class="login-card glass">
+        <div class="brand-mark">P</div>
+        <p class="eyebrow">POYOZZ · MANAGEMENT</p>
+        <h1>管理中心</h1>
+        <p class="lead">僅限經授權的管理人員使用。請以已獲授權的 POYOZZ 帳號登入。</p>
+        <button id="googleLogin" class="primary-button" type="button">
+          <span class="google-mark" aria-hidden="true">G</span>
+          使用 Google 帳號登入
+        </button>
+        <p id="loginMessage" class="feedback" role="status"></p>
+        <a class="back-link" href="/">返回 POYOZZ</a>
+      </div>
+    </section>
+
+    <section id="deniedView" class="state-screen hidden">
+      <div class="login-card glass">
+        <div class="denied-mark" aria-hidden="true">!</div>
+        <p class="eyebrow">ACCESS RESTRICTED</p>
+        <h1>此帳號沒有管理權限</h1>
+        <p class="lead">目前登入帳號尚未取得 POYOZZ 管理中心的有效授權。此頁不會顯示或讀取管理資料。</p>
+        <div class="identity-line"><span>目前帳號</span><strong id="deniedEmail">—</strong></div>
+        <button id="deniedSignOut" class="secondary-button" type="button">切換帳號</button>
+        <a class="back-link" href="/">返回 POYOZZ</a>
+      </div>
+    </section>
+
+    <section id="errorView" class="state-screen hidden">
+      <div class="login-card glass">
+        <div class="denied-mark" aria-hidden="true">!</div>
+        <p class="eyebrow">CONNECTION ISSUE</p>
+        <h1>暫時無法驗證管理權限</h1>
+        <p id="errorMessage" class="lead">請稍後再試。</p>
+        <button id="retryAuth" class="primary-button" type="button">重新驗證</button>
+        <a class="back-link" href="/">返回 POYOZZ</a>
+      </div>
+    </section>
+
+    <section id="dashboardView" class="dashboard hidden">
+      <aside class="admin-sidebar">
+        <a class="admin-brand" href="/admin" aria-label="POYOZZ 管理中心首頁">
+          <span class="brand-mark small-mark">P</span>
+          <span><strong>POYOZZ</strong><small>管理中心</small></span>
+        </a>
+        <div class="sidebar-caption">WORKSPACE</div>
+        <nav id="adminNav" class="admin-nav" role="tablist" aria-label="管理功能" aria-orientation="vertical"></nav>
+        <div class="sidebar-bottom">
+          <div class="environment-pill" id="environmentPill"><i></i> 環境載入中</div>
+          <a href="/" class="back-link">← 返回 POYOZZ</a>
+        </div>
+      </aside>
+
+      <div class="dashboard-main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">MANAGEMENT CONSOLE</p>
+            <h1 id="pageHeading">管理總覽</h1>
+          </div>
+          <div class="account-menu">
+            <div class="account-avatar" id="accountAvatar">P</div>
+            <div class="account-copy"><strong id="accountEmail">—</strong><span id="accountRole">—</span></div>
+            <button id="signOut" class="icon-button" type="button" aria-label="登出" title="登出">↗</button>
+          </div>
+        </header>
+
+        <div class="content-wrap">
+          <section id="welcomeRow" class="welcome-row">
+            <div>
+              <p class="eyebrow">OVERVIEW</p>
+              <h2>歡迎回到管理中心</h2>
+              <p class="muted">管理權限已由伺服器確認。使用上方頁籤切換管理模組；畫面一次只呈現目前選取的模組資料。</p>
+            </div>
+            <div class="secure-chip"><span>✓</span> 身分驗證成功</div>
+          </section>
+
+          <section class="summary-grid" aria-label="管理狀態">
+            <article class="summary-card glass">
+              <span class="summary-icon">◈</span>
+              <span class="summary-label">管理角色</span>
+              <strong id="roleValue">—</strong>
+              <small>由資料庫授權資料決定</small>
+            </article>
+            <article class="summary-card glass">
+              <span class="summary-icon">⌑</span>
+              <span class="summary-label">可用權限</span>
+              <strong id="permissionCount">0</strong>
+              <small>每次管理操作仍會再次驗權</small>
+            </article>
+            <article class="summary-card glass">
+              <span class="summary-icon">⛨</span>
+              <span class="summary-label">環境</span>
+              <strong id="environmentMetric">—</strong>
+              <small>不連接正式環境</small>
+            </article>
+          </section>
+          <section class="section-heading"><div><p class="eyebrow">LIVE DATA</p><h2 id="dataTitle">管理總覽即時數據</h2></div><span id="dataStatus" class="section-note">載入中…</span></section>
+          <section id="dataPanel" class="glass" style="padding:18px;border-radius:16px;overflow:auto;min-height:120px"><p class="muted">正在安全讀取 TEST 資料…</p></section>
+
+          <section class="security-note glass">
+            <span class="note-icon">✦</span>
+            <div><strong>管理操作安全提醒</strong><p>目前可讀取管理總覽、玩家、角色、聊天室中繼資料與錯誤事件、AI 生成紀錄、錢包、操作稽核、管理員授權名單，以及主動訊息佇列、事件目錄與頻率設定；資料表支援搜尋、分頁、明細檢視與 CSV 匯出。聊天室診斷不會讀取對話正文。這些頁面目前為唯讀；付款測試請求、事件內容、素材清理佇列及系統設定目前提供唯讀檢視；正式金流訂單、公告推播、素材瀏覽、設定修改，以及停用任務、退款、帳號狀態或權限變更等操作，仍需完成各自 API、雙人覆核及稽核流程後才會開放。</p></div>
+          </section>
+          <footer class="dashboard-footer">POYOZZ MANAGEMENT · INTERNAL MANAGEMENT CONSOLE</footer>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="./admin-config.js"></script>
+  <script src="./admin-data-tables.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>

@@ -1,8 +1,13 @@
 
 'use strict';
 
-  const SUPABASE_URL = 'https://ouyewoagbmtqehbofrje.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd';
+  const runtimeConfig = window.POYOZZ_RUNTIME_CONFIG;
+  if (!runtimeConfig?.supabaseUrl || !runtimeConfig?.supabasePublishableKey) {
+    throw new Error('POYOZZ runtime environment is not configured.');
+  }
+  const SUPABASE_URL = runtimeConfig.supabaseUrl;
+  const SUPABASE_ANON_KEY = runtimeConfig.supabasePublishableKey;
+  window.POYOZZ_ENVIRONMENT = runtimeConfig.environment;
 
   if (!window.mySupabase) {
     window.mySupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -3916,11 +3921,28 @@ function render() {
 }
 
 /* Explore */
-const banners = [
-  ['找到一個，真正屬於你的角色。','探索不同性格、故事與世界觀，讓每次相遇成為故事的開始。'],
-  ['你的想像，值得成為主角。','建立角色，設定介紹、開場白與對話風格。'],
-  ['把相遇，收藏成日記。','收藏喜愛的角色，保存每段故事與回憶。']
-];
+// 探索 Banner 僅使用後台發布的資料；沒有資料時保持空白，不顯示內建預設內容。
+let banners = [];
+async function loadManagedExploreBanners() {
+  try {
+    const response = await fetch(SUPABASE_URL + '/functions/v1/site-content', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},
+      body: JSON.stringify({surface:'explore'})
+    });
+    if (!response.ok) throw new Error('site_content_http_' + response.status);
+    const data = await response.json();
+    const managed = (data.banners || []).filter(item => item && item.title);
+    banners = managed.map(item => [item.title, item.body || '', item.image_url || '', item.cta_text || '開始探索', item.cta_url || '']);
+    banner = 0;
+    if (route.page === 'home') renderBanner();
+  } catch (error) {
+    banners = [];
+    banner = 0;
+    if (route.page === 'home') renderBanner();
+    console.warn('探索 Banner 載入失敗，維持空白：', error?.message || error);
+  }
+}
 function renderHome() {
   if (route.tag) {
     exploreTags = [route.tag];
@@ -3959,6 +3981,7 @@ function renderHome() {
       <div id="moreArea" style="text-align:center"></div>
     </div>`;
   renderBanner();
+  loadManagedExploreBanners();
   renderGrid();
 }
 function refreshExploreListing() {
@@ -3971,18 +3994,26 @@ function refreshExploreListing() {
 }
 function renderBanner() {
   if (!$('hero')) return;
+  const hero = $('hero');
   const item = banners[banner];
-  $('hero').innerHTML = `
+  if (!item) {
+    hero.innerHTML = '';
+    hero.style.backgroundImage = '';
+    return;
+  }
+  hero.innerHTML = `
     <span class="badge" style="color:#c7d2fe;width:max-content">✦ 最新活動</span>
     <h1>${e(item[0])}</h1><p>${e(item[1])}</p>
-    <div><button class="primary" data-action="scroll-grid">開始探索 →</button></div>
+    <div><button class="primary" data-action="banner-cta" data-url="${e(item[4] || '#explore-grid')}">${e(item[3] || '開始探索')} →</button></div>
     <div class="hero-controls">
       ${banners.map((_,i) => `<button class="hero-dot ${banner === i ? 'active' : ''}"
         data-action="banner" data-index="${i}" aria-label="活動${i+1}"></button>`).join('')}
     </div>`;
+  const image = item[2];
+  if (image && /^https:\/\//i.test(image)) $('hero').style.backgroundImage = 'linear-gradient(90deg,rgba(17,21,32,.9),rgba(17,21,32,.42)),url("' + image.replace(/["\\\\]/g,'') + '")';
 }
 setInterval(() => {
-  if (route.page === 'home' && !document.hidden && !route.overlay) {
+  if (banners.length > 1 && route.page === 'home' && !document.hidden && !route.overlay) {
     banner = (banner+1)%banners.length;
     renderBanner();
   }
@@ -9656,6 +9687,35 @@ async function renderNotifications() {
   if (route.page !== 'notifications') return;
   const renderer = window.PoyozzNotifications?.render;
   if (typeof renderer !== 'function') return;
+  // Pull server-published announcements for the authenticated player.
+  try {
+    const {data:{session}} = await window.mySupabase?.auth.getSession() || {data:{session:null}};
+    if (session?.access_token) {
+      const response = await fetch(SUPABASE_URL + '/functions/v1/site-content', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token},
+        body:JSON.stringify({action:'list'})
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        const noticeItems = (payload.announcements || []).map(item => ({
+          id:'site-content:'+item.id, siteContentId:item.id, cloud:true,
+          title:item.title, body:item.body, itemType:item.itemType||item.item_type||'system_announcement', at:item.at ? Date.parse(item.at) : Date.now(),
+          read:item.read===true, cta_text:item.cta_text||'', cta_url:item.cta_url||''
+        }));
+        const bannerItems = (payload.banners || []).map(item => ({
+          id:'site-banner:'+item.id, siteContentId:item.id, cloud:true,
+          title:item.title, body:item.body||'', itemType:'activity', at:item.at ? Date.parse(item.at) : Date.now(),
+          read:item.read===true, cta_text:item.cta_text||'', cta_url:item.cta_url||'', image_url:item.image_url||''
+        }));
+        const cloudItems = [...noticeItems, ...bannerItems];
+        const localItems = (state.notifications || []).filter(item => !item.cloud);
+        state.notifications = [...cloudItems, ...localItems].sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
+      }
+    }
+  } catch (error) {
+    console.warn('伺服器公告暫時無法同步，保留本機通知：',error?.message||error);
+  }
   return renderer({
     route, state, $, e, timeText,
     PoyozzListPagination: window.PoyozzListPagination
@@ -10866,6 +10926,7 @@ document.addEventListener('click',async event => {
         refreshExploreListing();
         break;
       case 'banner':banner=Number(button.dataset.index);renderBanner();break;
+      case 'banner-cta':{const target=button.dataset.url||'#explore-grid';if(target.startsWith('/')||target.startsWith('#')){if(target.startsWith('#'))$('characterGrid')?.scrollIntoView({behavior:'smooth'});else location.assign(target)}else{try{const u=new URL(target,location.origin);if(u.protocol==='https:')location.assign(u.href)}catch{}}break;}
       case 'scroll-grid':$('characterGrid')?.scrollIntoView({behavior:'smooth'});break;
       case 'load-more':limit+=window.PoyozzListPagination.pageSize('explore');renderGrid({append:true});break;
       case 'new-batch':batch+=7;limit=20;renderGrid();break;
@@ -11508,15 +11569,27 @@ document.addEventListener('click',async event => {
       case 'purchases':openModal('purchases');break;
       case 'delete-account':openModal('delete-account');break;
       case 'bug':openModal('bug');break;
-      case 'read-all':
-        state.notifications.forEach(n=>n.read=true);persist();render();break;
+      case 'read-all': {
+        const cloudItems=(state.notifications||[]).filter(n=>n.cloud&&n.siteContentId);
+        state.notifications.forEach(n=>n.read=true);
+        persist();
+        if(cloudItems.length){
+          try{const {data:{session}}=await window.mySupabase.auth.getSession();if(session?.access_token)await fetch(SUPABASE_URL+'/functions/v1/site-content',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'mark_all_read'})});}catch(error){console.warn('公告已讀狀態同步失敗：',error);}
+        }
+        render();break;
+      }
       case 'read-notice': {
         const n=state.notifications.find(n=>n.id===key);
-        if (n) n.read=true;
+        if (n) {
+          n.read=true;
+          if(n.cloud&&n.siteContentId){
+            try{const {data:{session}}=await window.mySupabase.auth.getSession();if(session?.access_token)await fetch(SUPABASE_URL+'/functions/v1/site-content',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'mark_read',content_id:n.siteContentId})});}catch(error){console.warn('公告已讀狀態同步失敗：',error);}
+          }
+        }
         persist();render();break;
       }
       case 'notice-tab':
-        go({page:'notifications',unread:button.dataset.value==='unread'},true);break;
+        go({page:'notifications',noticeTab:button.dataset.value==='system'?'system':'activity',unread:route.unread},true);break;
       case 'reply': {
         const c=(state.comments[route.id] || []).find(c=>c.id===key);
         if (!c || c.deleted) break;

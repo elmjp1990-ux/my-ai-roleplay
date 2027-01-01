@@ -1,0 +1,719 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only pg_catalog/information_schema metadata; no application row contents",
+  "objects": [
+    {
+      "schema_name": "admin_private",
+      "table_name": "audit_logs",
+      "tgname": "admin_audit_logs_immutable",
+      "definition": "CREATE TRIGGER admin_audit_logs_immutable BEFORE DELETE OR UPDATE ON admin_private.audit_logs FOR EACH ROW EXECUTE FUNCTION admin_private.reject_audit_mutation()",
+      "function_schema": "admin_private",
+      "function_name": "reject_audit_mutation",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "account_deletion_archive_items",
+      "tgname": "account_deletion_ai_archive_retention",
+      "definition": "CREATE TRIGGER account_deletion_ai_archive_retention BEFORE INSERT ON account_deletion_archive_items FOR EACH ROW EXECUTE FUNCTION private.set_account_deletion_ai_archive_retention()",
+      "function_schema": "private",
+      "function_name": "set_account_deletion_ai_archive_retention",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "author_follows",
+      "tgname": "author_follows_sync_count",
+      "definition": "CREATE TRIGGER author_follows_sync_count AFTER INSERT OR DELETE ON author_follows FOR EACH ROW EXECUTE FUNCTION sync_author_follower_count()",
+      "function_schema": "public",
+      "function_name": "sync_author_follower_count",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_comments",
+      "tgname": "heartbeat_capture_public_comment",
+      "definition": "CREATE TRIGGER heartbeat_capture_public_comment AFTER INSERT OR UPDATE OF is_deleted, is_whisper, character_id, author_id ON character_comments FOR EACH ROW EXECUTE FUNCTION private.capture_heartbeat_public_comment()",
+      "function_schema": "private",
+      "function_name": "capture_heartbeat_public_comment",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_illustrations",
+      "tgname": "prevent_reuse_queued_character_illustration",
+      "definition": "CREATE TRIGGER prevent_reuse_queued_character_illustration BEFORE INSERT OR UPDATE OF storage_path ON character_illustrations FOR EACH ROW EXECUTE FUNCTION private.prevent_reuse_queued_character_asset()",
+      "function_schema": "private",
+      "function_name": "prevent_reuse_queued_character_asset",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_private_info",
+      "tgname": "character_private_info_enqueue_encounter_schedule_ai",
+      "definition": "CREATE TRIGGER character_private_info_enqueue_encounter_schedule_ai AFTER INSERT OR DELETE OR UPDATE OF author_id, private_info ON character_private_info FOR EACH ROW EXECUTE FUNCTION on_encounter_character_private_info_changed()",
+      "function_schema": "public",
+      "function_name": "on_encounter_character_private_info_changed",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_schedule_descriptions",
+      "tgname": "character_schedule_descriptions_enqueue_ai",
+      "definition": "CREATE TRIGGER character_schedule_descriptions_enqueue_ai AFTER INSERT OR DELETE OR UPDATE OF description, author_id ON character_schedule_descriptions FOR EACH ROW EXECUTE FUNCTION on_encounter_schedule_description_changed()",
+      "function_schema": "public",
+      "function_name": "on_encounter_schedule_description_changed",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_schedules",
+      "tgname": "character_schedules_enqueue_manual_schedule_delete",
+      "definition": "CREATE TRIGGER character_schedules_enqueue_manual_schedule_delete AFTER DELETE ON character_schedules FOR EACH ROW WHEN (old.source_type = 'manual'::text) EXECUTE FUNCTION on_encounter_manual_schedule_changed()",
+      "function_schema": "public",
+      "function_name": "on_encounter_manual_schedule_changed",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_schedules",
+      "tgname": "character_schedules_enqueue_manual_schedule_insert",
+      "definition": "CREATE TRIGGER character_schedules_enqueue_manual_schedule_insert AFTER INSERT ON character_schedules FOR EACH ROW WHEN (new.source_type = 'manual'::text) EXECUTE FUNCTION on_encounter_manual_schedule_changed()",
+      "function_schema": "public",
+      "function_name": "on_encounter_manual_schedule_changed",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_schedules",
+      "tgname": "character_schedules_enqueue_manual_schedule_update",
+      "definition": "CREATE TRIGGER character_schedules_enqueue_manual_schedule_update AFTER UPDATE ON character_schedules FOR EACH ROW WHEN (old.source_type = 'manual'::text OR new.source_type = 'manual'::text) EXECUTE FUNCTION on_encounter_manual_schedule_changed()",
+      "function_schema": "public",
+      "function_name": "on_encounter_manual_schedule_changed",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_schedules",
+      "tgname": "enforce_music_performance_venue_by_time",
+      "definition": "CREATE TRIGGER enforce_music_performance_venue_by_time BEFORE INSERT OR UPDATE OF start_time, location_key, location_description, activity ON character_schedules FOR EACH ROW EXECUTE FUNCTION enforce_music_performance_venue_by_time()",
+      "function_schema": "public",
+      "function_name": "enforce_music_performance_venue_by_time",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "character_stories",
+      "tgname": "prevent_character_story_delete_with_conversations",
+      "definition": "CREATE TRIGGER prevent_character_story_delete_with_conversations BEFORE DELETE ON character_stories FOR EACH ROW EXECUTE FUNCTION private.prevent_character_story_delete_with_conversations()",
+      "function_schema": "private",
+      "function_name": "prevent_character_story_delete_with_conversations",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "tgname": "character_profile_organization_soft_delete_cleanup",
+      "definition": "CREATE TRIGGER character_profile_organization_soft_delete_cleanup AFTER UPDATE OF deleted_at ON characters FOR EACH ROW WHEN (old.deleted_at IS DISTINCT FROM new.deleted_at AND new.deleted_at IS NOT NULL) EXECUTE FUNCTION cleanup_character_profile_organization_on_soft_delete()",
+      "function_schema": "public",
+      "function_name": "cleanup_character_profile_organization_on_soft_delete",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "tgname": "characters_enqueue_encounter_schedule_ai",
+      "definition": "CREATE TRIGGER characters_enqueue_encounter_schedule_ai AFTER INSERT OR UPDATE OF author_id, name, title, intro, race, style, gender, age, tags, worldview_tags, personality_profile, visibility, review_status, rights_confirmed, deleted_at ON characters FOR EACH ROW EXECUTE FUNCTION on_encounter_character_visibility_changed()",
+      "function_schema": "public",
+      "function_name": "on_encounter_character_visibility_changed",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "tgname": "characters_prevent_soft_delete_restore",
+      "definition": "CREATE TRIGGER characters_prevent_soft_delete_restore BEFORE UPDATE OF deleted_at ON characters FOR EACH ROW EXECUTE FUNCTION prevent_character_soft_delete_restore()",
+      "function_schema": "public",
+      "function_name": "prevent_character_soft_delete_restore",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "tgname": "guard_pending_account_character_write",
+      "definition": "CREATE TRIGGER guard_pending_account_character_write BEFORE INSERT OR DELETE OR UPDATE ON characters FOR EACH ROW EXECUTE FUNCTION guard_pending_account_character_write()",
+      "function_schema": "public",
+      "function_name": "guard_pending_account_character_write",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "tgname": "heartbeat_capture_character_published",
+      "definition": "CREATE TRIGGER heartbeat_capture_character_published AFTER INSERT OR UPDATE OF first_published_at, visibility, review_status, deleted_at, account_archived_at, author_id ON characters FOR EACH ROW EXECUTE FUNCTION private.capture_heartbeat_character_published()",
+      "function_schema": "private",
+      "function_name": "capture_heartbeat_character_published",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "tgname": "heartbeat_sync_character_comment_events",
+      "definition": "CREATE TRIGGER heartbeat_sync_character_comment_events AFTER UPDATE OF visibility, deleted_at, account_archived_at ON characters FOR EACH ROW EXECUTE FUNCTION private.sync_heartbeat_character_comment_events()",
+      "function_schema": "private",
+      "function_name": "sync_heartbeat_character_comment_events",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "tgname": "preserve_character_first_publication_timestamp",
+      "definition": "CREATE TRIGGER preserve_character_first_publication_timestamp BEFORE INSERT OR UPDATE OF first_published_at, visibility ON characters FOR EACH ROW EXECUTE FUNCTION private.preserve_character_first_publication_timestamp()",
+      "function_schema": "private",
+      "function_name": "preserve_character_first_publication_timestamp",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "tgname": "prevent_reuse_queued_character_avatar_video",
+      "definition": "CREATE TRIGGER prevent_reuse_queued_character_avatar_video BEFORE INSERT OR UPDATE OF avatar_video_path ON characters FOR EACH ROW EXECUTE FUNCTION private.prevent_reuse_queued_character_asset()",
+      "function_schema": "private",
+      "function_name": "prevent_reuse_queued_character_asset",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "characters",
+      "tgname": "record_character_private_draft_origin",
+      "definition": "CREATE TRIGGER record_character_private_draft_origin AFTER INSERT ON characters FOR EACH ROW EXECUTE FUNCTION private.record_character_private_draft_origin()",
+      "function_schema": "private",
+      "function_name": "record_character_private_draft_origin",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_members",
+      "tgname": "chat_group_member_limit",
+      "definition": "CREATE TRIGGER chat_group_member_limit BEFORE INSERT OR UPDATE OF group_id ON chat_group_members FOR EACH ROW EXECUTE FUNCTION enforce_chat_group_member_limit()",
+      "function_schema": "public",
+      "function_name": "enforce_chat_group_member_limit",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_members",
+      "tgname": "reject_archived_character_new_group_member",
+      "definition": "CREATE TRIGGER reject_archived_character_new_group_member BEFORE INSERT OR UPDATE OF character_id ON chat_group_members FOR EACH ROW EXECUTE FUNCTION private.reject_account_archived_character_entry()",
+      "function_schema": "private",
+      "function_name": "reject_account_archived_character_entry",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_messages",
+      "tgname": "chat_group_messages_character_turn_daily_stat",
+      "definition": "CREATE TRIGGER chat_group_messages_character_turn_daily_stat AFTER INSERT OR UPDATE OF deleted_at ON chat_group_messages FOR EACH ROW EXECUTE FUNCTION private.record_character_turn_daily_stat()",
+      "function_schema": "private",
+      "function_name": "record_character_turn_daily_stat",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_turn_charges",
+      "tgname": "guard_group_roleplay_generation_reservation",
+      "definition": "CREATE TRIGGER guard_group_roleplay_generation_reservation BEFORE INSERT ON chat_group_turn_charges FOR EACH ROW EXECUTE FUNCTION guard_roleplay_generation_reservation()",
+      "function_schema": "public",
+      "function_name": "guard_roleplay_generation_reservation",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_turn_charges",
+      "tgname": "heartbeat_capture_group_charge",
+      "definition": "CREATE TRIGGER heartbeat_capture_group_charge AFTER INSERT OR UPDATE OF status ON chat_group_turn_charges FOR EACH ROW EXECUTE FUNCTION private.capture_heartbeat_group_charge()",
+      "function_schema": "private",
+      "function_name": "capture_heartbeat_group_charge",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_turns",
+      "tgname": "guard_pending_deletion_chat_group_turn_insert",
+      "definition": "CREATE TRIGGER guard_pending_deletion_chat_group_turn_insert BEFORE INSERT ON chat_group_turns FOR EACH ROW EXECUTE FUNCTION guard_pending_account_group_activity()",
+      "function_schema": "public",
+      "function_name": "guard_pending_account_group_activity",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_turns",
+      "tgname": "heartbeat_capture_group_turn",
+      "definition": "CREATE TRIGGER heartbeat_capture_group_turn AFTER INSERT OR UPDATE OF status ON chat_group_turns FOR EACH ROW EXECUTE FUNCTION private.capture_heartbeat_group_turn()",
+      "function_schema": "private",
+      "function_name": "capture_heartbeat_group_turn",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_group_turns",
+      "tgname": "track_group_roleplay_generation_outcome",
+      "definition": "CREATE TRIGGER track_group_roleplay_generation_outcome AFTER UPDATE OF status ON chat_group_turns FOR EACH ROW EXECUTE FUNCTION track_group_roleplay_generation_outcome()",
+      "function_schema": "public",
+      "function_name": "track_group_roleplay_generation_outcome",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_groups",
+      "tgname": "chat_groups_shared_scene_mode_guard",
+      "definition": "CREATE TRIGGER chat_groups_shared_scene_mode_guard BEFORE INSERT OR UPDATE OF scene_mode ON chat_groups FOR EACH ROW EXECUTE FUNCTION enforce_shared_group_scene_mode()",
+      "function_schema": "public",
+      "function_name": "enforce_shared_group_scene_mode",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_groups",
+      "tgname": "guard_pending_deletion_chat_group_insert",
+      "definition": "CREATE TRIGGER guard_pending_deletion_chat_group_insert BEFORE INSERT ON chat_groups FOR EACH ROW EXECUTE FUNCTION guard_pending_account_group_activity()",
+      "function_schema": "public",
+      "function_name": "guard_pending_account_group_activity",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_groups",
+      "tgname": "reject_archived_character_new_world_group",
+      "definition": "CREATE TRIGGER reject_archived_character_new_world_group BEFORE INSERT OR UPDATE OF world_character_id ON chat_groups FOR EACH ROW EXECUTE FUNCTION private.reject_account_archived_character_entry()",
+      "function_schema": "private",
+      "function_name": "reject_account_archived_character_entry",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_groups",
+      "tgname": "validate_chat_group_background_photo",
+      "definition": "CREATE TRIGGER validate_chat_group_background_photo BEFORE INSERT OR UPDATE OF background_mode, background_memory_photo_id, owner_id ON chat_groups FOR EACH ROW EXECUTE FUNCTION validate_chat_group_background_photo()",
+      "function_schema": "public",
+      "function_name": "validate_chat_group_background_photo",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_memory_photos",
+      "tgname": "enforce_chat_memory_photo_expiry",
+      "definition": "CREATE TRIGGER enforce_chat_memory_photo_expiry BEFORE INSERT ON chat_memory_photos FOR EACH ROW EXECUTE FUNCTION enforce_chat_memory_photo_expiry()",
+      "function_schema": "public",
+      "function_name": "enforce_chat_memory_photo_expiry",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_messages",
+      "tgname": "chat_messages_character_turn_daily_stat",
+      "definition": "CREATE TRIGGER chat_messages_character_turn_daily_stat AFTER INSERT OR UPDATE OF deleted_at ON chat_messages FOR EACH ROW EXECUTE FUNCTION private.record_character_turn_daily_stat()",
+      "function_schema": "private",
+      "function_name": "record_character_turn_daily_stat",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_messages",
+      "tgname": "chat_messages_save_version_before_update",
+      "definition": "CREATE TRIGGER chat_messages_save_version_before_update BEFORE UPDATE OF content ON chat_messages FOR EACH ROW EXECUTE FUNCTION save_chat_message_version()",
+      "function_schema": "public",
+      "function_name": "save_chat_message_version",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_messages",
+      "tgname": "guard_chat_turn_assistant_insert",
+      "definition": "CREATE TRIGGER guard_chat_turn_assistant_insert BEFORE INSERT ON chat_messages FOR EACH ROW EXECUTE FUNCTION guard_chat_turn_assistant_insert()",
+      "function_schema": "public",
+      "function_name": "guard_chat_turn_assistant_insert",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_messages",
+      "tgname": "guard_chat_turn_assistant_update",
+      "definition": "CREATE TRIGGER guard_chat_turn_assistant_update BEFORE UPDATE OF id, session_id, role, content, deleted_at ON chat_messages FOR EACH ROW EXECUTE FUNCTION guard_chat_turn_assistant_update()",
+      "function_schema": "public",
+      "function_name": "guard_chat_turn_assistant_update",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_sessions",
+      "tgname": "cancel_proactive_message_jobs_for_inactive_session",
+      "definition": "CREATE TRIGGER cancel_proactive_message_jobs_for_inactive_session AFTER UPDATE OF deleted_at, status, chat_mode, session_data ON chat_sessions FOR EACH ROW EXECUTE FUNCTION cancel_proactive_message_jobs_for_inactive_session()",
+      "function_schema": "public",
+      "function_name": "cancel_proactive_message_jobs_for_inactive_session",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_sessions",
+      "tgname": "chat_sessions_enforce_trusted_chat_mode",
+      "definition": "CREATE TRIGGER chat_sessions_enforce_trusted_chat_mode BEFORE INSERT OR UPDATE OF chat_mode ON chat_sessions FOR EACH ROW EXECUTE FUNCTION enforce_trusted_chat_mode()",
+      "function_schema": "public",
+      "function_name": "enforce_trusted_chat_mode",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_sessions",
+      "tgname": "guard_pending_account_chat_session_update",
+      "definition": "CREATE TRIGGER guard_pending_account_chat_session_update BEFORE UPDATE ON chat_sessions FOR EACH ROW EXECUTE FUNCTION guard_pending_account_chat_session_update()",
+      "function_schema": "public",
+      "function_name": "guard_pending_account_chat_session_update",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_sessions",
+      "tgname": "reject_archived_character_new_chat",
+      "definition": "CREATE TRIGGER reject_archived_character_new_chat BEFORE INSERT OR UPDATE OF character_id ON chat_sessions FOR EACH ROW EXECUTE FUNCTION private.reject_account_archived_character_entry()",
+      "function_schema": "private",
+      "function_name": "reject_account_archived_character_entry",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_sessions",
+      "tgname": "story_session_seed_shared_encounter_affinity",
+      "definition": "CREATE TRIGGER story_session_seed_shared_encounter_affinity AFTER UPDATE OF session_data ON chat_sessions FOR EACH ROW WHEN ((old.session_data ->> 'affinityMode'::text) IS DISTINCT FROM (new.session_data ->> 'affinityMode'::text)) EXECUTE FUNCTION seed_encounter_affinity_from_shared_story()",
+      "function_schema": "public",
+      "function_name": "seed_encounter_affinity_from_shared_story",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_turn_charges",
+      "tgname": "guard_single_roleplay_generation_reservation",
+      "definition": "CREATE TRIGGER guard_single_roleplay_generation_reservation BEFORE INSERT ON chat_turn_charges FOR EACH ROW EXECUTE FUNCTION guard_roleplay_generation_reservation()",
+      "function_schema": "public",
+      "function_name": "guard_roleplay_generation_reservation",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_turn_charges",
+      "tgname": "heartbeat_capture_chat_turn",
+      "definition": "CREATE TRIGGER heartbeat_capture_chat_turn AFTER INSERT OR UPDATE OF status, assistant_message_id ON chat_turn_charges FOR EACH ROW EXECUTE FUNCTION private.capture_heartbeat_chat_turn()",
+      "function_schema": "private",
+      "function_name": "capture_heartbeat_chat_turn",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_turn_charges",
+      "tgname": "heartbeat_capture_encounter_charge",
+      "definition": "CREATE TRIGGER heartbeat_capture_encounter_charge AFTER INSERT OR UPDATE OF status, assistant_message_id ON chat_turn_charges FOR EACH ROW EXECUTE FUNCTION private.capture_heartbeat_encounter_charge()",
+      "function_schema": "private",
+      "function_name": "capture_heartbeat_encounter_charge",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "chat_turn_charges",
+      "tgname": "track_single_roleplay_generation_outcome",
+      "definition": "CREATE TRIGGER track_single_roleplay_generation_outcome AFTER UPDATE OF status ON chat_turn_charges FOR EACH ROW EXECUTE FUNCTION track_single_roleplay_generation_outcome()",
+      "function_schema": "public",
+      "function_name": "track_single_roleplay_generation_outcome",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "conversations",
+      "tgname": "reject_archived_character_legacy_conversation",
+      "definition": "CREATE TRIGGER reject_archived_character_legacy_conversation BEFORE INSERT OR UPDATE OF story_id ON conversations FOR EACH ROW EXECUTE FUNCTION private.reject_account_archived_character_entry()",
+      "function_schema": "private",
+      "function_name": "reject_account_archived_character_entry",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "diamond_test_purchase_requests",
+      "tgname": "diamond_test_purchase_total_twd",
+      "definition": "CREATE TRIGGER diamond_test_purchase_total_twd AFTER INSERT ON diamond_test_purchase_requests FOR EACH ROW EXECUTE FUNCTION add_test_purchase_to_topup_total()",
+      "function_schema": "public",
+      "function_name": "add_test_purchase_to_topup_total",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_character_state",
+      "tgname": "encounter_state_sync_shared_affinity",
+      "definition": "CREATE TRIGGER encounter_state_sync_shared_affinity AFTER UPDATE OF affinity, relationship_stage ON encounter_character_state FOR EACH ROW WHEN (old.affinity IS DISTINCT FROM new.affinity OR old.relationship_stage IS DISTINCT FROM new.relationship_stage) EXECUTE FUNCTION sync_shared_affinity_to_story()",
+      "function_schema": "public",
+      "function_name": "sync_shared_affinity_to_story",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_schedule_generation_output_revisions",
+      "tgname": "encounter_schedule_output_revision_immutable",
+      "definition": "CREATE TRIGGER encounter_schedule_output_revision_immutable BEFORE UPDATE ON encounter_schedule_generation_output_revisions FOR EACH ROW EXECUTE FUNCTION prevent_encounter_schedule_revision_rewrite()",
+      "function_schema": "public",
+      "function_name": "prevent_encounter_schedule_revision_rewrite",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_schedule_generation_outputs",
+      "tgname": "encounter_schedule_raw_output_immutable",
+      "definition": "CREATE TRIGGER encounter_schedule_raw_output_immutable BEFORE UPDATE ON encounter_schedule_generation_outputs FOR EACH ROW EXECUTE FUNCTION prevent_encounter_schedule_raw_output_rewrite()",
+      "function_schema": "public",
+      "function_name": "prevent_encounter_schedule_raw_output_rewrite",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_session_evaluation_jobs",
+      "tgname": "validate_encounter_evaluation_job_link",
+      "definition": "CREATE TRIGGER validate_encounter_evaluation_job_link BEFORE INSERT OR UPDATE OF session_id, user_id, character_id ON encounter_session_evaluation_jobs FOR EACH ROW EXECUTE FUNCTION validate_encounter_evaluation_job_link()",
+      "function_schema": "public",
+      "function_name": "validate_encounter_evaluation_job_link",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_session_lifecycle",
+      "tgname": "mark_encounter_evaluation_job_completed",
+      "definition": "CREATE TRIGGER mark_encounter_evaluation_job_completed AFTER UPDATE OF status ON encounter_session_lifecycle FOR EACH ROW EXECUTE FUNCTION mark_encounter_evaluation_job_completed()",
+      "function_schema": "public",
+      "function_name": "mark_encounter_evaluation_job_completed",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_session_lifecycle",
+      "tgname": "reject_archived_character_new_encounter",
+      "definition": "CREATE TRIGGER reject_archived_character_new_encounter BEFORE INSERT OR UPDATE OF character_id ON encounter_session_lifecycle FOR EACH ROW EXECUTE FUNCTION private.reject_account_archived_character_entry()",
+      "function_schema": "private",
+      "function_name": "reject_account_archived_character_entry",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_session_lifecycle",
+      "tgname": "validate_encounter_lifecycle_session_link",
+      "definition": "CREATE TRIGGER validate_encounter_lifecycle_session_link BEFORE INSERT OR UPDATE OF session_id, user_id, character_id ON encounter_session_lifecycle FOR EACH ROW EXECUTE FUNCTION validate_affinity_session_link()",
+      "function_schema": "public",
+      "function_name": "validate_affinity_session_link",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_session_turns",
+      "tgname": "validate_encounter_turn_evidence",
+      "definition": "CREATE TRIGGER validate_encounter_turn_evidence BEFORE INSERT OR UPDATE OF turn_id, session_id, user_id, user_message_id, assistant_message_id ON encounter_session_turns FOR EACH ROW EXECUTE FUNCTION validate_encounter_turn_evidence()",
+      "function_schema": "public",
+      "function_name": "validate_encounter_turn_evidence",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_session_turns",
+      "tgname": "validate_encounter_turn_session_link",
+      "definition": "CREATE TRIGGER validate_encounter_turn_session_link BEFORE INSERT OR UPDATE OF session_id, user_id, character_id ON encounter_session_turns FOR EACH ROW EXECUTE FUNCTION validate_affinity_session_link()",
+      "function_schema": "public",
+      "function_name": "validate_affinity_session_link",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "encounter_turn_interaction_receipts",
+      "tgname": "heartbeat_capture_encounter_interaction",
+      "definition": "CREATE TRIGGER heartbeat_capture_encounter_interaction AFTER INSERT ON encounter_turn_interaction_receipts FOR EACH ROW EXECUTE FUNCTION private.capture_heartbeat_encounter_interaction()",
+      "function_schema": "private",
+      "function_name": "capture_heartbeat_encounter_interaction",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "memory_photo_generation_charges",
+      "tgname": "heartbeat_capture_memory_photo",
+      "definition": "CREATE TRIGGER heartbeat_capture_memory_photo AFTER UPDATE OF status ON memory_photo_generation_charges FOR EACH ROW EXECUTE FUNCTION private.capture_heartbeat_memory_photo()",
+      "function_schema": "private",
+      "function_name": "capture_heartbeat_memory_photo",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "memory_photo_generation_charges",
+      "tgname": "memory_photo_generation_deletion_lock",
+      "definition": "CREATE TRIGGER memory_photo_generation_deletion_lock BEFORE INSERT ON memory_photo_generation_charges FOR EACH ROW EXECUTE FUNCTION private.guard_memory_photo_generation_against_account_deletion()",
+      "function_schema": "private",
+      "function_name": "guard_memory_photo_generation_against_account_deletion",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "relationship_events",
+      "tgname": "validate_relationship_event_session",
+      "definition": "CREATE TRIGGER validate_relationship_event_session BEFORE INSERT OR UPDATE OF session_id, user_id, character_id, chat_mode ON relationship_events FOR EACH ROW EXECUTE FUNCTION validate_relationship_event_session()",
+      "function_schema": "public",
+      "function_name": "validate_relationship_event_session",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_relationship_batches",
+      "tgname": "validate_story_batch_session_link",
+      "definition": "CREATE TRIGGER validate_story_batch_session_link BEFORE INSERT OR UPDATE OF session_id, user_id, character_id ON story_relationship_batches FOR EACH ROW EXECUTE FUNCTION validate_affinity_session_link()",
+      "function_schema": "public",
+      "function_name": "validate_affinity_session_link",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_relationship_batches",
+      "tgname": "validate_story_relationship_batch_sources",
+      "definition": "CREATE TRIGGER validate_story_relationship_batch_sources BEFORE INSERT OR UPDATE OF session_id, user_id, source_turn_ids, first_turn_number, last_turn_number ON story_relationship_batches FOR EACH ROW EXECUTE FUNCTION validate_story_relationship_batch_sources()",
+      "function_schema": "public",
+      "function_name": "validate_story_relationship_batch_sources",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_relationship_states",
+      "tgname": "reject_archived_character_new_story",
+      "definition": "CREATE TRIGGER reject_archived_character_new_story BEFORE INSERT OR UPDATE OF character_id ON story_relationship_states FOR EACH ROW EXECUTE FUNCTION private.reject_account_archived_character_entry()",
+      "function_schema": "private",
+      "function_name": "reject_account_archived_character_entry",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_relationship_states",
+      "tgname": "story_relationship_sync_shared_affinity",
+      "definition": "CREATE TRIGGER story_relationship_sync_shared_affinity AFTER UPDATE OF affinity, relationship_stage ON story_relationship_states FOR EACH ROW WHEN (old.affinity IS DISTINCT FROM new.affinity OR old.relationship_stage IS DISTINCT FROM new.relationship_stage) EXECUTE FUNCTION sync_shared_affinity_from_story()",
+      "function_schema": "public",
+      "function_name": "sync_shared_affinity_from_story",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_relationship_states",
+      "tgname": "validate_story_relationship_origin",
+      "definition": "CREATE TRIGGER validate_story_relationship_origin BEFORE INSERT OR UPDATE OF origin_mode, source_encounter_session_id, user_id, character_id ON story_relationship_states FOR EACH ROW EXECUTE FUNCTION validate_story_relationship_origin()",
+      "function_schema": "public",
+      "function_name": "validate_story_relationship_origin",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "story_relationship_states",
+      "tgname": "validate_story_relationship_session_link",
+      "definition": "CREATE TRIGGER validate_story_relationship_session_link BEFORE INSERT OR UPDATE OF session_id, user_id, character_id ON story_relationship_states FOR EACH ROW EXECUTE FUNCTION validate_affinity_session_link()",
+      "function_schema": "public",
+      "function_name": "validate_affinity_session_link",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "tgname": "enforce_bucket_name_length_trigger",
+      "definition": "CREATE TRIGGER enforce_bucket_name_length_trigger BEFORE INSERT OR UPDATE OF name ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_name_length()",
+      "function_schema": "storage",
+      "function_name": "enforce_bucket_name_length",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "tgname": "enforce_versioning_status_transition",
+      "definition": "CREATE TRIGGER enforce_versioning_status_transition BEFORE UPDATE OF versioning_status ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_versioning_status_transition()",
+      "function_schema": "storage",
+      "function_name": "enforce_versioning_status_transition",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "tgname": "protect_active_lifecycle_states",
+      "definition": "CREATE TRIGGER protect_active_lifecycle_states BEFORE DELETE ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_active_lifecycle_states()",
+      "function_schema": "storage",
+      "function_name": "protect_active_lifecycle_states",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "tgname": "protect_bucket_control_insert",
+      "definition": "CREATE TRIGGER protect_bucket_control_insert BEFORE INSERT ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns('service_role')",
+      "function_schema": "storage",
+      "function_name": "protect_bucket_control_columns",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "tgname": "protect_bucket_control_update",
+      "definition": "CREATE TRIGGER protect_bucket_control_update BEFORE UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns()",
+      "function_schema": "storage",
+      "function_name": "protect_bucket_control_columns",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "tgname": "protect_bucket_control_update_role",
+      "definition": "CREATE TRIGGER protect_bucket_control_update_role AFTER UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_lifecycle_service_role('service_role')",
+      "function_schema": "storage",
+      "function_name": "enforce_bucket_lifecycle_service_role",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "tgname": "protect_buckets_delete",
+      "definition": "CREATE TRIGGER protect_buckets_delete BEFORE DELETE ON storage.buckets FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()",
+      "function_schema": "storage",
+      "function_name": "protect_delete",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "tgname": "wake_lifecycle_on_policy_write",
+      "definition": "CREATE TRIGGER wake_lifecycle_on_policy_write AFTER INSERT OR UPDATE OF lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.wake_lifecycle_state()",
+      "function_schema": "storage",
+      "function_name": "wake_lifecycle_state",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "buckets",
+      "tgname": "wake_lifecycle_on_versioning_enable",
+      "definition": "CREATE TRIGGER wake_lifecycle_on_versioning_enable AFTER UPDATE OF versioning_status ON storage.buckets FOR EACH ROW WHEN (new.lifecycle_configuration IS NOT NULL) EXECUTE FUNCTION storage.wake_lifecycle_state()",
+      "function_schema": "storage",
+      "function_name": "wake_lifecycle_state",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "objects",
+      "tgname": "protect_objects_delete",
+      "definition": "CREATE TRIGGER protect_objects_delete BEFORE DELETE ON storage.objects FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()",
+      "function_schema": "storage",
+      "function_name": "protect_delete",
+      "tgenabled": "O"
+    },
+    {
+      "schema_name": "storage",
+      "table_name": "objects",
+      "tgname": "update_objects_updated_at",
+      "definition": "CREATE TRIGGER update_objects_updated_at BEFORE UPDATE ON storage.objects FOR EACH ROW EXECUTE FUNCTION storage.update_updated_at_column()",
+      "function_schema": "storage",
+      "function_name": "update_updated_at_column",
+      "tgenabled": "O"
+    }
+  ]
+}

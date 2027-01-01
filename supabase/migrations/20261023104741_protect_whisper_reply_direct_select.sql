@@ -22,7 +22,6 @@ $function$;
 
 revoke all on function private.comment_is_whisper_thread(uuid) from public;
 grant execute on function private.comment_is_whisper_thread(uuid) to anon, authenticated;
-grant usage on schema private to anon;
 
 drop policy if exists comments_select_visible on public.character_comments;
 create policy comments_select_visible

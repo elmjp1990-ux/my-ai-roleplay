@@ -1,0 +1,28 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only catalog metadata; no application row contents",
+  "objects": [
+    {
+      "schema_name": "admin_private",
+      "owner": "postgres",
+      "acl": "{postgres=UC/postgres,service_role=U/postgres}"
+    },
+    {
+      "schema_name": "private",
+      "owner": "postgres",
+      "acl": "{postgres=UC/postgres,authenticated=U/postgres,anon=U/postgres,service_role=U/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "owner": "pg_database_owner",
+      "acl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}"
+    },
+    {
+      "schema_name": "storage",
+      "owner": "supabase_admin",
+      "acl": "{supabase_admin=UC/supabase_admin,postgres=U*/supabase_admin,anon=U/supabase_admin,authenticated=U/supabase_admin,service_role=U/supabase_admin,supabase_storage_admin=U*C*/supabase_admin,dashboard_user=UC/supabase_admin}"
+    }
+  ]
+}

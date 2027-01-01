@@ -1,0 +1,80 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only catalog metadata; no application row contents",
+  "objects": [
+    {
+      "jobid": 2,
+      "jobname": "poyozz-chat-deletion-purge",
+      "schedule": "*/5 * * * *",
+      "command": "\n    SELECT net.http_post(\n      url := 'https://ouyewoagbmtqehbofrje.supabase.co/functions/v1/purge-chat-deletions',\n      headers := jsonb_build_object(\n        'Content-Type', 'application/json',\n        'apikey', (\n          SELECT decrypted_secret\n          FROM vault.decrypted_secrets\n          WHERE name = 'chat_deletion_worker_service_role_key'\n        )\n      ),\n      body := '{}'::jsonb,\n      timeout_milliseconds := 30000\n    ) AS request_id\n    WHERE EXISTS (\n      SELECT 1\n      FROM public.chat_deletion_jobs AS j\n      WHERE j.purge_after <= clock_timestamp()\n        AND j.attempt_count < 8\n        AND (\n          (j.status IN ('queued', 'retry')\n            AND (j.next_attempt_at IS NULL OR j.next_attempt_at <= clock_timestamp()))\n          OR\n          (j.status = 'processing' AND j.lease_until <= clock_timestamp())\n        )\n    )\n    OR EXISTS (\n      SELECT 1\n      FROM public.chat_storage_deletion_jobs AS sj\n      JOIN public.chat_deletion_jobs AS dj ON dj.id = sj.deletion_job_id\n      WHERE dj.status = 'completed'\n        AND dj.purge_after <= clock_timestamp()\n        AND sj.attempt_count < 8\n        AND (\n          (sj.status IN ('queued', 'retry')\n            AND (sj.next_attempt_at IS NULL OR sj.next_attempt_at <= clock_timestamp()))\n          OR\n          (sj.status = 'processing' AND sj.lease_until <= clock_timestamp())\n        )\n    );\n  ",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 3,
+      "jobname": "poyozz-group-chat-turn-watchdog",
+      "schedule": "* * * * *",
+      "command": "SELECT public.run_group_chat_turn_watchdog(100);",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 4,
+      "jobname": "poyozz-group-watchdog-cron-history-cleanup",
+      "schedule": "17 3 * * *",
+      "command": "DELETE FROM cron.job_run_details WHERE end_time < now() - interval '7 days';",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 5,
+      "jobname": "poyozz-ai-generation-diagnostics-purge",
+      "schedule": "23 3 * * *",
+      "command": "SELECT public.purge_expired_ai_generation_diagnostics();",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 6,
+      "jobname": "poyozz-encounter-weather-weekly-sync",
+      "schedule": "0 0 * * 0",
+      "command": "\n      SELECT net.http_post(\n        url := regexp_replace(\n          (SELECT decrypted_secret FROM vault.decrypted_secrets\n           WHERE name = 'poyozz_supabase_url' LIMIT 1),\n          '/+$', ''\n        ) || '/functions/v1/encounter-weather-sync',\n        headers := jsonb_build_object(\n          'Authorization', 'Bearer ' || (\n            SELECT decrypted_secret FROM vault.decrypted_secrets\n            WHERE name = 'poyozz_service_role_key' LIMIT 1\n          ),\n          'Content-Type', 'application/json'\n        ),\n        body := jsonb_build_object('mode', 'scheduled', 'task', 'weekly_sync'),\n        timeout_milliseconds := 60000\n      );\n    ",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 7,
+      "jobname": "poyozz-encounter-weather-hourly-update",
+      "schedule": "55 * * * *",
+      "command": "\n      SELECT net.http_post(\n        url := regexp_replace(\n          (SELECT decrypted_secret FROM vault.decrypted_secrets\n           WHERE name = 'poyozz_supabase_url' LIMIT 1),\n          '/+$', ''\n        ) || '/functions/v1/encounter-weather-sync',\n        headers := jsonb_build_object(\n          'Authorization', 'Bearer ' || (\n            SELECT decrypted_secret FROM vault.decrypted_secrets\n            WHERE name = 'poyozz_service_role_key' LIMIT 1\n          ),\n          'Content-Type', 'application/json'\n        ),\n        body := jsonb_build_object('mode', 'scheduled', 'task', 'hourly_update'),\n        timeout_milliseconds := 30000\n      );\n    ",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 8,
+      "jobname": "personax-memory-album-generation-worker",
+      "schedule": "*/2 * * * *",
+      "command": "\n  select net.http_post(\n    url := (select decrypted_secret from vault.decrypted_secrets where name = 'poyozz_supabase_url')\n      || '/functions/v1/memory-album-worker',\n    headers := jsonb_build_object(\n      'Content-Type', 'application/json',\n      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'poyozz_service_role_key'),\n      'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'poyozz_service_role_key')\n    ),\n    body := jsonb_build_object('scheduled_at', now()),\n    timeout_milliseconds := 150000\n  ) as request_id;\n  ",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    },
+    {
+      "jobid": 9,
+      "jobname": "personax-memory-album-expiry",
+      "schedule": "17 3 * * *",
+      "command": "\n  select net.http_post(\n    url := (select decrypted_secret from vault.decrypted_secrets where name = 'poyozz_supabase_url')\n      || '/functions/v1/expire-memory-album-photos',\n    headers := jsonb_build_object(\n      'Content-Type', 'application/json',\n      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'poyozz_service_role_key'),\n      'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'poyozz_service_role_key')\n    ),\n    body := jsonb_build_object('scheduled_at', now()),\n    timeout_milliseconds := 10000\n  ) as request_id;\n  ",
+      "active": true,
+      "database": "postgres",
+      "username": "postgres"
+    }
+  ]
+}

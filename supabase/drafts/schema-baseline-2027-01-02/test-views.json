@@ -1,0 +1,13 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only pg_catalog/information_schema metadata; no application row contents",
+  "objects": [
+    {
+      "schemaname": "public",
+      "viewname": "public_profiles",
+      "definition": " SELECT id,\n    handle,\n    nickname,\n    avatar_url,\n    bio,\n    follower_count\n   FROM profiles;"
+    }
+  ]
+}
