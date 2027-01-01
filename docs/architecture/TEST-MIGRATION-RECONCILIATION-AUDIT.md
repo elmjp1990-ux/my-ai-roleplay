@@ -349,3 +349,53 @@ A second source pass searched later repository migrations and checked selected l
 - The named Encounter evaluation cron command was not found in the current `cron.job` table.
 
 The 14 differences are now mapped to exact later sources or explicitly marked as unresolved/security/replay decisions. The map is provenance guidance only; no migration file has been renamed, overwritten, applied or marked applied as part of this pass.
+
+
+## 2027-01-02 follow-up — exact 14-entry ledger archive and TEST/PRODUCTION baseline capture
+
+### Exact ledger evidence for the 14 meaningful SQL differences
+
+- Queried the exact TEST `supabase_migrations.schema_migrations.statements` rows for all 14 meaningful-difference entries, including the embedded-name entry `20261124092533`.
+- Preserved all 14 exact ledger entries, with their recorded versions, names, and statement arrays, in `supabase/drafts/schema-baseline-2027-01-02/14-ledger-exact-statements.json`.
+- This JSON is a provenance archive only. It is not in `supabase/migrations/`, is not an executable migration, and does not itself resolve the source-file split.
+- The 14 differences have been mapped to later sources/live evidence in the previous section. The remaining work is to create or verify the canonical historical SQL files and separately retain any later behavior as its own reviewed forward migration. No existing migration file was overwritten or renamed in this pass.
+
+### TEST metadata capture
+
+A read-only metadata snapshot was started under `supabase/drafts/schema-baseline-2027-01-02/`. It contains no application row contents. Captured categories include:
+
+- verbose table/column metadata and RLS-enabled flags;
+- installed extension metadata;
+- 266 function definitions from `public`, `private`, and `admin_private` (secret-pattern scan found no matches for the checked key/token formats);
+- 115 policies across `public`, `private`, `admin_private`, and `storage`;
+- 79 non-internal triggers in those schemas;
+- 329 indexes and 728 constraints in those schemas;
+- 1 view definition in the captured application schemas;
+- table grants and routine grants;
+- default ACL metadata, schema owners/ACLs, schema privilege expansion;
+- 5 sequences, custom-type query result (0 rows), 8 cron job metadata/commands (checked secret-pattern scan: no matches), and 3 Storage bucket configuration records.
+
+These are catalog snapshots, not yet a complete executable schema-only dump. In particular, the export still needs an independent completeness review for object types and Supabase-managed prerequisites, and must be converted into a disposable fixture/replay artifact. Do not call the baseline complete or replay-safe yet.
+
+### Production comparison — read-only
+
+Project refs checked:
+- TEST: `ouyewoagbmtqehbofrje`
+- PRODUCTION: `wjlypezpyhyaszqzckmq`
+
+Results:
+- TEST migration history: 343 entries.
+- PRODUCTION migration history: 0 entries.
+- TEST verbose table inventory: 163 table records across exposed and managed schemas.
+- PRODUCTION verbose table inventory: 41 managed/system table records; no `public.*` application tables were returned.
+- PRODUCTION project status: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- PRODUCTION installed extensions include only the initial platform set observed in the snapshot; TEST has additional installed extensions including `pg_cron`, `pg_net`, `pg_stat_statements`, and `uuid-ossp` among the captured set.
+
+Conclusion: PRODUCTION is currently an uninitialized POYOZZ application database, not a database with a drifted copy of the TEST migration history. A normal TEST-vs-PRODUCTION object diff is therefore not meaningful yet. The next Production work is a controlled bootstrap design and prerequisite review, not an attempt to align 343 TEST migrations blindly. No Production schema or data was changed.
+
+### Safety and next gates
+
+- All Supabase calls in this follow-up were read-only metadata/catalog reads.
+- No migration was applied, marked applied, renamed, or deleted.
+- No Production schema, users, wallet data, Storage objects, or DNS settings were changed.
+- Before Production bootstrap: finish canonical 14-entry source split; review all captured schema categories for completeness; generate a clean disposable current-state fixture; replay it on a disposable database and compare schema fingerprints; then design a separately reviewed Production bootstrap path. Production execution remains gated on explicit approval.
