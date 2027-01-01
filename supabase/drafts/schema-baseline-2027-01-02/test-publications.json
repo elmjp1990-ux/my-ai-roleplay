@@ -1,0 +1,17 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only catalog metadata; no application row contents",
+  "objects": [
+    {
+      "pubname": "supabase_realtime",
+      "puballtables": false,
+      "pubinsert": true,
+      "pubupdate": true,
+      "pubdelete": true,
+      "pubtruncate": true,
+      "pubviaroot": false
+    }
+  ]
+}
