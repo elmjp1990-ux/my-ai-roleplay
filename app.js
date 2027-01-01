@@ -3916,11 +3916,8 @@ function render() {
 }
 
 /* Explore */
-let banners = [
-  ['找到一個，真正屬於你的角色。','探索不同性格、故事與世界觀，讓每次相遇成為故事的開始。','', '開始探索',''],
-  ['你的想像，值得成為主角。','建立角色，設定介紹、開場白與對話風格。','', '開始探索',''],
-  ['把相遇，收藏成日記。','收藏喜愛的角色，保存每段故事與回憶。','', '開始探索','']
-];
+// 探索 Banner 僅使用後台發布的資料；沒有資料時保持空白，不顯示內建預設內容。
+let banners = [];
 async function loadManagedExploreBanners() {
   try {
     const response = await fetch(SUPABASE_URL + '/functions/v1/site-content', {
@@ -3928,15 +3925,17 @@ async function loadManagedExploreBanners() {
       headers: {'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},
       body: JSON.stringify({surface:'explore'})
     });
-    if (!response.ok) return;
+    if (!response.ok) throw new Error('site_content_http_' + response.status);
     const data = await response.json();
     const managed = (data.banners || []).filter(item => item && item.title);
-    if (!managed.length) return;
     banners = managed.map(item => [item.title, item.body || '', item.image_url || '', item.cta_text || '開始探索', item.cta_url || '']);
     banner = 0;
     if (route.page === 'home') renderBanner();
   } catch (error) {
-    console.warn('探索 Banner 載入失敗，使用預設內容：', error?.message || error);
+    banners = [];
+    banner = 0;
+    if (route.page === 'home') renderBanner();
+    console.warn('探索 Banner 載入失敗，維持空白：', error?.message || error);
   }
 }
 function renderHome() {
@@ -3990,8 +3989,14 @@ function refreshExploreListing() {
 }
 function renderBanner() {
   if (!$('hero')) return;
+  const hero = $('hero');
   const item = banners[banner];
-  $('hero').innerHTML = `
+  if (!item) {
+    hero.innerHTML = '';
+    hero.style.backgroundImage = '';
+    return;
+  }
+  hero.innerHTML = `
     <span class="badge" style="color:#c7d2fe;width:max-content">✦ 最新活動</span>
     <h1>${e(item[0])}</h1><p>${e(item[1])}</p>
     <div><button class="primary" data-action="banner-cta" data-url="${e(item[4] || '#explore-grid')}">${e(item[3] || '開始探索')} →</button></div>
@@ -4003,7 +4008,7 @@ function renderBanner() {
   if (image && /^https:\/\//i.test(image)) $('hero').style.backgroundImage = 'linear-gradient(90deg,rgba(17,21,32,.9),rgba(17,21,32,.42)),url("' + image.replace(/["\\\\]/g,'') + '")';
 }
 setInterval(() => {
-  if (route.page === 'home' && !document.hidden && !route.overlay) {
+  if (banners.length > 1 && route.page === 'home' && !document.hidden && !route.overlay) {
     banner = (banner+1)%banners.length;
     renderBanner();
   }
