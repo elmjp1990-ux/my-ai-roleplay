@@ -96,8 +96,10 @@ As of the audit dated 2027-01-01 / follow-ups dated 2027-01-02:
 - All 180 version/name-drift entries have been compared against candidate SQL bodies; 14 contain meaningful differences that require preservation or separate review.
 - All 30 repository-only migration files have been classified against the TEST catalog, with partial, pending, absent, evolved, and obsolete cases retained as explicit follow-ups.
 - The original pre-ledger `public.profiles` and `public.characters` CREATE TABLE source remains unrecovered.
-- A complete schema-only export and disposable empty-database replay with fingerprint comparison are not yet complete.
-- No claim is made that the full migration chain is production-ready.
+- A TEST catalog metadata snapshot has been captured under `supabase/drafts/schema-baseline-2027-01-02/`, including table/column metadata, functions, policies, triggers, indexes, constraints, views, grants, ACLs, extensions, roles, event triggers, publications, cron and Storage bucket configuration. This is not yet a complete executable schema-only export.
+- PRODUCTION was independently inspected: its migration history has 0 entries and it has no `public.*` POYOZZ application tables. It is an uninitialized application database, not a synchronized copy with ordinary drift.
+- The 14 meaningful drift entries have exact TEST ledger SQL archived and a source-split register. Some later behaviors are confirmed by later TEST ledger entries; other repository candidates are not applied and remain gated.
+- A disposable empty-database/branch replay and schema fingerprint comparison are not yet complete. No claim is made that the full migration chain is production-ready.
 
 Before declaring the migration foundation complete, close the blockers recorded in the reconciliation audit, produce a complete schema fixture/replay proof, and independently compare PRODUCTION's migration history and schema. Until then, treat historical replay and PRODUCTION promotion as gated.
 
