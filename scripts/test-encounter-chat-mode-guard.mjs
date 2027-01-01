@@ -376,7 +376,7 @@ assert.match(affinityMigration, /A carried-over Story must reference a settled E
 
 
 
-const evidenceMigration = fs.readFileSync("supabase/migrations/20261031120000_encounter_turn_evidence_writer.sql", "utf8");
+const evidenceMigration = fs.readFileSync("supabase/migrations/20261030215321_encounter_turn_evidence_writer.sql", "utf8");
 assert.match(evidenceMigration, /c\.status <> ['"]settled['"]/);
 assert.match(evidenceMigration, /c\.session_id IS DISTINCT FROM p_session_id/);
 assert.match(evidenceMigration, /c\.user_id IS DISTINCT FROM p_user_id/);
