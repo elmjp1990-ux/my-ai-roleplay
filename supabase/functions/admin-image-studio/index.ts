@@ -3,7 +3,7 @@ import { putR2Object, signR2ReadUrl } from "./_shared/r2-memory-storage.ts";
 import { recordAiGenerationCost } from "./_shared/ai-generation-cost-ledger.ts";
 import { recordAiGenerationRaw } from "./_shared/ai-generation-raw-records.ts";
 
-const cors={ "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS", "Content-Type":"application/json" };
+const cors={ "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods":"POST, OPTIONS", "Content-Type":"application/json" };
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
 const models=["openai/gpt-image-2.5-sunburst","openai/gpt-image-2.6-flare"];
 const row=(v:unknown):Record<string,any>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,any>:{};
@@ -12,7 +12,7 @@ function decode(value:string){const raw=atob(value);const bytes=new Uint8Array(r
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
- const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),anon=req.headers.get("apikey"),token=req.headers.get("Authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+ const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),anon=req.headers.get("apikey"),token=req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
  if(!url||!service||!anon||!token)return json({error:"unauthorized"},401);
  const userClient=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data:auth,error:authError}=await userClient.auth.getUser(token);
@@ -29,7 +29,7 @@ Deno.serve(async(req:Request)=>{
     admin.schema("admin_private").from("image_studio_generations").select("id,purpose,prompt_text,model,aspect_ratio,width,height,cost_usd,billing_status,duration_ms,status,error_code,created_at,storage_path").order("created_at",{ascending:false}).limit(100)
    ]);
    if(templates.error||history.error)throw new Error("image_studio_query_failed");
-   const rows=[];for(const item of history.data||[]){let image_url=null;try{image_url=await signR2ReadUrl(item.storage_path,300)}catch{}const {storage_path,...safe}=item;rows.push({...safe,image_url})}
+   const rows=[];for(const item of history.data||[]){let image_url=null;if(item.status==="success"){try{image_url=await signR2ReadUrl(item.storage_path,300)}catch{}}const {storage_path,...safe}=item;rows.push({...safe,image_url})}
    return json({templates:templates.data||[],history:rows,models,provider:"OpenRouter"});
   }
   if(action==="save_template"){
@@ -40,13 +40,18 @@ Deno.serve(async(req:Request)=>{
    return json({saved:true});
   }
   if(action!=="generate")return json({error:"invalid_action"},400);
-  const purpose=text(body.purpose,40),prompt=text(body.prompt_text,12000),ratio=text(body.aspect_ratio,20);
+  const purpose=text(body.purpose,40),prompt=text(body.prompt_text,12000),requestedRatio=text(body.aspect_ratio,20);
   const allowedPurposes=["encounter_scene","character_intro","event_banner","character_portrait","custom"];
   const allowedRatios=["1:1","3:4","4:3","9:16","16:9","2:3","3:2"];
   const width=Number(body.width)||null,height=Number(body.height)||null;
-  const customSize = !allowedRatios.includes(ratio);
+  const customSize = requestedRatio==="custom" || !allowedRatios.includes(requestedRatio);
   const validCustomSize = Boolean(width&&height&&Number.isInteger(width)&&Number.isInteger(height)&&width>=256&&height>=256&&width<=4096&&height<=4096&&width%16===0&&height%16===0&&Math.max(width,height)/Math.min(width,height)<=3&&(width*height)<=16_777_216);
+  const ratio=customSize&&validCustomSize?width+":"+height:requestedRatio;
   if(!allowedPurposes.includes(purpose)||!prompt||(customSize&&!validCustomSize))return json({error:"invalid_generation_options",hint:"自訂寬高需為 256–4096、16 的倍數、長短邊比例不超過 3:1，總像素不超過 16.7MP。"},400);
+  if(action!=="list"){
+    const {data:canManage,error:manageError}=await userClient.rpc("admin_has_my_permission",{p_permission_key:"assets.manage"});
+    if(manageError||canManage!==true)return json({error:"admin_forbidden"},403);
+  }
   const apiKey=Deno.env.get("OPENROUTER_API_KEY");if(!apiKey)return json({error:"image_provider_unavailable"},503);
   const generationId=crypto.randomUUID(),started=Date.now();let chosen="",payload:Record<string,any>={},response:Response|null=null,lastError="";
   for(const model of models){
@@ -58,7 +63,7 @@ Deno.serve(async(req:Request)=>{
    }catch(e){lastError=e instanceof Error?e.message:"image_provider_transport_error"}
   }
   const data=Array.isArray(payload.data)?row(payload.data[0]):{},usage=row(payload.usage),ok=Boolean(response?.ok&&typeof data.b64_json==="string");
-  const cost=Number.isFinite(Number(usage.cost))?Number(usage.cost):null;
+  const cost=usage.cost!==null&&usage.cost!==undefined&&usage.cost!==""&&Number.isFinite(Number(usage.cost))?Number(usage.cost):null;
   await Promise.all([
    recordAiGenerationCost(admin,{generationId,featureType:"admin_image_studio",userId:auth.user.id,provider:"openrouter",model:chosen||models[0],providerRequestId:response?.headers.get("x-generation-id")||text(payload.id,160)||generationId,costUsd:cost,status:ok?"success":"failed",billingStatus:cost===null?"pending":"confirmed",durationMs:Date.now()-started,errorCode:ok?null:lastError,metadata:{purpose,aspect_ratio:ratio,width,height}}),
    recordAiGenerationRaw(admin,{generationId,featureType:"admin_image_studio",userId:auth.user.id,provider:"openrouter",model:chosen||models[0],providerRequestId:response?.headers.get("x-generation-id")||text(payload.id,160)||generationId,requestPrompt:prompt,rawResponseBody:JSON.stringify({...payload,data:Array.isArray(payload.data)?payload.data.map((x:any)=>{const {b64_json,...safe}=row(x);return safe}):payload.data}),status:ok?"success":"failed",errorCode:ok?null:lastError})
