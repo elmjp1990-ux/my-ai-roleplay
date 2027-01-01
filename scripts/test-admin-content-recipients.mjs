@@ -8,7 +8,11 @@ assert.match(admin, /id="contentTargetIds"[^>]*multiple/,
   "targeted content must use a multi-select player picker");
 assert.match(admin, /payload\.target_players\s*\|\|\s*\[\]/,
   "content editor must receive the player directory");
-assert.match(admin, /id="contentTargetSearch"[^>]*type="search"/,\n  "targeted player picker must provide a search field");\nassert.match(admin, /option\.hidden=!!query/,\n  "player search must filter options without clearing selected recipients");\nassert.match(admin, /selectedOptions\)\.map\(option=>option\.value\)/,
+assert.match(admin, /id="contentTargetSearch"[^>]*type="search"/,
+  "targeted player picker must provide a search field");
+assert.match(admin, /option\.hidden=!!query/,
+  "player search must filter options without clearing selected recipients");
+assert.match(admin, /selectedOptions\)\.map\(option=>option\.value\)/,
   "save must submit selected player IDs rather than free-form text");
 assert.match(admin, /既有指定玩家/,
   "existing recipients outside the latest player page must remain selectable when editing");
