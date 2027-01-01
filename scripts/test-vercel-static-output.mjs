@@ -120,6 +120,8 @@ const adminJs = fs.readFileSync(path.join(outputDir, 'admin.js'), 'utf8');
 const adminTablesJs = fs.readFileSync(path.join(outputDir, 'admin-data-tables.js'), 'utf8');
 assert.ok(adminHtml.includes('<link rel="stylesheet" href="./admin.css">'), 'Admin console must load its isolated stylesheet.');
 assert.ok(adminHtml.includes('<script src="./admin.js"></script>'), 'Admin console must load its isolated client script.');
+assert.ok(adminHtml.includes('<script src="./admin-data-tables.js"></script>'), 'Admin console must load its extracted data table module.');
+assert.ok(adminHtml.indexOf('admin-data-tables.js') < adminHtml.indexOf('admin.js'), 'Admin data table module must load before the console.');
 assert.ok(adminJs.includes('/functions/v1/admin-context'), 'Admin browser must call the authenticated context endpoint.');
 assert.match(adminJs, /admin-context/);
 assert.match(adminJs, /Authorization/);
