@@ -253,9 +253,15 @@ Deno.serve(async (request: Request) => {
         admin.from("proactive_message_event_templates")
           .select("id,event_key,template_key,message_text,tone_tags,affection_min,affection_max,active,updated_at")
           .order("event_key", { ascending: true }).limit(500),
+        admin.schema("admin_private").from("site_content_items")
+          .select("id,item_type,title,body,image_url,cta_text,cta_url,target_type,target_user_ids,status,display_order,starts_at,ends_at,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(200),
       ]);
-      if (events.error || templates.error) throw new Error("content_query_failed");
-      return json({ action, event_catalog: events.data ?? [], message_templates: templates.data ?? [] });
+      if (events.error || templates.error || siteContent.error) {
+        console.error("admin content query failed", { events: events.error?.message, templates: templates.error?.message, siteContent: siteContent.error?.message });
+        throw new Error("content_query_failed");
+      }
+      return json({ action, event_catalog: events.data ?? [], message_templates: templates.data ?? [], site_content_items: siteContent.data ?? [] });
     }
     if (action === "content_save") {
       const item = (body as Record<string, unknown>).item as Record<string, unknown> | undefined;
