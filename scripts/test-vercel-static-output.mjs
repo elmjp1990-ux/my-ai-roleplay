@@ -14,6 +14,7 @@ const fileBudgets = {
   'admin.css': 24_000,
   'admin.js': 36_000,
   'admin-data-tables.js': 10_000,
+  'runtime-config.js': 1_500,
   'app.js': 700_000,
   'index-shell.css': 51_000,
   'group-chat-list.css': 1_000,
@@ -119,6 +120,16 @@ const adminHtml = fs.readFileSync(path.join(outputDir, 'admin.html'), 'utf8');
 const adminJs = fs.readFileSync(path.join(outputDir, 'admin.js'), 'utf8');
 const adminTablesJs = fs.readFileSync(path.join(outputDir, 'admin-data-tables.js'), 'utf8');
 assert.ok(adminHtml.includes('<link rel="stylesheet" href="./admin.css">'), 'Admin console must load its isolated stylesheet.');
+assert.ok(html.includes('<script src="./runtime-config.js"></script>'), 'Player app must load its deployment config before app.js.');
+assert.ok(adminHtml.includes('<script src="./runtime-config.js"></script>'), 'Admin console must load its deployment config before admin.js.');
+assert.ok(html.indexOf('runtime-config.js') < html.indexOf('app.js'), 'Player runtime config must load before app.js.');
+assert.ok(adminHtml.indexOf('runtime-config.js') < adminHtml.indexOf('admin.js'), 'Admin runtime config must load before admin.js.');
+const runtimeConfig = fs.readFileSync(path.join(outputDir, 'runtime-config.js'), 'utf8');
+assert.match(runtimeConfig, /environment:\\?"?TEST/);
+assert.match(runtimeConfig, /ouyewoagbmtqehbofrje/);
+assert.doesNotMatch(adminJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
+const appJs = fs.readFileSync(path.join(outputDir, 'app.js'), 'utf8');
+assert.doesNotMatch(appJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
 assert.ok(adminHtml.includes('<script src="./admin.js"></script>'), 'Admin console must load its isolated client script.');
 assert.ok(adminHtml.includes('<script src="./admin-data-tables.js"></script>'), 'Admin console must load its extracted data table module.');
 assert.ok(adminHtml.indexOf('admin-data-tables.js') < adminHtml.indexOf('admin.js'), 'Admin data table module must load before the console.');
