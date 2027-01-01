@@ -78,7 +78,15 @@ Deno.serve(async (request: Request) => {
         const authUser: any = authById.get(profile.id);
         return { ...profile, email: authUser?.email ?? null, last_sign_in_at: authUser?.last_sign_in_at ?? null, auth_created_at: authUser?.created_at ?? null };
       });
-      return json({ action, rows, login_history_note: "目前提供 Auth 最後登入時間；完整逐次登入事件仍需建立獨立登入事件紀錄。" });
+      const { data: loginEvents, error: loginError } = await admin.schema("admin_private").from("player_login_events")
+        .select("id,user_id,auth_session_id,login_at,ip_address,user_agent,auth_tag")
+        .order("login_at", { ascending: false }).limit(200);
+      if (loginError) throw new Error("player_login_events_query_failed");
+      const loginRows = (loginEvents ?? []).map((event: any) => {
+        const authUser: any = authById.get(event.user_id);
+        return { ...event, email: authUser?.email ?? null };
+      });
+      return json({ action, rows, login_events: loginRows, login_history_note: "登入事件由 Supabase Auth session 建立時記錄；此紀錄涵蓋成功建立的登入 session，不包含密碼錯誤等未建立 session 的失敗嘗試。" });
     }
     if (action === "characters") {
       const { data, error } = await admin.from("characters")
