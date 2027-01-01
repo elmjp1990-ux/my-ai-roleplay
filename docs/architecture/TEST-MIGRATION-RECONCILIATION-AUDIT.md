@@ -12,7 +12,7 @@ TEST project ref: `ouyewoagbmtqehbofrje`
 - SQL migration files in the current audited branch: 309.
 - 281 TEST entries match a repository migration filename after removing repeated leading timestamp prefixes from the migration name.
 - 62 TEST entries do not have an exact normalized filename match in the repository.
-- 28 repository migration files do not have an exact normalized name match in TEST migration history.
+- 31 repository migration files do not have an exact normalized name match in TEST migration history.
 
 These are filename/name reconciliation counts only. They do **not** prove that the SQL changes are missing: some may have been renamed, consolidated, replaced, or applied manually. Each unmatched item requires SQL-level review.
 
