@@ -151,7 +151,8 @@ for (const relativePath of runtimeFiles) {
   }
   const destination = path.join(outputDir, relativePath);
   if (relativePath === 'runtime-config.js') {
-    const deploymentEnvironment = String(process.env.POYOZZ_ENVIRONMENT || (process.env.VERCEL_ENV === 'production' ? 'PRODUCTION' : 'TEST')).trim().toUpperCase();
+    const explicitEnvironment = String(process.env.POYOZZ_ENVIRONMENT || '').trim().toUpperCase();
+    const deploymentEnvironment = explicitEnvironment || (process.env.VERCEL_ENV === 'production' ? 'PRODUCTION' : 'TEST');
     const supabaseUrl = String(process.env.POYOZZ_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
     const supabasePublishableKey = String(process.env.POYOZZ_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '').trim();
     if (!['TEST', 'PRODUCTION'].includes(deploymentEnvironment)) {
@@ -160,8 +161,11 @@ for (const relativePath of runtimeFiles) {
     if (process.env.VERCEL_ENV === 'production' && deploymentEnvironment !== 'PRODUCTION') {
       throw new Error('A Vercel production deployment must explicitly target POYOZZ PRODUCTION.');
     }
-    if (deploymentEnvironment === 'PRODUCTION' && (!supabaseUrl || !supabasePublishableKey)) {
-      throw new Error('Production build requires POYOZZ_SUPABASE_URL and POYOZZ_SUPABASE_PUBLISHABLE_KEY.');
+    if ((deploymentEnvironment === 'PRODUCTION' || explicitEnvironment) && (!supabaseUrl || !supabasePublishableKey)) {
+      throw new Error('Explicit environment builds require POYOZZ_SUPABASE_URL and POYOZZ_SUPABASE_PUBLISHABLE_KEY.');
+    }
+    if ((supabaseUrl && !supabasePublishableKey) || (!supabaseUrl && supabasePublishableKey)) {
+      throw new Error('Supabase URL and publishable key must be configured together.');
     }
     if (supabaseUrl && !/^https:\/\//i.test(supabaseUrl)) {
       throw new Error('POYOZZ_SUPABASE_URL must use HTTPS.');
@@ -169,20 +173,21 @@ for (const relativePath of runtimeFiles) {
     if (supabasePublishableKey && !/^(sb_publishable_|eyJ)/.test(supabasePublishableKey)) {
       throw new Error('POYOZZ_SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable or legacy anon key.');
     }
-    const localDefaults = {
-      environment: 'TEST',
-      supabaseUrl: 'https://ouyewoagbmtqehbofrje.supabase.co',
-      supabasePublishableKey: 'sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd',
-    };
-    const runtimeConfig = {
-      environment: deploymentEnvironment,
-      supabaseUrl: supabaseUrl || localDefaults.supabaseUrl,
-      supabasePublishableKey: supabasePublishableKey || localDefaults.supabasePublishableKey,
-    };
-    if (deploymentEnvironment === 'PRODUCTION' && runtimeConfig.supabaseUrl.includes('ouyewoagbmtqehbofrje')) {
+    if (deploymentEnvironment === 'PRODUCTION' && supabaseUrl.includes('ouyewoagbmtqehbofrje')) {
       throw new Error('Production deployment cannot use the TEST Supabase project.');
     }
-    fs.writeFileSync(destination, "'use strict';\nwindow.POYOZZ_RUNTIME_CONFIG = Object.freeze(" + JSON.stringify(runtimeConfig) + ");\n");
+    if (!supabaseUrl && !supabasePublishableKey) {
+      // Local development and CI retain the checked-in TEST defaults. Vercel
+      // production cannot reach this branch because its config is mandatory.
+      fs.copyFileSync(source, destination);
+    } else {
+      const runtimeConfig = {
+        environment: deploymentEnvironment,
+        supabaseUrl,
+        supabasePublishableKey,
+      };
+      fs.writeFileSync(destination, "'use strict';\nwindow.POYOZZ_RUNTIME_CONFIG = Object.freeze(" + JSON.stringify(runtimeConfig) + ");\n");
+    }
   } else if (relativePath === 'index.html') {
     const sourceHtml = fs.readFileSync(source, 'utf8');
     const lowerHtml = sourceHtml.toLowerCase();
