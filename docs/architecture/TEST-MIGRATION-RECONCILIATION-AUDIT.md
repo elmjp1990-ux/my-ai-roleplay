@@ -3,23 +3,24 @@
 Audit date: 2027-01-01 (Asia/Taipei)  
 Repository: `elmjp1990-ux/my-ai-roleplay`  
 Branch: `feature/admin-rbac-foundation`  
-Audited branch HEAD: `9fcb95efb421030c7fe50c5e78ea7f872d9db4f2`  
+Audited branch HEAD: `625ebecc565ac1295e9da1ce20da5a72a3925ff7`  
 TEST project ref: `ouyewoagbmtqehbofrje`
 
 ## Counts
 
 - TEST migration history: 343 entries.
-- SQL migration files in the current audited branch: 370.
-- Exact version + name matches: 160 of 343 applied TEST entries.
-- 183 entries have version/name drift: 169 share a migration name with a local file but use a different timestamp; 14 have a timestamp embedded in the recorded migration name and require a second normalization step.
+- SQL migration files in the current audited branch: 373.
+- Exact version + name matches: 163 of 343 applied TEST entries.
+- 180 entries still have version/name drift: 167 have the same recorded name but a different local timestamp; 13 have a timestamp embedded in the recorded migration name.
 - After normalizing repeated timestamp prefixes, all 343 TEST entries have a candidate local SQL file by name.
 - 30 repository migration files have no matching normalized name in TEST history.
+- The migration directory has no duplicate version prefixes and no malformed timestamp prefixes.
 
-These are filename/name reconciliation counts only. A name match does not prove that the SQL bodies are identical. The 183 drifted entries must be compared with the stored TEST ledger statements before the filenames can safely be aligned.
+These are filename/name reconciliation counts only. A name match does not prove that the SQL bodies are identical. The 180 drifted entries must be compared with the stored TEST ledger statements before the filenames can safely be aligned.
 
 ## TEST history entries without exact normalized filename match
 
-No TEST entry is completely unmatched after normalizing repeated timestamp prefixes. However, only 160 entries currently have exact version + name filenames. The remaining 183 are timestamp/name drift and are not yet replay-safe.
+No TEST entry is completely unmatched after normalizing repeated timestamp prefixes. However, only 163 entries currently have exact version + name filenames. The remaining 180 are timestamp/name drift and are not yet replay-safe.
 
 ## Repository files without exact normalized TEST history name
 
@@ -61,11 +62,12 @@ No TEST entry is completely unmatched after normalizing repeated timestamp prefi
 The following cleanup has been completed:
 
 - Removed four malformed timestamp-less copies that duplicated valid timestamped migrations.
-- Aligned eight already-applied migration files to the exact version recorded in TEST. Their SQL was compared with the ledger; the whisper policy's extra schema-usage grant was separated because the following `allow_anon_rls_whisper_helper` migration owns that grant.
+- Aligned eight already-applied migration files to the exact version recorded in TEST.
+- Restored three additional exact ledger entries where the TEST history contains duplicate/embedded migration names: the earlier `isolate_character_private_info`, the second `group_chat_billing_per_character`, and the later timestamp-prefixed Encounter schedule location-label migration. Their SQL was compared with the ledger; the whisper policy's extra schema-usage grant was separated because the following `allow_anon_rls_whisper_helper` migration owns that grant.
 - Moved the historical manual SQL `20261015_character_soft_delete.sql` to `supabase/drafts/character-soft-delete-manual-origin.sql`. It is no longer treated as a tracked migration.
 - Current migration directory has **no duplicate version prefixes** and **no malformed version prefixes**.
 
-The remaining 183 version/name drift entries still need SQL-level comparison. Do not bulk-rename them based on names alone. Some local files differ from the ledger SQL body, so blindly renaming could make the production replay diverge from TEST.
+The remaining 180 version/name drift entries still need SQL-level comparison. Do not bulk-rename them based on names alone. Some local files differ from the ledger SQL body, so blindly renaming could make the production replay diverge from TEST.
 
 ## Repository-only migrations requiring classification
 
@@ -106,7 +108,7 @@ A read-only catalog pass confirms that some effects represented by repository-on
 
 ## Restored migration SQL from the TEST ledger
 
-On 2027-01-01, all 62 previously unmatched TEST migration SQL bodies were read from the existing `supabase_migrations.schema_migrations.statements` ledger using SELECT-only queries. The 62 files were added in one Git commit under their exact recorded version and name. The SQL bodies are the ledger's stored statements; original source comments and formatting are not guaranteed, and embedded historical comments may be stale. The recovered set includes the proactive messaging/calendar worker migrations and admin automation/site-content migrations from late December and January.
+On 2027-01-01, 65 TEST migration SQL bodies were read from the existing `supabase_migrations.schema_migrations.statements` ledger using SELECT-only queries. The 62 previously unmatched files and three duplicate-name history entries were added under their exact recorded version and name. The SQL bodies are the ledger's stored statements; original source comments and formatting are not guaranteed, and embedded historical comments may be stale. The recovered set includes the proactive messaging/calendar worker migrations and admin automation/site-content migrations from late December and January.
 
 No migration was executed or marked applied during recovery. No TEST or PRODUCTION database state was changed. Secret-pattern, Vault-secret-call, email-address, UUID-literal, and direct Auth/profile/wallet seed-insert scans found no suspicious content in the recovered statements.
 
@@ -128,7 +130,7 @@ Consequently, the current synthetic CI replay is useful for testing selected iso
 ## Required next review
 
 
-1. Compare all 183 version/name-drift files against their exact TEST ledger statement bodies; preserve any later un-applied edits separately.
+1. Compare all 180 version/name-drift files against their exact TEST ledger statement bodies; preserve any later un-applied edits separately.
 2. Recover exact files for duplicate remote migration names where one local file currently represents more than one TEST history entry.
 3. Classify the 30 repository-only migrations as already-manually-applied, superseded, intentionally pending, data backfill, or obsolete.
 4. Recover/reconstruct the missing pre-ledger `profiles` / `characters` foundation with catalog-level verification; do not invent it from partial column lists.
