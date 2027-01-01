@@ -8,11 +8,11 @@ const corsHeaders = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
-const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit", "memberships", "automation", "chats", "payments", "content", "assets", "system"]);
+const allowedActions = new Set(["dashboard", "players", "characters", "ai", "wallet", "audit", "memberships", "automation", "chats", "payments", "content", "content_save", "assets", "system"]);
 const permissionFor: Record<string, string> = {
   dashboard: "dashboard.read", players: "players.read", characters: "characters.read",
   ai: "ai.read", wallet: "wallet.read", audit: "audit.read", memberships: "admin.memberships.read",
-  automation: "automation.read", chats: "chats.read", payments: "payments.read", content: "content.read", assets: "assets.read", system: "system.read",
+  automation: "automation.read", chats: "chats.read", payments: "payments.read", content: "content.read", content_save: "content.manage", assets: "assets.read", system: "system.read",
 };
 
 Deno.serve(async (request: Request) => {
@@ -246,7 +246,7 @@ Deno.serve(async (request: Request) => {
       return json({ action, test_purchase_requests: requests.data ?? [], test_settings: settings.data ?? [], daily_test_summary: dailyTestSummary, data_scope: "TEST_REQUESTS_NOT_CONFIRMED_PAYMENTS" });
     }
     if (action === "content") {
-      const [events, templates] = await Promise.all([
+      const [events, templates, siteContent] = await Promise.all([
         admin.from("proactive_message_event_catalog")
           .select("event_key,display_name,recurrence,month_number,day_number,is_enabled,selection_policy,updated_at")
           .order("month_number", { ascending: true }).order("day_number", { ascending: true }),
@@ -256,6 +256,36 @@ Deno.serve(async (request: Request) => {
       ]);
       if (events.error || templates.error) throw new Error("content_query_failed");
       return json({ action, event_catalog: events.data ?? [], message_templates: templates.data ?? [] });
+    }
+    if (action === "content_save") {
+      const item = (body as Record<string, unknown>).item as Record<string, unknown> | undefined;
+      if (!item || !["explore_banner", "system_announcement", "activity"].includes(String(item.item_type))) return json({ error: "invalid_content_item" }, 400);
+      const title = String(item.title ?? "").trim().slice(0, 120);
+      const bodyText = String(item.body ?? "").trim().slice(0, 5000);
+      if (!title) return json({ error: "content_title_required" }, 400);
+      const status = String(item.status ?? "draft");
+      if (!["draft", "scheduled", "published", "archived"].includes(status)) return json({ error: "invalid_status" }, 400);
+      const targetType = String(item.target_type ?? "all");
+      if (!["all", "selected"].includes(targetType)) return json({ error: "invalid_target" }, 400);
+      const targetIds = Array.isArray(item.target_user_ids) ? item.target_user_ids.filter((v): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v)).slice(0, 500) : [];
+      if (targetType === "selected" && !targetIds.length) return json({ error: "target_players_required" }, 400);
+      const row = {
+        item_type: String(item.item_type), title, body: bodyText,
+        image_url: String(item.image_url ?? "").trim().slice(0, 2048) || null,
+        cta_text: String(item.cta_text ?? "").trim().slice(0, 40) || null,
+        cta_url: String(item.cta_url ?? "").trim().slice(0, 2048) || null,
+        target_type: targetType, target_user_ids: targetIds, status,
+        display_order: Math.max(-10000, Math.min(10000, Number(item.display_order) || 0)),
+        starts_at: item.starts_at ? String(item.starts_at) : null,
+        ends_at: item.ends_at ? String(item.ends_at) : null,
+        updated_by: auth.user.id, updated_at: new Date().toISOString(),
+      };
+      const id = String(item.id ?? "");
+      const result = id
+        ? await admin.schema("admin_private").from("site_content_items").update(row).eq("id", id).select("id").maybeSingle()
+        : await admin.schema("admin_private").from("site_content_items").insert({...row,created_by:auth.user.id}).select("id").single();
+      if (result.error || !result.data) throw new Error("content_save_failed");
+      return json({ action, id: result.data.id, saved: true, status });
     }
     if (action === "assets") {
       const [characterJobs, chatJobs] = await Promise.all([
