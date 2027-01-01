@@ -41,7 +41,10 @@
     const selected = modules.find(item => item.key === permissionKey);
     if (!selected || !actionByPermission[permissionKey]) return;
     $('adminNav').querySelectorAll('[data-module]').forEach(item => {
-      item.classList.toggle('active', item.dataset.module === permissionKey);
+      const selected = item.dataset.module === permissionKey;
+      item.classList.toggle('active', selected);
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
     });
     $('pageHeading').textContent = selected.title;
     loadModule(permissionKey);
@@ -52,7 +55,7 @@
     const allowed = new Set(permissions || []);
     const visible = modules.filter(item => allowed.has(item.key));
     $('adminNav').innerHTML = visible.map((item,index) =>
-      '<button class="nav-item'+(index===0?' active':'')+'" type="button" data-module="'+item.key+'"'+(actionByPermission[item.key]?'':' disabled title="此模組尚未接通"')+'><span class="nav-symbol">'+item.symbol+'</span><span>'+item.title+'</span></button>'
+      '<button class="nav-item'+(index===0?' active':'')+'" type="button" role="tab" aria-selected="'+(index===0?'true':'false')+'" tabindex="'+(index===0?'0':'-1')+'" data-module="'+item.key+'"'+(actionByPermission[item.key]?'':' disabled title="此模組尚未接通"')+'><span class="nav-symbol">'+item.symbol+'</span><span>'+item.title+'</span></button>'
     ).join('');
     $('adminNav').querySelectorAll('[data-module]').forEach(button => button.addEventListener('click', () => activateModule(button.dataset.module)));
   }
