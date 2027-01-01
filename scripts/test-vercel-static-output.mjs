@@ -132,7 +132,7 @@ assert.match(adminJs, /automation-jobs/, 'Automation module must expose the live
 assert.match(adminJs, /chats\.read/, 'Admin console must expose the privacy-scoped chat diagnostics module.');
 assert.match(adminJs, /chat-sessions/, 'Chat diagnostics must expose session metadata tab.');
 assert.match(adminJs, /chat-turn-events/, 'Chat diagnostics must expose turn event tab.');
-assert.match(adminJs, /class="module-tab/, 'Connected admin modules must render as accessible tabs.');
+assert.doesNotMatch(adminJs, /moduleGrid|module-tab/, 'A duplicate lower module tab strip must not be rendered.');
 assert.match(adminJs, /data-module/, 'Admin module navigation must carry stable module identifiers.');
 assert.match(adminJs, /role="tab"/, 'Admin module navigation must use tab semantics.');
 assert.match(adminJs, /cost_usd/, 'AI module must display recorded provider costs.');
