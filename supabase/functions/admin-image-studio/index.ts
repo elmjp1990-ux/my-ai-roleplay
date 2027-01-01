@@ -44,12 +44,14 @@ Deno.serve(async(req:Request)=>{
   const allowedPurposes=["encounter_scene","character_intro","event_banner","character_portrait","custom"];
   const allowedRatios=["1:1","3:4","4:3","9:16","16:9","2:3","3:2"];
   const width=Number(body.width)||null,height=Number(body.height)||null;
-  if(!allowedPurposes.includes(purpose)||!prompt||(!allowedRatios.includes(ratio)&&!(width&&height&&width>=256&&height>=256&&width<=4096&&height<=4096)))return json({error:"invalid_generation_options"},400);
+  const customSize = !allowedRatios.includes(ratio);
+  const validCustomSize = Boolean(width&&height&&Number.isInteger(width)&&Number.isInteger(height)&&width>=256&&height>=256&&width<=4096&&height<=4096&&width%16===0&&height%16===0&&Math.max(width,height)/Math.min(width,height)<=3&&(width*height)<=16_777_216);
+  if(!allowedPurposes.includes(purpose)||!prompt||(customSize&&!validCustomSize))return json({error:"invalid_generation_options",hint:"自訂寬高需為 256–4096、16 的倍數、長短邊比例不超過 3:1，總像素不超過 16.7MP。"},400);
   const apiKey=Deno.env.get("OPENROUTER_API_KEY");if(!apiKey)return json({error:"image_provider_unavailable"},503);
   const generationId=crypto.randomUUID(),started=Date.now();let chosen="",payload:Record<string,any>={},response:Response|null=null,lastError="";
   for(const model of models){
    try{
-    response=await fetch("https://openrouter.ai/api/v1/images",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","X-Title":"POYOZZ Admin Image Studio"},body:JSON.stringify({model,prompt,resolution:"1K",aspect_ratio:allowedRatios.includes(ratio)?ratio:`${width}:${height}`,n:1,response_format:"b64_json"}),signal:AbortSignal.timeout(135000)});
+    response=await fetch("https://openrouter.ai/api/v1/images",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","X-Title":"POYOZZ Admin Image Studio"},body:JSON.stringify({model,prompt,...(customSize?{size:`${width}x${height}`}:{aspect_ratio:ratio}),quality:"high",n:1,response_format:"b64_json"}),signal:AbortSignal.timeout(135000)});
     payload=row(await response.json().catch(()=>({})));chosen=model;
     if(response.ok&&Array.isArray(payload.data)&&typeof row(payload.data[0]).b64_json==="string")break;
     lastError="image_provider_http_"+response.status;
@@ -58,14 +60,14 @@ Deno.serve(async(req:Request)=>{
   const data=Array.isArray(payload.data)?row(payload.data[0]):{},usage=row(payload.usage),ok=Boolean(response?.ok&&typeof data.b64_json==="string");
   const cost=Number.isFinite(Number(usage.cost))?Number(usage.cost):null;
   await Promise.all([
-   recordAiGenerationCost(admin,{generationId,featureType:"admin_image_studio",userId:auth.user.id,provider:"openrouter",model:chosen||models[0],providerRequestId:response?.headers.get("x-request-id")||text(payload.id,160)||generationId,costUsd:cost,status:ok?"success":"failed",billingStatus:cost===null?"pending":"confirmed",durationMs:Date.now()-started,errorCode:ok?null:lastError,metadata:{purpose,aspect_ratio:ratio,width,height}}),
-   recordAiGenerationRaw(admin,{generationId,featureType:"admin_image_studio",userId:auth.user.id,provider:"openrouter",model:chosen||models[0],providerRequestId:response?.headers.get("x-request-id")||text(payload.id,160)||generationId,requestPrompt:prompt,rawResponseBody:JSON.stringify({...payload,data:Array.isArray(payload.data)?payload.data.map((x:any)=>{const {b64_json,...safe}=row(x);return safe}):payload.data}),status:ok?"success":"failed",errorCode:ok?null:lastError})
+   recordAiGenerationCost(admin,{generationId,featureType:"admin_image_studio",userId:auth.user.id,provider:"openrouter",model:chosen||models[0],providerRequestId:response?.headers.get("x-generation-id")||text(payload.id,160)||generationId,costUsd:cost,status:ok?"success":"failed",billingStatus:cost===null?"pending":"confirmed",durationMs:Date.now()-started,errorCode:ok?null:lastError,metadata:{purpose,aspect_ratio:ratio,width,height}}),
+   recordAiGenerationRaw(admin,{generationId,featureType:"admin_image_studio",userId:auth.user.id,provider:"openrouter",model:chosen||models[0],providerRequestId:response?.headers.get("x-generation-id")||text(payload.id,160)||generationId,requestPrompt:prompt,rawResponseBody:JSON.stringify({...payload,data:Array.isArray(payload.data)?payload.data.map((x:any)=>{const {b64_json,...safe}=row(x);return safe}):payload.data}),status:ok?"success":"failed",errorCode:ok?null:lastError})
   ]);
-  if(!ok){await admin.schema("admin_private").from("image_studio_generations").insert({created_by:auth.user.id,purpose,prompt_text:prompt,model:chosen||models[0],aspect_ratio:ratio,width,height,storage_path:"failed/"+generationId,status:"failed",cost_usd:cost,billing_status:cost===null?"pending":"confirmed",duration_ms:Date.now()-started,provider_request_id:response?.headers.get("x-request-id"),error_code:lastError});return json({error:"image_generation_failed",detail:lastError,model:chosen||models[0],cost_usd:cost},502)}
+  if(!ok){await admin.schema("admin_private").from("image_studio_generations").insert({created_by:auth.user.id,purpose,prompt_text:prompt,model:chosen||models[0],aspect_ratio:ratio,width,height,storage_path:"failed/"+generationId,status:"failed",cost_usd:cost,billing_status:cost===null?"pending":"confirmed",duration_ms:Date.now()-started,provider_request_id:response?.headers.get("x-generation-id"),error_code:lastError});return json({error:"image_generation_failed",detail:lastError,model:chosen||models[0],cost_usd:cost},502)}
   const bytes=decode(data.b64_json);if(!bytes.length||bytes.length>15*1024*1024)return json({error:"image_output_size_invalid"},502);
   const mime=text(data.media_type,40)||"image/png",ext=mime==="image/jpeg"?"jpg":mime==="image/webp"?"webp":"png",path="admin/image-studio/"+generationId+"."+ext;
   await putR2Object(path,bytes,mime);
-  const {error:insertError}=await admin.schema("admin_private").from("image_studio_generations").insert({id:generationId,created_by:auth.user.id,purpose,prompt_text:prompt,model:chosen,aspect_ratio:ratio,width,height,storage_path:path,cost_usd:cost,billing_status:cost===null?"pending":"confirmed",duration_ms:Date.now()-started,status:"success",provider_request_id:response?.headers.get("x-request-id")});
+  const {error:insertError}=await admin.schema("admin_private").from("image_studio_generations").insert({id:generationId,created_by:auth.user.id,purpose,prompt_text:prompt,model:chosen,aspect_ratio:ratio,width,height,storage_path:path,cost_usd:cost,billing_status:cost===null?"pending":"confirmed",duration_ms:Date.now()-started,status:"success",provider_request_id:response?.headers.get("x-generation-id")});
   if(insertError)throw new Error("image_history_write_failed");
   return json({success:true,id:generationId,model:chosen,cost_usd:cost,billing_status:cost===null?"pending":"confirmed",duration_ms:Date.now()-started,image_url:await signR2ReadUrl(path,900)});
  }catch(error){console.error("admin image studio failed",String(error));return json({error:"image_studio_unavailable"},503)}
