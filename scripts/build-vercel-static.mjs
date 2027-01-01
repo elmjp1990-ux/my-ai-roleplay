@@ -78,6 +78,7 @@ const runtimeFiles = [
   'admin.js',
   'admin-data-tables.js',
   'app.js',
+  'runtime-config.js',
   'index-shell.css',
   'group-chat-list.css',
   'city-character-card.css',
@@ -149,7 +150,40 @@ for (const relativePath of runtimeFiles) {
     throw new Error('Vercel runtime source must be a regular, non-symlink file: ' + relativePath);
   }
   const destination = path.join(outputDir, relativePath);
-  if (relativePath === 'index.html') {
+  if (relativePath === 'runtime-config.js') {
+    const deploymentEnvironment = String(process.env.POYOZZ_ENVIRONMENT || (process.env.VERCEL_ENV === 'production' ? 'PRODUCTION' : 'TEST')).trim().toUpperCase();
+    const supabaseUrl = String(process.env.POYOZZ_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+    const supabasePublishableKey = String(process.env.POYOZZ_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+    if (!['TEST', 'PRODUCTION'].includes(deploymentEnvironment)) {
+      throw new Error('POYOZZ_ENVIRONMENT must be TEST or PRODUCTION.');
+    }
+    if (process.env.VERCEL_ENV === 'production' && deploymentEnvironment !== 'PRODUCTION') {
+      throw new Error('A Vercel production deployment must explicitly target POYOZZ PRODUCTION.');
+    }
+    if (deploymentEnvironment === 'PRODUCTION' && (!supabaseUrl || !supabasePublishableKey)) {
+      throw new Error('Production build requires POYOZZ_SUPABASE_URL and POYOZZ_SUPABASE_PUBLISHABLE_KEY.');
+    }
+    if (supabaseUrl && !/^https:\/\//i.test(supabaseUrl)) {
+      throw new Error('POYOZZ_SUPABASE_URL must use HTTPS.');
+    }
+    if (supabasePublishableKey && !/^(sb_publishable_|eyJ)/.test(supabasePublishableKey)) {
+      throw new Error('POYOZZ_SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable or legacy anon key.');
+    }
+    const localDefaults = {
+      environment: 'TEST',
+      supabaseUrl: 'https://ouyewoagbmtqehbofrje.supabase.co',
+      supabasePublishableKey: 'sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd',
+    };
+    const runtimeConfig = {
+      environment: deploymentEnvironment,
+      supabaseUrl: supabaseUrl || localDefaults.supabaseUrl,
+      supabasePublishableKey: supabasePublishableKey || localDefaults.supabasePublishableKey,
+    };
+    if (deploymentEnvironment === 'PRODUCTION' && runtimeConfig.supabaseUrl.includes('ouyewoagbmtqehbofrje')) {
+      throw new Error('Production deployment cannot use the TEST Supabase project.');
+    }
+    fs.writeFileSync(destination, "'use strict';\\nwindow.POYOZZ_RUNTIME_CONFIG = Object.freeze(" + JSON.stringify(runtimeConfig) + ");\\n");
+  } else if (relativePath === 'index.html') {
     const sourceHtml = fs.readFileSync(source, 'utf8');
     const lowerHtml = sourceHtml.toLowerCase();
     const scriptMatches = [];
