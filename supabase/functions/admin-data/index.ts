@@ -246,7 +246,7 @@ Deno.serve(async (request: Request) => {
       return json({ action, test_purchase_requests: requests.data ?? [], test_settings: settings.data ?? [], daily_test_summary: dailyTestSummary, data_scope: "TEST_REQUESTS_NOT_CONFIRMED_PAYMENTS" });
     }
     if (action === "content") {
-      const [events, templates, siteContent] = await Promise.all([
+      const [events, templates, siteContent, players] = await Promise.all([
         admin.from("proactive_message_event_catalog")
           .select("event_key,display_name,recurrence,month_number,day_number,is_enabled,selection_policy,updated_at")
           .order("month_number", { ascending: true }).order("day_number", { ascending: true }),
@@ -254,12 +254,15 @@ Deno.serve(async (request: Request) => {
           .select("id,event_key,template_key,message_text,tone_tags,affection_min,affection_max,active,updated_at")
           .order("event_key", { ascending: true }).limit(500),
         admin.rpc("admin_site_content_list"),
+        admin.from("profiles")
+          .select("id,handle,nickname,status")
+          .order("created_at", { ascending: false }).limit(500),
       ]);
-      if (events.error || templates.error || siteContent.error) {
-        console.error("admin content query failed", { events: events.error?.message, templates: templates.error?.message, siteContent: siteContent.error?.message });
+      if (events.error || templates.error || siteContent.error || players.error) {
+        console.error("admin content query failed", { events: events.error?.message, templates: templates.error?.message, siteContent: siteContent.error?.message, players: players.error?.message });
         throw new Error("content_query_failed");
       }
-      return json({ action, event_catalog: events.data ?? [], message_templates: templates.data ?? [], site_content_items: siteContent.data ?? [] });
+      return json({ action, event_catalog: events.data ?? [], message_templates: templates.data ?? [], site_content_items: siteContent.data ?? [], target_players: players.data ?? [] });
     }
     if (action === "content_save") {
       const item = (body as Record<string, unknown>).item as Record<string, unknown> | undefined;
