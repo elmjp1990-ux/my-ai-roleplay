@@ -140,7 +140,23 @@ No exact duplicate logical migration names remain after removing the four malfor
 
 Do not simply rename and apply them: a rename changes migration identity and can create duplicate schema operations.
 
+## Foundational schema and later direct-SQL provenance
+
+Existing investigation documents in this repository already establish an additional replay blocker:
+
+- `supabase/drafts/characters-baseline-provenance-2026-11-02.md` records that the earliest tracked migration, `20261015065943 / isolate_character_private_info`, assumes both `public.characters` and `public.profiles` already exist.
+- That migration creates `character_private_info`, moves private fields, and does not create either base table.
+- The same investigation found no tracked migration that creates the original `public.characters` or `public.profiles` tables.
+- `supabase/drafts/synthetic-disposable-baseline-design-2026-11-02.md` explicitly warns against inventing an original baseline from current state and calling it historical truth.
+
+The malformed `20261015_character_soft_delete.sql` file also says it was manually applied through the Supabase SQL Editor. A read-only catalog check on current TEST confirms its main effects exist: `characters.deleted_at`, `characters.deletion_reason`, `soft_delete_character()`, `character_is_not_soft_deleted()`, and the soft-delete restore trigger. The specific policy from that old SQL is no longer present under its original name, indicating later policy changes. The original SQL must be treated as a historical manual change, not blindly replayed as-is.
+
+The TEST migration history also includes 13 proactive-message / calendar-worker entries from 2026-12-29 whose normalized migration names have no matching SQL file in the current branch. Exact identifier searches did not locate those migration SQL sources. Their current schema effects and source SQL need recovery or a reviewed current-state baseline.
+
+Consequently, the current synthetic CI replay is useful for testing selected isolated migrations against a synthetic schema, but it is not evidence that the complete hosted TEST schema can be recreated from the repository's migration folder alone.
+
 ## Required next review
+
 
 1. Fetch and inspect SQL for all 62 TEST-only name mismatches and all 32 repository-only name mismatches.
 2. For each, classify as exact rename, equivalent replacement, consolidated migration, already-manually-applied SQL, intentionally unapplied change, or genuinely missing SQL.
