@@ -227,3 +227,11 @@ The first targeted classification is `20270101050000_site_content_publication_ti
 - Therefore this migration's function change is not currently reflected in the live TEST feed. Classify it as a pending TEST behavior change, not as an already-applied migration. It has not been executed in this audit.
 
 This is consistent with the desired admin scheduling model: publication windows are already stored, but the displayed notification/banner timestamp has not yet been switched to the configured publication start.
+
+
+Additional read-only observations from the repo-only classification pass:
+
+- The live `public.claim_account_deletion_work_items(integer)` definition in TEST still follows the compact claim/recovery implementation recorded in the TEST ledger. The repository candidate file is a substantially expanded rewrite and is not reflected in this live function definition. Keep the rewrite separate until its lease/batch semantics and callers are reconciled.
+- The live `public.site_content_feed(uuid)` includes the anonymous all-target banner/read-flag behavior from the banner-read-tracking candidate, but it still returns `created_at` as the display timestamp. This independently confirms that `site_content_publication_timestamp` is a later, still-pending function change.
+- The live `public.complete_group_chat_turn(..., jsonb)` continues to enforce exactly three suggested replies; the candidate's relaxed count and compatibility overload are not reflected in the live function body.
+- The live `public.character_is_not_soft_deleted(uuid)` remains SECURITY DEFINER, not the candidate's SECURITY INVOKER variant.
