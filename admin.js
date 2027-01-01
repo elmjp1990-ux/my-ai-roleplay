@@ -174,8 +174,13 @@
         $('dataPanel').innerHTML='<div class="summary-grid ai-cost-grid">'+stats.map(([label,value,note])=>'<article class="summary-card glass"><span class="summary-label">'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(note)+'</small></article>').join('')+'</div><h3 style="margin:22px 0 12px">最近 50 筆 AI 生成紀錄</h3><p class="muted">每筆紀錄包含模型、供應商、輸入／輸出 Token、成本及失敗原因。成本來源為 AI 診斷紀錄中的 usage.cost；未回報成本的紀錄不會自行估算。</p><div id="aiGenerationRows"></div>';
         renderDataset($('aiGenerationRows'),payload.rows,'ai-generations');
       } else if (action==='payments') {
-        $('dataPanel').innerHTML='<p class="muted">此區目前顯示 TEST 測試購買請求與測試開關，尚未代表已接通 PAYUNI、藍新或其他金流商家的正式訂單。</p><div id="paymentTabs"></div>';
-        renderTabbedDatasets($('paymentTabs'),[{label:'測試購買請求',rows:payload.test_purchase_requests,name:'payment-test-requests'},{label:'測試購買設定',rows:payload.test_settings,name:'payment-test-settings'}]);
+        const daily = payload.daily_test_summary || [];
+        $('dataPanel').innerHTML='<p class="muted">目前統計的是 TEST 測試購買請求，不代表已付款或實際營收。正式營收需接通金流付款成功回調後才會計算。</p><div class="summary-grid ai-cost-grid">'+[
+          ['測試請求筆數',daily.reduce((sum,row)=>sum+Number(row.request_count||0),0).toLocaleString()],
+          ['測試請求人數（每日去重後加總）',daily.reduce((sum,row)=>sum+Number(row.unique_players||0),0).toLocaleString()],
+          ['測試請求金額', 'NT$ '+daily.reduce((sum,row)=>sum+Number(row.requested_amount_twd||0),0).toLocaleString()]
+        ].map(([label,value])=>'<article class="summary-card glass"><span class="summary-label">'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong><small>非實際收款數據</small></article>').join('')+'</div><div id="paymentTabs"></div>';
+        renderTabbedDatasets($('paymentTabs'),[{label:'每日測試請求統計',rows:daily,name:'payment-daily-test-summary'},{label:'測試購買請求',rows:payload.test_purchase_requests,name:'payment-test-requests'},{label:'測試購買設定',rows:payload.test_settings,name:'payment-test-settings'}]);
       } else if (action==='content') {
         $('dataPanel').innerHTML='<p class="muted">目前顯示已建立的事件目錄與主動訊息範本；公告、活動頁及全站推播編輯器尚未接通。</p><div id="contentTabs"></div>';
         renderTabbedDatasets($('contentTabs'),[{label:'事件目錄',rows:payload.event_catalog,name:'content-event-catalog'},{label:'訊息範本',rows:payload.message_templates,name:'content-message-templates'}]);
@@ -186,8 +191,8 @@
         $('dataPanel').innerHTML='<p class="muted">系統設定目前為唯讀檢視；尚未開放直接修改服務設定或功能開關。</p><div id="systemTabs"></div>';
         renderTabbedDatasets($('systemTabs'),[{label:'每日簽到',rows:payload.daily_checkin,name:'system-daily-checkin'},{label:'測試購買',rows:payload.test_purchase,name:'system-test-purchase'},{label:'帳號刪除保護',rows:payload.account_deletion,name:'system-account-deletion'}]);
       } else if (action==='wallet') {
-        $('dataPanel').innerHTML='<div id="walletTabs"></div>';
-        renderTabbedDatasets($('walletTabs'),[{label:'錢包帳戶',rows:payload.accounts,name:'wallet-accounts'},{label:'鑽石／銀幣異動',rows:payload.transactions,name:'wallet-transactions'},{label:'測試購買請求',rows:payload.test_requests,name:'wallet-test-requests'}]);
+        $('dataPanel').innerHTML='<p class="muted">錢包帳戶及異動已附上玩家暱稱／帳號，搜尋可輸入玩家 ID、暱稱或帳號。此頁目前唯讀，不會直接修改餘額。</p><div id="walletTabs"></div>';
+        renderTabbedDatasets($('walletTabs'),[{label:'錢包帳戶',rows:payload.accounts,name:'wallet-accounts'},{label:'鑽石／銀幣收入支出',rows:payload.transactions,name:'wallet-transactions'},{label:'測試儲值請求',rows:payload.test_requests,name:'wallet-test-requests'}]);
       } else if (action==='automation') {
         $('dataPanel').innerHTML='<div id="automationTabs"></div>';
         renderTabbedDatasets($('automationTabs'),[{label:'任務佇列',rows:payload.jobs,name:'automation-jobs'},{label:'事件目錄',rows:payload.events,name:'automation-events'},{label:'訊息範本',rows:payload.templates,name:'automation-templates'},{label:'好感度頻率',rows:payload.affection_frequency,name:'automation-affection'},{label:'人格頻率',rows:payload.personality_frequency,name:'automation-personality'}]);
@@ -199,7 +204,9 @@
       }
       $('dataStatus').textContent = action === 'ai'
         ? '近 14 日 '+Number(payload.summary?.generation_count || 0).toLocaleString()+' 筆 · 顯示最近 '+(payload.rows?.length || 0)+' 筆'
-        : '已載入 · '+(payload.rows?.length ?? payload.accounts?.length ?? payload.sessions?.length ?? '統計完成');
+        : action === 'payments'
+          ? '已載入 · '+(payload.test_purchase_requests?.length || 0)+' 筆測試請求（非實際收款）'
+          : '已載入 · '+(payload.rows?.length ?? payload.accounts?.length ?? payload.sessions?.length ?? '統計完成');
     } catch(error) {
       $('dataPanel').innerHTML='<p style="color:#a44b42">'+escapeHtml(error?.message||'讀取失敗')+'</p><p class="muted">不會在前端繞過權限或直接讀取受保護資料。</p>';
       $('dataStatus').textContent='讀取失敗';
