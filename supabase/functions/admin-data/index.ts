@@ -273,6 +273,12 @@ Deno.serve(async (request: Request) => {
       if (!["all", "selected"].includes(targetType)) return json({ error: "invalid_target" }, 400);
       const targetIds = Array.isArray(item.target_user_ids) ? item.target_user_ids.filter((v): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v)).slice(0, 500) : [];
       if (targetType === "selected" && !targetIds.length) return json({ error: "target_players_required" }, 400);
+      const startsAt = item.starts_at ? new Date(String(item.starts_at)) : null;
+      const endsAt = item.ends_at ? new Date(String(item.ends_at)) : null;
+      if (startsAt && Number.isNaN(startsAt.getTime())) return json({ error: "invalid_start_time" }, 400);
+      if (endsAt && Number.isNaN(endsAt.getTime())) return json({ error: "invalid_end_time" }, 400);
+      if (startsAt && endsAt && endsAt <= startsAt) return json({ error: "end_time_must_follow_start_time" }, 400);
+      if (status === "scheduled") return json({ error: "scheduled_status_requires_published_with_start_time" }, 400);
       const row = {
         item_type: String(item.item_type), title, body: bodyText,
         image_url: String(item.image_url ?? "").trim().slice(0, 2048) || null,
@@ -280,8 +286,8 @@ Deno.serve(async (request: Request) => {
         cta_url: String(item.cta_url ?? "").trim().slice(0, 2048) || null,
         target_type: targetType, target_user_ids: targetIds, status,
         display_order: Math.max(-10000, Math.min(10000, Number(item.display_order) || 0)),
-        starts_at: item.starts_at ? String(item.starts_at) : null,
-        ends_at: item.ends_at ? String(item.ends_at) : null,
+        starts_at: startsAt?.toISOString() ?? null,
+        ends_at: endsAt?.toISOString() ?? null,
         updated_by: auth.user.id, updated_at: new Date().toISOString(),
       };
       const result = await admin.rpc("admin_site_content_save", { p_item: { ...row, id: item.id || null }, p_actor_id: auth.user.id });
