@@ -3925,7 +3925,7 @@ async function loadManagedExploreBanners() {
   try {
     const response = await fetch(SUPABASE_URL + '/functions/v1/site-content', {
       method: 'POST',
-      headers: {'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY},
+      headers: {'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},
       body: JSON.stringify({surface:'explore'})
     });
     if (!response.ok) return;
