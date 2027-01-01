@@ -126,7 +126,7 @@ jobs:
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-      - name: Type-check async memory album Edge Functions
-        run: deno check --no-lock supabase/functions/memory-album-r2/index.ts supabase/functions/memory-album-worker/index.ts
+      - name: Type-check async memory album and admin image studio Edge Functions
+        run: deno check --no-lock supabase/functions/memory-album-r2/index.ts supabase/functions/memory-album-worker/index.ts supabase/functions/admin-image-studio/index.ts
       - name: Verify chat render lifecycle contract
         run: node --test scripts/test-chat-render-lifecycle.mjs
