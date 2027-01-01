@@ -11579,7 +11579,7 @@ document.addEventListener('click',async event => {
         persist();render();break;
       }
       case 'notice-tab':
-        go({page:'notifications',unread:button.dataset.value==='unread'},true);break;
+        go({page:'notifications',noticeTab:button.dataset.value==='system'?'system':'activity',unread:route.unread},true);break;
       case 'reply': {
         const c=(state.comments[route.id] || []).find(c=>c.id===key);
         if (!c || c.deleted) break;
