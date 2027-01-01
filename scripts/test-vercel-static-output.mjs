@@ -126,7 +126,7 @@ assert.ok(html.indexOf('runtime-config.js') < html.indexOf('app.js'), 'Player ru
 assert.ok(adminHtml.indexOf('runtime-config.js') < adminHtml.indexOf('admin.js'), 'Admin runtime config must load before admin.js.');
 const runtimeConfig = fs.readFileSync(path.join(outputDir, 'runtime-config.js'), 'utf8');
 assert.match(runtimeConfig, /"environment":"TEST"/, 'Local and CI builds must remain explicitly on TEST.');
-assert.match(runtimeConfig, /"supabaseUrl":"https:\\/\\/ouyewoagbmtqehbofrje\\.supabase\\.co"/);
+assert.ok(runtimeConfig.includes('"supabaseUrl":"https://ouyewoagbmtqehbofrje.supabase.co"'), 'Local and CI builds must use the TEST Supabase URL.');
 const buildScript = fs.readFileSync(path.join(root, 'scripts/build-vercel-static.mjs'), 'utf8');
 assert.match(buildScript, /Explicit environment builds require POYOZZ_SUPABASE_URL/);
 assert.match(buildScript, /A Vercel production deployment must explicitly target POYOZZ PRODUCTION/);
