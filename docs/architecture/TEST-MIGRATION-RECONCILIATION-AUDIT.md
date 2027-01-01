@@ -3,16 +3,16 @@
 Audit date: 2027-01-01 (Asia/Taipei)  
 Repository: `elmjp1990-ux/my-ai-roleplay`  
 Branch: `feature/admin-rbac-foundation`  
-Audited branch HEAD: `c800ef9efb22132287dec929cd837670e519881c`  
+Audited branch HEAD: `c5c9ca8ce160edbd573cf7490728ecadd8a1ef1e`  
 TEST project ref: `ouyewoagbmtqehbofrje`
 
 ## Counts
 
 - TEST migration history: 343 entries.
-- SQL migration files in the audited branch: 313.
+- SQL migration files in the current audited branch: 309.
 - 281 TEST entries match a repository migration filename after removing repeated leading timestamp prefixes from the migration name.
 - 62 TEST entries do not have an exact normalized filename match in the repository.
-- 32 repository migration files do not have an exact normalized name match in TEST migration history.
+- 28 repository migration files do not have an exact normalized name match in TEST migration history.
 
 These are filename/name reconciliation counts only. They do **not** prove that the SQL changes are missing: some may have been renamed, consolidated, replaced, or applied manually. Each unmatched item requires SQL-level review.
 
@@ -68,7 +68,7 @@ These are filename/name reconciliation counts only. They do **not** prove that t
 20261229234250 20261227100000_proactive_message_job_ledger
 20261229234253 20261227110000_claim_proactive_message_jobs
 20261229234257 20261227120000_proactive_calendar_event_templates
-20261229234300 20261227130000_finalize_proactive_message_worker
+20261229234300 20261227130000_finalize_proactive_message_job
 20261229234303 20261227140000_resolve_proactive_birthday_from_profile
 20261229234306 20261227150000_proactive_frequency_policy
 20261229234309 20261227160000_seed_proactive_calendar_message_templates
@@ -121,12 +121,24 @@ These are filename/name reconciliation counts only. They do **not** prove that t
 
 ## Repository structural blockers
 
-The branch also contains migration filename collisions / malformed version prefixes:
+Four malformed, timestamp-less copies of migrations already present under valid timestamped filenames were removed from this branch:
+- `20261015_chat_session_character_access.sql`
+- `20261015_chat_turn_transaction_functions.sql`
+- `20261015_chat_turn_ledger_idempotency.sql`
+- `20261015_fix_reserve_chat_turn_conflict_target.sql`
 
-- Duplicate migration version prefixes: `20261015151500` (2 files), `20261020120000` (2), `20261023120000` (2), `20261024170000` (2), `20261031120000` (3), plus three filenames beginning `20261015_chat_` that do not use a valid numeric timestamp format.
-- Duplicate logical migration names: `chat_session_character_access`, `chat_turn_transaction_functions`, `chat_turn_ledger_idempotency`, `fix_reserve_chat_turn_conflict_target` (each appears twice).
+The remaining branch has five duplicate version-prefix groups:
+- `20261015151500` (2 files)
+- `20261020120000` (2 files)
+- `20261023120000` (2 files)
+- `20261024170000` (2 files)
+- `20261031120000` (3 files)
 
-These must be resolved or deliberately excluded through a reviewed baseline strategy before attempting a clean replay. Do not simply rename and apply them: a rename changes migration identity and can create duplicate schema operations.
+One malformed migration filename remains: `20261015_character_soft_delete.sql`. Its header explicitly says it was manually applied in the Supabase SQL Editor. A read-only check confirms the live TEST schema contains its key columns/functions/trigger, although later migrations changed the related policy. This manual SQL must be represented in the clean production baseline without blindly replaying it as a historical migration.
+
+No exact duplicate logical migration names remain after removing the four malformed copies. The duplicate version groups still need reconciliation; some files already match a different applied TEST version by migration name, while others are not present in TEST migration history.
+
+Do not simply rename and apply them: a rename changes migration identity and can create duplicate schema operations.
 
 ## Required next review
 
