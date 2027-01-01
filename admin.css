@@ -18,3 +18,42 @@
 .inner-tab-panel[hidden]{display:none!important}
 .inner-tab-panel h3{margin:0 0 12px;font-size:13px}
 @media(max-width:720px){.inner-tabs{margin-right:-18px;padding-right:18px}.inner-tab{min-height:32px;padding:0 10px}}
+
+
+/* POYOZZ brand theme: deep navy, charcoal glass and violet accents */
+:root{color-scheme:dark;--ink:#f1eff8;--muted:#aaa9ba;--line:rgba(191,184,224,.19);--glass:rgba(35,39,55,.76);--gold:#b9a2f5;--gold-dark:#c5b4ff;--cream:#151821;--shadow:0 18px 55px rgba(0,0,0,.28)}
+body{color:var(--ink);background:radial-gradient(ellipse at 12% 4%,rgba(104,86,155,.2),transparent 38%),radial-gradient(ellipse at 90% 90%,rgba(53,75,120,.2),transparent 42%),#151821}
+.glass,.module-card{background:rgba(39,43,59,.78);border-color:rgba(195,188,228,.17);box-shadow:0 18px 55px rgba(0,0,0,.24)}
+.eyebrow,.nav-symbol,.summary-icon,.note-icon{color:#b8a2f5}
+.brand-mark{background:linear-gradient(145deg,#a88de9,#5c5a91);box-shadow:0 8px 24px rgba(133,108,204,.25)}
+.primary-button{border-color:#9780d5;color:#fff;background:linear-gradient(135deg,#8e79c8,#62558f);box-shadow:0 8px 18px rgba(111,91,165,.25)}
+.secondary-button,.icon-button{border-color:var(--line);color:#e7e3f5;background:rgba(255,255,255,.06)}
+.lead,.muted,.summary-label,.summary-card small,.section-note,.account-copy span,.sidebar-caption,.sidebar-caption{color:var(--muted)}
+.admin-sidebar{background:rgba(23,27,39,.9);border-color:var(--line)}
+.topbar{background:rgba(23,27,39,.86);border-color:var(--line)}
+.nav-item{color:#b9b7c8}.nav-item.active,.nav-item:hover{color:#e6dcff;background:rgba(137,111,199,.2);border-color:rgba(172,148,230,.3)}
+.environment-pill{border-color:rgba(172,148,230,.28);color:#cbbaff;background:rgba(137,111,199,.13)}
+.account-avatar{background:#51486d;color:#eee7ff}
+.secure-chip{background:rgba(100,151,130,.16);color:#a8d8bf}
+.module-symbol{background:rgba(137,111,199,.18);color:#c6b3ff}
+.module-status{background:rgba(255,255,255,.07);color:#b9b7c8}
+.admin-search{border-color:var(--line);background:rgba(15,18,28,.6);color:var(--ink)}
+.admin-search:focus{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.18)}
+.admin-table-wrap{background:rgba(18,22,33,.6);border-color:var(--line)}
+.admin-data-table th{background:#292d40;color:#c7b7f7}
+.admin-data-table td{border-color:var(--line)}
+.admin-row-detail summary{color:#c6b3ff}
+.admin-row-detail pre{background:#202536;color:#e5e0f1}
+.inner-tab{color:#b9b7c8}.inner-tab:hover,.inner-tab.active{background:rgba(137,111,199,.2);border-color:rgba(172,148,230,.28);color:#e7ddff}
+.identity-line{background:rgba(255,255,255,.06)}.identity-line span{color:var(--muted)}
+.denied-mark{color:#f0c4ce;background:rgba(190,104,130,.18)}
+.loader{border-color:rgba(190,174,235,.25);border-top-color:#b8a2f5}
+.dashboard-footer{color:#858397}
+.content-editor{padding:18px;border-radius:16px;margin-bottom:20px}
+.content-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.content-form-grid label{display:grid;gap:6px;font-size:11px;color:var(--muted)}
+.content-form-grid .content-wide{grid-column:1/-1}
+.content-form-grid textarea{height:auto;min-height:100px;padding:10px;resize:vertical}
+.content-editor-actions{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.content-editor-actions .secondary-button,.content-editor-actions .primary-button{width:auto;min-width:120px;padding:0 16px}
+@media(max-width:720px){.content-form-grid{grid-template-columns:1fr}.content-form-grid .content-wide{grid-column:auto}.content-editor{padding:14px}.content-editor-actions{align-items:stretch}.content-editor-actions button{flex:1}.topbar{background:rgba(23,27,39,.94)}}
