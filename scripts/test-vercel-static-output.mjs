@@ -125,8 +125,12 @@ assert.ok(adminHtml.includes('<script src="./runtime-config.js"></script>'), 'Ad
 assert.ok(html.indexOf('runtime-config.js') < html.indexOf('app.js'), 'Player runtime config must load before app.js.');
 assert.ok(adminHtml.indexOf('runtime-config.js') < adminHtml.indexOf('admin.js'), 'Admin runtime config must load before admin.js.');
 const runtimeConfig = fs.readFileSync(path.join(outputDir, 'runtime-config.js'), 'utf8');
-assert.match(runtimeConfig, /environment:\\?"?TEST/);
-assert.match(runtimeConfig, /ouyewoagbmtqehbofrje/);
+assert.match(runtimeConfig, /"environment":"TEST"/, 'Local and CI builds must remain explicitly on TEST.');
+assert.match(runtimeConfig, /"supabaseUrl":"https:\\/\\/ouyewoagbmtqehbofrje\\.supabase\\.co"/);
+const buildScript = fs.readFileSync(path.join(root, 'scripts/build-vercel-static.mjs'), 'utf8');
+assert.match(buildScript, /Production build requires POYOZZ_SUPABASE_URL/);
+assert.match(buildScript, /A Vercel production deployment must explicitly target POYOZZ PRODUCTION/);
+assert.match(buildScript, /Production deployment cannot use the TEST Supabase project/);
 assert.doesNotMatch(adminJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
 const appJs = fs.readFileSync(path.join(outputDir, 'app.js'), 'utf8');
 assert.doesNotMatch(appJs, /ouyewoagbmtqehbofrje|sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd/);
