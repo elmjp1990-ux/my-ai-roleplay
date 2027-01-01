@@ -13,6 +13,7 @@ const fileBudgets = {
   'admin.html': 10_000,
   'admin.css': 24_000,
   'admin.js': 36_000,
+  'admin-data-tables.js': 10_000,
   'app.js': 700_000,
   'index-shell.css': 51_000,
   'group-chat-list.css': 1_000,
@@ -116,6 +117,7 @@ assert.ok(totalBytes <= 1_520_000, 'Vercel static output exceeds the 1.52 MB dep
 const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
 const adminHtml = fs.readFileSync(path.join(outputDir, 'admin.html'), 'utf8');
 const adminJs = fs.readFileSync(path.join(outputDir, 'admin.js'), 'utf8');
+const adminTablesJs = fs.readFileSync(path.join(outputDir, 'admin-data-tables.js'), 'utf8');
 assert.ok(adminHtml.includes('<link rel="stylesheet" href="./admin.css">'), 'Admin console must load its isolated stylesheet.');
 assert.ok(adminHtml.includes('<script src="./admin.js"></script>'), 'Admin console must load its isolated client script.');
 assert.ok(adminJs.includes('/functions/v1/admin-context'), 'Admin browser must call the authenticated context endpoint.');
@@ -125,9 +127,10 @@ assert.doesNotMatch(adminJs, /service_role|sb_secret_|SUPABASE_SERVICE_ROLE_KEY/
   'The admin browser bundle must not contain privileged Supabase credentials.');
 assert.match(adminJs, /admin\.memberships\.read/, 'Admin console must expose the authorized membership read module.');
 assert.match(adminJs, /automation\.read/, 'Admin console must expose the authorized automation read module.');
-assert.match(adminJs, /admin-data-toolbar/, 'Admin data modules must use the searchable data toolbar.');
-assert.match(adminJs, /admin-pager/, 'Admin data modules must use pagination controls.');
-assert.match(adminJs, /admin-export/, 'Admin data tables must provide CSV export.');
+assert.match(adminTablesJs, /admin-data-toolbar/, 'Admin data modules must use the searchable data toolbar.');
+assert.match(adminTablesJs, /admin-pager/, 'Admin data modules must use pagination controls.');
+assert.match(adminTablesJs, /admin-export/, 'Admin data tables must provide CSV export.');
+assert.match(adminJs, /window\.POYOZZAdminTables/, 'Admin console must consume the extracted table renderer.');
 assert.match(adminJs, /automation-jobs/, 'Automation module must expose the live job queue tab.');
 assert.match(adminJs, /chats\.read/, 'Admin console must expose the privacy-scoped chat diagnostics module.');
 assert.match(adminJs, /chat-sessions/, 'Chat diagnostics must expose session metadata tab.');
@@ -398,6 +401,7 @@ const runtimeJs = [
   fs.readFileSync(path.join(outputDir, 'encounter-scene.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'relationship-status-ui.js'), 'utf8'),
   fs.readFileSync(path.join(outputDir, 'group-opening-presets.js'), 'utf8'),
+  adminTablesJs,
 ];
 const localAssetPatterns = [
   new RegExp('"((?:\\.\\/|\\/)[^"\\s?#]+' + assetExtensions + ')"', 'gi'),
@@ -417,7 +421,7 @@ for (const reference of references) {
   assert.ok(fs.existsSync(resolved) && fs.statSync(resolved).isFile(), 'Local runtime reference is missing from Vercel output: ' + reference);
 }
 
-for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-default-scene.webp', 'memory-capture.js', 'chat-render-lifecycle.js', 'image-compression.js', 'signed-url-manager.js', 'modal-renderer.js', 'core-utils.js', 'city-map-clock.js', 'city-presence.js', 'city-map.js', 'character-editor-cloud.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'custom-tag-picker.js', 'memory-photo-generation.js', 'memory-album.js', 'encounter-scene.js', 'group-opening-presets.js']) {
+for (const required of ['LOGO_WEBICON.webp', 'LOGO_WEBLOGO.webp', 'encounter-default-scene.webp', 'memory-capture.js', 'chat-render-lifecycle.js', 'image-compression.js', 'signed-url-manager.js', 'modal-renderer.js', 'core-utils.js', 'city-map-clock.js', 'city-presence.js', 'city-map.js', 'character-editor-cloud.js', 'followed-authors.js', 'author-profile.js', 'comment-renderer.js', 'custom-tag-picker.js', 'memory-photo-generation.js', 'memory-album.js', 'encounter-scene.js', 'group-opening-presets.js', 'admin-data-tables.js']) {
   assert.ok(references.has('./' + required) || references.has('/' + required) || html.includes(required),
     'Required runtime asset must remain referenced: ' + required);
 }
