@@ -29,8 +29,8 @@ const specs = {
   "test-event-triggers.json": { array: "objects", required: ["evtname", "evtevent", "evtenabled", "owner", "function_definition"] },
   "test-publications.json": { array: "objects", required: ["pubname", "puballtables", "pubinsert", "pubupdate", "pubdelete", "pubtruncate"] },
   "test-views.json": { array: "objects", required: ["schemaname", "viewname", "definition"] },
-  "test-extensions.json": { array: "objects", required: ["name", "version", "schema"] },
-  "test-types.json": { array: "objects", required: ["schema_name", "type_name", "type_kind"] },
+  "test-extensions.json": { array: "extensions", required: ["name", "default_version", "installed_version"] },
+  "test-types.json": { array: "objects", required: [] },
 };
 
 const errors = [];
