@@ -1,0 +1,4265 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only PostgreSQL catalog query; metadata only; no application row contents",
+  "objects": [
+    {
+      "routine_schema": "admin_private",
+      "routine_signature": "admin_private.capture_player_login_session()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "admin_private",
+      "routine_signature": "admin_private.capture_player_login_session()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 32119,
+      "refobjsubid": 0,
+      "referenced_object": "schema admin_private"
+    },
+    {
+      "routine_schema": "admin_private",
+      "routine_signature": "admin_private.has_permission(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 32119,
+      "refobjsubid": 0,
+      "referenced_object": "schema admin_private"
+    },
+    {
+      "routine_schema": "admin_private",
+      "routine_signature": "admin_private.reject_audit_mutation()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "admin_private",
+      "routine_signature": "admin_private.reject_audit_mutation()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 32119,
+      "refobjsubid": 0,
+      "referenced_object": "schema admin_private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.archive_account_characters(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.archive_account_characters(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.can_read_character_asset(text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_account_deletion_reference_cleanup()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_account_deletion_reference_cleanup()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_character_published()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_character_published()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_chat_turn()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_chat_turn()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_encounter_charge()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_encounter_charge()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_encounter_interaction()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_encounter_interaction()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_group_charge()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_group_charge()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_group_turn()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_group_turn()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_memory_photo()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_memory_photo()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_public_comment()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.capture_heartbeat_public_comment()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.character_has_history(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.comment_is_whisper_thread(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.comment_parent_matches(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.comment_reply_allowed(uuid,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.current_user_is_adult()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.enqueue_account_chat_memory_photo_cleanup(uuid,timestamp with time zone,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.enqueue_account_chat_memory_photo_cleanup(uuid,timestamp with time zone,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.guard_memory_photo_generation_against_account_deletion()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.guard_memory_photo_generation_against_account_deletion()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.heartbeat_task_state(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.heartbeat_task_state(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.is_test_account(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.lock_character_asset_path(text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.lock_character_asset_path(text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.preserve_character_first_publication_timestamp()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.preserve_character_first_publication_timestamp()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.prevent_character_story_delete_with_conversations()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.prevent_character_story_delete_with_conversations()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.prevent_reuse_queued_character_asset()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.prevent_reuse_queued_character_asset()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.record_character_private_draft_origin()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.record_character_private_draft_origin()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.record_character_turn_daily_stat()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.record_character_turn_daily_stat()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.record_heartbeat_task_event(uuid,text,text,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.record_heartbeat_task_event(uuid,text,text,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.reject_account_archived_character_entry()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.reject_account_archived_character_entry()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.set_account_deletion_ai_archive_retention()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.set_account_deletion_ai_archive_retention()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.snapshot_account_chat_character_history(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.snapshot_account_chat_character_history(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.snapshot_chat_deletion_character_turn_stats(text,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.snapshot_chat_deletion_character_turn_stats(text,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.sync_heartbeat_character_comment_events()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.sync_heartbeat_character_comment_events()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "private",
+      "routine_signature": "private.user_has_existing_character_session(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 18953,
+      "refobjsubid": 0,
+      "referenced_object": "schema private"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "account_is_active_for_user(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "account_is_active()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "add_test_purchase_to_topup_total()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "add_test_purchase_to_topup_total()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_get_my_context()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_get_my_context()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_has_my_permission(text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_has_my_permission(text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_image_studio_insert_generation(jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_image_studio_insert_generation(jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_image_studio_list()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_image_studio_save_template(text,text,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_image_studio_save_template(text,text,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_site_content_list()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_site_content_save(jsonb,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "admin_site_content_save(jsonb,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "append_chat_group_mock_turn(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "append_chat_group_mock_turn(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "apply_encounter_turn_affinity(uuid,uuid,uuid,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "apply_encounter_turn_affinity(uuid,uuid,uuid,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "apply_group_memory_capacity(uuid,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "apply_group_memory_capacity(uuid,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "apply_story_memory_capacity(uuid,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "apply_story_memory_capacity(uuid,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "apply_story_turn_evaluation(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "apply_story_turn_evaluation(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "archive_account_deletion_data(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "archive_account_deletion_data(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "assert_roleplay_generation_allowed(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "assert_roleplay_generation_allowed(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "begin_ai_character_creation(uuid,uuid,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "begin_ai_character_creation(uuid,uuid,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "begin_memory_photo_generation(uuid,uuid,text,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "begin_memory_photo_generation(uuid,uuid,text,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "calculate_proactive_message_min_interval(integer,text[])",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "calculate_proactive_message_min_interval(integer,text[])",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "can_open_encounter_session(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "can_process_character_illustration_cleanup(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "can_process_character_illustration_cleanup(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "cancel_account_deletion()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "cancel_account_deletion()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "cancel_proactive_message_jobs_for_inactive_session()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "cancel_proactive_message_jobs_for_inactive_session()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "character_can_start_chat(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "character_is_not_soft_deleted(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "character_profile_source_hash_payload(jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "character_profile_source_payload(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "character_profile_source_payload(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_account_deletion_reference_cleanup_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_account_deletion_reference_cleanup_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_account_deletion_work_items(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_account_deletion_work_items(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_character_asset_cleanup_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_character_asset_cleanup_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_character_profile_organization_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_character_profile_organization_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_chat_deletion_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_chat_deletion_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_chat_storage_deletion_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_chat_storage_deletion_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_daily_checkin()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_daily_checkin()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_encounter_evaluation_job(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_encounter_evaluation_job(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_encounter_evaluation_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_encounter_evaluation_jobs(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_encounter_schedule_batch(integer,boolean,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_encounter_schedule_batch(integer,boolean,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_encounter_schedule_repair(uuid,uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_encounter_schedule_repair(uuid,uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_heartbeat_task(text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_heartbeat_task(text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_memory_photo_generation_job()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_memory_photo_generation_job()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_next_encounter_character_profile_job(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_next_encounter_character_profile_job(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_proactive_message_jobs(integer,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "claim_proactive_message_jobs(integer,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "cleanup_character_profile_organization_on_soft_delete()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "cleanup_character_profile_organization_on_soft_delete()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_account_deletion_reference_cleanup_job(uuid,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_account_deletion_reference_cleanup_job(uuid,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_account_deletion_reference_cleanup_job(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_ai_character_creation(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_ai_character_creation(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_character_profile_organization_job(uuid,uuid,bigint,text,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_character_profile_organization_job(uuid,uuid,bigint,text,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_group_chat_turn(uuid,uuid,jsonb,jsonb,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_group_chat_turn(uuid,uuid,jsonb,jsonb,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_memory_photo_generation_job(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_memory_photo_generation_job(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_story_relationship_batch(uuid,uuid,uuid,integer,uuid[],text,integer,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "complete_story_relationship_batch(uuid,uuid,uuid,integer,uuid[],text,integer,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "create_chat_group(text,text,text,jsonb,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "create_chat_group(text,text,text,jsonb,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "create_encounter_session_with_lifecycle(uuid,uuid,uuid,text,jsonb,jsonb,text,timestamp with time zone,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "create_encounter_session_with_lifecycle(uuid,uuid,uuid,text,jsonb,jsonb,text,timestamp with time zone,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "create_story_session_with_relationship(uuid,uuid,uuid,text,jsonb,text,uuid,integer,text,jsonb,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "create_story_session_with_relationship(uuid,uuid,uuid,text,jsonb,text,uuid,integer,text,jsonb,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "create_story_session_with_relationship(uuid,uuid,uuid,text,jsonb,text,uuid,integer,text,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "create_story_session_with_relationship(uuid,uuid,uuid,text,jsonb,text,uuid,integer,text,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "delete_chat_group_with_related_data(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "delete_chat_group_with_related_data(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "delete_chat_session_content(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "delete_chat_session_content(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "encounter_schedule_source_payload(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_chat_group_member_limit()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_chat_group_member_limit()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_chat_memory_photo_expiry()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_chat_memory_photo_expiry()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_music_performance_venue_by_time()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_music_performance_venue_by_time()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_shared_group_scene_mode()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_shared_group_scene_mode()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_trusted_chat_mode()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enforce_trusted_chat_mode()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_character_profile_organization(uuid,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_character_profile_organization(uuid,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_character_profile_organization(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_character_profile_organization(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_due_encounter_evaluations(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_due_encounter_evaluations(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_encounter_schedule_generation_internal(uuid,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_encounter_schedule_generation_internal(uuid,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_encounter_schedule_generation_internal(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_encounter_schedule_generation_internal(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_encounter_schedule_generation_test_batch(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_encounter_schedule_generation_test_batch(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_encounter_schedule_generation(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_encounter_schedule_generation(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_memory_photo_generation(uuid,uuid,text,uuid,uuid[],text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "enqueue_memory_photo_generation(uuid,uuid,text,uuid,uuid[],text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "ensure_wallet_account()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "ensure_wallet_account()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "expire_group_chat_turn(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "expire_group_chat_turn(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "expire_stale_memory_photo_generation_jobs(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "expire_stale_memory_photo_generation_jobs(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "fail_account_deletion_reference_cleanup_job(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "fail_account_deletion_reference_cleanup_job(uuid,uuid,bigint,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "fail_account_deletion_reference_cleanup_job(uuid,uuid,bigint,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "fail_character_profile_organization_job(uuid,uuid,bigint,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "fail_character_profile_organization_job(uuid,uuid,bigint,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "fail_encounter_evaluation_job(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "fail_encounter_evaluation_job(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "fail_encounter_schedule_batch(uuid,uuid,text,boolean,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "fail_encounter_schedule_batch(uuid,uuid,text,boolean,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finalize_account_deletion_leased(uuid,uuid,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finalize_account_deletion_leased(uuid,uuid,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finalize_account_deletion(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finalize_account_deletion(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finalize_proactive_message_job(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finalize_proactive_message_job(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "find_existing_story_chat_session(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finish_character_asset_cleanup_job(uuid,text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finish_character_asset_cleanup_job(uuid,text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finish_memory_photo_generation(uuid,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "finish_memory_photo_generation(uuid,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_account_deletion_status()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_account_deletion_work_items()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_active_character_tags(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_active_character_tags(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_character_ai_profile_for_chat(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_character_ai_profile_for_chat(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_character_comments_safe_page(uuid,integer,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_character_comments_safe(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_character_turn_counts(uuid[])",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_daily_checkin_status()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_daily_checkin_status()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_character_affinity(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_character_affinity(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_character_schedule(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_character_schedules_with_scene(uuid[])",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_character_schedules(uuid[])",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_city_weather_v2()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_city_weather()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_dynamic_scene_usage()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_scene_catalog()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_encounter_scene_registry()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_group_memory_summaries(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_heartbeat_task_progress()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_heartbeat_task_progress()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_latest_settled_encounter_affinity(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_latest_settled_encounter_affinity(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_latest_settled_encounter_session(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_latest_settled_encounter_session(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_memory_photo_generation_job(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_memory_photo_generation_job(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_my_chat_conversation_read_states(text,uuid[])",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_my_chat_conversation_read_states(text,uuid[])",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_my_group_list_previews(uuid[])",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_my_group_list_previews(uuid[])",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_my_image_generation_voucher_balance()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_my_image_generation_voucher_balance()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_my_memory_photo_transaction_chat_names()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_my_private_profile_data()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_my_wallet_transaction_character_names()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_next_encounter_schedule_character_for_author(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_public_character_leaderboard(text,integer,integer,text[],text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_public_character_turn_count(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_relationship_status(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_relationship_status(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_story_chat_sessions_page(boolean,integer,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_story_chat_sessions_page(boolean,integer,integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_story_memory_summaries(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_story_memory_summary(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_story_phone_events(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_story_phone_state(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_story_relationship_state(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_story_relationship_state(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "get_story_world_state(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "grant_image_generation_vouchers(uuid,integer,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "grant_image_generation_vouchers(uuid,integer,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_chat_turn_assistant_insert()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_chat_turn_assistant_insert()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_chat_turn_assistant_update()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_chat_turn_assistant_update()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_pending_account_character_write()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_pending_account_character_write()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_pending_account_chat_session_update()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_pending_account_chat_session_update()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_pending_account_group_activity()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_pending_account_group_activity()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_roleplay_generation_reservation()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "guard_roleplay_generation_reservation()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "handle_new_user()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "handle_new_user()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "initialize_relationship_status(uuid,uuid,text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "initialize_relationship_status(uuid,uuid,text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "is_proactive_message_send_enabled()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "is_roleplay_provider_failure(text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "is_service_role_request()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "is_service_role_request()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "mark_chat_conversation_read(text,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "mark_chat_conversation_read(text,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "mark_chat_deletion_job_failed(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "mark_chat_deletion_job_failed(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "mark_chat_session_read(uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "mark_chat_storage_deletion_job(uuid,boolean,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "mark_chat_storage_deletion_job(uuid,boolean,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "mark_encounter_evaluation_job_completed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "mark_encounter_evaluation_job_completed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "on_encounter_character_private_info_changed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "on_encounter_character_private_info_changed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "on_encounter_character_visibility_changed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "on_encounter_character_visibility_changed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "on_encounter_manual_schedule_changed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "on_encounter_manual_schedule_changed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "on_encounter_schedule_description_changed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "on_encounter_schedule_description_changed()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "persist_encounter_session_end_metadata(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "persist_encounter_session_end_metadata(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "persist_encounter_session_pause_resume_metadata(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "persist_encounter_session_pause_resume_metadata(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prepare_account_deletion_leased(uuid,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prepare_account_deletion_leased(uuid,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prepare_account_deletion(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prepare_account_deletion(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prevent_character_soft_delete_restore()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prevent_character_soft_delete_restore()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prevent_encounter_schedule_raw_output_rewrite()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prevent_encounter_schedule_raw_output_rewrite()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prevent_encounter_schedule_revision_rewrite()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "prevent_encounter_schedule_revision_rewrite()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "proactive_personality_trait_keys(jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "proactive_personality_trait_keys(jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "publish_encounter_scene_metadata(jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "publish_encounter_scene_metadata(jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "publish_encounter_schedule_batch(uuid,uuid,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "publish_encounter_schedule_batch(uuid,uuid,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "purge_chat_deletion_job(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "purge_chat_deletion_job(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "purge_expired_account_deletion_ai_generation_content(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "purge_expired_account_deletion_ai_generation_content(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "purge_expired_ai_generation_diagnostics()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "purge_expired_ai_generation_diagnostics()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "purge_expired_ai_generation_raw_records()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "purge_expired_ai_generation_raw_records()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "queue_proactive_message_job(uuid,text,text,text,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "queue_proactive_message_job(uuid,text,text,text,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "queue_story_turn_evaluation(uuid,uuid,uuid,uuid,uuid,uuid,integer,text,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "queue_story_turn_evaluation(uuid,uuid,uuid,uuid,uuid,uuid,integer,text,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_account_deletion_failure_leased(uuid,uuid,uuid,bigint,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_account_deletion_failure_leased(uuid,uuid,uuid,bigint,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_account_deletion_failure(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_account_deletion_failure(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_encounter_interaction(uuid,uuid,integer,text,text,jsonb,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_encounter_interaction(uuid,uuid,integer,text,text,jsonb,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_encounter_session_turn_evidence(uuid,uuid,uuid,uuid,uuid,uuid,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_encounter_session_turn_evidence(uuid,uuid,uuid,uuid,uuid,uuid,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_encounter_turn_interaction(uuid,uuid,uuid,integer,text,text,jsonb,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_encounter_turn_interaction(uuid,uuid,uuid,integer,text,text,jsonb,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_heartbeat_daily_share(text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_heartbeat_daily_share(text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_memory_photo_generation_attempt(uuid,smallint,jsonb,boolean,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_memory_photo_generation_attempt(uuid,smallint,jsonb,boolean,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_relationship_event(uuid,uuid,text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_relationship_event(uuid,uuid,text,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_roleplay_generation_failure_once(uuid,text,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_roleplay_generation_failure_once(uuid,text,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_roleplay_generation_failure(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "record_roleplay_generation_failure(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "refund_ai_character_creation(uuid,uuid,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "refund_ai_character_creation(uuid,uuid,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "refund_chat_turn(uuid,uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "refund_chat_turn(uuid,uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "refund_group_chat_turn(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "refund_group_chat_turn(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "refund_memory_photo_generation(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "refund_memory_photo_generation(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "renew_account_deletion_lease(uuid,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "renew_account_deletion_lease(uuid,uuid,bigint)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "replace_character_schedules_from_editor(uuid,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "replace_character_schedules_from_editor(uuid,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "request_account_deletion()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "request_account_deletion()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "reserve_chat_turn(uuid,uuid,uuid,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "reserve_chat_turn(uuid,uuid,uuid,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "reserve_encounter_chat_turn(uuid,uuid,uuid,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "reserve_encounter_chat_turn(uuid,uuid,uuid,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "reserve_group_chat_turn(uuid,uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "reserve_group_chat_turn(uuid,uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_encounter_character_schedule_internal(uuid,uuid,text,timestamp with time zone,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_encounter_character_schedule_internal(uuid,uuid,text,timestamp with time zone,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_encounter_character_schedule_with_scene(uuid,uuid,text,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_encounter_character_schedule(uuid,uuid,text,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_encounter_character_schedule(uuid,uuid,text,timestamp with time zone)",
+      "deptype": "n",
+      "referenced_catalog": "pg_proc",
+      "refobjid": 16542,
+      "refobjsubid": 0,
+      "referenced_object": "function auth.uid()"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_encounter_scene_location_key(text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_encounter_special_event_key(date)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_proactive_calendar_event_for_user(uuid,date)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_proactive_calendar_event_for_user(uuid,date)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_proactive_calendar_event(date,date)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "resolve_proactive_calendar_event(date,date)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "review_encounter_schedule_worldview(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "review_encounter_schedule_worldview(uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "run_group_chat_turn_watchdog(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "run_group_chat_turn_watchdog(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "save_character_schedules(uuid,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "save_character_schedules(uuid,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "save_chat_message_version()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "save_chat_message_version()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "save_my_profile(text,text,text,text,date,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "save_my_profile(text,text,text,text,date,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "scan_and_queue_proactive_calendar_jobs(integer,date)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "scan_and_queue_proactive_calendar_jobs(integer,date)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_character_profile_organization_worker(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_character_profile_organization_worker(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_encounter_evaluation_worker(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_encounter_evaluation_worker(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_encounter_schedule_organizer(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_encounter_taiwan_calendar_sync(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_encounter_weather_hourly_update(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_encounter_weather_weekly_sync(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_encounter_worker(text,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_encounter_worker(text,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_proactive_message_worker(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "schedule_proactive_message_worker(boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "seed_encounter_affinity_from_shared_story()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "seed_encounter_affinity_from_shared_story()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "set_encounter_session_lifecycle_state(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "set_encounter_session_lifecycle_state(uuid,uuid,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "set_group_memory_summary_important(uuid,integer,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "set_group_memory_summary_important(uuid,integer,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "set_story_memory_summary_important(uuid,integer,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "set_story_memory_summary_important(uuid,integer,boolean)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "settle_chat_turn(uuid,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "settle_chat_turn(uuid,uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "settle_encounter_session(uuid,integer,text,jsonb,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "settle_encounter_session(uuid,integer,text,jsonb,jsonb)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "site_content_feed(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "site_content_mark_read(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "site_content_mark_read(uuid,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "soft_delete_character(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "soft_delete_character(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "soft_delete_chat_memory_photo(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "soft_delete_chat_memory_photo(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "story_relationship_stage_for_affinity(integer)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "sync_author_follower_count()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "sync_author_follower_count()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "sync_character_chat_snapshot(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "sync_character_chat_snapshot(uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "sync_shared_affinity_from_story()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "sync_shared_affinity_from_story()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "sync_shared_affinity_to_story()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "sync_shared_affinity_to_story()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "test_purchase_diamond_package(text,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "test_purchase_diamond_package(text,uuid)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "track_group_roleplay_generation_outcome()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "track_group_roleplay_generation_outcome()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "track_single_roleplay_generation_outcome()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "track_single_roleplay_generation_outcome()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "update_group_memory_summary(uuid,integer,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "update_group_memory_summary(uuid,integer,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "update_story_memory_summary(uuid,integer,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "update_story_memory_summary(uuid,integer,text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_affinity_session_link()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_affinity_session_link()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_chat_group_background_photo()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_chat_group_background_photo()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_encounter_evaluation_job_link()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_encounter_evaluation_job_link()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_encounter_turn_evidence()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_encounter_turn_evidence()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_relationship_event_session()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_relationship_event_session()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_story_relationship_batch_sources()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_story_relationship_batch_sources()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_story_relationship_origin()",
+      "deptype": "n",
+      "referenced_catalog": "pg_language",
+      "refobjid": 13619,
+      "refobjsubid": 0,
+      "referenced_object": "language plpgsql"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "validate_story_relationship_origin()",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    },
+    {
+      "routine_schema": "public",
+      "routine_signature": "verify_encounter_weather_cron_key(text)",
+      "deptype": "n",
+      "referenced_catalog": "pg_namespace",
+      "refobjid": 2200,
+      "refobjsubid": 0,
+      "referenced_object": "schema public"
+    }
+  ]
+}
