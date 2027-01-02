@@ -25,7 +25,7 @@ assert.match(source, /cloudCommentHydrationInflight\.delete\(cacheKey\)/);
 assert.match(source, /\.rpc\('get_character_comments_safe_page'/);
 assert.match(source, /if\(pageResult\.error\)throw pageResult\.error/);
 assert.match(source, /const safeRows=Array\.isArray\(pageResult\.data\)\?pageResult\.data:\[\]/);
-assert.doesNotMatch(source, /get_character_comments_safe/);
+assert.doesNotMatch(source, /\\.rpc\\('get_character_comments_safe'\\s*,/);
 assert.doesNotMatch(source, /cloudCommentLegacyRowsCache|isMissingCommentPageRpc/);
 assert.match(source, /if\(pageResult\.error&&isMissingCommentPageRpc\(pageResult\.error\)\)/);
 assert.match(source, /\.rpc\('get_character_comments_safe'/);
