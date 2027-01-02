@@ -8,6 +8,10 @@ test("summarizes table security and flags direct client grants without captured 
       { table_schema: "public", table_name: "characters", grantee: "authenticated", privilege_type: "SELECT", is_grantable: "NO" },
       { table_schema: "public", table_name: "unsafe_table", grantee: "anon", privilege_type: "SELECT", is_grantable: "NO" },
     ],
+    columnGrants: [
+      { table_schema: "public", table_name: "profiles", column_name: "id", grantee: "anon", privilege_type: "SELECT", is_grantable: "NO" },
+      { table_schema: "public", table_name: "profiles", column_name: "email", grantee: "anon", privilege_type: "SELECT", is_grantable: "NO" },
+    ],
     routineGrants: [],
     schemaAcl: [],
     defaultAcl: [],
@@ -23,6 +27,8 @@ test("summarizes table security and flags direct client grants without captured 
   assert.equal(report.direct_client_grant_review[0].table, "public.unsafe_table");
   assert.equal(report.platform_boundary_grant_review.length, 0);
   assert.equal(report.tables[0].policy_count, 1);
+  assert.equal(report.counts.column_grants, 2);
+  assert.deepEqual(report.summaries.public_profiles_base_table_columns_by_grantee.anon, ["email", "id"]);
   assert.equal(report.replayable, false);
 });
 
@@ -107,4 +113,24 @@ test("includes PUBLIC EXECUTE grants in SECURITY DEFINER review", () => {
   });
   assert.equal(report.security_definer_execute_review.length, 1);
   assert.equal(report.security_definer_execute_review[0].exposure_scope, "all database roles with schema USAGE");
+});
+
+test("preserves exact client column grants on the public profiles base table", () => {
+  const report = buildSecurityInventory({
+    tableGrants: [],
+    columnGrants: [
+      { table_schema: "public", table_name: "profiles", column_name: "id", grantee: "anon", privilege_type: "SELECT", is_grantable: "NO" },
+      { table_schema: "public", table_name: "profiles", column_name: "handle", grantee: "anon", privilege_type: "SELECT", is_grantable: "NO" },
+      { table_schema: "public", table_name: "profiles", column_name: "email", grantee: "authenticated", privilege_type: "SELECT", is_grantable: "NO" },
+    ],
+    routineGrants: [],
+    schemaAcl: [],
+    defaultAcl: [],
+    tableSecurity: [],
+    policies: [],
+    functions: [],
+  });
+  assert.deepEqual(report.summaries.public_profiles_base_table_columns_by_grantee.anon, ["handle", "id"]);
+  assert.deepEqual(report.summaries.public_profiles_base_table_columns_by_grantee.authenticated, ["email"]);
+  assert.equal(report.public_profiles_base_table_column_grants.length, 3);
 });
