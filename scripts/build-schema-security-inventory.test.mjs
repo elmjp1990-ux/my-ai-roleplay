@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildSecurityInventory } from "./build-schema-security-inventory.mjs";
+
+test("summarizes table security and flags direct client grants without captured policies", () => {
+  const report = buildSecurityInventory({
+    tableGrants: [
+      { table_schema: "public", table_name: "characters", grantee: "authenticated", privilege_type: "SELECT", is_grantable: "NO" },
+      { table_schema: "public", table_name: "unsafe_table", grantee: "anon", privilege_type: "SELECT", is_grantable: "NO" },
+    ],
+    routineGrants: [],
+    schemaAcl: [],
+    defaultAcl: [],
+    tableSecurity: [
+      { schema_name: "public", table_name: "characters", rls_enabled: true, force_rls: false },
+      { schema_name: "public", table_name: "unsafe_table", rls_enabled: false, force_rls: false },
+    ],
+    policies: [{ schemaname: "public", tablename: "characters" }],
+    functions: [],
+  });
+  assert.equal(report.counts.tables, 2);
+  assert.equal(report.direct_client_grant_review.length, 1);
+  assert.equal(report.direct_client_grant_review[0].table, "public.unsafe_table");
+  assert.equal(report.tables[0].policy_count, 1);
+  assert.equal(report.replayable, false);
+});
+
+test("flags client EXECUTE grants when a matching SECURITY DEFINER routine exists", () => {
+  const report = buildSecurityInventory({
+    tableGrants: [],
+    routineGrants: [
+      { routine_schema: "public", routine_name: "dangerous_rpc", grantee: "authenticated", privilege_type: "EXECUTE", is_grantable: "NO" },
+      { routine_schema: "public", routine_name: "safe_rpc", grantee: "anon", privilege_type: "EXECUTE", is_grantable: "NO" },
+    ],
+    schemaAcl: [{ schema_name: "public", grantee: "authenticated", privilege_type: "USAGE", is_grantable: false }],
+    defaultAcl: [{ schema_name: "public", defaclobjtype: "f", acl: "{authenticated=X/postgres}" }],
+    tableSecurity: [],
+    policies: [],
+    functions: [
+      { schema_name: "public", proname: "dangerous_rpc", signature: "dangerous_rpc()", definition: "CREATE FUNCTION dangerous_rpc() SECURITY DEFINER" },
+      { schema_name: "public", proname: "safe_rpc", signature: "safe_rpc()", definition: "CREATE FUNCTION safe_rpc() SECURITY INVOKER" },
+    ],
+  });
+  assert.equal(report.security_definer_execute_review.length, 1);
+  assert.equal(report.security_definer_execute_review[0].routine, "public.dangerous_rpc");
+  assert.equal(report.schema_grants.length, 1);
+  assert.equal(report.default_acl[0].object_type, "functions");
+});
+
+test("keeps overloaded routine grants explicitly ambiguous", () => {
+  const report = buildSecurityInventory({
+    tableGrants: [],
+    routineGrants: [{ routine_schema: "public", routine_name: "lookup", grantee: "authenticated", privilege_type: "EXECUTE", is_grantable: "NO" }],
+    schemaAcl: [],
+    defaultAcl: [],
+    tableSecurity: [],
+    policies: [],
+    functions: [
+      { schema_name: "public", proname: "lookup", signature: "lookup(uuid)", definition: "CREATE FUNCTION lookup(uuid) SECURITY INVOKER" },
+      { schema_name: "public", proname: "lookup", signature: "lookup(text)", definition: "CREATE FUNCTION lookup(text) SECURITY INVOKER" },
+    ],
+  });
+  assert.equal(report.routine_grants[0].candidate_count, 2);
+  assert.match(report.routine_grants[0].resolution_note, /overload-specific/);
+});
