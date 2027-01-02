@@ -24,11 +24,12 @@ export function normalizeCatalog(input) {
       poyozz_owned: [],
       storage_platform_boundary: [],
       supabase_managed: [],
+      global_or_schema_independent: [],
       other_or_unclassified: [],
     };
     for (const record of records) {
       const schema = schemaOf(record);
-      const owner = classify(schema);
+      const owner = schema === null && GLOBAL_KINDS.has(kind) ? "global_or_schema_independent" : classify(schema);
       collections[kind][owner].push({ ...record, _classification: owner, _schema: schema });
       if (owner === "other_or_unclassified") unclassified.push({ kind, schema, identity: record.signature ?? record.name ?? record.tablename ?? record.table_name ?? null });
     }
