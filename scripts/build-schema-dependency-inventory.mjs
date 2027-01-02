@@ -28,6 +28,9 @@ export function buildDependencyInventory(model) {
 
   for (const c of model.collections.constraints.poyozz_owned ?? []) {
     const source = tableId(c.schema_name, c.table_name);
+    const constraint = `constraint:${c.schema_name}.${c.table_name}.${c.conname}`;
+    nodes.push({ id: constraint, kind: "constraint", classification: "poyozz_owned", constraint_type: c.contype });
+    edges.push({ from: constraint, depends_on: source, relation: "constraint_on_table", confidence: "catalog_metadata" });
     if (c.contype !== "f") continue;
     const match = c.definition.match(/REFERENCES\s+(?:(\w+)\.)?(\w+)\s*\(/i);
     if (!match) continue;
@@ -50,22 +53,27 @@ export function buildDependencyInventory(model) {
     const targetTable = candidates[0];
     const [schema] = targetTable.name.split(".");
     const target = tableId(schema, name);
-    edges.push({ from: source, depends_on: target, relation: "foreign_key", confidence: match[1] ? "catalog_definition" : "unique_catalog_name_match" });
+    edges.push({ from: constraint, depends_on: target, relation: "foreign_key", confidence: match[1] ? "catalog_definition" : "unique_catalog_name_match" });
     if (targetTable.classification !== "poyozz_owned" && !nodes.some(n => n.id === target)) {
       nodes.push({ id: target, kind: "table", classification: targetTable.classification });
     }
   }
 
   for (const idx of model.collections.indexes.poyozz_owned ?? []) {
-    edges.push({ from: `index:${idx.schemaname}.${idx.indexname}`, depends_on: tableId(idx.schemaname, idx.tablename), relation: "index_on_table", confidence: "catalog_metadata" });
+    const id = `index:${idx.schemaname}.${idx.indexname}`;
+    nodes.push({ id, kind: "index", classification: "poyozz_owned" });
+    edges.push({ from: id, depends_on: tableId(idx.schemaname, idx.tablename), relation: "index_on_table", confidence: "catalog_metadata" });
   }
   for (const trigger of model.collections.triggers.poyozz_owned ?? []) {
     const source = tableId(trigger.schema_name, trigger.table_name);
+    const id = `trigger:${trigger.schema_name}.${trigger.table_name}.${trigger.tgname}`;
+    nodes.push({ id, kind: "trigger", classification: "poyozz_owned" });
+    edges.push({ from: id, depends_on: source, relation: "trigger_on_table", confidence: "catalog_metadata" });
     const matchedFunction = functionByKey.get(`${trigger.function_schema}.${trigger.function_name}`);
     const target = matchedFunction
       ? functionId(matchedFunction.schema_name, matchedFunction.proname, matchedFunction.signature)
       : `function:${trigger.function_schema}.${trigger.function_name}()`;
-    edges.push({ from: source, depends_on: target, relation: "trigger_calls_function", confidence: "catalog_metadata" });
+    edges.push({ from: id, depends_on: target, relation: "trigger_calls_function", confidence: "catalog_metadata" });
     if (matchedFunction && matchedFunction.classification !== "poyozz_owned") {
       if (!nodes.some(n => n.id === target)) nodes.push({ id: target, kind: "function", classification: matchedFunction.classification });
     } else if (!matchedFunction) {
@@ -73,7 +81,9 @@ export function buildDependencyInventory(model) {
     }
   }
   for (const policy of model.collections.policies.poyozz_owned ?? []) {
-    edges.push({ from: `policy:${policy.schemaname}.${policy.tablename}.${policy.policyname}`, depends_on: tableId(policy.schemaname, policy.tablename), relation: "policy_on_table", confidence: "catalog_metadata" });
+    const id = `policy:${policy.schemaname}.${policy.tablename}.${policy.policyname}`;
+    nodes.push({ id, kind: "policy", classification: "poyozz_owned" });
+    edges.push({ from: id, depends_on: tableId(policy.schemaname, policy.tablename), relation: "policy_on_table", confidence: "catalog_metadata" });
   }
   for (const view of model.collections.views.poyozz_owned ?? []) {
     const id = `view:${view.schemaname}.${view.viewname}`;
