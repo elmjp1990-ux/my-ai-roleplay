@@ -1,0 +1,1192 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only PostgreSQL catalog query; metadata only; no application row contents",
+  "objects": [
+    {
+      "schema_name": "admin_private",
+      "object_name": "audit_logs",
+      "object_kind": "r",
+      "subobject_id": 2,
+      "subobject_name": "actor_user_id",
+      "comment": "Immutable actor UUID snapshot; intentionally not FK-linked so Auth deletion cannot rewrite audit history."
+    },
+    {
+      "schema_name": "private",
+      "object_name": "account_classifications",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Server-managed account classification for excluding test accounts from operational analytics."
+    },
+    {
+      "schema_name": "private",
+      "object_name": "guard_memory_photo_generation_against_account_deletion",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "private.guard_memory_photo_generation_against_account_deletion()",
+      "comment": "Takes the account-deletion owner advisory transaction lock and rejects new memory-photo charges after a deletion request exists."
+    },
+    {
+      "schema_name": "private",
+      "object_name": "heartbeat_task_claims",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Idempotency ledger for Heartbeat Journey rewards; wallet credit and claim insert commit atomically."
+    },
+    {
+      "schema_name": "private",
+      "object_name": "heartbeat_task_events",
+      "object_kind": "r",
+      "subobject_id": 8,
+      "subobject_name": "share_platform",
+      "comment": "Social platform explicitly selected from the public character page for a daily share task."
+    },
+    {
+      "schema_name": "private",
+      "object_name": "heartbeat_task_events",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Append-only, database-verified source events for Heartbeat Journey task progress."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "account_deletion_archive_items",
+      "object_kind": "r",
+      "subobject_id": 7,
+      "subobject_name": "retention_until",
+      "comment": "For ai_generation_records, deadline to redact original content and account/chat linkage; other archive categories retain their separately reviewed policy."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "account_deletion_reference_cleanup_jobs",
+      "object_kind": "r",
+      "subobject_id": 13,
+      "subobject_name": "lease_token",
+      "comment": "Per-claim unguessable fencing credential; rotated on every claim/reclaim."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "account_deletion_reference_cleanup_jobs",
+      "object_kind": "r",
+      "subobject_id": 14,
+      "subobject_name": "lease_generation",
+      "comment": "Monotonic per-job generation; stale workers cannot acknowledge a newer lease."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "account_deletion_reference_cleanup_jobs",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Durable R2 temporary-reference cleanup queue captured before auth.users cascades generation jobs; deliberately has no Auth FK."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "account_deletion_work_leases",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Durable service-only account deletion worker lease. Intentionally has no Auth/request FK so recovery survives profile/Auth cascades."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "admin_get_my_context",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "admin_get_my_context()",
+      "comment": "Returns only the caller own active admin role and permission keys; identity is derived from auth.uid()."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "admin_has_my_permission",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "admin_has_my_permission(text)",
+      "comment": "Checks a permission for auth.uid() only; never accepts a caller-supplied user id."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "ai_generation_cost_ledger",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Unified provider-request cost telemetry. One row per actual AI call; null cost means unknown, never assumed zero."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "ai_generation_diagnostics",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Service-role-only short-lived audit of raw AI outputs and validation outcomes. Expires after 14 days; never stores prompts or player transcripts."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "ai_generation_raw_records",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Restricted AI raw prompt/output archive with 14-day expiry. Never mix raw text with cost ledger."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "ai_model_usage",
+      "object_kind": "r",
+      "subobject_id": 22,
+      "subobject_name": "story_timeline",
+      "comment": "Private cumulative story timeline for AI prompt continuity; never expose through player-facing summary RPCs."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "ai_model_usage",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Service-role-only usage ledger for POYOZZ chat generations and five-turn Story memory summaries. Stores token counts, provider cost and summary text, never prompts or raw conversation transcripts."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "calculate_proactive_message_min_interval",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "calculate_proactive_message_min_interval(integer,text[])",
+      "comment": "Returns bounded proactive minimum cooldown from configurable affinity bands and normalized personality traits. Does not bypass unread/read-without-reply/archive gates or send messages."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "can_open_encounter_session",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "can_open_encounter_session(uuid)",
+      "comment": "Checks whether the JWT caller may open Encounter mode with a public, approved, rights-confirmed, non-deleted character; latest_eligible is only a promotion window, and NSFW characters require adult verification."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "can_process_character_illustration_cleanup",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "can_process_character_illustration_cleanup(uuid,uuid,text)",
+      "comment": "Caller-bound, fail-closed authorization gate for queued character illustration Storage cleanup."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "cancel_proactive_message_jobs_for_inactive_session",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "cancel_proactive_message_jobs_for_inactive_session()",
+      "comment": "Lifecycle trigger cancels queued, claimed, generated, and failed proactive jobs when a Story session is archived, hidden, deleted, or inactive."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_illustrations",
+      "object_kind": "r",
+      "subobject_id": 4,
+      "subobject_name": "storage_path",
+      "comment": "Private Storage object path: {author_id}/{character_id}/{uuid}.{jpg|jpeg|png|webp}. Never store a public URL."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_illustrations",
+      "object_kind": "r",
+      "subobject_id": 5,
+      "subobject_name": "asset_type",
+      "comment": "primary = one main portrait; gallery = up to five additional illustrations/expression images."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_illustrations",
+      "object_kind": "r",
+      "subobject_id": 6,
+      "subobject_name": "sort_order",
+      "comment": "Primary portrait uses 0; gallery images use unique positions 1..5."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_illustrations",
+      "object_kind": "r",
+      "subobject_id": 9,
+      "subobject_name": "display_name",
+      "comment": "Creator-provided label for a primary or gallery illustration."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_illustrations",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Creator-managed character portrait and gallery image metadata. Image bytes live in private Storage bucket character-illustrations; private character instructions remain in character_private_info."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_profile_organization_usage",
+      "object_kind": "r",
+      "subobject_id": 16,
+      "subobject_name": "duration_ms",
+      "comment": "Provider request-to-validated-response duration in milliseconds; metadata only."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_profile_organization_usage",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Service-role-only token/cost ledger for character Profile organization. Stores usage metadata only, never source text or prompts."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_schedule_descriptions",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Author-only natural-language schedule descriptions. Raw text is never exposed to public city schedule resolvers."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_schedules",
+      "object_kind": "r",
+      "subobject_id": 15,
+      "subobject_name": "variant_weight",
+      "comment": "For AI hourly rows, this is the independent probability weight of this option within the same character/day type/time block; each block must total 100. Legacy primary/alternative rows retain their original day-level meaning until regenerated."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_schedules",
+      "object_kind": "r",
+      "subobject_id": 17,
+      "subobject_name": "encounter_greeting",
+      "comment": "Legacy generated greeting; new Encounter turns generate their opening response dynamically and leave this column NULL."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_schedules",
+      "object_kind": "r",
+      "subobject_id": 21,
+      "subobject_name": "rain_fallback_greeting",
+      "comment": "Legacy rain fallback greeting; new schedule generations store only the rain fallback location and activity."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_schedules",
+      "object_kind": "r",
+      "subobject_id": 24,
+      "subobject_name": "location_description",
+      "comment": "Original natural-language place intent. System resolves it to a map scene; unmatched intent is retained for later rematching."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_schedules",
+      "object_kind": "r",
+      "subobject_id": 25,
+      "subobject_name": "scene_description",
+      "comment": "AI-generated character-specific description of the scene after arrival; independent from activity and encounter greeting."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_schedules",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Creator-managed schedule for Encounter mode. Intentionally author-only until a public resolver can enforce all character visibility and age-gate rules."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "character_turn_daily_stats",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Daily aggregate of completed character replies in Asia/Taipei dates. Contains no user IDs or transcript content and is retained when chats are deleted."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "characters",
+      "object_kind": "r",
+      "subobject_id": 6,
+      "subobject_name": "age",
+      "comment": "Creator-provided descriptive character age text; adult account eligibility is enforced using profiles.birthdate."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "characters",
+      "object_kind": "r",
+      "subobject_id": 23,
+      "subobject_name": "is_nsfw",
+      "comment": "Creator-declared adult/sensitive classification; public SELECT is gated by profile birthdate via RLS."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "characters",
+      "object_kind": "r",
+      "subobject_id": 24,
+      "subobject_name": "avatar_video_path",
+      "comment": "Path to a private Storage video. Public signed URL access is limited by Storage RLS and character visibility/age policy."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "characters",
+      "object_kind": "r",
+      "subobject_id": 25,
+      "subobject_name": "personality_profile",
+      "comment": "Legacy compatibility column. SELECT is revoked from PUBLIC, anon, and authenticated; authoritative author-only data lives in character_private_info."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "characters",
+      "object_kind": "r",
+      "subobject_id": 26,
+      "subobject_name": "worldview_tags",
+      "comment": "Author-selected worldview categories: modern, ancient, fantasy. Empty array means legacy inference."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "characters",
+      "object_kind": "r",
+      "subobject_id": 27,
+      "subobject_name": "creator_display_name",
+      "comment": "Plain-text historical creator attribution; not a profile link."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "characters",
+      "object_kind": "r",
+      "subobject_id": 28,
+      "subobject_name": "account_archived_at",
+      "comment": "Set when the creator account is deleted; blocks all new sessions while preserving existing sessions."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "characters",
+      "object_kind": "r",
+      "subobject_id": 29,
+      "subobject_name": "account_is_archived",
+      "comment": "Boolean public-safe projection of account_archived_at; exposes no timestamp."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_deletion_character_history",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Minimal immutable character-use tombstones retained after chat purge; stores no player ID or transcript content and has no FK to parents or characters."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_deletion_character_turn_stats",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Minimal per-character aggregate counts retained after chat deletion; contains no transcript or message content. Service access is through postgres-owned SECURITY DEFINER functions only."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_deletion_jobs",
+      "object_kind": "r",
+      "subobject_id": 3,
+      "subobject_name": "resource_id",
+      "comment": "Immutable chat session/group ID snapshot; intentionally has no FK to the chat parent."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_deletion_jobs",
+      "object_kind": "r",
+      "subobject_id": 4,
+      "subobject_name": "owner_id",
+      "comment": "Immutable owner ID snapshot; intentionally has no FK to profiles/auth.users."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_deletion_jobs",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Service-role-only durable lifecycle queue for 30-day single/group chat retention. No FK to chat/user parents by design."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_group_memory_photos",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Private memory photos belonging only to their own group; never sourced from individual chats."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_group_memory_summaries",
+      "object_kind": "r",
+      "subobject_id": 21,
+      "subobject_name": "story_timeline",
+      "comment": "Private cumulative group story timeline for AI prompt continuity; never expose through player-facing summary RPCs."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_group_turns",
+      "object_kind": "r",
+      "subobject_id": 11,
+      "subobject_name": "suggested_replies",
+      "comment": "Latest AI-generated player reply suggestions for this completed group turn; rendered by the shared single/group chat suggestion UI."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_groups",
+      "object_kind": "r",
+      "subobject_id": 13,
+      "subobject_name": "background_mode",
+      "comment": "Group background: avatar carousel, no background, or a group-owned active unified memory photo."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_groups",
+      "object_kind": "r",
+      "subobject_id": 14,
+      "subobject_name": "background_memory_photo_id",
+      "comment": "References chat_memory_photos.id; trigger enforces same-group ownership and active retention status."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_groups",
+      "object_kind": "r",
+      "subobject_id": 15,
+      "subobject_name": "deleted_at",
+      "comment": "Lifecycle soft-delete timestamp. Distinct from archived_at; ordinary access and writes must stop immediately when set."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_groups",
+      "object_kind": "r",
+      "subobject_id": 16,
+      "subobject_name": "story_time",
+      "comment": "In-world Story clock updated by the group director AI; never sourced from device or server wall time."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_groups",
+      "object_kind": "r",
+      "subobject_id": 17,
+      "subobject_name": "story_location",
+      "comment": "In-world Story location shared by all character phones in this group."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_memory_photos",
+      "object_kind": "r",
+      "subobject_id": 14,
+      "subobject_name": "generation_model",
+      "comment": "Image model slug used to create this private memory photo; no prompt or transcript is stored here."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_memory_photos",
+      "object_kind": "r",
+      "subobject_id": 15,
+      "subobject_name": "generation_cost_usd",
+      "comment": "Provider-reported generation cost in USD when supplied by the image API."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_messages",
+      "object_kind": "r",
+      "subobject_id": 9,
+      "subobject_name": "message_source",
+      "comment": "Distinguishes ordinary turn replies from system-initiated proactive character messages for unread caps and lifecycle policy."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_sessions",
+      "object_kind": "r",
+      "subobject_id": 11,
+      "subobject_name": "chat_mode",
+      "comment": "Trusted server-assigned mode. Existing sessions default to story; clients must never be allowed to upgrade a session to encounter mode."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_storage_deletion_jobs",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Service-role-only retry queue for chat-memory Storage objects. Bucket allowlist excludes all character assets."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_turn_charges_user_message_id_uidx",
+      "object_kind": "i",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Prevents replaying one persisted player message under a new turn ID to charge the wallet twice."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_turn_events",
+      "object_kind": "r",
+      "subobject_id": 11,
+      "subobject_name": "http_status",
+      "comment": "HTTP status returned by the AI Gateway; populated for provider response diagnostics only."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "chat_turn_events",
+      "object_kind": "r",
+      "subobject_id": 12,
+      "subobject_name": "gateway_request_id",
+      "comment": "Sanitized AI Gateway request/generation identifier; never contains request or prompt content."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "claim_encounter_evaluation_job",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "claim_encounter_evaluation_job(uuid)",
+      "comment": "Claims only the specified due Encounter evaluation job, preserving retry limits and avoiding unrelated queue backlog."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "claim_encounter_evaluation_jobs",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "claim_encounter_evaluation_jobs(integer)",
+      "comment": "Claims due Encounter jobs only when no in-flight charges or settled-but-unrecorded turn evidence remain."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "claim_encounter_schedule_batch",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "claim_encounter_schedule_batch(integer,boolean,uuid)",
+      "comment": "Claims schedule jobs. Manual claims are strictly scoped to p_actor_user_id in both preflight counts and candidate selection."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "claim_next_encounter_character_profile_job",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "claim_next_encounter_character_profile_job(uuid)",
+      "comment": "Manual two-step Encounter flow: claim the next pending schedule character Profile for one authenticated author only. No cross-author queue claim and no automatic retry of terminal failures."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "claim_proactive_message_jobs",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "claim_proactive_message_jobs(integer,integer)",
+      "comment": "Service-role-only atomic SKIP LOCKED worker lease. Stale claims are reclaimable; no message send or AI call occurs here."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "complete_account_deletion_reference_cleanup_job",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "complete_account_deletion_reference_cleanup_job(uuid)",
+      "comment": "Deprecated fail-closed compatibility overload. Use the lease-token and generation overload."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "content_restriction_terms",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Configurable terms used only to prompt creator NSFW review. Admin mutation requires auth.jwt app_metadata role=admin."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "create_encounter_session_with_lifecycle",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "create_encounter_session_with_lifecycle(uuid,uuid,uuid,text,jsonb,jsonb,text,timestamp with time zone,timestamp with time zone)",
+      "comment": "Creates an Encounter session with current affinity and relationship stage; the first AI response is generated dynamically after the player sends a greeting or chooses blank discovery."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "daily_checkin_settings",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Server-controlled daily check-in settings. Adjust reward_silver here; no client write access."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "daily_checkins",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Authoritative daily check-in history, one successful claim per user per Asia/Taipei calendar date."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_character_greeting_history",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Service-only per-player/per-character last greeting hash. Used to avoid repeating the immediately previous Encounter opening across sessions."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_character_greeting_pools",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Private trusted-generated opening greeting pools per character and relationship stage. Player-specific selection is persisted in the created Encounter session."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_character_state",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Authoritative per-player/per-character Encounter affinity. Client roles may read own rows only; writes are reserved for trusted backend functions."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_city_weather",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Shared Taipei current-hour weather state selected from weekly forecast cache by hourly :55 worker."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_city_weather_forecast_hourly",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Shared Taipei hourly forecast cache, synced once weekly; only weather state, temperature and precipitation probability are retained."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_diary",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Private Encounter event summaries scoped to one user and one character. Direct client writes are disabled; trusted backend owns diary creation."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_scene_registry",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Server-owned allowlist for city-map scene markers. V1 exposes the shared shopping-street scene only after at least two eligible public characters use it; AI never supplies coordinates."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_schedule_batch_runs",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Service-role-only batch ledger. Automatic runs require at least 10 pending jobs or an oldest pending job aged 24 hours; a global six-hour cooldown starts at the previous successful batch completion. No daily execution cap."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_schedule_generation_jobs",
+      "object_kind": "r",
+      "subobject_id": 16,
+      "subobject_name": "worldview_review_decision",
+      "comment": "Author-reviewed override for an otherwise unknown worldview. A modern_map_compatible decision queues a later worker run; not-applicable completes review without modifying existing schedules or greeting pools."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_schedule_generation_jobs",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Service-role-only unique-per-character queue. Eligible pending jobs accumulate during cooldown. The oldest pending job triggers at 24 hours; at least 10 pending jobs trigger sooner, subject to the global six-hour cooldown."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_schedule_generation_output_revisions",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Append-only human correction drafts and submissions for Encounter schedule AI outputs; corrected content and validation evidence are immutable while workflow status may advance."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_schedule_generation_outputs",
+      "object_kind": "r",
+      "subobject_id": 23,
+      "subobject_name": "removed_at",
+      "comment": "Soft-hide timestamp for the Encounter repair panel; the original AI response and revisions remain stored."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_schedule_generation_outputs",
+      "object_kind": "r",
+      "subobject_id": 24,
+      "subobject_name": "removed_by",
+      "comment": "User who hid this output from the Encounter repair panel; this does not delete the original response."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_schedule_generation_outputs",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Private, time-bounded original Encounter schedule AI responses and provider diagnostics. Accessible only to service_role through the test-only organizer endpoint."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_schedule_source_payload",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "encounter_schedule_source_payload(uuid)",
+      "comment": "Builds versioned public Encounter schedule context; explicit contemporary business, nightlife, entertainment, finance, media, and urban-living signals count as modern-setting compatibility unless a higher-priority historical or non-modern classification applies in the application classifier."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_session_evaluation_jobs",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Private queue of expired Encounter sessions ready for whole-session AI evaluation. The dispatcher never invents affinity values; a trusted evaluator must call the idempotent settlement RPC."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "encounter_session_lifecycle",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Server-authoritative Encounter schedule window and settlement lifecycle. A paused session remains pending until its snapshotted schedule end; settlement is idempotent per session."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "enforce_trusted_chat_mode",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "enforce_trusted_chat_mode()",
+      "comment": "Prevents client roles from creating or upgrading sessions into Encounter mode. Only service-role backend may set chat_mode=encounter."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "enqueue_due_encounter_evaluations",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "enqueue_due_encounter_evaluations(integer)",
+      "comment": "Queues only due Encounter sessions after all settled charges have corresponding turn evidence; never evaluates a transient zero-turn snapshot."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "enqueue_encounter_schedule_generation_test_batch",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "enqueue_encounter_schedule_generation_test_batch(integer)",
+      "comment": "Preview/manual-only enqueue helper. Includes every approved public rights-confirmed non-deleted character regardless of NSFW rating or setting era. The Edge Function must enforce test mode and account allowlist."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "fail_account_deletion_reference_cleanup_job",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "fail_account_deletion_reference_cleanup_job(uuid,text)",
+      "comment": "Deprecated fail-closed compatibility overload. Use the lease-token and generation overload."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "finalize_proactive_message_job",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "finalize_proactive_message_job(uuid)",
+      "comment": "Atomically revalidates an eligible Story session, inserts a tagged proactive assistant message, and marks its generated job sent. No AI call or notification is performed."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "find_existing_story_chat_session",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "find_existing_story_chat_session(uuid)",
+      "comment": "Returns the most recently active, non-archived player Story session among the newest 10 eligible non-Encounter sessions for auth.uid(). Archived Story sessions remain historical and cannot shadow a newly started Story."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "get_active_character_tags",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "get_active_character_tags(uuid)",
+      "comment": "Returns distinct tags still used by active public characters and the caller's own active characters, excluding the currently edited card."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "get_encounter_character_schedules",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "get_encounter_character_schedules(uuid[])",
+      "comment": "Returns current Taiwan-time schedules for supplied public characters. Rain fallback is decided once per schedule slot and persisted until that slot ends, so later weather changes never move a character mid-slot. Preserves the original 16-column RPC contract and 10-ID batch limit."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "get_encounter_scene_catalog",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "get_encounter_scene_catalog()",
+      "comment": "Returns only the fourteen permanent A–N city scene anchors. Scene metadata can change, but map marker identities and geometry remain fixed."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "get_encounter_scene_registry",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "get_encounter_scene_registry()",
+      "comment": "Returns only allowlisted dynamic city-scene markers whose published schedules are shared by the configured minimum number of eligible public characters. Coordinates and scene metadata come only from the server-owned registry."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "get_latest_settled_encounter_affinity",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "get_latest_settled_encounter_affinity(uuid)",
+      "comment": "Returns only the authenticated caller’s latest valid settled Encounter affinity and relationship stage for a character."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "get_latest_settled_encounter_session",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "get_latest_settled_encounter_session(uuid)",
+      "comment": "Returns only the authenticated caller’s most recent valid settled Encounter session ID, timestamp, and relationship stage for the new-Story carry-over chooser."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "get_public_character_leaderboard",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "get_public_character_leaderboard(text,integer,integer,text[],text)",
+      "comment": "Returns globally ranked public characters by completed AI reply count: all-time uses the canonical cumulative count RPC; month/week use durable Asia/Taipei daily aggregates. Week starts Monday."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "get_story_relationship_state",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "get_story_relationship_state(uuid)",
+      "comment": "Returns only the authenticated owner’s current Story affinity and relationship stage for UI display; internal relationship tables remain private."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "initialize_relationship_status",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "initialize_relationship_status(uuid,uuid,text,text)",
+      "comment": "One-time initialization from exact player persona/identity evidence. Never overwrites a resolved relationship or changes affinity."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "is_proactive_message_send_enabled",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "is_proactive_message_send_enabled()",
+      "comment": "Fail-closed service-only sender feature flag. Uses Vault poyozz_proactive_send_enabled, shared with opt-in scheduler."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "mark_chat_conversation_read",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "mark_chat_conversation_read(text,uuid,bigint)",
+      "comment": "Marks only through the newest persisted assistant message timestamp; cached session metadata and device wall-clock time cannot hide or resurrect replies."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "proactive_message_event_templates",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Curated deterministic templates for calendar events and routine relationship check-ins. Template selection requires no LLM/provider call."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "proactive_message_jobs",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Durable idempotent queue for template-first proactive messages. Runtime scheduler and sender are separate follow-up changes."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "proactive_personality_trait_keys",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "proactive_personality_trait_keys(jsonb)",
+      "comment": "Maps explicit private character personality descriptors to bounded proactive frequency policy keys; unknown profiles use neutral."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "profiles",
+      "object_kind": "r",
+      "subobject_id": 11,
+      "subobject_name": "membership_tier",
+      "comment": "Server-authoritative membership tier. Payment/subscription workflows must update this field; client metadata is not trusted."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "profiles",
+      "object_kind": "r",
+      "subobject_id": 12,
+      "subobject_name": "membership_expires_at",
+      "comment": "Membership expiry timestamp. NULL means a monthly membership remains active until explicitly changed."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "publish_encounter_scene_metadata",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "publish_encounter_scene_metadata(jsonb)",
+      "comment": "Updates event/news text inside the fourteen fixed A–N scene anchors only. It cannot create, move, rename, activate, or hide map markers."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "publish_encounter_schedule_batch",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "publish_encounter_schedule_batch(uuid,uuid,jsonb)",
+      "comment": "Publishes Encounter schedules; needs_review holds unknown-worldview jobs without modifying existing schedules or greeting pools."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "purge_expired_account_deletion_ai_generation_content",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "purge_expired_account_deletion_ai_generation_content(integer)",
+      "comment": "Idempotently redacts raw AI content and account/chat linkage from account-deletion archives after 30 days; preserves minimal technical metadata and archive identity."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "record_encounter_interaction",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "record_encounter_interaction(uuid,uuid,integer,text,text,jsonb,timestamp with time zone)",
+      "comment": "Atomically updates per-user Encounter affinity and inserts a private diary event. Callable only by trusted service-role backend after validating a real interaction."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "record_encounter_turn_interaction",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "record_encounter_turn_interaction(uuid,uuid,uuid,integer,text,text,jsonb,timestamp with time zone)",
+      "comment": "Atomically updates Encounter affinity/diary only for the matching settled Encounter turn; service-role only and idempotent by turn ID."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "relationship_events",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Append-only trusted relationship milestones with affinity/stage snapshots. Relationship status is independent of affinity-derived stage; events survive later stage changes."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "reserve_encounter_chat_turn",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "reserve_encounter_chat_turn(uuid,uuid,uuid,uuid,uuid)",
+      "comment": "Serializes Encounter reservations with expiry/settlement. Only matching pre-expiry reservations may recover after scene end, and only while lifecycle remains active, paused, or ready_to_settle."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "resolve_encounter_character_schedule",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "resolve_encounter_character_schedule(uuid,uuid,text,timestamp with time zone)",
+      "comment": "Resolves current Taiwan-local hourly schedule. Ordinary residence aliases map to the permanent 308 Apartment marker; the server independently blocks new encounters while the character is sleeping."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "resolve_encounter_character_schedule_with_scene",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "resolve_encounter_character_schedule_with_scene(uuid,uuid,text,timestamp with time zone)",
+      "comment": "Service-role-only wrapper returning the authoritative resolved Encounter schedule and its saved scene description for server-side availability checks."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "resolve_encounter_special_event_key",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "resolve_encounter_special_event_key(date)",
+      "comment": "Resolves only supported conditional schedule keys: Taiwan official named holidays, Valentine day, and Christmas. Character birthdays remain unsupported until a structured character birthday field exists."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "resolve_proactive_calendar_event",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "resolve_proactive_calendar_event(date,date)",
+      "comment": "Deterministic resolver for New Year, Christmas, Taiwan calendar holidays when the source table exists, and supplied player birthday. Missing Taiwan holiday source safely yields no match; no send/queue side effects."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "resolve_proactive_calendar_event_for_user",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "resolve_proactive_calendar_event_for_user(uuid,date)",
+      "comment": "Uses the canonical profiles.birthdate field to return only a matching proactive event key. Birthday date is never returned to the worker or character context."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "review_encounter_schedule_worldview",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "review_encounter_schedule_worldview(uuid,text)",
+      "comment": "Allows a character author to resolve their own unknown-worldview schedule hold. This RPC never invokes AI; modern-map approval only queues work, while not-applicable preserves existing schedules and greeting pools."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "roleplay_generation_guard",
+      "object_kind": "r",
+      "subobject_id": 6,
+      "subobject_name": "failure_timestamps",
+      "comment": "Confirmed roleplay provider failures retained for a rolling 30-minute per-user circuit window."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "save_character_schedules",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "save_character_schedules(uuid,jsonb)",
+      "comment": "Atomically replaces up to 50 Encounter schedule rows for a character after verifying auth.uid() owns a non-deleted character."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "scan_and_queue_proactive_calendar_jobs",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "scan_and_queue_proactive_calendar_jobs(integer,date)",
+      "comment": "Bounded service-only Taiwan-date calendar and routine check-in candidate scan. Uses curated templates, canonical Story affinity with neutral-personality fallback cooldown, queue RPC gates, and daily idempotency. No LLM calls, notifications, catch-up, or automatic scheduling."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "schedule_encounter_evaluation_worker",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "schedule_encounter_evaluation_worker(boolean)",
+      "comment": "Opt-in, service-role-only scheduler for the trusted Encounter affinity evaluator. Disabled by default; the cron command reads credentials from Vault at runtime."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "schedule_encounter_schedule_organizer",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "schedule_encounter_schedule_organizer(boolean)",
+      "comment": "Opt-in 15-minute schedule organizer cron wrapper; manual test trigger is separate."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "schedule_encounter_taiwan_calendar_sync",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "schedule_encounter_taiwan_calendar_sync(boolean)",
+      "comment": "Opt-in monthly Taiwan official calendar refresh wrapper. Runs at 03:00 Asia/Taipei on the first day of each month."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "schedule_encounter_worker",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "schedule_encounter_worker(text,boolean)",
+      "comment": "Allowlisted opt-in scheduler for Encounter background workers. No jobs are activated by migration."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "schedule_proactive_message_worker",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "schedule_proactive_message_worker(boolean)",
+      "comment": "Opt-in 30-minute dispatcher for the proactive Story worker. Disabled by default; requires Vault URL/key and deployed Edge Function. Scheduling additionally requires Vault poyozz_proactive_send_enabled=true; actual sends independently require POYOZZ_PROACTIVE_SEND_ENABLED=true."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "set_encounter_session_lifecycle_state",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "set_encounter_session_lifecycle_state(uuid,uuid,text)",
+      "comment": "Owner-checked by the trusted Edge Function. Pause/resume preserve the scheduled window; explicit end moves the lifecycle to ready_to_settle immediately while preserving the original slot in schedule_snapshot."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "settle_encounter_session",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "settle_encounter_session(uuid,integer,text,jsonb,jsonb)",
+      "comment": "Commits an externally evaluated Encounter result once and refuses settlement while any settled wallet charge is missing its turn-evidence row."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "story_phone_events",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Server-generated character phone events attached to a settled Story turn; readable only through the owner-checked get_story_phone_events RPC."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "story_phone_states",
+      "object_kind": "r",
+      "subobject_id": 7,
+      "subobject_name": "source_turn_id",
+      "comment": "Null for the generated initial Story Phone snapshot; populated for turn-derived snapshots."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "story_relationship_batches",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "One idempotent five-player-turn Story batch per chat session. A completed batch contains both the memory summary and affinity evaluation result."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "story_relationship_states",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "One isolated relationship per Story chat session. Encounter carry-over is a frozen starting snapshot; subsequent Story changes never write back to Encounter or sibling Story sessions."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "story_turn_evaluations",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "One idempotent structured evaluation per Story turn. Pending evaluations are applied only after the corresponding wallet charge is settled."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "taiwan_calendar_days",
+      "object_kind": "r",
+      "subobject_id": null,
+      "subobject_name": null,
+      "comment": "Taiwan government office calendar dates, including official holidays and make-up workdays. Synced from the published government calendar dataset."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "test_purchase_diamond_package",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "test_purchase_diamond_package(text,uuid)",
+      "comment": "TEST-only simulated diamond package grant. Requires explicit project-local enablement; creates no payment or provider transaction."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "validate_story_relationship_batch_sources",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "validate_story_relationship_batch_sources()",
+      "comment": "Ensures a Story summary/evaluation batch references only unique, settled chat turns belonging to its own Story session and owner."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "verify_encounter_weather_cron_key",
+      "object_kind": "f",
+      "subobject_id": 0,
+      "subobject_name": "verify_encounter_weather_cron_key(text)",
+      "comment": "Internal service-role-only comparison for the scheduled Taipei weather Edge Function."
+    },
+    {
+      "schema_name": "public",
+      "object_name": "wallet_accounts",
+      "object_kind": "r",
+      "subobject_id": 5,
+      "subobject_name": "image_generation_vouchers",
+      "comment": "Available one-use AI image-generation vouchers. Consumed before diamonds for memory-photo generation."
+    }
+  ]
+}
