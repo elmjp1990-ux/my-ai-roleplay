@@ -1,0 +1,23 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only PostgreSQL catalog query; metadata only; no application row contents",
+  "objects": [
+    {
+      "schema_name": "admin_private",
+      "owner": "postgres",
+      "comment": null
+    },
+    {
+      "schema_name": "private",
+      "owner": "postgres",
+      "comment": null
+    },
+    {
+      "schema_name": "public",
+      "owner": "pg_database_owner",
+      "comment": "standard public schema"
+    }
+  ]
+}
