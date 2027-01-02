@@ -20,7 +20,9 @@ function classifySchema(schema) {
 }
 
 export function buildSecurityInventory(input) {
-  const { tableGrants, columnGrants = [], routineGrants, schemaAcl, defaultAcl, tableSecurity, policies, functions } = input;
+  const { tableGrants, columnGrants = [], routineGrants, schemaAcl, defaultAcl, tableSecurity, policies, functions, functionMetadata = [] } = input;
+  const functionMetadataBySignature = new Map(functionMetadata.map(row => [row.signature, row]));
+  const isSecurityDefiner = fn => functionMetadataBySignature.get(fn.signature)?.prosecdef ?? /\bSECURITY\s+DEFINER\b/i.test(fn.definition);
   const tablePolicyCounts = new Map();
   for (const policy of policies) {
     const key = `${policy.schemaname}.${policy.tablename}`;
@@ -66,14 +68,23 @@ export function buildSecurityInventory(input) {
   }
 
   const securityDefinerProfiles = functions
-    .filter(fn => /\bSECURITY\s+DEFINER\b/i.test(fn.definition))
+    .filter(isSecurityDefiner)
     .map(fn => {
+      const metadata = functionMetadataBySignature.get(fn.signature);
+      const searchPathConfig = metadata?.proconfig?.find(value => value.startsWith("search_path="));
       const searchPathMatch = fn.definition.match(/\bSET\s+search_path\s+(?:TO|=)\s*([^\n]+)/i);
-      const searchPathSetting = searchPathMatch?.[1]?.trim() ?? null;
+      const searchPathSetting = searchPathConfig
+        ? searchPathConfig.slice("search_path=".length)
+        : searchPathMatch?.[1]?.trim() ?? null;
       return {
         schema: fn.schema_name,
         proname: fn.proname,
         signature: fn.signature,
+        owner: metadata?.owner ?? null,
+        language: metadata?.language ?? null,
+        volatility: metadata?.provolatile ?? null,
+        parallel_safety: metadata?.proparallel ?? null,
+        return_type: metadata?.result_type ?? null,
         search_path_setting: searchPathSetting,
         search_path_is_empty: searchPathSetting !== null && /^['"]{2}$/.test(searchPathSetting),
         uses_auth_uid: /auth\.uid\s*\(/i.test(fn.definition),
@@ -87,7 +98,7 @@ export function buildSecurityInventory(input) {
   ]));
   const routineGrantRows = routineGrants.filter(grant => REVIEW_GRANTEES.has(grant.grantee)).map(grant => {
     const candidates = functions.filter(fn => fn.schema_name === grant.routine_schema && fn.proname === grant.routine_name);
-    const securityDefinerCandidates = candidates.filter(fn => /\bSECURITY\s+DEFINER\b/i.test(fn.definition));
+    const securityDefinerCandidates = candidates.filter(isSecurityDefiner);
     const matchingProfiles = securityDefinerCandidates.map(fn => securityDefinerProfileByKey.get(`${fn.schema_name}.${fn.proname}${fn.signature.slice(fn.signature.indexOf("("))}`)).filter(Boolean);
     return {
       routine: `${grant.routine_schema}.${grant.routine_name}`,
@@ -213,6 +224,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     tableSecurity: readObjects("test-table-security.json"),
     policies: readObjects("test-policies.json"),
     functions: readObjects("test-functions.json"),
+    functionMetadata: readObjects("test-function-metadata.json"),
   };
   const report = buildSecurityInventory(input);
   const output = path.join(root, "security-inventory-report.json");
