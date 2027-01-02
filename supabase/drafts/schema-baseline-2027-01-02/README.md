@@ -107,3 +107,8 @@ The expanded snapshot contract now validates 26 files (including TEST Edge Funct
 ## PRODUCTION bootstrap gap report — 2027-01-02
 
 See `PRODUCTION-BOOTSTRAP-GAP-REPORT-2027-01-02.md`. PRODUCTION currently has zero POYOZZ migration entries, no POYOZZ public application relations, zero Storage buckets, zero Edge Functions, and zero Realtime publication members. It has the initial platform extensions only; `pg_cron` and `pg_net` are absent, and `supabase_vault` is 0.3.2 versus TEST 0.3.1. No Production bootstrap action has been taken.
+
+
+## Coverage gate before fixture generation
+
+See `SCHEMA-CATALOG-COVERAGE-MATRIX-2027-01-02.md` for the captured object counts, missing catalog domains, provider configuration gaps, and explicit fixture-generation gate. The current snapshots are not a complete schema-only DDL dump and have not been replayed. Do not generate/apply a purported complete baseline until provenance, missing catalog domains, platform prerequisites and disposable replay/fingerprint validation are resolved.
