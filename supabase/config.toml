@@ -43,3 +43,15 @@ verify_jwt = false
 [functions.ai-character-image-delete]
 # Handler verifies the caller JWT and character ownership before deleting an image from R2.
 verify_jwt = false
+
+[functions.site-content]
+# The public feed is optional-auth; mark_read actions validate the caller JWT in the handler.
+verify_jwt = false
+
+[functions.admin-data]
+# The handler validates the user JWT and checks admin_has_my_permission before service-role reads.
+verify_jwt = false
+
+[functions.proactive-message-worker]
+# The worker validates a named Supabase secret through withSupabase({ auth: "secret" }).
+verify_jwt = false
