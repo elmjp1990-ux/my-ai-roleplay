@@ -2,6 +2,9 @@
   "name": "poyozz-vercel-functions",
   "private": true,
   "version": "1.0.0",
+  "scripts": {
+    "validate:migrations": "node scripts/validate-migration-inventory.mjs"
+  },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
     "esbuild": "0.25.12"
