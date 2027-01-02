@@ -69,6 +69,7 @@ for (const [file, spec] of Object.entries(specs)) {
     }
     for (const key of spec.required) {
       if (!(key in record)) errors.push({ file, index, issue: `missing required field: ${key}` });
+      else if (["definition", "indexdef", "command", "name", "schema_name", "tablename", "table_name", "proname", "signature"].includes(key) && typeof record[key] === "string" && !record[key].trim()) errors.push({ file, index, issue: `empty required field: ${key}` });
     }
   });
 
@@ -77,6 +78,7 @@ for (const [file, spec] of Object.entries(specs)) {
 
 const tableFile = "test-tables-columns.json";
 const tablePath = path.join(dir, tableFile);
+if (!fs.existsSync(tablePath)) errors.push({ file: tableFile, issue: "required snapshot file is missing" });
 if (fs.existsSync(tablePath)) {
   try {
     const snapshot = JSON.parse(fs.readFileSync(tablePath, "utf8"));
