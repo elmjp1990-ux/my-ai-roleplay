@@ -38,3 +38,20 @@ test("does not silently promote unknown schemas into POYOZZ-owned scope", () => 
   assert.equal(model.collections.functions.other_or_unclassified.length, 1);
   assert.equal(model.unclassified[0].schema, "custom_extension");
 });
+
+test("keeps schema-independent platform metadata out of unknown-schema bucket", () => {
+  const model = normalizeCatalog({
+    extensions: [{ name: "pg_cron" }],
+    buckets: [{ id: "avatars", name: "avatars" }],
+    event_triggers: [{ evtname: "audit_ddl" }],
+    cron_jobs: [{ jobid: 1 }],
+    roles: [{ rolname: "service_role" }],
+    memberships: [{ role_name: "service_role" }],
+    publications: [{ pubname: "supabase_realtime" }],
+  });
+  for (const kind of Object.keys(model.collections)) {
+    assert.equal(model.collections[kind].global_or_schema_independent.length, 1, kind);
+    assert.equal(model.collections[kind].other_or_unclassified.length, 0, kind);
+  }
+  assert.equal(model.unclassified.length, 0);
+});
