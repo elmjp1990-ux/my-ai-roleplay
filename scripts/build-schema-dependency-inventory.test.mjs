@@ -20,7 +20,7 @@ test("builds dependency edges for FK, index, trigger, policy and view", () => {
   const report = buildDependencyInventory(model);
   assert.ok(report.edges.some(e => e.relation === "foreign_key" && e.depends_on === "table:public.profiles"));
   assert.ok(report.edges.some(e => e.relation === "index_on_table"));
-  assert.ok(report.edges.some(e => e.relation === "trigger_calls_function"));
+  assert.ok(report.edges.some(e => e.relation === "trigger_calls_function" && e.depends_on === "function:private.guard_character()"));
   assert.ok(report.edges.some(e => e.relation === "policy_on_table"));
   assert.ok(report.edges.some(e => e.relation === "view_reads_relation"));
   assert.equal(report.replayable, false);
