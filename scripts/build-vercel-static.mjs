@@ -8,6 +8,71 @@ const root = process.cwd();
 const outputDir = path.join(root, 'dist');
 const generatedApiDir = path.join(root, 'api', '_generated');
 
+const DEFAULT_TEST_SUPABASE_URL = 'https://ouyewoagbmtqehbofrje.supabase.co';
+const DEFAULT_TEST_SUPABASE_ANON_KEY = 'sb_publishable_MyTDqAKNTkK4zo7eap8gZA_ZGozHRMd';
+const EXPECTED_PROJECT_REFS = {
+  preview: 'ouyewoagbmtqehbofrje',
+  production: 'wjlypezpyhyaszqzckmq',
+};
+
+function resolveRuntimeEnvironment() {
+  const environment = process.env.VERCEL_ENV || 'development';
+  const supabaseUrl = process.env.SUPABASE_URL || (environment === 'development' ? DEFAULT_TEST_SUPABASE_URL : '');
+  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || (environment === 'development' ? DEFAULT_TEST_SUPABASE_ANON_KEY : '');
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error('Vercel ' + environment + ' build requires SUPABASE_URL and SUPABASE_ANON_KEY.');
+  }
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(supabaseUrl);
+  } catch {
+    throw new Error('SUPABASE_URL must be a valid HTTPS Supabase project URL.');
+  }
+  if (parsedUrl.protocol !== 'https:') {
+    throw new Error('SUPABASE_URL must use HTTPS.');
+  }
+  const expectedRef = EXPECTED_PROJECT_REFS[environment];
+  if (expectedRef && parsedUrl.hostname !== expectedRef + '.supabase.co') {
+    throw new Error('Vercel ' + environment + ' build is connected to the wrong Supabase project.');
+  }
+  if (environment === 'production' && process.env.ENCOUNTER_SCHEDULE_TEST_MODE) {
+    throw new Error('Production build must not enable ENCOUNTER_SCHEDULE_TEST_MODE.');
+  }
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY && supabaseAnonKey === process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('SUPABASE_ANON_KEY must never contain the service-role key.');
+  }
+  return { environment, supabaseUrl, supabaseAnonKey };
+}
+
+const runtimeEnvironment = resolveRuntimeEnvironment();
+
+function configureAppRuntime(source) {
+  const urlPattern = /const SUPABASE_URL = ['"][^'"]+['"];/g;
+  const anonPattern = /const SUPABASE_ANON_KEY = ['"][^'"]+['"];/g;
+  if ((source.match(urlPattern) || []).length !== 1 || (source.match(anonPattern) || []).length !== 1) {
+    throw new Error('Expected exactly one Supabase URL and publishable key declaration in app.js.');
+  }
+  let output = source
+    .replace(urlPattern, 'const SUPABASE_URL = ' + JSON.stringify(runtimeEnvironment.supabaseUrl) + ';')
+    .replace(anonPattern, 'const SUPABASE_ANON_KEY = ' + JSON.stringify(runtimeEnvironment.supabaseAnonKey) + ';');
+  const strictMode = "'use strict';";
+  if (!output.includes(strictMode)) throw new Error('app.js strict-mode marker was not found.');
+  output = output.replace(strictMode, strictMode + '\n  const POYOZZ_RUNTIME_ENV = ' + JSON.stringify(runtimeEnvironment.environment) + ';');
+  const testActionAttribute = 'data-action="test-diamond-package"';
+  if ((output.match(/data-action="test-diamond-package"/g) || []).length !== 1) {
+    throw new Error('Expected exactly one test diamond purchase button.');
+  }
+  if (runtimeEnvironment.environment === 'production') {
+    output = output.replace(testActionAttribute, 'disabled aria-disabled="true" title="正式儲值尚未開放"');
+  }
+  const handlerMarker = "case 'test-diamond-package': {";
+  if ((output.match(/case 'test-diamond-package': \{/g) || []).length !== 1) {
+    throw new Error('Expected exactly one test diamond purchase handler.');
+  }
+  output = output.replace(handlerMarker, handlerMarker + "\n        if (POYOZZ_RUNTIME_ENV === 'production') { toast('正式儲值功能尚未開放。'); break; }");
+  return output;
+}
+
 // Vercel's function tracer previously left the Supabase shared TypeScript
 // handler as a runtime import outside the function bundle. Bundle the complete
 // local handler graph into the API directory before Vercel collects functions.
@@ -222,7 +287,8 @@ for (const relativePath of runtimeFiles) {
       fs.copyFileSync(source, destination);
     } else {
       // Minify runtime modules while keeping top-level browser globals intact.
-      const js = fs.readFileSync(source, 'utf8');
+      let js = fs.readFileSync(source, 'utf8');
+      if (relativePath === 'app.js') js = configureAppRuntime(js);
       const minified = await transform(js, { loader: 'js', minify: true, target: 'es2020' });
       fs.writeFileSync(destination, minified.code);
     }
