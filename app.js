@@ -4519,14 +4519,7 @@ function updateCharacterTurnCountElements(characterId,count) {
 const CLOUD_COMMENT_CACHE_TTL_MS = 30_000;
 const cloudCommentHydrationCache = new Map();
 const cloudCommentHydrationInflight = new Map();
-const cloudCommentLegacyRowsCache = new Map();
 const cloudCommentPageStates = new Map();
-function isMissingCommentPageRpc(error){
-  const code=String(error?.code||'');
-  const message=String(error?.message||'');
-  return code==='42883'||code==='PGRST202'||
-    /get_character_comments_safe_page.*(not found|schema cache)|could not find the function.*get_character_comments_safe_page/i.test(message);
-}
 async function loadCloudComments(characterId,{force=false,loadMore=false}={}) {
   const client=window.mySupabase;
   if(!client||!characterId)return;
@@ -4536,7 +4529,7 @@ async function loadCloudComments(characterId,{force=false,loadMore=false}={}) {
   if(!loadMore&&(!pager||force)){
     pager={offset:0,hasMore:true,loading:false};
     cloudCommentPageStates.set(cacheKey,pager);
-    if(force){state.comments[characterId]=[];cloudCommentHydrationCache.delete(cacheKey);cloudCommentLegacyRowsCache.delete(cacheKey);}
+    if(force){state.comments[characterId]=[];cloudCommentHydrationCache.delete(cacheKey);}
   }
   if(!pager||pager.loading||(!pager.hasMore&&loadMore))return;
   const cached=cloudCommentHydrationCache.get(cacheKey);
@@ -4553,25 +4546,9 @@ async function loadCloudComments(characterId,{force=false,loadMore=false}={}) {
     const pageResult=await client.rpc('get_character_comments_safe_page',{
       p_character_id:characterId,p_limit:pageSize,p_offset:pager.offset
     });
-    let safeRows;
-    if(pageResult.error&&isMissingCommentPageRpc(pageResult.error)){
-      // Older hosted databases may not yet have the bounded page RPC migration.
-      // Fall back to the existing SECURITY DEFINER RPC and paginate its safe rows locally.
-      let legacyCache=cloudCommentLegacyRowsCache.get(cacheKey);
-      if(!legacyCache||Date.now()-legacyCache.loadedAt>=CLOUD_COMMENT_CACHE_TTL_MS){
-        const {data:legacyRows,error:legacyError}=await client.rpc('get_character_comments_safe',{
-          p_character_id:characterId
-        });
-        if(legacyError)throw legacyError;
-        legacyCache={loadedAt:Date.now(),rows:Array.isArray(legacyRows)?legacyRows:[]};
-        cloudCommentLegacyRowsCache.set(cacheKey,legacyCache);
-      }
-      safeRows=legacyCache.rows.slice(pager.offset,pager.offset+pageSize);
-    }else{
-      if(pageResult.error)throw pageResult.error;
-      safeRows=Array.isArray(pageResult.data)?pageResult.data:[];
-    }
-    // Both safe RPCs preserve owner/public, NSFW and whisper-ancestry checks.
+    if(pageResult.error)throw pageResult.error;
+    const safeRows=Array.isArray(pageResult.data)?pageResult.data:[];
+    // The bounded RPC is the only supported cloud comment read path.
     const profileIds=[...new Set(safeRows.filter(row=>!row.is_redacted).map(row=>row.author_id).filter(Boolean))];
     if(profileIds.length){
       const {data:profiles,error:profilesError}=await client.from('public_profiles')

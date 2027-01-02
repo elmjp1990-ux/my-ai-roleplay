@@ -212,6 +212,7 @@ RESET ROLE;
 
 SET ROLE anon;
 SELECT set_config('request.jwt.claim.sub','',false);
+SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
 SELECT set_config('request.jwt.claim.adult','false',false);
 DO $$
 DECLARE v_count integer;
@@ -226,6 +227,15 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_character_comments_safe_page('20000000-0000-4000-8000-000000000001',10,0);
   IF v_count <> 10 THEN RAISE EXCEPTION 'anonymous public comment page did not return ten rows'; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.get_character_comments_safe_page('20000000-0000-4000-8000-000000000001',10,0)
+  WHERE id = '50000000-0000-4000-8000-000000000002'
+    AND is_redacted IS TRUE
+    AND author_id IS NULL
+    AND parent_id IS NULL
+    AND content = '這是一則悄悄話留言';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'anonymous whisper read exposed author, parent or original content'; END IF;
 END
 $$;
 RESET ROLE;
