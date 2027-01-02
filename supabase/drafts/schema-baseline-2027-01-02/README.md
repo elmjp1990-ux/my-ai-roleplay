@@ -30,7 +30,7 @@ This folder is a read-only catalog metadata capture for POYOZZ TEST. It is **not
 | `test-publications.json` | Logical publication metadata |
 | `test-schema-acl.json` / `test-schemas.json` | Schema ACLs and owners |
 | `test-sequences.json` / `test-types.json` | Sequence and custom-type metadata |
-| `14-ledger-exact-statements.json` | Exact TEST migration-ledger statements for the 14 meaningful drift entries; provenance archive only |
+| `14-ledger-exact-statements.json` | Exact TEST migration-ledger statements for the 14 meaningful drift entries; provenance archive only |\n| `normalized-catalog-model.json` | Generated normalized inventory with POYOZZ-owned schemas, Storage boundary, Supabase-managed schemas, and unclassified objects kept separate; no SQL |
 
 ## Capture summary
 
@@ -46,7 +46,7 @@ This folder is a read-only catalog metadata capture for POYOZZ TEST. It is **not
 - Storage bucket configuration records: 3.
 - The 14-entry exact ledger archive includes all 14 expected versions, including embedded-name ledger entry `20261124092533`.
 
-## Important limitations
+## Normalized catalog boundary\n\nThe normalized model treats `public`, `private`, and `admin_private` as POYOZZ-owned application schemas. `storage` is deliberately isolated as a platform boundary, not folded into app-owned objects. Known Supabase-managed schemas are kept separate. Objects without a recognized schema remain unclassified and must be reviewed; they are never silently promoted to POYOZZ-owned. The model is inventory-only, emits no SQL, and remains marked non-replayable. Node built-in tests cover the classification boundary and schema-field variants.\n\n## Important limitations
 
 1. The metadata capture is not yet proven complete. Publications and event triggers are now captured, and the custom-type query returned zero rows. Still review operators/casts, storage lifecycle configuration, auth hooks, extension-owned prerequisites, and provider-managed settings before calling it a complete baseline.
 2. The snapshot does not contain a full executable DDL sequence. It must be converted into a disposable current-state fixture, with dependency ordering and explicit grants/policies.
