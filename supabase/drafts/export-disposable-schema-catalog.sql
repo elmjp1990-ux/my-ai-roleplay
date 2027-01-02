@@ -10,7 +10,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     'captured_at', pg_catalog.statement_timestamp(),
     'database', current_database(),
     'server_version', current_setting('server_version'),
-    'scope', jsonb_build_array('public', 'private'),
+    'scope', jsonb_build_array('public', 'private', 'admin_private', 'storage policy metadata', 'cron schedule metadata'),
     'purpose', 'current-state schema-only disposable fixture; not historical migration provenance'
   ),
   'relations', (
@@ -23,7 +23,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     ) ORDER BY n.nspname, c.relname), '[]'::jsonb)
     FROM pg_catalog.pg_class c
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname IN ('public', 'private')
+    WHERE n.nspname IN ('public', 'private', 'admin_private')
       AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
   ),
   'columns', (
@@ -40,7 +40,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
     JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
     LEFT JOIN pg_catalog.pg_attrdef ad ON ad.adrelid = c.oid AND ad.adnum = a.attnum
-    WHERE n.nspname IN ('public', 'private') AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+    WHERE n.nspname IN ('public', 'private', 'admin_private') AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
   ),
   'constraints', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -52,7 +52,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     FROM pg_catalog.pg_constraint c
     JOIN pg_catalog.pg_class r ON r.oid = c.conrelid
     JOIN pg_catalog.pg_namespace n ON n.oid = r.relnamespace
-    WHERE n.nspname IN ('public', 'private')
+    WHERE n.nspname IN ('public', 'private', 'admin_private')
   ),
   'indexes', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -64,7 +64,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     JOIN pg_catalog.pg_class ci ON ci.oid = i.indexrelid
     JOIN pg_catalog.pg_class t ON t.oid = i.indrelid
     JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
-    WHERE n.nspname IN ('public', 'private')
+    WHERE n.nspname IN ('public', 'private', 'admin_private')
   ),
   'relation_privileges', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -77,7 +77,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(c.relacl,
       pg_catalog.acldefault((CASE WHEN c.relkind = 'S' THEN 'S' ELSE 'r' END)::"char", c.relowner))) x
     LEFT JOIN pg_catalog.pg_roles gr ON gr.oid = x.grantee
-    WHERE n.nspname IN ('public', 'private') AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+    WHERE n.nspname IN ('public', 'private', 'admin_private') AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
   ),
   'column_acl', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -90,7 +90,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     CROSS JOIN LATERAL pg_catalog.aclexplode(a.attacl) x
     LEFT JOIN pg_catalog.pg_roles gr ON gr.oid = x.grantee
-    WHERE n.nspname IN ('public', 'private') AND a.attnum > 0 AND NOT a.attisdropped
+    WHERE n.nspname IN ('public', 'private', 'admin_private') AND a.attnum > 0 AND NOT a.attisdropped
       AND a.attacl IS NOT NULL
   ),
   'policies', (
@@ -109,7 +109,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     FROM pg_catalog.pg_trigger t
     JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname IN ('public', 'private') AND NOT t.tgisinternal
+    WHERE n.nspname IN ('public', 'private', 'admin_private') AND NOT t.tgisinternal
   ),
   'routines', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -130,7 +130,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     FROM pg_catalog.pg_proc p
     JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
     JOIN pg_catalog.pg_language l ON l.oid = p.prolang
-    WHERE n.nspname IN ('public', 'private') AND p.prokind IN ('f', 'p')
+    WHERE n.nspname IN ('public', 'private', 'admin_private') AND p.prokind IN ('f', 'p')
   ),
   'views', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -138,7 +138,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     ) ORDER BY n.nspname, c.relname), '[]'::jsonb)
     FROM pg_catalog.pg_class c
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname IN ('public', 'private') AND c.relkind IN ('v', 'm')
+    WHERE n.nspname IN ('public', 'private', 'admin_private') AND c.relkind IN ('v', 'm')
   ),
   'sequences', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -158,7 +158,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     FROM pg_catalog.pg_sequence s
     JOIN pg_catalog.pg_class c ON c.oid = s.seqrelid
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname IN ('public', 'private')
+    WHERE n.nspname IN ('public', 'private', 'admin_private')
   ),
   'types', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -170,7 +170,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     ) ORDER BY n.nspname, t.typname), '[]'::jsonb)
     FROM pg_catalog.pg_type t
     JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
-    WHERE n.nspname IN ('public', 'private') AND t.typtype IN ('e', 'd')
+    WHERE n.nspname IN ('public', 'private', 'admin_private') AND t.typtype IN ('e', 'd')
   ),
   'extensions', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -178,6 +178,35 @@ SELECT jsonb_pretty(jsonb_build_object(
     ) ORDER BY e.extname), '[]'::jsonb)
     FROM pg_catalog.pg_extension e
     LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+  ),
+  'storage_buckets', (
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+      'id', id, 'name', name, 'public', public,
+      'file_size_limit', file_size_limit, 'allowed_mime_types', allowed_mime_types
+    ) ORDER BY id), '[]'::jsonb)
+    FROM storage.buckets
+  ),
+  'storage_policies', (
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+      'table', schemaname || '.' || tablename, 'name', policyname,
+      'permissive', permissive, 'roles', roles, 'command', cmd,
+      'using', qual, 'with_check', with_check
+    ) ORDER BY schemaname, tablename, policyname), '[]'::jsonb)
+    FROM pg_catalog.pg_policies WHERE schemaname = 'storage'
+  ),
+  'cron_jobs', (
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+      'jobname', jobname, 'schedule', schedule, 'active', active
+    ) ORDER BY jobname), '[]'::jsonb)
+    FROM cron.job
+  ),
+  'cron_policies', (
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+      'table', schemaname || '.' || tablename, 'name', policyname,
+      'permissive', permissive, 'roles', roles, 'command', cmd,
+      'using', qual, 'with_check', with_check
+    ) ORDER BY schemaname, tablename, policyname), '[]'::jsonb)
+    FROM pg_catalog.pg_policies WHERE schemaname = 'cron'
   ),
   'table_privileges', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -211,7 +240,7 @@ SELECT jsonb_pretty(jsonb_build_object(
       FROM pg_catalog.aclexplode(COALESCE(n.nspacl, pg_catalog.acldefault('n', n.nspowner))) x
       LEFT JOIN pg_catalog.pg_roles gr ON gr.oid = x.grantee)
     ) ORDER BY n.nspname), '[]'::jsonb)
-    FROM pg_catalog.pg_namespace n WHERE n.nspname IN ('public', 'private')
+    FROM pg_catalog.pg_namespace n WHERE n.nspname IN ('public', 'private', 'admin_private')
   ),
   'sequence_privileges', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -223,7 +252,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(c.relacl, pg_catalog.acldefault('S', c.relowner))) x
     LEFT JOIN pg_catalog.pg_roles gr ON gr.oid = x.grantee
-    WHERE n.nspname IN ('public', 'private') AND c.relkind = 'S'
+    WHERE n.nspname IN ('public', 'private', 'admin_private') AND c.relkind = 'S'
   ),
   'default_privileges', (
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -238,7 +267,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     ) ORDER BY n.nspname, d.defaclobjtype), '[]'::jsonb)
     FROM pg_catalog.pg_default_acl d
     LEFT JOIN pg_catalog.pg_namespace n ON n.oid = d.defaclnamespace
-    WHERE n.nspname IN ('public', 'private')
+    WHERE n.nspname IN ('public', 'private', 'admin_private')
   )
 )) AS schema_catalog_export;
 
