@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 
 const root = path.join(process.cwd(), "supabase/drafts/schema-baseline-2027-01-02");
 const app = (items) => items.filter(x => x._classification === "poyozz_owned");
-const tableId = (schema, name) => \`table:\${schema}.\${name}\`;
-const functionId = (signature) => \`function:\${signature}\`;
+const tableId = (schema, name) => `table:${schema}.${name}`;
+const functionId = (signature) => `function:${signature}`;
 
 export function buildDependencyInventory(model) {
   const nodes = [];
@@ -25,33 +25,33 @@ export function buildDependencyInventory(model) {
       if (match) {
         const target = tableId(match[1] ?? c.schema_name, match[2]);
         edges.push({ from: source, depends_on: target, relation: "foreign_key", confidence: "catalog_definition" });
-        if (!tableNames.has(\`\${match[1] ?? c.schema_name}.\${match[2]}\`)) unresolved.push({ from: source, target, reason: "foreign-key target is outside captured POYOZZ-owned table inventory or missing" });
+        if (!tableNames.has(`${match[1] ?? c.schema_name}.${match[2]}`)) unresolved.push({ from: source, target, reason: "foreign-key target is outside captured POYOZZ-owned table inventory or missing" });
       }
     }
   }
 
   for (const idx of app(model.collections.indexes.poyozz_owned)) {
-    edges.push({ from: \`index:\${idx.schemaname}.\${idx.indexname}\`, depends_on: tableId(idx.schemaname, idx.tablename), relation: "index_on_table", confidence: "catalog_metadata" });
+    edges.push({ from: `index:${idx.schemaname}.${idx.indexname}`, depends_on: tableId(idx.schemaname, idx.tablename), relation: "index_on_table", confidence: "catalog_metadata" });
   }
   for (const trigger of app(model.collections.triggers.poyozz_owned)) {
     const source = tableId(trigger.schema_name, trigger.table_name);
-    const target = functionId(\`\${trigger.function_schema}.\${trigger.function_name}\`);
+    const target = functionId(`${trigger.function_schema}.${trigger.function_name}`);
     edges.push({ from: source, depends_on: target, relation: "trigger_calls_function", confidence: "catalog_metadata" });
-    if (!functionNames.has(\`\${trigger.function_schema}.\${trigger.function_name}\`) && !functions.some(f => f.signature.startsWith(\`\${trigger.function_schema}.\${trigger.function_name}(\`))) {
+    if (!functionNames.has(`${trigger.function_schema}.${trigger.function_name}`) && !functions.some(f => f.signature.startsWith(`${trigger.function_schema}.${trigger.function_name}(`))) {
       unresolved.push({ from: source, target, reason: "trigger function not found in captured POYOZZ function inventory" });
     }
   }
   for (const policy of app(model.collections.policies.poyozz_owned)) {
-    edges.push({ from: \`policy:\${policy.schemaname}.\${policy.tablename}.\${policy.policyname}\`, depends_on: tableId(policy.schemaname, policy.tablename), relation: "policy_on_table", confidence: "catalog_metadata" });
+    edges.push({ from: `policy:${policy.schemaname}.${policy.tablename}.${policy.policyname}`, depends_on: tableId(policy.schemaname, policy.tablename), relation: "policy_on_table", confidence: "catalog_metadata" });
   }
   for (const view of app(model.collections.views.poyozz_owned)) {
-    const id = \`view:\${view.schemaname}.\${view.viewname}\`;
+    const id = `view:${view.schemaname}.${view.viewname}`;
     nodes.push({ id, kind: "view", classification: "poyozz_owned" });
     const refs = [...view.definition.matchAll(/\b(?:FROM|JOIN)\s+(?:(\w+)\.)?(\w+)/gi)];
     for (const match of refs) {
       const schema = match[1] ?? "public";
-      const targetName = \`\${schema}.\${match[2]}\`;
-      const target = tableNames.has(targetName) ? tableId(schema, match[2]) : \`relation:\${targetName}\`;
+      const targetName = `${schema}.${match[2]}`;
+      const target = tableNames.has(targetName) ? tableId(schema, match[2]) : `relation:${targetName}`;
       edges.push({ from: id, depends_on: target, relation: "view_reads_relation", confidence: "sql_text_heuristic" });
       if (!tableNames.has(targetName)) unresolved.push({ from: id, target, reason: "view dependency is not a captured POYOZZ table; may be a view or platform relation" });
     }
@@ -59,7 +59,7 @@ export function buildDependencyInventory(model) {
 
   const edgeKeys = new Set();
   const deduped = edges.filter(e => {
-    const key = \`\${e.from}|\${e.depends_on}|\${e.relation}\`;
+    const key = `${e.from}|${e.depends_on}|${e.relation}`;
     if (edgeKeys.has(key)) return false;
     edgeKeys.add(key);
     return true;
