@@ -62,3 +62,13 @@ No SQL was generated or executed from this matrix. No TEST or PRODUCTION schema,
 - Sequence ownership: 5 exact sequence-to-table-column relationships.
 - Partition relationships: 0 rows in POYOZZ-owned schemas.
 - The dependency analyzer now uses these catalog relationships instead of SQL-text heuristics when snapshots are supplied. The security analyzer uses `prosecdef` and `proconfig` from catalog metadata.
+
+
+## Expanded PostgreSQL catalog capture — 2027-01-02
+
+- Relation attributes: 1,152 rows including type, nullability, default expression, identity/generated flags, storage/compression, collation, statistics target, inheritance flags and column ACL.
+- Relation ownership/security: 123 rows (117 tables, 5 sequences, 1 view), including owner, persistence, partition flag, tablespace, reloptions, RLS/force-RLS and replica identity.
+- Type catalog: 118 `typtype=c` relation row types; no custom enum/domain/range types (`typtype=e/d/r` count 0). No custom operators or casts in POYOZZ-owned schemas.
+- Routine dependencies: 473 `pg_depend` rows. These catalog dependencies do not include PL/pgSQL function-body relation/function calls; those are deliberately not guessed.
+- Comments: 148 relation/column/function comments and 3 schema owner/comment records.
+- Catalog gaps reduced, but no verified schema-only dump or replay exists. PostgreSQL relation attributes, ownership, comments and ACLs still need to be reconciled into a deterministic DDL source before fixture generation.
