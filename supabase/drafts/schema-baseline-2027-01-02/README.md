@@ -74,3 +74,8 @@ A separate security inventory now summarizes table grants, routine grants, schem
 Latest CI report counts: 128 table-security records, 1,695 table grants, 580 routine grants, 25 schema ACL entries, 9 default ACL entries, and 115 policies. One POYOZZ-owned table is queued for manual review because `public.public_profiles` has anon/authenticated SELECT grants while RLS is disabled. Six additional review entries belong to the Storage platform boundary and are kept separate from application findings. Eighty-three SECURITY DEFINER routine/grantee pairs are queued for manual review; this does not mean they are vulnerabilities. Twelve routine-grant rows map to overloaded names and require identity-argument-level resolution. No routine grants were unmatched in the captured function inventory.
 
 The analyzer does not evaluate policy expressions, role inheritance, owner bypass, runtime call chains, or Storage lifecycle configuration. No permissions were changed. The report remains `replayable: false`.
+
+
+## Column-level privilege capture — 2027-01-02
+
+The TEST snapshot now includes `test-column-grants.json`, captured read-only from `information_schema.column_privileges` for POYOZZ-owned schemas and the `PUBLIC`, `anon`, `authenticated`, and `service_role` grantees. It contains 4,829 column-level privilege records. The security analyzer preserves these records and summarizes the client-visible columns on `public.profiles`, so view security is not assessed using table-level grants alone.
