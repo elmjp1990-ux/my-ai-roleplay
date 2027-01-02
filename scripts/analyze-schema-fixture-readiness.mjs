@@ -42,7 +42,7 @@ const report = {
     tables: tables.length,
     app_and_storage_tables: appTableCount,
     platform_managed_or_other_tables: managedTableCount,
-    functions,
+    functions: functions.length,
     policies: policies.length,
     triggers: triggers.length,
     indexes: indexes.length,
