@@ -149,3 +149,25 @@ test("reports RLS-enabled tables without policies as a separate default-deny rev
   assert.equal(report.counts.rls_enabled_no_policy_tables, 1);
   assert.equal(report.rls_enabled_no_policy[0].classification, "poyozz_owned");
 });
+
+test("profiles SECURITY DEFINER search_path and auth signals without asserting safety", () => {
+  const report = buildSecurityInventory({
+    tableGrants: [],
+    columnGrants: [],
+    routineGrants: [{ routine_schema: "public", routine_name: "safe_path_rpc", grantee: "authenticated", privilege_type: "EXECUTE", is_grantable: "NO" }],
+    schemaAcl: [],
+    defaultAcl: [],
+    tableSecurity: [],
+    policies: [],
+    functions: [{
+      schema_name: "public",
+      proname: "safe_path_rpc",
+      signature: "safe_path_rpc(uuid)",
+      definition: "CREATE FUNCTION public.safe_path_rpc(uuid) SECURITY DEFINER SET search_path TO '' AS $$ SELECT auth.uid(); $$",
+    }],
+  });
+  assert.equal(report.counts.security_definer_functions, 1);
+  assert.equal(report.security_definer_functions[0].search_path_is_empty, true);
+  assert.equal(report.security_definer_functions[0].uses_auth_uid, true);
+  assert.equal(report.security_definer_execute_review[0].security_definer_profiles.length, 1);
+});
