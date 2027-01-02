@@ -102,3 +102,8 @@ The privilege inventory contains 83 SECURITY DEFINER function/grantee review pai
 See `PLATFORM-BOUNDARY-REVIEW-2027-01-02.md` for the TEST/PRODUCTION Edge Function comparison, installed extension prerequisites, 8 active cron jobs, Vault secret-name references, private Storage buckets and 12 Storage policies, Supabase provider event triggers, and Realtime publication membership. TEST has 23 active Edge Functions; PRODUCTION currently has none. Eight TEST functions have `verify_jwt=false` and were source-reviewed for their own authentication boundary. The `supabase_realtime` publication currently has zero table members.
 
 The expanded snapshot contract now validates 26 files (including TEST Edge Function deployment metadata, PRODUCTION's empty function inventory, and Realtime publication members). Latest CI #65 passed with 26/26 files checked and zero contract errors. This remains metadata validation only, not a complete executable schema dump or replay.
+
+
+## PRODUCTION bootstrap gap report — 2027-01-02
+
+See `PRODUCTION-BOOTSTRAP-GAP-REPORT-2027-01-02.md`. PRODUCTION currently has zero POYOZZ migration entries, no POYOZZ public application relations, zero Storage buckets, zero Edge Functions, and zero Realtime publication members. It has the initial platform extensions only; `pg_cron` and `pg_net` are absent, and `supabase_vault` is 0.3.2 versus TEST 0.3.1. No Production bootstrap action has been taken.
