@@ -89,3 +89,13 @@ After a fixture is replayed into a fresh local database, capture the same catalo
 - A draft PR #450 was opened briefly to inspect CI but closed without merge because the branch contains 304 commits relative to `main`; the work remains on its isolated branch and PR #446 is untouched.
 - This ChatGPT execution environment does not expose a Docker daemon or a checked-out repository, so actual local container replay cannot be truthfully reported as run here.
 - No hosted TEST or PRODUCTION schema changes were made.
+
+
+### Phase B — snapshot contract and fixture readiness inventory (implemented; latest CI pending)
+
+- Strengthened the snapshot validator so the table/column inventory is required rather than optional, and empty critical SQL-definition/name fields are rejected.
+- Added `scripts/analyze-schema-fixture-readiness.mjs`. It reads the current catalog snapshots and emits `fixture-readiness-report.json` with object counts, schema distribution, cross-reference checks for policy/trigger targets, and explicit replay blockers.
+- The readiness analyzer intentionally emits **no SQL**. It separates metadata completeness checks from DDL generation and cannot authorize replay.
+- Added `npm run validate:fixture-readiness` and included it in `npm run validate:local-baseline`; CI uploads the readiness report alongside the other static reports.
+- The latest combined workflow run for commit `a770938c76f2181df2a774fae679f5f1ef5be9c1` was not yet returned by GitHub at the time of this update. The earlier snapshot-contract-only workflow run passed; the newly added readiness analyzer is not yet claimed as CI-verified.
+- The next implementation step is to inspect the readiness report, then build a normalized intermediate catalog model for **app-owned schemas only**. Supabase-managed schemas, roles, event triggers, extensions and cron jobs must remain prerequisite/metadata records unless explicitly approved for local emulation.
