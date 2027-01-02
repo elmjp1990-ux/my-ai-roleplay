@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 
-INSERT INTO public.characters (id, author_id, visibility, deleted_at, is_nsfw, review_status, rights_confirmed)
+INSERT INTO public.characters (id, author_id, visibility, deleted_at, is_nsfw, review_status, rights_confirmed, account_archived_at)
 VALUES
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','public',NULL,false,'approved',true),
  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','public',NULL,true,'approved',true),
@@ -8,7 +8,8 @@ VALUES
  ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001','public',clock_timestamp(),false,'approved',true),
  ('20000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000001','public',NULL,false,'pending',true),
  ('20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000001','public',NULL,false,'approved',false),
- ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000002','public',NULL,false,'approved',true);
+ ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000002','public',NULL,false,'approved',true,NULL),
+ ('20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000001','public',NULL,false,'approved',true,clock_timestamp());
 
 INSERT INTO public.character_stories (id, character_id, opening_message, visibility, created_at)
 VALUES
@@ -24,7 +25,8 @@ VALUES
  ('40000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003',1,'weekday','09:00','10:00','city','private schedule',10,true),
  ('40000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000004',1,'weekday','09:00','10:00','city','deleted schedule',10,true),
  ('40000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000005',1,'weekday','09:00','10:00','city','unapproved schedule',10,true),
- ('40000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000006',1,'weekday','09:00','10:00','city','rights missing schedule',10,true);
+ ('40000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000006',1,'weekday','09:00','10:00','city','rights missing schedule',10,true),
+ ('40000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000008',1,'weekday','09:00','10:00','airport','archived account schedule',10,true);
 
 INSERT INTO public.chat_sessions (id, user_id, character_id, deleted_at, chat_mode, status, session_data, updated_at)
 VALUES
@@ -34,7 +36,10 @@ VALUES
  ('60000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',clock_timestamp(),'story','active','{}','2026-11-06T00:00:00Z'),
  ('60000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001',NULL,'story','active','{}','2026-11-07T00:00:00Z'),
  ('60000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',NULL,'story','active','{"archived":true}','2026-11-09T00:00:00Z'),
- ('60000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',NULL,'story','archived','{}','2026-11-10T00:00:00Z');
+ ('60000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',NULL,'story','archived','{}','2026-11-10T00:00:00Z'),
+ ('60000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000005',NULL,'story','active','{}','2026-11-11T00:00:00Z'),
+ ('60000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000006',NULL,'story','active','{}','2026-11-12T00:00:00Z'),
+ ('60000000-0000-4000-8000-000000000010','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000008',NULL,'story','active','{}','2026-11-13T00:00:00Z');
 
 INSERT INTO public.chat_messages (id, session_id, role, deleted_at, created_at)
 VALUES
@@ -42,7 +47,10 @@ VALUES
  ('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002','user',NULL,'2026-11-03T00:00:00Z'),
  ('70000000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000003','user',NULL,'2026-11-08T00:00:00Z'),
  ('70000000-0000-4000-8000-000000000004','60000000-0000-4000-8000-000000000004','user',NULL,'2026-11-09T00:00:00Z'),
- ('70000000-0000-4000-8000-000000000005','60000000-0000-4000-8000-000000000005','user',NULL,'2026-11-10T00:00:00Z');
+ ('70000000-0000-4000-8000-000000000005','60000000-0000-4000-8000-000000000005','user',NULL,'2026-11-10T00:00:00Z'),
+ ('70000000-0000-4000-8000-000000000006','60000000-0000-4000-8000-000000000008','assistant',NULL,'2026-11-11T00:00:00Z'),
+ ('70000000-0000-4000-8000-000000000007','60000000-0000-4000-8000-000000000009','assistant',NULL,'2026-11-12T00:00:00Z'),
+ ('70000000-0000-4000-8000-000000000008','60000000-0000-4000-8000-000000000010','assistant',NULL,'2026-11-13T00:00:00Z');
 
 INSERT INTO public.character_comments (id, character_id, author_id, content, parent_id, is_whisper, is_deleted, created_at, updated_at)
 SELECT
@@ -59,7 +67,8 @@ FROM generate_series(1,12) AS n;
 
 INSERT INTO public.character_comments (id, character_id, author_id, content, parent_id, is_whisper, is_deleted, created_at, updated_at)
 VALUES
- ('50000000-0000-4000-8000-000000000013','20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','nsfw comment',NULL,false,false,'2026-11-01T00:00:00Z','2026-11-01T00:00:00Z');
+ ('50000000-0000-4000-8000-000000000013','20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','nsfw comment',NULL,false,false,'2026-11-01T00:00:00Z','2026-11-01T00:00:00Z'),
+ ('50000000-0000-4000-8000-000000000014','20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000002','archived character comment',NULL,false,false,'2026-11-01T00:00:00Z','2026-11-01T00:00:00Z');
 
 -- Function ACLs are part of the migration contract.
 DO $$
@@ -176,6 +185,27 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_character_comments_safe_page('20000000-0000-4000-8000-000000000002',10,0);
   IF v_count <> 0 THEN RAISE EXCEPTION 'NSFW comments were exposed to a non-adult user'; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.get_character_comments_safe_page('20000000-0000-4000-8000-000000000008',10,0);
+  IF v_count <> 0 THEN RAISE EXCEPTION 'comments from an archived account character were exposed'; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.get_character_turn_counts(ARRAY[
+    '20000000-0000-4000-8000-000000000005'::uuid,
+    '20000000-0000-4000-8000-000000000006'::uuid,
+    '20000000-0000-4000-8000-000000000008'::uuid
+  ]);
+  IF v_count <> 0 THEN RAISE EXCEPTION 'public turn counts included unapproved, rights-unconfirmed, or archived-account characters'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.get_public_character_leaderboard('all',100,0,NULL,NULL) AS lb
+    WHERE lb.character_id IN (
+      '20000000-0000-4000-8000-000000000005'::uuid,
+      '20000000-0000-4000-8000-000000000006'::uuid,
+      '20000000-0000-4000-8000-000000000008'::uuid
+    )
+  ) THEN RAISE EXCEPTION 'public leaderboard included unapproved, rights-unconfirmed, or archived-account characters'; END IF;
 END
 $$;
 
@@ -219,9 +249,16 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_encounter_character_schedules(ARRAY[
     '20000000-0000-4000-8000-000000000001'::uuid,
-    '20000000-0000-4000-8000-000000000002'::uuid
+    '20000000-0000-4000-8000-000000000002'::uuid,
+    '20000000-0000-4000-8000-000000000008'::uuid
   ]);
-  IF v_count <> 1 THEN RAISE EXCEPTION 'anonymous schedule access must exclude NSFW rows'; END IF;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'anonymous schedule access must exclude NSFW and archived-account rows'; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.get_encounter_character_schedules_with_scene(ARRAY[
+    '20000000-0000-4000-8000-000000000008'::uuid
+  ]);
+  IF v_count <> 0 THEN RAISE EXCEPTION 'anonymous Encounter scene schedule exposed an archived-account character'; END IF;
 
   SELECT count(*) INTO v_count
   FROM public.get_character_comments_safe_page('20000000-0000-4000-8000-000000000001',10,0);
