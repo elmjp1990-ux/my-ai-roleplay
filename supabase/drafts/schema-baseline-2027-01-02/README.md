@@ -120,3 +120,12 @@ Four additional catalog snapshots now capture 266 function metadata rows (owner,
 
 
 Latest dependency report after adding exact sequence ownership edges: **1,565 nodes, 1,433 edges, 0 unresolved**. The 5 sequence edges and the single exact `public_profiles → profiles` view dependency are now represented as catalog-backed relationships; the earlier 1,560/1,428 count was from before sequence nodes were added.
+
+
+## Expanded PostgreSQL catalog capture — 2027-01-02
+
+Additional read-only captures now include 1,152 relation attributes across 123 relations, 123 relation ownership/security records (117 tables, 5 sequences, 1 view), 118 row-composite types, 0 custom enum/domain/range types, 0 custom operators, 0 custom casts, 473 catalog-level routine dependency rows, 148 object/column/function comments, and 3 schema comment/owner records. The 118 composite types are PostgreSQL row types for relations, not 118 custom application types.
+
+Routine dependency rows only expose dependencies PostgreSQL records in `pg_depend` (for example, schema and language dependencies). They do **not** reveal PL/pgSQL function-body table/function references; those require reviewed source analysis or runtime instrumentation and are not inferred with regex. No partitioned relations were found in the captured POYOZZ-owned schemas.
+
+These snapshots remain catalog metadata, not a verified `pg_dump --schema-only` artifact. They do not make the fixture replayable.
