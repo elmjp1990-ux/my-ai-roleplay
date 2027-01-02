@@ -6,7 +6,8 @@
     "validate:migrations": "node scripts/validate-migration-inventory.mjs",
     "validate:schema-snapshot": "node scripts/validate-schema-snapshot-contract.mjs",
     "validate:fixture-readiness": "node scripts/analyze-schema-fixture-readiness.mjs",
-    "validate:local-baseline": "npm run validate:migrations && npm run validate:schema-snapshot && npm run validate:fixture-readiness"
+    "validate:local-baseline": "npm run validate:migrations && npm run validate:schema-snapshot && npm run validate:fixture-readiness && npm run validate:catalog-model",
+    "validate:catalog-model": "node scripts/normalize-schema-catalog.mjs && node --test scripts/normalize-schema-catalog.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
