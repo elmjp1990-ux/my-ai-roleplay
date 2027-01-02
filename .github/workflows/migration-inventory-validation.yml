@@ -1,0 +1,40 @@
+name: Migration inventory validation
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/*.sql"
+      - "scripts/validate-migration-inventory.mjs"
+      - "supabase/drafts/schema-baseline-2027-01-02/**"
+      - "package.json"
+      - ".github/workflows/migration-inventory-validation.yml"
+  push:
+    branches:
+      - chore/local-schema-replay-harness-20270102
+    paths:
+      - "supabase/migrations/*.sql"
+      - "scripts/validate-migration-inventory.mjs"
+      - "supabase/drafts/schema-baseline-2027-01-02/**"
+      - "package.json"
+      - ".github/workflows/migration-inventory-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate migration filenames and scan SQL text
+        run: npm run validate:migrations
+      - name: Upload static validation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: poyozz-migration-static-validation
+          path: supabase/drafts/schema-baseline-2027-01-02/static-migration-validation.json
+          if-no-files-found: error
