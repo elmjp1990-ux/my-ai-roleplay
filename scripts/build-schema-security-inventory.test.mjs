@@ -21,6 +21,7 @@ test("summarizes table security and flags direct client grants without captured 
   assert.equal(report.counts.tables, 2);
   assert.equal(report.direct_client_grant_review.length, 1);
   assert.equal(report.direct_client_grant_review[0].table, "public.unsafe_table");
+  assert.equal(report.platform_boundary_grant_review.length, 0);
   assert.equal(report.tables[0].policy_count, 1);
   assert.equal(report.replayable, false);
 });
@@ -62,4 +63,19 @@ test("keeps overloaded routine grants explicitly ambiguous", () => {
   });
   assert.equal(report.routine_grants[0].candidate_count, 2);
   assert.match(report.routine_grants[0].resolution_note, /overload-specific/);
+});
+
+test("separates Storage platform grant review from POYOZZ application exposure review", () => {
+  const report = buildSecurityInventory({
+    tableGrants: [{ table_schema: "storage", table_name: "buckets", grantee: "anon", privilege_type: "SELECT", is_grantable: "NO" }],
+    routineGrants: [],
+    schemaAcl: [],
+    defaultAcl: [],
+    tableSecurity: [{ schema_name: "storage", table_name: "buckets", rls_enabled: true, force_rls: false }],
+    policies: [],
+    functions: [],
+  });
+  assert.equal(report.direct_client_grant_review.length, 0);
+  assert.equal(report.platform_boundary_grant_review.length, 1);
+  assert.equal(report.platform_boundary_grant_review[0].classification, "storage_platform_boundary");
 });
