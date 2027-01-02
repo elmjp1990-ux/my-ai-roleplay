@@ -212,6 +212,7 @@ RESET ROLE;
 
 SET ROLE anon;
 SELECT set_config('request.jwt.claim.sub','',false);
+SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
 SELECT set_config('request.jwt.claim.adult','false',false);
 DO $$
 DECLARE v_count integer;
