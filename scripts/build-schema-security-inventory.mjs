@@ -118,6 +118,13 @@ export function buildSecurityInventory(input) {
     [...new Set(publicProfileColumnGrants.filter(row => row.grantee === grantee).map(row => row.column_name))].sort(),
   ]));
   const definerReview = routineGrantRows.filter(row => row.review_required);
+  const rlsEnabledNoPolicy = tables
+    .filter(table => ["r", "p"].includes(table.relation_kind) && table.rls_enabled && table.policy_count === 0)
+    .map(table => ({
+      table: table.id,
+      classification: table.classification,
+      reason: "RLS is enabled with no captured policies; PostgreSQL default-deny behavior should be confirmed as intentional",
+    }));
   const appGrantReview = exposedTables.filter(row => row.classification === "poyozz_owned");
   const platformGrantReview = exposedTables.filter(row => row.classification === "storage_platform_boundary");
 
@@ -135,6 +142,7 @@ export function buildSecurityInventory(input) {
       direct_client_grant_review_items: appGrantReview.length,
       platform_boundary_grant_review_items: platformGrantReview.length,
       view_grant_review_items: viewGrantReview.length,
+      rls_enabled_no_policy_tables: rlsEnabledNoPolicy.length,
       security_definer_execute_review_items: definerReview.length,
     },
     summaries: {
@@ -153,6 +161,7 @@ export function buildSecurityInventory(input) {
     direct_client_grant_review: appGrantReview,
     platform_boundary_grant_review: platformGrantReview,
     view_grant_review: viewGrantReview,
+    rls_enabled_no_policy: rlsEnabledNoPolicy,
     security_definer_execute_review: definerReview,
     limitations: [
       "Routine grants are captured at schema/name level; overloaded function grants cannot be assigned to one exact signature without identity-argument metadata.",
