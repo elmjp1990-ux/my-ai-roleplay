@@ -29,6 +29,8 @@ const specs = {
   "test-memberships.json": { array: "objects", required: ["granted_role", "member_role", "grantor", "admin_option"] },
   "test-event-triggers.json": { array: "objects", required: ["evtname", "evtevent", "evtenabled", "owner", "function_definition"] },
   "test-publications.json": { array: "objects", required: ["pubname", "puballtables", "pubinsert", "pubupdate", "pubdelete", "pubtruncate"] },
+  "test-publication-tables.json": { array: "objects", required: ["pubname", "schemaname", "tablename", "attnames", "rowfilter"] },
+  "test-edge-functions.json": { array: "objects", required: ["id", "slug", "name", "status", "version", "created_at", "updated_at", "verify_jwt", "import_map", "source_sha256"] },
   "test-views.json": { array: "objects", required: ["schemaname", "viewname", "definition"] },
   "test-extensions.json": { array: "extensions", required: ["name", "default_version", "installed_version"] },
   "test-types.json": { array: "objects", required: [] },
@@ -77,6 +79,30 @@ for (const [file, spec] of Object.entries(specs)) {
   checked.push({ file, records: count(records) });
 }
 
+const productionEdgeFile = "production-edge-functions.json";
+const productionEdgePath = path.join(dir, productionEdgeFile);
+if (!fs.existsSync(productionEdgePath)) {
+  errors.push({ file: productionEdgeFile, issue: "required PRODUCTION function inventory is missing" });
+} else {
+  try {
+    const snapshot = JSON.parse(fs.readFileSync(productionEdgePath, "utf8"));
+    if (snapshot.environment !== "PRODUCTION") errors.push({ file: productionEdgeFile, issue: "environment must be PRODUCTION" });
+    if (snapshot.project_ref !== "wjlypezpyhyaszqzckmq") errors.push({ file: productionEdgeFile, issue: "project_ref does not match the approved PRODUCTION project" });
+    if (snapshot.captured_at !== "2027-01-02") errors.push({ file: productionEdgeFile, issue: "capture date must be 2027-01-02" });
+    if (!Array.isArray(snapshot.objects)) errors.push({ file: productionEdgeFile, issue: "expected top-level objects array" });
+    else {
+      snapshot.objects.forEach((fn, index) => {
+        for (const key of ["id", "slug", "name", "status", "version", "created_at", "updated_at", "verify_jwt", "import_map", "source_sha256"]) {
+          if (!(key in fn)) errors.push({ file: productionEdgeFile, index, issue: `missing required field: ${key}` });
+        }
+      });
+      checked.push({ file: productionEdgeFile, records: snapshot.objects.length, environment: "PRODUCTION" });
+    }
+  } catch (error) {
+    errors.push({ file: productionEdgeFile, issue: `invalid JSON: ${error.message}` });
+  }
+}
+
 const tableFile = "test-tables-columns.json";
 const tablePath = path.join(dir, tableFile);
 if (!fs.existsSync(tablePath)) errors.push({ file: tableFile, issue: "required snapshot file is missing" });
@@ -112,7 +138,7 @@ const report = {
   scope: "snapshot contract and metadata-shape validation only; no SQL generation, database connection, or replay",
   expected_environment: "TEST",
   expected_project_ref: expectedProjectRef,
-  files_expected: Object.keys(specs).length + 1,
+  files_expected: Object.keys(specs).length + 2,
   files_checked: checked.length,
   checked,
   errors,
