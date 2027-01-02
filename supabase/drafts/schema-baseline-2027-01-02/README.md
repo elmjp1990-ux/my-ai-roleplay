@@ -117,3 +117,6 @@ See `SCHEMA-CATALOG-COVERAGE-MATRIX-2027-01-02.md` for the captured object count
 ## Exact dependency and function metadata — 2027-01-02
 
 Four additional catalog snapshots now capture 266 function metadata rows (owner, language, volatility, parallel safety, SECURITY DEFINER, return type, proconfig and identity arguments), 1 exact view dependency, 5 sequence ownership dependencies, and 0 partition relationships. The dependency analyzer now prefers `pg_depend/pg_rewrite` for view dependencies and includes sequence ownership and partition edges; SQL-text parsing remains only as a fallback for synthetic inputs without an exact snapshot. The security analyzer now uses catalog `prosecdef` and `proconfig` rather than relying solely on parsing function source text.
+
+
+Latest dependency report after adding exact sequence ownership edges: **1,565 nodes, 1,433 edges, 0 unresolved**. The 5 sequence edges and the single exact `public_profiles → profiles` view dependency are now represented as catalog-backed relationships; the earlier 1,560/1,428 count was from before sequence nodes were added.
