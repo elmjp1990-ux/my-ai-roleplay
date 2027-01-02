@@ -65,9 +65,29 @@ export function buildSecurityInventory(input) {
     }
   }
 
+  const securityDefinerProfiles = functions
+    .filter(fn => /\bSECURITY\s+DEFINER\b/i.test(fn.definition))
+    .map(fn => {
+      const searchPathMatch = fn.definition.match(/\bSET\s+search_path\s+(?:TO|=)\s*([^\n]+)/i);
+      const searchPathSetting = searchPathMatch?.[1]?.trim() ?? null;
+      return {
+        schema: fn.schema_name,
+        signature: fn.signature,
+        search_path_setting: searchPathSetting,
+        search_path_is_empty: searchPathSetting !== null && /^['"]{2}$/.test(searchPathSetting),
+        uses_auth_uid: /auth\.uid\s*\(/i.test(fn.definition),
+        uses_dynamic_sql: /\bEXECUTE\s+(?:format\s*\(|[a-z_])/i.test(fn.definition),
+        calls_admin_authorization_helper: /admin_has_my_permission|admin_private\.has_permission/i.test(fn.definition),
+      };
+    });
+  const securityDefinerProfileByKey = new Map(securityDefinerProfiles.map(profile => [
+    `${profile.schema}.${profile.signature.slice(profile.signature.indexOf("("))}`,
+    profile,
+  ]));
   const routineGrantRows = routineGrants.filter(grant => REVIEW_GRANTEES.has(grant.grantee)).map(grant => {
     const candidates = functions.filter(fn => fn.schema_name === grant.routine_schema && fn.proname === grant.routine_name);
     const securityDefinerCandidates = candidates.filter(fn => /\bSECURITY\s+DEFINER\b/i.test(fn.definition));
+    const matchingProfiles = securityDefinerCandidates.map(fn => securityDefinerProfileByKey.get(`${fn.schema_name}.${fn.signature.slice(fn.signature.indexOf("("))}`)).filter(Boolean);
     return {
       routine: `${grant.routine_schema}.${grant.routine_name}`,
       grantee: grant.grantee,
@@ -76,6 +96,7 @@ export function buildSecurityInventory(input) {
       matching_function_signatures: candidates.map(fn => fn.signature),
       candidate_count: candidates.length,
       security_definer_candidate_count: securityDefinerCandidates.length,
+      security_definer_profiles: matchingProfiles,
       review_required: securityDefinerCandidates.length > 0 && ["PUBLIC", "anon", "authenticated"].includes(grant.grantee),
       exposure_scope: grant.grantee === "PUBLIC" ? "all database roles with schema USAGE" : grant.grantee,
       resolution_note: candidates.length === 0
@@ -143,6 +164,10 @@ export function buildSecurityInventory(input) {
       platform_boundary_grant_review_items: platformGrantReview.length,
       view_grant_review_items: viewGrantReview.length,
       rls_enabled_no_policy_tables: rlsEnabledNoPolicy.length,
+      security_definer_functions: securityDefinerProfiles.length,
+      security_definer_functions_with_search_path: securityDefinerProfiles.filter(profile => profile.search_path_setting !== null).length,
+      security_definer_functions_without_search_path: securityDefinerProfiles.filter(profile => profile.search_path_setting === null).length,
+      security_definer_functions_with_dynamic_sql: securityDefinerProfiles.filter(profile => profile.uses_dynamic_sql).length,
       security_definer_execute_review_items: definerReview.length,
     },
     summaries: {
@@ -162,6 +187,7 @@ export function buildSecurityInventory(input) {
     platform_boundary_grant_review: platformGrantReview,
     view_grant_review: viewGrantReview,
     rls_enabled_no_policy: rlsEnabledNoPolicy,
+    security_definer_functions: securityDefinerProfiles,
     security_definer_execute_review: definerReview,
     limitations: [
       "Routine grants are captured at schema/name level; overloaded function grants cannot be assigned to one exact signature without identity-argument metadata.",
