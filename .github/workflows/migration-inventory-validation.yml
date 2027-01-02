@@ -39,4 +39,5 @@ jobs:
           path: |
             supabase/drafts/schema-baseline-2027-01-02/static-migration-validation.json
             supabase/drafts/schema-baseline-2027-01-02/snapshot-contract-validation.json
+            supabase/drafts/schema-baseline-2027-01-02/fixture-readiness-report.json
           if-no-files-found: error
