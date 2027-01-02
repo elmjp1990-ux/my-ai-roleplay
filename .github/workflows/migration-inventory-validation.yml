@@ -16,6 +16,8 @@ on:
     paths:
       - "supabase/migrations/*.sql"
       - "scripts/validate-migration-inventory.mjs"
+      - "scripts/normalize-schema-catalog.mjs"
+      - "scripts/normalize-schema-catalog.test.mjs"
       - "supabase/drafts/schema-baseline-2027-01-02/**"
       - "package.json"
       - ".github/workflows/migration-inventory-validation.yml"
