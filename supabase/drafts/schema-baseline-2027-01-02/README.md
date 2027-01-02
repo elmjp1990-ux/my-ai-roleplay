@@ -79,3 +79,12 @@ The analyzer does not evaluate policy expressions, role inheritance, owner bypas
 ## Column-level privilege capture — 2027-01-02
 
 The TEST snapshot now includes `test-column-grants.json`, captured read-only from `information_schema.column_privileges` for POYOZZ-owned schemas and the `PUBLIC`, `anon`, `authenticated`, and `service_role` grantees. It contains 4,829 column-level privilege records. The security analyzer preserves these records and summarizes the client-visible columns on `public.profiles`, so view security is not assessed using table-level grants alone.
+
+
+## Security inventory correction and advisor cross-check — 2027-01-02
+
+The initial table-grant review classification of `public.public_profiles` was corrected after checking `relkind`: it is a view, not a table. The view has `security_invoker=true`; its base table `public.profiles` has RLS enabled and five captured policies. Column-level grants confirm that both `anon` and `authenticated` can SELECT exactly six profile columns: `id`, `handle`, `nickname`, `avatar_url`, `bio`, and `follower_count`. No direct client-grant/RLS-disabled application table finding remains in the latest report. The view remains separately documented for review.
+
+The latest report counts 4,829 column grants, 90 RLS-enabled tables with no captured policies (81 POYOZZ-owned and 9 Storage platform tables), 6 Storage platform direct-grant review entries, and 83 SECURITY DEFINER routine/grantee pairs requiring manual review. The 81 POYOZZ-owned RLS-enabled/no-policy count matches the Supabase security advisor's informational finding; this is default-deny behavior, not automatically a vulnerability.
+
+The read-only Supabase security advisor cross-check returned 12 public SECURITY DEFINER functions callable by `anon`, 63 callable by `authenticated`, and one warning that leaked-password protection is disabled. The 75 public-function advisor findings align with the public-schema subset of the local review inventory. Eight additional private-schema SECURITY DEFINER pairs remain in the local review list; do not infer API exposure without confirming configured exposed schemas. No permissions, Auth settings, RLS, or policies were changed.
