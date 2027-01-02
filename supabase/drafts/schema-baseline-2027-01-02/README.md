@@ -58,3 +58,10 @@ This folder is a read-only catalog metadata capture for POYOZZ TEST. It is **not
 ## Safety
 
 All captures in this folder were produced by read-only Supabase metadata/catalog queries on 2027-01-02. No TEST or PRODUCTION database mutation was performed. Files are for source review and fixture engineering only.
+
+
+## Dependency graph refinement — 2027-01-02
+
+The dependency report now emits explicit nodes for tables, functions, constraints, indexes, policies, triggers, and views. Constraint nodes point to their owning table; foreign-key constraint nodes point to the referenced table. Index, policy, and trigger nodes point to their owning table, and trigger nodes also point to their resolved function. This makes the graph useful for object-level review rather than representing indexes and policies only as anonymous edge sources.
+
+The latest static CI run validates this graph and its synthetic fixtures. The generated report contains 1,560 nodes and 1,428 edges with zero unresolved FK/trigger references in the captured catalog. The zero-unresolved count is scoped to captured FK and trigger targets only; it does not imply complete DDL coverage, full routine-body dependency discovery, or replay safety. The report remains `replayable: false`.
