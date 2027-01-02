@@ -72,6 +72,7 @@ export function buildSecurityInventory(input) {
       const searchPathSetting = searchPathMatch?.[1]?.trim() ?? null;
       return {
         schema: fn.schema_name,
+        proname: fn.proname,
         signature: fn.signature,
         search_path_setting: searchPathSetting,
         search_path_is_empty: searchPathSetting !== null && /^['"]{2}$/.test(searchPathSetting),
@@ -81,13 +82,13 @@ export function buildSecurityInventory(input) {
       };
     });
   const securityDefinerProfileByKey = new Map(securityDefinerProfiles.map(profile => [
-    `${profile.schema}.${profile.signature.slice(profile.signature.indexOf("("))}`,
+    `${profile.schema}.${profile.proname}${profile.signature.slice(profile.signature.indexOf("("))}`,
     profile,
   ]));
   const routineGrantRows = routineGrants.filter(grant => REVIEW_GRANTEES.has(grant.grantee)).map(grant => {
     const candidates = functions.filter(fn => fn.schema_name === grant.routine_schema && fn.proname === grant.routine_name);
     const securityDefinerCandidates = candidates.filter(fn => /\bSECURITY\s+DEFINER\b/i.test(fn.definition));
-    const matchingProfiles = securityDefinerCandidates.map(fn => securityDefinerProfileByKey.get(`${fn.schema_name}.${fn.signature.slice(fn.signature.indexOf("("))}`)).filter(Boolean);
+    const matchingProfiles = securityDefinerCandidates.map(fn => securityDefinerProfileByKey.get(`${fn.schema_name}.${fn.proname}${fn.signature.slice(fn.signature.indexOf("("))}`)).filter(Boolean);
     return {
       routine: `${grant.routine_schema}.${grant.routine_name}`,
       grantee: grant.grantee,
