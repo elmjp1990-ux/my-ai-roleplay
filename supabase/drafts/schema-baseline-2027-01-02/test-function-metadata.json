@@ -1,0 +1,5328 @@
+{
+  "captured_at": "2027-01-02",
+  "environment": "TEST",
+  "project_ref": "ouyewoagbmtqehbofrje",
+  "source": "Read-only PostgreSQL catalog query; metadata only; no application row contents",
+  "objects": [
+    {
+      "schema_name": "admin_private",
+      "proname": "capture_player_login_session",
+      "signature": "admin_private.capture_player_login_session()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=pg_catalog, admin_private"
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "admin_private",
+      "proname": "has_permission",
+      "signature": "admin_private.has_permission(uuid,text)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=pg_catalog, admin_private"
+      ],
+      "identity_arguments": "p_user_id uuid, p_permission_key text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "admin_private",
+      "proname": "reject_audit_mutation",
+      "signature": "admin_private.reject_audit_mutation()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=pg_catalog, admin_private"
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "archive_account_characters",
+      "signature": "private.archive_account_characters(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "can_read_character_asset",
+      "signature": "private.can_read_character_asset(text,text)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_bucket_id text, p_object_name text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "capture_account_deletion_reference_cleanup",
+      "signature": "private.capture_account_deletion_reference_cleanup()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "capture_heartbeat_character_published",
+      "signature": "private.capture_heartbeat_character_published()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "capture_heartbeat_chat_turn",
+      "signature": "private.capture_heartbeat_chat_turn()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "capture_heartbeat_encounter_charge",
+      "signature": "private.capture_heartbeat_encounter_charge()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "capture_heartbeat_encounter_interaction",
+      "signature": "private.capture_heartbeat_encounter_interaction()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "capture_heartbeat_group_charge",
+      "signature": "private.capture_heartbeat_group_charge()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "capture_heartbeat_group_turn",
+      "signature": "private.capture_heartbeat_group_turn()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "capture_heartbeat_memory_photo",
+      "signature": "private.capture_heartbeat_memory_photo()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "capture_heartbeat_public_comment",
+      "signature": "private.capture_heartbeat_public_comment()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "character_has_history",
+      "signature": "private.character_has_history(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "comment_is_whisper_thread",
+      "signature": "private.comment_is_whisper_thread(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_comment_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "comment_parent_matches",
+      "signature": "private.comment_parent_matches(uuid,uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_parent_id uuid, p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "comment_reply_allowed",
+      "signature": "private.comment_reply_allowed(uuid,uuid,uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_parent_id uuid, p_character_id uuid, p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "current_user_is_adult",
+      "signature": "private.current_user_is_adult()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "enqueue_account_chat_memory_photo_cleanup",
+      "signature": "private.enqueue_account_chat_memory_photo_cleanup(uuid,timestamp with time zone,timestamp with time zone)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_requested_at timestamp with time zone, p_scheduled_for timestamp with time zone",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "guard_memory_photo_generation_against_account_deletion",
+      "signature": "private.guard_memory_photo_generation_against_account_deletion()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "heartbeat_task_state",
+      "signature": "private.heartbeat_task_state(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "is_test_account",
+      "signature": "private.is_test_account(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "lock_character_asset_path",
+      "signature": "private.lock_character_asset_path(text,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_bucket_id text, p_object_path text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "preserve_character_first_publication_timestamp",
+      "signature": "private.preserve_character_first_publication_timestamp()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "prevent_character_story_delete_with_conversations",
+      "signature": "private.prevent_character_story_delete_with_conversations()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "prevent_reuse_queued_character_asset",
+      "signature": "private.prevent_reuse_queued_character_asset()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "record_character_private_draft_origin",
+      "signature": "private.record_character_private_draft_origin()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "record_character_turn_daily_stat",
+      "signature": "private.record_character_turn_daily_stat()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "record_heartbeat_task_event",
+      "signature": "private.record_heartbeat_task_event(uuid,text,text,timestamp with time zone)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_event_type text, p_source_ref text, p_occurred_at timestamp with time zone",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "reject_account_archived_character_entry",
+      "signature": "private.reject_account_archived_character_entry()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "set_account_deletion_ai_archive_retention",
+      "signature": "private.set_account_deletion_ai_archive_retention()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "snapshot_account_chat_character_history",
+      "signature": "private.snapshot_account_chat_character_history(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "snapshot_chat_deletion_character_turn_stats",
+      "signature": "private.snapshot_chat_deletion_character_turn_stats(text,uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_resource_type text, p_resource_id uuid, p_owner_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "sync_heartbeat_character_comment_events",
+      "signature": "private.sync_heartbeat_character_comment_events()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "private",
+      "proname": "user_has_existing_character_session",
+      "signature": "private.user_has_existing_character_session(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "account_is_active",
+      "signature": "account_is_active()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "account_is_active_for_user",
+      "signature": "account_is_active_for_user(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "add_test_purchase_to_topup_total",
+      "signature": "add_test_purchase_to_topup_total()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "admin_get_my_context",
+      "signature": "admin_get_my_context()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=pg_catalog, admin_private"
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "admin_has_my_permission",
+      "signature": "admin_has_my_permission(text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=pg_catalog, admin_private"
+      ],
+      "identity_arguments": "p_permission_key text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "admin_image_studio_insert_generation",
+      "signature": "admin_image_studio_insert_generation(jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=pg_catalog, admin_private"
+      ],
+      "identity_arguments": "p_row jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "admin_image_studio_list",
+      "signature": "admin_image_studio_list()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=pg_catalog, admin_private"
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "admin_image_studio_save_template",
+      "signature": "admin_image_studio_save_template(text,text,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=pg_catalog, admin_private"
+      ],
+      "identity_arguments": "p_template_key text, p_prompt_text text, p_updated_by uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "admin_site_content_list",
+      "signature": "admin_site_content_list()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "admin_site_content_save",
+      "signature": "admin_site_content_save(jsonb,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "uuid",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_item jsonb, p_actor_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "append_chat_group_mock_turn",
+      "signature": "append_chat_group_mock_turn(uuid,uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "uuid",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_group_id uuid, p_request_key uuid, p_content text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "apply_encounter_turn_affinity",
+      "signature": "apply_encounter_turn_affinity(uuid,uuid,uuid,integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_turn_id uuid, p_user_id uuid, p_character_id uuid, p_affinity_delta integer",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "apply_group_memory_capacity",
+      "signature": "apply_group_memory_capacity(uuid,integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_group_id uuid, p_batch_number integer",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "apply_story_memory_capacity",
+      "signature": "apply_story_memory_capacity(uuid,integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_batch_number integer",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "apply_story_turn_evaluation",
+      "signature": "apply_story_turn_evaluation(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_turn_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "archive_account_deletion_data",
+      "signature": "archive_account_deletion_data(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(batch_id uuid, target_user_id uuid, ai_source_rows bigint, ai_archived_rows bigint, wallet_source_rows bigint, wallet_archived_rows bigint, batch_status text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "assert_roleplay_generation_allowed",
+      "signature": "assert_roleplay_generation_allowed(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "begin_ai_character_creation",
+      "signature": "begin_ai_character_creation(uuid,uuid,integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_request_id uuid, p_image_count integer",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "begin_memory_photo_generation",
+      "signature": "begin_memory_photo_generation(uuid,uuid,text,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_request_id uuid, p_chat_type text, p_chat_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "calculate_proactive_message_min_interval",
+      "signature": "calculate_proactive_message_min_interval(integer,text[])",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "interval",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_affinity integer, p_personality_traits text[]",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "can_open_encounter_session",
+      "signature": "can_open_encounter_session(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "can_process_character_illustration_cleanup",
+      "signature": "can_process_character_illustration_cleanup(uuid,uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid, p_user_id uuid, p_storage_path text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "cancel_account_deletion",
+      "signature": "cancel_account_deletion()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "cancel_proactive_message_jobs_for_inactive_session",
+      "signature": "cancel_proactive_message_jobs_for_inactive_session()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "character_can_start_chat",
+      "signature": "character_can_start_chat(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "character_is_not_soft_deleted",
+      "signature": "character_is_not_soft_deleted(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "character_profile_source_hash_payload",
+      "signature": "character_profile_source_hash_payload(jsonb)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "i",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_payload jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "character_profile_source_payload",
+      "signature": "character_profile_source_payload(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_author_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_account_deletion_reference_cleanup_jobs",
+      "signature": "claim_account_deletion_reference_cleanup_jobs(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(id uuid, owner_id uuid, object_path text, attempt_count integer, lease_token uuid, lease_generation bigint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_account_deletion_work_items",
+      "signature": "claim_account_deletion_work_items(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(target_user_id uuid, batch_id uuid, scheduled_for timestamp with time zone, work_status text, lease_token uuid, lease_generation bigint, lease_expires_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_character_asset_cleanup_jobs",
+      "signature": "claim_character_asset_cleanup_jobs(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(id uuid, bucket_id text, object_path text, owner_id uuid, character_id uuid)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_character_profile_organization_jobs",
+      "signature": "claim_character_profile_organization_jobs(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(character_id uuid, author_id uuid, source_hash text, lease_token uuid, lease_generation bigint, lease_expires_at timestamp with time zone, source_payload jsonb)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_chat_deletion_jobs",
+      "signature": "claim_chat_deletion_jobs(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(job_id uuid, resource_type text, resource_id uuid, owner_id uuid, purge_after timestamp with time zone, attempt_count integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_chat_storage_deletion_jobs",
+      "signature": "claim_chat_storage_deletion_jobs(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(job_id uuid, deletion_job_id uuid, bucket_id text, object_path text, resource_type text, resource_id uuid, owner_id uuid, attempt_count integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_daily_checkin",
+      "signature": "claim_daily_checkin()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_encounter_evaluation_job",
+      "signature": "claim_encounter_evaluation_job(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(session_id uuid, user_id uuid, character_id uuid, turn_count integer, attempt_count integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_encounter_evaluation_jobs",
+      "signature": "claim_encounter_evaluation_jobs(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(session_id uuid, user_id uuid, character_id uuid, turn_count integer, attempt_count integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_encounter_schedule_batch",
+      "signature": "claim_encounter_schedule_batch(integer,boolean,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer, p_force boolean, p_actor_user_id uuid",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_encounter_schedule_repair",
+      "signature": "claim_encounter_schedule_repair(uuid,uuid,uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_original_batch_id uuid, p_character_id uuid, p_actor_user_id uuid, p_expected_source_hash text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_heartbeat_task",
+      "signature": "claim_heartbeat_task(text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_task_id text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_memory_photo_generation_job",
+      "signature": "claim_memory_photo_generation_job()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(request_id uuid, owner_id uuid, chat_type text, chat_id uuid, selected_character_ids uuid[], custom_scene text, user_reference_path text, model_index smallint, attempts jsonb)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_next_encounter_character_profile_job",
+      "signature": "claim_next_encounter_character_profile_job(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_author_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "claim_proactive_message_jobs",
+      "signature": "claim_proactive_message_jobs(integer,integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(job_id uuid, idempotency_key text, session_id uuid, user_id uuid, character_id uuid, job_kind text, template_key text, generated_content text, attempt_count smallint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_batch_size integer, p_lease_seconds integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "cleanup_character_profile_organization_on_soft_delete",
+      "signature": "cleanup_character_profile_organization_on_soft_delete()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "complete_account_deletion_reference_cleanup_job",
+      "signature": "complete_account_deletion_reference_cleanup_job(uuid,uuid,bigint)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid, p_lease_token uuid, p_lease_generation bigint",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "complete_account_deletion_reference_cleanup_job",
+      "signature": "complete_account_deletion_reference_cleanup_job(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "complete_ai_character_creation",
+      "signature": "complete_ai_character_creation(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_request_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "complete_character_profile_organization_job",
+      "signature": "complete_character_profile_organization_job(uuid,uuid,bigint,text,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_lease_token uuid, p_lease_generation bigint, p_source_hash text, p_profile jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "complete_group_chat_turn",
+      "signature": "complete_group_chat_turn(uuid,uuid,jsonb,jsonb,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_turn_id uuid, p_speeches jsonb, p_phone_updates jsonb, p_suggested_replies jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "complete_memory_photo_generation_job",
+      "signature": "complete_memory_photo_generation_job(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_request_id uuid, p_photo_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "complete_story_relationship_batch",
+      "signature": "complete_story_relationship_batch(uuid,uuid,uuid,integer,uuid[],text,integer,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_user_id uuid, p_character_id uuid, p_batch_number integer, p_source_turn_ids uuid[], p_summary text, p_affinity_delta integer, p_evaluation jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "create_chat_group",
+      "signature": "create_chat_group(text,text,text,jsonb,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "uuid",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_name text, p_world_background text, p_scene_mode text, p_scenes jsonb, p_members jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "create_encounter_session_with_lifecycle",
+      "signature": "create_encounter_session_with_lifecycle(uuid,uuid,uuid,text,jsonb,jsonb,text,timestamp with time zone,timestamp with time zone)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_user_id uuid, p_character_id uuid, p_character_name text, p_character_snapshot jsonb, p_schedule_snapshot jsonb, p_location_key text, p_scheduled_start_at timestamp with time zone, p_scheduled_end_at timestamp with time zone",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "create_story_session_with_relationship",
+      "signature": "create_story_session_with_relationship(uuid,uuid,uuid,text,jsonb,text,uuid,integer,text,jsonb,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_user_id uuid, p_character_id uuid, p_character_name text, p_character_snapshot jsonb, p_origin_mode text, p_source_encounter_session_id uuid, p_affinity integer, p_relationship_stage text, p_imported_memories jsonb, p_relationship_status text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "create_story_session_with_relationship",
+      "signature": "create_story_session_with_relationship(uuid,uuid,uuid,text,jsonb,text,uuid,integer,text,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_user_id uuid, p_character_id uuid, p_character_name text, p_character_snapshot jsonb, p_origin_mode text, p_source_encounter_session_id uuid, p_affinity integer, p_relationship_stage text, p_imported_memories jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "delete_chat_group_with_related_data",
+      "signature": "delete_chat_group_with_related_data(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(storage_path text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_group_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "delete_chat_session_content",
+      "signature": "delete_chat_session_content(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(storage_path text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "encounter_schedule_source_payload",
+      "signature": "encounter_schedule_source_payload(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enforce_chat_group_member_limit",
+      "signature": "enforce_chat_group_member_limit()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enforce_chat_memory_photo_expiry",
+      "signature": "enforce_chat_memory_photo_expiry()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enforce_music_performance_venue_by_time",
+      "signature": "enforce_music_performance_venue_by_time()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enforce_shared_group_scene_mode",
+      "signature": "enforce_shared_group_scene_mode()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enforce_trusted_chat_mode",
+      "signature": "enforce_trusted_chat_mode()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enqueue_character_profile_organization",
+      "signature": "enqueue_character_profile_organization(uuid,boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_source_changed boolean",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enqueue_character_profile_organization",
+      "signature": "enqueue_character_profile_organization(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enqueue_due_encounter_evaluations",
+      "signature": "enqueue_due_encounter_evaluations(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "enqueue_encounter_schedule_generation",
+      "signature": "enqueue_encounter_schedule_generation(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enqueue_encounter_schedule_generation_internal",
+      "signature": "enqueue_encounter_schedule_generation_internal(uuid,boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_author_source_update boolean",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enqueue_encounter_schedule_generation_internal",
+      "signature": "enqueue_encounter_schedule_generation_internal(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "enqueue_encounter_schedule_generation_test_batch",
+      "signature": "enqueue_encounter_schedule_generation_test_batch(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "enqueue_memory_photo_generation",
+      "signature": "enqueue_memory_photo_generation(uuid,uuid,text,uuid,uuid[],text,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_request_id uuid, p_chat_type text, p_chat_id uuid, p_selected_character_ids uuid[], p_custom_scene text, p_user_reference_path text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "ensure_wallet_account",
+      "signature": "ensure_wallet_account()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(diamonds integer, silver_coins integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "expire_group_chat_turn",
+      "signature": "expire_group_chat_turn(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(status text, balance_silver integer, balance_diamonds integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_turn_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "expire_stale_memory_photo_generation_jobs",
+      "signature": "expire_stale_memory_photo_generation_jobs(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_owner_id uuid, p_request_id uuid",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "fail_account_deletion_reference_cleanup_job",
+      "signature": "fail_account_deletion_reference_cleanup_job(uuid,text)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid, p_error_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "fail_account_deletion_reference_cleanup_job",
+      "signature": "fail_account_deletion_reference_cleanup_job(uuid,uuid,bigint,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid, p_lease_token uuid, p_lease_generation bigint, p_error_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "fail_character_profile_organization_job",
+      "signature": "fail_character_profile_organization_job(uuid,uuid,bigint,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_lease_token uuid, p_lease_generation bigint, p_error_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "fail_encounter_evaluation_job",
+      "signature": "fail_encounter_evaluation_job(uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_error text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "fail_encounter_schedule_batch",
+      "signature": "fail_encounter_schedule_batch(uuid,uuid,text,boolean,boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_batch_id uuid, p_lease_token uuid, p_failure_code text, p_retryable boolean, p_ambiguous boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "finalize_account_deletion",
+      "signature": "finalize_account_deletion(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_batch_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "finalize_account_deletion_leased",
+      "signature": "finalize_account_deletion_leased(uuid,uuid,uuid,bigint)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_batch_id uuid, p_lease_token uuid, p_lease_generation bigint",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "finalize_proactive_message_job",
+      "signature": "finalize_proactive_message_job(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "uuid",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "find_existing_story_chat_session",
+      "signature": "find_existing_story_chat_session(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(session_id uuid)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "finish_character_asset_cleanup_job",
+      "signature": "finish_character_asset_cleanup_job(uuid,text,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid, p_status text, p_error text",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "finish_memory_photo_generation",
+      "signature": "finish_memory_photo_generation(uuid,uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_request_id uuid, p_photo_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_account_deletion_status",
+      "signature": "get_account_deletion_status()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(is_pending boolean, requested_at timestamp with time zone, scheduled_for timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_account_deletion_work_items",
+      "signature": "get_account_deletion_work_items()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(target_user_id uuid, batch_id uuid, scheduled_for timestamp with time zone, work_status text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_active_character_tags",
+      "signature": "get_active_character_tags(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text[]",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_exclude_character_id uuid",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_character_ai_profile_for_chat",
+      "signature": "get_character_ai_profile_for_chat(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_author_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_character_comments_safe",
+      "signature": "get_character_comments_safe(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(id uuid, character_id uuid, author_id uuid, content text, parent_id uuid, is_whisper boolean, is_deleted boolean, created_at timestamp with time zone, updated_at timestamp with time zone, is_redacted boolean)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_character_comments_safe_page",
+      "signature": "get_character_comments_safe_page(uuid,integer,integer)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(id uuid, character_id uuid, author_id uuid, content text, parent_id uuid, is_whisper boolean, is_deleted boolean, created_at timestamp with time zone, updated_at timestamp with time zone, is_redacted boolean)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_limit integer, p_offset integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_character_turn_counts",
+      "signature": "get_character_turn_counts(uuid[])",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(character_id uuid, turn_count bigint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_ids uuid[]",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_daily_checkin_status",
+      "signature": "get_daily_checkin_status()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_encounter_character_affinity",
+      "signature": "get_encounter_character_affinity(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(affinity integer, relationship_stage text, relationship_status text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_encounter_character_schedule",
+      "signature": "get_encounter_character_schedule(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(weekday smallint, day_type text, start_time time without time zone, end_time time without time zone, location_key text, activity text, priority smallint, encounter_greeting text, is_outdoor boolean, rain_fallback_location_key text, rain_fallback_activity text, rain_fallback_greeting text, source_type text, variant_key text, variant_weight smallint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_encounter_character_schedules",
+      "signature": "get_encounter_character_schedules(uuid[])",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(character_id uuid, weekday smallint, day_type text, start_time time without time zone, end_time time without time zone, location_key text, activity text, priority smallint, encounter_greeting text, is_outdoor boolean, rain_fallback_location_key text, rain_fallback_activity text, rain_fallback_greeting text, source_type text, variant_key text, variant_weight smallint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_ids uuid[]",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_encounter_character_schedules_with_scene",
+      "signature": "get_encounter_character_schedules_with_scene(uuid[])",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(character_id uuid, weekday smallint, day_type text, start_time time without time zone, end_time time without time zone, location_key text, activity text, scene_description text, priority smallint, encounter_greeting text, is_outdoor boolean, rain_fallback_location_key text, rain_fallback_activity text, rain_fallback_greeting text, source_type text, variant_key text, variant_weight smallint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_ids uuid[]",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_encounter_city_weather",
+      "signature": "get_encounter_city_weather()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(weather_text text, temperature_c numeric, is_raining boolean, precipitation_1h_mm numeric, observed_at timestamp with time zone, weather_source text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_encounter_city_weather_v2",
+      "signature": "get_encounter_city_weather_v2()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(weather_text text, temperature_c numeric, is_raining boolean, precipitation_1h_mm numeric, observed_at timestamp with time zone, source text, precipitation_probability integer, forecast_for timestamp with time zone, forecast_synced_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_encounter_dynamic_scene_usage",
+      "signature": "get_encounter_dynamic_scene_usage()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(location_key text, character_id uuid, source_type text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_encounter_scene_catalog",
+      "signature": "get_encounter_scene_catalog()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(location_key text, display_name text, icon text, marker_x integer, marker_y integer, heading text, description text, event_label text, event_title text, event_description text, is_dynamic boolean, character_count bigint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_encounter_scene_registry",
+      "signature": "get_encounter_scene_registry()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(location_key text, display_name text, icon text, marker_x integer, marker_y integer, heading text, description text, event_label text, event_title text, event_description text, character_count bigint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_group_memory_summaries",
+      "signature": "get_group_memory_summaries(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(batch_number integer, summary text, important boolean, user_edited boolean, memory_at timestamp with time zone, generation_status text, completed_turn_count integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_group_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_heartbeat_task_progress",
+      "signature": "get_heartbeat_task_progress()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_latest_settled_encounter_affinity",
+      "signature": "get_latest_settled_encounter_affinity(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(session_id uuid, settled_at timestamp with time zone, affinity integer, relationship_stage text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_latest_settled_encounter_session",
+      "signature": "get_latest_settled_encounter_session(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(session_id uuid, settled_at timestamp with time zone, relationship_stage text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_memory_photo_generation_job",
+      "signature": "get_memory_photo_generation_job(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_request_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_my_chat_conversation_read_states",
+      "signature": "get_my_chat_conversation_read_states(text,uuid[])",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(conversation_id uuid, last_read_at bigint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_conversation_type text, p_conversation_ids uuid[]",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_my_group_list_previews",
+      "signature": "get_my_group_list_previews(uuid[])",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(group_id uuid, content text, speaker_type text, created_at timestamp with time zone, sequence_no integer)",
+      "proconfig": [
+        "search_path=public"
+      ],
+      "identity_arguments": "p_group_ids uuid[]",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_my_image_generation_voucher_balance",
+      "signature": "get_my_image_generation_voucher_balance()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_my_memory_photo_transaction_chat_names",
+      "signature": "get_my_memory_photo_transaction_chat_names()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(reference_id text, chat_name text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_my_private_profile_data",
+      "signature": "get_my_private_profile_data()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_my_wallet_transaction_character_names",
+      "signature": "get_my_wallet_transaction_character_names()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(reference_id text, character_name text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_next_encounter_schedule_character_for_author",
+      "signature": "get_next_encounter_schedule_character_for_author(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_author_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_public_character_leaderboard",
+      "signature": "get_public_character_leaderboard(text,integer,integer,text[],text)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(character_id uuid, turn_count bigint)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_period text, p_limit integer, p_offset integer, p_tags text[], p_search text",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_public_character_turn_count",
+      "signature": "get_public_character_turn_count(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "bigint",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_relationship_status",
+      "signature": "get_relationship_status(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(affinity integer, relationship_stage text, relationship_status text, events jsonb)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_story_chat_sessions_page",
+      "signature": "get_story_chat_sessions_page(boolean,integer,integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(id uuid, user_id uuid, character_id uuid, character_name text, status text, chat_mode text, created_at timestamp with time zone, updated_at timestamp with time zone, character_snapshot_id text, character_snapshot_author_id text, session_name text, session_archived text, session_hidden text, session_pinned text, session_started_at text, session_encounter_mode text, session_has_user_message text, session_last_message_preview text, session_last_message_at text, session_last_assistant_message_at text, session_last_read_at text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_pinned boolean, p_offset integer, p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_story_memory_summaries",
+      "signature": "get_story_memory_summaries(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(batch_number integer, summary text, important boolean, memory_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_story_memory_summary",
+      "signature": "get_story_memory_summary(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(summary text, generation_status text, batch_number integer, settled_turn_count integer, updated_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_story_phone_events",
+      "signature": "get_story_phone_events(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(id uuid, turn_id uuid, event_type text, title text, body text, created_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_story_phone_state",
+      "signature": "get_story_phone_state(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(field_index smallint, field_id text, title text, body text, updated_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_story_relationship_state",
+      "signature": "get_story_relationship_state(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(affinity integer, relationship_stage text, origin_mode text, updated_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "get_story_world_state",
+      "signature": "get_story_world_state(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "identity_arguments": "p_session_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "grant_image_generation_vouchers",
+      "signature": "grant_image_generation_vouchers(uuid,integer,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_amount integer, p_reference_id text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "guard_chat_turn_assistant_insert",
+      "signature": "guard_chat_turn_assistant_insert()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "guard_chat_turn_assistant_update",
+      "signature": "guard_chat_turn_assistant_update()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "guard_pending_account_character_write",
+      "signature": "guard_pending_account_character_write()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "guard_pending_account_chat_session_update",
+      "signature": "guard_pending_account_chat_session_update()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "guard_pending_account_group_activity",
+      "signature": "guard_pending_account_group_activity()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "guard_roleplay_generation_reservation",
+      "signature": "guard_roleplay_generation_reservation()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "handle_new_user",
+      "signature": "handle_new_user()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "initialize_relationship_status",
+      "signature": "initialize_relationship_status(uuid,uuid,text,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_idempotency_key uuid, p_relationship_status text, p_evidence text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "is_proactive_message_send_enabled",
+      "signature": "is_proactive_message_send_enabled()",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "is_roleplay_provider_failure",
+      "signature": "is_roleplay_provider_failure(text)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "i",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_failure_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "is_service_role_request",
+      "signature": "is_service_role_request()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "mark_chat_conversation_read",
+      "signature": "mark_chat_conversation_read(text,uuid,bigint)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "bigint",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_conversation_type text, p_conversation_id uuid, p_read_at bigint",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "mark_chat_deletion_job_failed",
+      "signature": "mark_chat_deletion_job_failed(uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid, p_error_code text",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "mark_chat_session_read",
+      "signature": "mark_chat_session_read(uuid,bigint)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "bigint",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_read_at bigint",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "mark_chat_storage_deletion_job",
+      "signature": "mark_chat_storage_deletion_job(uuid,boolean,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid, p_success boolean, p_error_code text",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "mark_encounter_evaluation_job_completed",
+      "signature": "mark_encounter_evaluation_job_completed()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "on_encounter_character_private_info_changed",
+      "signature": "on_encounter_character_private_info_changed()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "on_encounter_character_visibility_changed",
+      "signature": "on_encounter_character_visibility_changed()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "on_encounter_manual_schedule_changed",
+      "signature": "on_encounter_manual_schedule_changed()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "on_encounter_schedule_description_changed",
+      "signature": "on_encounter_schedule_description_changed()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "persist_encounter_session_end_metadata",
+      "signature": "persist_encounter_session_end_metadata(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "persist_encounter_session_pause_resume_metadata",
+      "signature": "persist_encounter_session_pause_resume_metadata(uuid,uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_user_id uuid, p_action text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "prepare_account_deletion",
+      "signature": "prepare_account_deletion(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(batch_id uuid, target_user_id uuid, batch_status text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "prepare_account_deletion_leased",
+      "signature": "prepare_account_deletion_leased(uuid,uuid,bigint)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(batch_id uuid, target_user_id uuid, batch_status text)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_lease_token uuid, p_lease_generation bigint",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "prevent_character_soft_delete_restore",
+      "signature": "prevent_character_soft_delete_restore()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "prevent_encounter_schedule_raw_output_rewrite",
+      "signature": "prevent_encounter_schedule_raw_output_rewrite()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "prevent_encounter_schedule_revision_rewrite",
+      "signature": "prevent_encounter_schedule_revision_rewrite()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "proactive_personality_trait_keys",
+      "signature": "proactive_personality_trait_keys(jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "i",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text[]",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_personality_profile jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "publish_encounter_scene_metadata",
+      "signature": "publish_encounter_scene_metadata(jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_scenes jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "publish_encounter_schedule_batch",
+      "signature": "publish_encounter_schedule_batch(uuid,uuid,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_batch_id uuid, p_lease_token uuid, p_characters jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "purge_chat_deletion_job",
+      "signature": "purge_chat_deletion_job(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_job_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "purge_expired_account_deletion_ai_generation_content",
+      "signature": "purge_expired_account_deletion_ai_generation_content(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_limit integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "purge_expired_ai_generation_diagnostics",
+      "signature": "purge_expired_ai_generation_diagnostics()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "purge_expired_ai_generation_raw_records",
+      "signature": "purge_expired_ai_generation_raw_records()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "bigint",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "queue_proactive_message_job",
+      "signature": "queue_proactive_message_job(uuid,text,text,text,timestamp with time zone)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_idempotency_key text, p_job_kind text, p_template_key text, p_available_at timestamp with time zone",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "queue_story_turn_evaluation",
+      "signature": "queue_story_turn_evaluation(uuid,uuid,uuid,uuid,uuid,uuid,integer,text,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_turn_id uuid, p_session_id uuid, p_user_id uuid, p_character_id uuid, p_user_message_id uuid, p_assistant_message_id uuid, p_affinity_delta integer, p_reason text, p_phone_events jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_account_deletion_failure",
+      "signature": "record_account_deletion_failure(uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_batch_id uuid, p_error_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_account_deletion_failure_leased",
+      "signature": "record_account_deletion_failure_leased(uuid,uuid,uuid,bigint,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_batch_id uuid, p_lease_token uuid, p_lease_generation bigint, p_error_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_encounter_interaction",
+      "signature": "record_encounter_interaction(uuid,uuid,integer,text,text,jsonb,timestamp with time zone)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(affinity integer, relationship_stage text, diary_id uuid)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_character_id uuid, p_affinity_delta integer, p_event_type text, p_summary text, p_metadata jsonb, p_occurred_at timestamp with time zone",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_encounter_session_turn_evidence",
+      "signature": "record_encounter_session_turn_evidence(uuid,uuid,uuid,uuid,uuid,uuid,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_turn_id uuid, p_session_id uuid, p_user_id uuid, p_character_id uuid, p_user_message_id uuid, p_assistant_message_id uuid, p_evaluation jsonb",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_encounter_turn_interaction",
+      "signature": "record_encounter_turn_interaction(uuid,uuid,uuid,integer,text,text,jsonb,timestamp with time zone)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(affinity integer, relationship_stage text, diary_id uuid, idempotent boolean)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_turn_id uuid, p_user_id uuid, p_character_id uuid, p_affinity_delta integer, p_event_type text, p_summary text, p_metadata jsonb, p_occurred_at timestamp with time zone",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_heartbeat_daily_share",
+      "signature": "record_heartbeat_daily_share(text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_platform text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_memory_photo_generation_attempt",
+      "signature": "record_memory_photo_generation_attempt(uuid,smallint,jsonb,boolean,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_request_id uuid, p_model_index smallint, p_attempt jsonb, p_retry boolean, p_error_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_relationship_event",
+      "signature": "record_relationship_event(uuid,uuid,text,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_idempotency_key uuid, p_event_type text, p_event_note text",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_roleplay_generation_failure",
+      "signature": "record_roleplay_generation_failure(uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_failure_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "record_roleplay_generation_failure_once",
+      "signature": "record_roleplay_generation_failure_once(uuid,text,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "void",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_failure_code text, p_turn_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "refund_ai_character_creation",
+      "signature": "refund_ai_character_creation(uuid,uuid,boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_request_id uuid, p_refund_images boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "refund_chat_turn",
+      "signature": "refund_chat_turn(uuid,uuid,uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(status text, balance_silver integer, balance_diamonds integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_turn_id uuid, p_assistant_message_id uuid, p_failure_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "refund_group_chat_turn",
+      "signature": "refund_group_chat_turn(uuid,uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(status text, balance_silver integer, balance_diamonds integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_turn_id uuid, p_failure_code text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "refund_memory_photo_generation",
+      "signature": "refund_memory_photo_generation(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_request_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "renew_account_deletion_lease",
+      "signature": "renew_account_deletion_lease(uuid,uuid,bigint)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_lease_token uuid, p_lease_generation bigint",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "replace_character_schedules_from_editor",
+      "signature": "replace_character_schedules_from_editor(uuid,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_rows jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "request_account_deletion",
+      "signature": "request_account_deletion()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(requested_at timestamp with time zone, scheduled_for timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "reserve_chat_turn",
+      "signature": "reserve_chat_turn(uuid,uuid,uuid,uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(turn_id uuid, status text, silver_reserved integer, diamonds_reserved integer, balance_silver integer, balance_diamonds integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_turn_id uuid, p_session_id uuid, p_user_message_id uuid, p_assistant_message_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "reserve_encounter_chat_turn",
+      "signature": "reserve_encounter_chat_turn(uuid,uuid,uuid,uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(turn_id uuid, status text, silver_reserved integer, diamonds_reserved integer, balance_silver integer, balance_diamonds integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_turn_id uuid, p_session_id uuid, p_user_message_id uuid, p_assistant_message_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "reserve_group_chat_turn",
+      "signature": "reserve_group_chat_turn(uuid,uuid,uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(turn_id uuid, turn_status text, charge_status text, is_new boolean, member_count integer, cost integer, silver_charged integer, diamonds_charged integer, balance_silver integer, balance_diamonds integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_group_id uuid, p_request_key uuid, p_content text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "resolve_encounter_character_schedule",
+      "signature": "resolve_encounter_character_schedule(uuid,uuid,text,timestamp with time zone)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(schedule_id uuid, weekday smallint, day_type text, start_time time without time zone, end_time time without time zone, location_key text, activity text, priority smallint, source_type text, variant_key text, variant_weight smallint, encounter_greeting text, is_outdoor boolean, rain_fallback_location_key text, rain_fallback_activity text, rain_fallback_greeting text, scheduled_start_at timestamp with time zone, scheduled_end_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_user_id uuid, p_location_key text, p_at timestamp with time zone",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "resolve_encounter_character_schedule_internal",
+      "signature": "resolve_encounter_character_schedule_internal(uuid,uuid,text,timestamp with time zone,boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(schedule_id uuid, weekday smallint, day_type text, start_time time without time zone, end_time time without time zone, location_key text, activity text, priority smallint, source_type text, variant_key text, variant_weight smallint, encounter_greeting text, is_outdoor boolean, rain_fallback_location_key text, rain_fallback_activity text, rain_fallback_greeting text, scheduled_start_at timestamp with time zone, scheduled_end_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_user_id uuid, p_location_key text, p_at timestamp with time zone, p_persist_decision boolean",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "resolve_encounter_character_schedule_with_scene",
+      "signature": "resolve_encounter_character_schedule_with_scene(uuid,uuid,text,timestamp with time zone)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(schedule_id uuid, weekday smallint, day_type text, start_time time without time zone, end_time time without time zone, location_key text, activity text, scene_description text, priority smallint, source_type text, variant_key text, variant_weight smallint, encounter_greeting text, is_outdoor boolean, rain_fallback_location_key text, rain_fallback_activity text, rain_fallback_greeting text, scheduled_start_at timestamp with time zone, scheduled_end_at timestamp with time zone)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_user_id uuid, p_location_key text, p_at timestamp with time zone",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "resolve_encounter_scene_location_key",
+      "signature": "resolve_encounter_scene_location_key(text)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_location_description text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "resolve_encounter_special_event_key",
+      "signature": "resolve_encounter_special_event_key(date)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_date date",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "resolve_proactive_calendar_event",
+      "signature": "resolve_proactive_calendar_event(date,date)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_calendar_date date, p_player_birthday date",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "resolve_proactive_calendar_event_for_user",
+      "signature": "resolve_proactive_calendar_event_for_user(uuid,date)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_calendar_date date",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "review_encounter_schedule_worldview",
+      "signature": "review_encounter_schedule_worldview(uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_decision text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "run_group_chat_turn_watchdog",
+      "signature": "run_group_chat_turn_watchdog(integer)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_batch_size integer",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "save_character_schedules",
+      "signature": "save_character_schedules(uuid,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid, p_schedules jsonb",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "save_chat_message_version",
+      "signature": "save_chat_message_version()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "save_my_profile",
+      "signature": "save_my_profile(text,text,text,text,date,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_handle text, p_nickname text, p_avatar_url text, p_bio text, p_birthdate date, p_persona_presets jsonb",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "scan_and_queue_proactive_calendar_jobs",
+      "signature": "scan_and_queue_proactive_calendar_jobs(integer,date)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(scanned integer, queued integer, suppressed integer)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_batch_size integer, p_calendar_date date",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "schedule_character_profile_organization_worker",
+      "signature": "schedule_character_profile_organization_worker(boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_enabled boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "schedule_encounter_evaluation_worker",
+      "signature": "schedule_encounter_evaluation_worker(boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_enabled boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "schedule_encounter_schedule_organizer",
+      "signature": "schedule_encounter_schedule_organizer(boolean)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_enabled boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "schedule_encounter_taiwan_calendar_sync",
+      "signature": "schedule_encounter_taiwan_calendar_sync(boolean)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_enabled boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "schedule_encounter_weather_hourly_update",
+      "signature": "schedule_encounter_weather_hourly_update(boolean)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_enabled boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "schedule_encounter_weather_weekly_sync",
+      "signature": "schedule_encounter_weather_weekly_sync(boolean)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_enabled boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "schedule_encounter_worker",
+      "signature": "schedule_encounter_worker(text,boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_worker text, p_enabled boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "schedule_proactive_message_worker",
+      "signature": "schedule_proactive_message_worker(boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_enabled boolean",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "seed_encounter_affinity_from_shared_story",
+      "signature": "seed_encounter_affinity_from_shared_story()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "set_encounter_session_lifecycle_state",
+      "signature": "set_encounter_session_lifecycle_state(uuid,uuid,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_user_id uuid, p_action text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "set_group_memory_summary_important",
+      "signature": "set_group_memory_summary_important(uuid,integer,boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_group_id uuid, p_batch_number integer, p_important boolean",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "set_story_memory_summary_important",
+      "signature": "set_story_memory_summary_important(uuid,integer,boolean)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_batch_number integer, p_important boolean",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "settle_chat_turn",
+      "signature": "settle_chat_turn(uuid,uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_turn_id uuid, p_assistant_message_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "settle_encounter_session",
+      "signature": "settle_encounter_session(uuid,integer,text,jsonb,jsonb)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_affinity_delta integer, p_relationship_stage text, p_memories jsonb, p_evaluation jsonb",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "site_content_feed",
+      "signature": "site_content_feed(uuid)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "site_content_mark_read",
+      "signature": "site_content_mark_read(uuid,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_user_id uuid, p_content_id uuid",
+      "has_argument_defaults": true
+    },
+    {
+      "schema_name": "public",
+      "proname": "soft_delete_character",
+      "signature": "soft_delete_character(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "timestamp with time zone",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "soft_delete_chat_memory_photo",
+      "signature": "soft_delete_chat_memory_photo(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": true,
+      "result_type": "TABLE(storage_path text, chat_type text, session_id uuid, group_id uuid)",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_photo_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "story_relationship_stage_for_affinity",
+      "signature": "story_relationship_stage_for_affinity(integer)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "i",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "text",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_affinity integer",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "sync_author_follower_count",
+      "signature": "sync_author_follower_count()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "sync_character_chat_snapshot",
+      "signature": "sync_character_chat_snapshot(uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "integer",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_character_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "sync_shared_affinity_from_story",
+      "signature": "sync_shared_affinity_from_story()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "sync_shared_affinity_to_story",
+      "signature": "sync_shared_affinity_to_story()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "test_purchase_diamond_package",
+      "signature": "test_purchase_diamond_package(text,uuid)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "jsonb",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_package_code text, p_request_id uuid",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "track_group_roleplay_generation_outcome",
+      "signature": "track_group_roleplay_generation_outcome()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "track_single_roleplay_generation_outcome",
+      "signature": "track_single_roleplay_generation_outcome()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "update_group_memory_summary",
+      "signature": "update_group_memory_summary(uuid,integer,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_group_id uuid, p_batch_number integer, p_summary text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "update_story_memory_summary",
+      "signature": "update_story_memory_summary(uuid,integer,text)",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_session_id uuid, p_batch_number integer, p_summary text",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "validate_affinity_session_link",
+      "signature": "validate_affinity_session_link()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "validate_chat_group_background_photo",
+      "signature": "validate_chat_group_background_photo()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": false,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "validate_encounter_evaluation_job_link",
+      "signature": "validate_encounter_evaluation_job_link()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "validate_encounter_turn_evidence",
+      "signature": "validate_encounter_turn_evidence()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "validate_relationship_event_session",
+      "signature": "validate_relationship_event_session()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "validate_story_relationship_batch_sources",
+      "signature": "validate_story_relationship_batch_sources()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "validate_story_relationship_origin",
+      "signature": "validate_story_relationship_origin()",
+      "owner": "postgres",
+      "language": "plpgsql",
+      "prokind": "f",
+      "provolatile": "v",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "trigger",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "",
+      "has_argument_defaults": false
+    },
+    {
+      "schema_name": "public",
+      "proname": "verify_encounter_weather_cron_key",
+      "signature": "verify_encounter_weather_cron_key(text)",
+      "owner": "postgres",
+      "language": "sql",
+      "prokind": "f",
+      "provolatile": "s",
+      "proparallel": "u",
+      "prosecdef": true,
+      "proleakproof": false,
+      "proisstrict": false,
+      "proretset": false,
+      "result_type": "boolean",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "identity_arguments": "p_candidate text",
+      "has_argument_defaults": false
+    }
+  ]
+}
