@@ -6,8 +6,14 @@ const owned = (rows) => ({ poyozz_owned: rows });
 const model = {
   model_version: 1,
   collections: {
-    tables: owned([{ name: "public.characters", _classification: "poyozz_owned" }, { name: "public.profiles", _classification: "poyozz_owned" }]),
-    functions: owned([{ signature: "private.guard_character()", _classification: "poyozz_owned" }]),
+    tables: {
+      poyozz_owned: [{ name: "public.characters" }, { name: "public.profiles" }],
+      supabase_managed: [{ name: "auth.users" }],
+    },
+    functions: {
+      poyozz_owned: [{ schema_name: "private", proname: "guard_character", signature: "guard_character()" }],
+      supabase_managed: [{ schema_name: "auth", proname: "some_platform_fn", signature: "some_platform_fn()" }],
+    },
     constraints: owned([{ schema_name: "public", table_name: "characters", contype: "f", definition: "FOREIGN KEY (user_id) REFERENCES public.profiles(id)" }]),
     indexes: owned([{ schemaname: "public", tablename: "characters", indexname: "characters_pkey" }]),
     triggers: owned([{ schema_name: "public", table_name: "characters", function_schema: "private", function_name: "guard_character" }]),
@@ -26,9 +32,26 @@ test("builds dependency edges for FK, index, trigger, policy and view", () => {
   assert.equal(report.replayable, false);
 });
 
-test("keeps external or missing FK targets visible as unresolved", () => {
+test("classifies captured platform FK targets instead of reporting them missing", () => {
   const external = structuredClone(model);
-  external.collections.constraints.poyozz_owned.push({ schema_name: "public", table_name: "characters", contype: "f", definition: "FOREIGN KEY (id) REFERENCES auth.users(id)" });
+  external.collections.constraints.poyozz_owned.push({ schema_name: "public", table_name: "characters", contype: "f", definition: "FOREIGN KEY (user_id) REFERENCES auth.users(id)" });
   const report = buildDependencyInventory(external);
-  assert.ok(report.unresolved.some(x => x.target === "table:auth.users"));
+  assert.ok(report.nodes.some(n => n.id === "table:auth.users" && n.classification === "supabase_managed"));
+  assert.equal(report.unresolved.some(x => x.target === "table:auth.users"), false);
+});
+
+test("keeps genuinely missing FK targets visible as unresolved", () => {
+  const missing = structuredClone(model);
+  missing.collections.constraints.poyozz_owned.push({ schema_name: "public", table_name: "characters", contype: "f", definition: "FOREIGN KEY (other_id) REFERENCES missing_schema.missing_table(id)" });
+  const report = buildDependencyInventory(missing);
+  assert.ok(report.unresolved.some(x => x.target === "table:missing_schema.missing_table"));
+});
+
+test("resolves public trigger functions whose catalog signature omits public schema", () => {
+  const publicFunction = structuredClone(model);
+  publicFunction.collections.functions.poyozz_owned.push({ schema_name: "public", proname: "sync_count", signature: "sync_count()" });
+  publicFunction.collections.triggers.poyozz_owned.push({ schema_name: "public", table_name: "characters", function_schema: "public", function_name: "sync_count" });
+  const report = buildDependencyInventory(publicFunction);
+  assert.ok(report.edges.some(e => e.depends_on === "function:public.sync_count()"));
+  assert.equal(report.unresolved.length, 0);
 });
