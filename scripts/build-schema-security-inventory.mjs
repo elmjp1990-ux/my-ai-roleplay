@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = path.join(process.cwd(), "supabase/drafts/schema-baseline-2027-01-02");
 const OWNED = new Set(["public", "private", "admin_private"]);
 const STORAGE = new Set(["storage"]);
-const REVIEW_GRANTEES = new Set(["anon", "authenticated", "service_role"]);
+const REVIEW_GRANTEES = new Set(["PUBLIC", "anon", "authenticated", "service_role"]);
 
 function readObjects(filename) {
   const payload = JSON.parse(fs.readFileSync(path.join(root, filename), "utf8"));
@@ -42,12 +42,12 @@ export function buildSecurityInventory(input) {
 
   const exposedTables = [];
   for (const table of tables) {
-    const directClientGrants = table.grants.filter(g => ["anon", "authenticated"].includes(g.grantee));
+    const directClientGrants = table.grants.filter(g => ["PUBLIC", "anon", "authenticated"].includes(g.grantee));
     if (!directClientGrants.length) continue;
     if (!table.rls_enabled) {
-      exposedTables.push({ table: table.id, reason: "anon/authenticated has direct table grants while RLS is disabled", grants: directClientGrants });
+      exposedTables.push({ table: table.id, classification: table.classification, reason: "PUBLIC/anon/authenticated has direct table grants while RLS is disabled", grants: directClientGrants });
     } else if (table.policy_count === 0) {
-      exposedTables.push({ table: table.id, reason: "anon/authenticated has direct table grants but no captured policies; verify intended default-deny behavior and policy capture", grants: directClientGrants });
+      exposedTables.push({ table: table.id, classification: table.classification, reason: "PUBLIC/anon/authenticated has direct table grants but no captured policies; verify intended default-deny behavior and policy capture", grants: directClientGrants });
     }
   }
 
@@ -95,6 +95,8 @@ export function buildSecurityInventory(input) {
   const tableGrantCountsByGrantee = countBy(tableGrants, row => row.grantee);
   const routineGrantCountsByGrantee = countBy(routineGrants, row => row.grantee);
   const definerReview = routineGrantRows.filter(row => row.review_required);
+  const appGrantReview = exposedTables.filter(row => row.classification === "poyozz_owned");
+  const platformGrantReview = exposedTables.filter(row => row.classification === "storage_platform_boundary");
 
   return {
     model_version: 1,
@@ -106,7 +108,8 @@ export function buildSecurityInventory(input) {
       schema_grants: schemaAcl.length,
       default_acl_entries: defaultAcl.length,
       policies: policies.length,
-      direct_client_grant_review_items: exposedTables.length,
+      direct_client_grant_review_items: appGrantReview.length,
+      platform_boundary_grant_review_items: platformGrantReview.length,
       security_definer_execute_review_items: definerReview.length,
     },
     summaries: {
@@ -118,7 +121,8 @@ export function buildSecurityInventory(input) {
     routine_grants: routineGrantRows,
     schema_grants: schemaGrants,
     default_acl: defaults,
-    direct_client_grant_review: exposedTables,
+    direct_client_grant_review: appGrantReview,
+    platform_boundary_grant_review: platformGrantReview,
     security_definer_execute_review: definerReview,
     limitations: [
       "Routine grants are captured at schema/name level; overloaded function grants cannot be assigned to one exact signature without identity-argument metadata.",
