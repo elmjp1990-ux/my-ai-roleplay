@@ -139,3 +139,6 @@ See `ANON-SECURITY-DEFINER-REVIEW-2027-01-02.md`. The source review found 14 SEC
 ## Current Supabase Security Advisor reconciliation — 2027-01-02
 
 See `ANON-SECURITY-DEFINER-REVIEW-2027-01-02.md` for the 12 anon and 63 authenticated SECURITY DEFINER RPCs actually exposed by PostgREST, the two private RLS helper exceptions, the pending legacy counter-RPC revoke migration, and the TEST/PRODUCTION Advisor comparison. Latest CI #95 passed; the expanded snapshot contract validates 40/40 files.
+
+
+The coverage matrix was also reconciled to distinguish the 12 anon / 63 authenticated PostgREST findings from the wider SQL ACL inventory and to identify the 81 POYOZZ-owned RLS-without-policy tables. CI #96 passed for the preceding documentation state; this README refresh ensures the matrix update is included in the next validation run.
