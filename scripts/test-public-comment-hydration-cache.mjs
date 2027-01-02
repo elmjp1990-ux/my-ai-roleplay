@@ -23,13 +23,13 @@ assert.match(source, /currentUser\(\)\?\.uid!==requestUid/);
 assert.match(source, /cloudCommentHydrationInflight\.get\(cacheKey\)===request/);
 assert.match(source, /cloudCommentHydrationInflight\.delete\(cacheKey\)/);
 assert.match(source, /\.rpc\('get_character_comments_safe_page'/);
-assert.match(source, /if\(pageResult\.error\)throw pageResult\.error/);
-assert.match(source, /const safeRows=Array\.isArray\(pageResult\.data\)\?pageResult\.data:\[\]/);
+assert.match(source, /if\\(pageResult\\.error\\)throw pageResult\\.error/);
+assert.match(source, /const safeRows=Array\\.isArray\\(pageResult\\.data\\)\\?pageResult\\.data:\\[\\]/);
 assert.doesNotMatch(source, /\\.rpc\\('get_character_comments_safe'\\s*,/);
 assert.doesNotMatch(source, /cloudCommentLegacyRowsCache|isMissingCommentPageRpc/);
+assert.match(source, /if\(pageResult\.error\)throw pageResult\.error/);
+assert.match(source, /const safeRows=Array\.isArray\(pageResult\.data\)\?pageResult\.data:\[\]/);
 assert.match(source, /if\(pageResult\.error&&isMissingCommentPageRpc\(pageResult\.error\)\)/);
-assert.match(source, /\.rpc\('get_character_comments_safe'/);
-assert.match(source, /legacyCache\.rows\.slice\(pager\.offset,pager\.offset\+pageSize\)/);
 assert.match(source, /\.select\('comment_id,user_id'\)/);
 assert.match(source, /safeRows\.filter\(row=>!row\.is_redacted\)\.map\(row=>row\.author_id\)/,
   "Redacted whisper rows must never trigger public-profile lookups.");
