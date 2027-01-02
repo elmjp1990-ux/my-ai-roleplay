@@ -112,3 +112,8 @@ See `PRODUCTION-BOOTSTRAP-GAP-REPORT-2027-01-02.md`. PRODUCTION currently has ze
 ## Coverage gate before fixture generation
 
 See `SCHEMA-CATALOG-COVERAGE-MATRIX-2027-01-02.md` for the captured object counts, missing catalog domains, provider configuration gaps, and explicit fixture-generation gate. The current snapshots are not a complete schema-only DDL dump and have not been replayed. Do not generate/apply a purported complete baseline until provenance, missing catalog domains, platform prerequisites and disposable replay/fingerprint validation are resolved.
+
+
+## Exact dependency and function metadata — 2027-01-02
+
+Four additional catalog snapshots now capture 266 function metadata rows (owner, language, volatility, parallel safety, SECURITY DEFINER, return type, proconfig and identity arguments), 1 exact view dependency, 5 sequence ownership dependencies, and 0 partition relationships. The dependency analyzer now prefers `pg_depend/pg_rewrite` for view dependencies and includes sequence ownership and partition edges; SQL-text parsing remains only as a fallback for synthetic inputs without an exact snapshot. The security analyzer now uses catalog `prosecdef` and `proconfig` rather than relying solely on parsing function source text.
