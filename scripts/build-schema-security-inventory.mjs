@@ -33,6 +33,8 @@ export function buildSecurityInventory(input) {
     return {
       id: key,
       classification: classifySchema(table.schema_name),
+      relation_kind: table.relkind,
+      reloptions: table.reloptions ?? [],
       rls_enabled: table.rls_enabled,
       force_rls: table.force_rls,
       policy_count: tablePolicyCounts.get(key) ?? 0,
@@ -41,9 +43,21 @@ export function buildSecurityInventory(input) {
   });
 
   const exposedTables = [];
+  const viewGrantReview = [];
   for (const table of tables) {
     const directClientGrants = table.grants.filter(g => ["PUBLIC", "anon", "authenticated"].includes(g.grantee));
     if (!directClientGrants.length) continue;
+    if (["v", "m"].includes(table.relation_kind)) {
+      viewGrantReview.push({
+        view: table.id,
+        classification: table.classification,
+        security_invoker: table.reloptions.includes("security_invoker=true"),
+        reason: "view has direct client grants; verify security_invoker and underlying relation RLS",
+        grants: directClientGrants,
+      });
+      continue;
+    }
+    if (!["r", "p"].includes(table.relation_kind)) continue;
     if (!table.rls_enabled) {
       exposedTables.push({ table: table.id, classification: table.classification, reason: "PUBLIC/anon/authenticated has direct table grants while RLS is disabled", grants: directClientGrants });
     } else if (table.policy_count === 0) {
@@ -110,6 +124,7 @@ export function buildSecurityInventory(input) {
       policies: policies.length,
       direct_client_grant_review_items: appGrantReview.length,
       platform_boundary_grant_review_items: platformGrantReview.length,
+      view_grant_review_items: viewGrantReview.length,
       security_definer_execute_review_items: definerReview.length,
     },
     summaries: {
@@ -123,6 +138,7 @@ export function buildSecurityInventory(input) {
     default_acl: defaults,
     direct_client_grant_review: appGrantReview,
     platform_boundary_grant_review: platformGrantReview,
+    view_grant_review: viewGrantReview,
     security_definer_execute_review: definerReview,
     limitations: [
       "Routine grants are captured at schema/name level; overloaded function grants cannot be assigned to one exact signature without identity-argument metadata.",
