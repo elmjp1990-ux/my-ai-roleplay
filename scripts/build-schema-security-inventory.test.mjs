@@ -12,8 +12,8 @@ test("summarizes table security and flags direct client grants without captured 
     schemaAcl: [],
     defaultAcl: [],
     tableSecurity: [
-      { schema_name: "public", table_name: "characters", rls_enabled: true, force_rls: false },
-      { schema_name: "public", table_name: "unsafe_table", rls_enabled: false, force_rls: false },
+      { schema_name: "public", table_name: "characters", relkind: "r", rls_enabled: true, force_rls: false },
+      { schema_name: "public", table_name: "unsafe_table", relkind: "r", rls_enabled: false, force_rls: false },
     ],
     policies: [{ schemaname: "public", tablename: "characters" }],
     functions: [],
@@ -71,11 +71,26 @@ test("separates Storage platform grant review from POYOZZ application exposure r
     routineGrants: [],
     schemaAcl: [],
     defaultAcl: [],
-    tableSecurity: [{ schema_name: "storage", table_name: "buckets", rls_enabled: true, force_rls: false }],
+    tableSecurity: [{ schema_name: "storage", table_name: "buckets", relkind: "r", rls_enabled: true, force_rls: false }],
     policies: [],
     functions: [],
   });
   assert.equal(report.direct_client_grant_review.length, 0);
   assert.equal(report.platform_boundary_grant_review.length, 1);
   assert.equal(report.platform_boundary_grant_review[0].classification, "storage_platform_boundary");
+});
+
+test("treats security-invoker views separately from tables because RLS does not apply to views", () => {
+  const report = buildSecurityInventory({
+    tableGrants: [{ table_schema: "public", table_name: "public_profiles", grantee: "anon", privilege_type: "SELECT", is_grantable: "NO" }],
+    routineGrants: [],
+    schemaAcl: [],
+    defaultAcl: [],
+    tableSecurity: [{ schema_name: "public", table_name: "public_profiles", relkind: "v", rls_enabled: false, force_rls: false, reloptions: ["security_invoker=true"] }],
+    policies: [],
+    functions: [],
+  });
+  assert.equal(report.direct_client_grant_review.length, 0);
+  assert.equal(report.view_grant_review.length, 1);
+  assert.equal(report.view_grant_review[0].security_invoker, true);
 });
