@@ -94,3 +94,17 @@ test("treats security-invoker views separately from tables because RLS does not 
   assert.equal(report.view_grant_review.length, 1);
   assert.equal(report.view_grant_review[0].security_invoker, true);
 });
+
+test("includes PUBLIC EXECUTE grants in SECURITY DEFINER review", () => {
+  const report = buildSecurityInventory({
+    tableGrants: [],
+    routineGrants: [{ routine_schema: "public", routine_name: "public_definer", grantee: "PUBLIC", privilege_type: "EXECUTE", is_grantable: "NO" }],
+    schemaAcl: [],
+    defaultAcl: [],
+    tableSecurity: [],
+    policies: [],
+    functions: [{ schema_name: "public", proname: "public_definer", signature: "public_definer()", definition: "CREATE FUNCTION public_definer() SECURITY DEFINER" }],
+  });
+  assert.equal(report.security_definer_execute_review.length, 1);
+  assert.equal(report.security_definer_execute_review[0].exposure_scope, "all database roles with schema USAGE");
+});
