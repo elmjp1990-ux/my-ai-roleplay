@@ -34,7 +34,9 @@ Use a disposable local PostgreSQL/Supabase stack only. Do not link the CLI to a 
 - Added `.github/workflows/migration-inventory-validation.yml` to run the static check on relevant pull-request/push changes and upload its JSON report.
 - The script checks UTF-8, 14-digit migration prefixes, duplicate version prefixes and selected secret/project-reference patterns. It flags the 14 known meaningful SQL drift entries.
 - The static script does not prove SQL equivalence, migration replay safety, or schema completeness.
-- GitHub Actions has not yet exposed a run for this branch; the script has not been executed in this ChatGPT runtime because the repository is not checked out here. Do not report the static check as passed until a workflow run or local execution is observed.
+- GitHub Actions run #3 completed successfully on commit `1edeb22341b1c20bbfa835a2c3a28e418bdc8e18`: 373/373 migration files had valid UTF-8 and 14-digit timestamp prefixes, 373 unique version prefixes, and zero static errors. It flagged the 14 known meaningful SQL drift candidates.
+- That first report also flagged one hard-coded TEST issuer URL in `20261210100000_harden_test_diamond_purchase_request_payload.sql`. Inspection confirmed this is an intentional issuer guard that prevents the TEST-only simulated purchase RPC from running outside the TEST project, not a credential. The validator now records this file as an explicit expected TEST-project guard rather than a secret warning. A rerun after that refinement is pending.
+- The static script is executed by GitHub Actions; no local runtime claim is needed. Static success does not prove SQL equivalence or replay safety.
 
 ### Phase B — historical replay (blocked)
 
