@@ -10,6 +10,7 @@ Prepare a no-Supabase-Branch validation path for POYOZZ. This workflow is local-
 2. The 2027-01-02 TEST catalog capture is metadata, not a complete executable DDL dump or replayable fixture.
 3. 14 migration files have meaningful SQL-body differences from their TEST ledger statements. Their source split is documented in `14-drift-source-split-register.md`; do not replay these candidates as though they were exact historical migrations.
 4. 30 repository-only migrations have separate classifications in `TEST-MIGRATION-RECONCILIATION-AUDIT.md`; some are pending proposals or data operations, not part of TEST history.
+5. The repository's existing `scripts/build-disposable-schema-fixture.mjs` expects older `supabase/drafts/current-state-*.json` inputs from a November snapshot. Those input files are not present in the current 2027-01-02 snapshot directory. The old generator is not yet compatible with the new capture and must not be invoked as though it consumes the new files.
 
 Therefore, **do not run `supabase db reset` against the current migration directory and call the result a successful TEST replay**. It is expected to fail or create a schema that is not historically equivalent.
 
@@ -27,14 +28,13 @@ Use a disposable local PostgreSQL/Supabase stack only. Do not link the CLI to a 
 
 ## Validation phases
 
-### Phase A — static migration inventory (safe now)
+### Phase A — static migration inventory (implemented; execution pending)
 
-- Check every file in `supabase/migrations` for a 14-digit timestamp prefix.
-- Check for duplicate timestamp prefixes.
-- Check that every migration is UTF-8 readable.
-- Check SQL text for accidental credentials and environment-specific project references.
-- Compare migration names against the TEST history reconciliation report.
-- Keep the 14 meaningful drift entries and 30 repo-only entries explicitly flagged.
+- Added `scripts/validate-migration-inventory.mjs` and `npm run validate:migrations`.
+- Added `.github/workflows/migration-inventory-validation.yml` to run the static check on relevant pull-request/push changes and upload its JSON report.
+- The script checks UTF-8, 14-digit migration prefixes, duplicate version prefixes and selected secret/project-reference patterns. It flags the 14 known meaningful SQL drift entries.
+- The static script does not prove SQL equivalence, migration replay safety, or schema completeness.
+- GitHub Actions has not yet exposed a run for this branch; the script has not been executed in this ChatGPT runtime because the repository is not checked out here. Do not report the static check as passed until a workflow run or local execution is observed.
 
 ### Phase B — historical replay (blocked)
 
@@ -60,6 +60,8 @@ Build a separate fixture outside `supabase/migrations/`, using a complete schema
 
 Do not include application rows, user content, auth users, wallet balances, payment records, or secrets.
 
+The 2027-01-02 capture currently has 163 table/managed-schema records, 266 functions, 115 policies, 79 triggers, 329 indexes, 728 constraints and 1,695 table grants. It also has separate routine grants, schema ACLs, default ACLs, sequences, event triggers, publications, cron and bucket metadata. The raw capture uses different field names and a broader managed-schema scope than the older fixture generator. A deliberate mapping/normalization layer and an explicit platform-object allowlist are required before generating SQL.
+
 ### Phase D — fingerprint verification
 
 After a fixture is replayed into a fresh local database, capture the same catalog dimensions and compare normalized fingerprints against the 2027-01-02 TEST snapshot. Differences must be classified as expected platform/local-environment differences or unresolved drift. A successful SQL execution alone is not proof of equivalence.
@@ -76,5 +78,7 @@ After a fixture is replayed into a fresh local database, capture the same catalo
 
 - Supabase hosted Branch creation was blocked because the organization/project is not on Pro or above. No branch was created.
 - No paid Supabase upgrade is required for this local path.
+- A dedicated Git branch `chore/local-schema-replay-harness-20270102` was created; it is separate from PR #446.
+- Static validation script, npm command and GitHub Actions workflow were added. Workflow run and script execution are still pending.
 - This ChatGPT execution environment does not expose a Docker daemon or a checked-out repository, so actual local container replay cannot be truthfully reported as run here.
 - No hosted TEST or PRODUCTION schema changes were made.
