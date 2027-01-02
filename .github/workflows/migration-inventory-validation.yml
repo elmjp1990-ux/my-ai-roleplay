@@ -20,6 +20,8 @@ on:
       - "scripts/validate-migration-inventory.mjs"
       - "scripts/normalize-schema-catalog.mjs"
       - "scripts/normalize-schema-catalog.test.mjs"
+      - "scripts/build-schema-dependency-inventory.mjs"
+      - "scripts/build-schema-dependency-inventory.test.mjs"
       - "supabase/drafts/schema-baseline-2027-01-02/**"
       - "package.json"
       - ".github/workflows/migration-inventory-validation.yml"
