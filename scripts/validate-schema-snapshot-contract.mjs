@@ -16,6 +16,7 @@ const specs = {
   "test-indexes.json": { array: "objects", required: ["schemaname", "tablename", "indexname", "indexdef"] },
   "test-constraints.json": { array: "objects", required: ["schema_name", "table_name", "conname", "contype", "definition", "convalidated"] },
   "test-grants.json": { array: "objects", required: ["table_schema", "table_name", "grantee", "privilege_type", "is_grantable"] },
+  "test-column-grants.json": { array: "objects", required: ["table_schema", "table_name", "column_name", "grantee", "privilege_type", "is_grantable"] },
   "test-routine-grants.json": { array: "objects", required: ["routine_schema", "routine_name", "grantee", "privilege_type", "is_grantable"] },
   "test-default-acl.json": { array: "objects", required: ["schema_name", "defaclobjtype", "acl"] },
   "test-schemas.json": { array: "objects", required: ["schema_name", "owner", "acl"] },
