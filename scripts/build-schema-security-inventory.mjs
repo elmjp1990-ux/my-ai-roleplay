@@ -76,7 +76,8 @@ export function buildSecurityInventory(input) {
       matching_function_signatures: candidates.map(fn => fn.signature),
       candidate_count: candidates.length,
       security_definer_candidate_count: securityDefinerCandidates.length,
-      review_required: securityDefinerCandidates.length > 0 && ["anon", "authenticated"].includes(grant.grantee),
+      review_required: securityDefinerCandidates.length > 0 && ["PUBLIC", "anon", "authenticated"].includes(grant.grantee),
+      exposure_scope: grant.grantee === "PUBLIC" ? "all database roles with schema USAGE" : grant.grantee,
       resolution_note: candidates.length === 0
         ? "no matching function in captured function inventory"
         : candidates.length > 1
