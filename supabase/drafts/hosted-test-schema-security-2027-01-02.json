@@ -104722,5 +104722,25 @@
       "jobname": "poyozz-group-watchdog-cron-history-cleanup",
       "schedule": "17 3 * * *"
     }
+  ],
+  "cron_policies": [
+    {
+      "name": "cron_job_policy",
+      "roles": [
+        "public"
+      ],
+      "using": "(username = CURRENT_USER)",
+      "command": "ALL",
+      "with_check": null
+    },
+    {
+      "name": "cron_job_run_details_policy",
+      "roles": [
+        "public"
+      ],
+      "using": "(username = CURRENT_USER)",
+      "command": "ALL",
+      "with_check": null
+    }
   ]
 }
