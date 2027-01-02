@@ -38,6 +38,16 @@ const specs = {
   "test-views.json": { array: "objects", required: ["schemaname", "viewname", "definition"] },
   "test-extensions.json": { array: "extensions", required: ["name", "default_version", "installed_version"] },
   "test-types.json": { array: "objects", required: [] },
+  "test-namespace-comments.json": { array: "objects", required: ["schema_name","owner","comment"] },
+  "test-object-comments.json": { array: "objects", required: ["schema_name","object_name","object_kind","subobject_id","subobject_name","comment"] },
+  "test-routine-dependencies.json": { array: "objects", required: ["routine_schema","routine_signature","deptype","referenced_catalog","refobjid","refobjsubid","referenced_object"] },
+  "test-relation-ownership.json": { array: "objects", required: ["schema_name","relname","relkind","owner","relpersistence","relispartition","tablespace","reloptions","relrowsecurity","relforcerowsecurity","relreplident"] },
+  "test-relation-attributes.json": { array: "objects", required: ["schema_name","relname","attnum","attname","data_type","attnotnull","atthasdef","default_expression","attidentity","attgenerated","attstorage","attcompression","collation","attstattarget","attislocal","attinhcount","attacl"] },
+  "test-casts.json": { array: "objects", required: ["source_schema","source_type","target_schema","target_type","castcontext","castmethod","cast_function"] },
+  "test-operators.json": { array: "objects", required: ["schema_name","oprname","oprkind","left_type","right_type","result_type","implementation","commutator","negator","owner"] },
+  "test-domains.json": { array: "objects", required: ["schema_name","typname","base_type","typnotnull","typdefault","constraint_definition","conname"] },
+  "test-enum-labels.json": { array: "objects", required: ["schema_name","typname","enumsortorder","enumlabel"] },
+  "test-types-complete.json": { array: "objects", required: ["schema_name","typname","typtype","typcategory","base_type","typnotnull","typdefault","relation_type","collation","owner"] },
 };
 
 const errors = [];
