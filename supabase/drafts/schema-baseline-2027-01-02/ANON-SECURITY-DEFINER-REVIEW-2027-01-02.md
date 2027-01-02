@@ -59,3 +59,19 @@ This shows no current TEST rows violate those three eligibility dimensions, but 
 ## Safety boundary
 
 This is a source-level review, not a penetration test. No migration was authored or applied, no EXECUTE grants changed, and no TEST/PRODUCTION data or configuration changed.
+
+
+## Supabase Security Advisor and repository reconciliation (same-day follow-up)
+
+The live Supabase `get_issues(type='security')` check provides an important distinction between SQL ACLs and REST exposure:
+
+- TEST Advisor status: `complete`.
+- 12 anon SECURITY DEFINER functions are actually exposed through PostgREST RPC endpoints. The two additional anon-granted private-schema helpers above are not included in this REST-exposure finding; they remain RLS dependencies.
+- 63 authenticated SECURITY DEFINER functions are exposed through PostgREST. The raw ACL inventory counted 69 authenticated grants because it also includes internal/private-schema functions.
+- 81 POYOZZ-owned tables have RLS enabled with no policies. The raw catalog inventory has 90 when the 9 Storage platform tables are also counted.
+- Auth Leaked Password Protection is disabled (warning).
+- PRODUCTION Security Advisor status is `complete` with no findings, but PRODUCTION currently has no POYOZZ app schema, buckets or Edge Functions. An empty project scan is not evidence that the future application is secure.
+
+The 12 PostgREST anon findings include `public.get_public_character_turn_count(uuid)`. A repository migration already exists at `supabase/migrations/20261210070000_restrict_legacy_public_character_turn_count_rpc.sql`; it revokes EXECUTE from PUBLIC/anon/authenticated while preserving the service_role grant. A read-only TEST check confirms this migration version is **not recorded** in `supabase_migrations.schema_migrations`, and the live ACL still allows anon/authenticated/service_role (not PUBLIC). The migration's source comment says the frontend now uses `get_character_turn_counts(uuid[])` instead. This is a known, narrowly scoped pending TEST migration; it was not applied during this catalog review.
+
+Do not blanket-revoke the other anon RPCs: several are intentionally public data APIs with explicit filters, and two private helpers are required by RLS. Reconcile each Advisor finding against product call sites and function-level authorization before changing grants.
