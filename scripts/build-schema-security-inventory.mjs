@@ -168,6 +168,8 @@ export function buildSecurityInventory(input) {
       security_definer_functions: securityDefinerProfiles.length,
       security_definer_functions_with_search_path: securityDefinerProfiles.filter(profile => profile.search_path_setting !== null).length,
       security_definer_functions_without_search_path: securityDefinerProfiles.filter(profile => profile.search_path_setting === null).length,
+      security_definer_functions_with_empty_search_path: securityDefinerProfiles.filter(profile => profile.search_path_is_empty).length,
+      security_definer_functions_with_auth_uid: securityDefinerProfiles.filter(profile => profile.uses_auth_uid).length,
       security_definer_functions_with_dynamic_sql: securityDefinerProfiles.filter(profile => profile.uses_dynamic_sql).length,
       security_definer_execute_review_items: definerReview.length,
     },
