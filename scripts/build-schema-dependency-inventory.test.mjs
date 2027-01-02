@@ -55,3 +55,32 @@ test("resolves public trigger functions whose catalog signature omits public sch
   assert.ok(report.edges.some(e => e.depends_on === "function:public.sync_count()"));
   assert.equal(report.unresolved.length, 0);
 });
+
+test("resolves unqualified FK references by a unique captured relation name", () => {
+  const unqualified = structuredClone(model);
+  unqualified.collections.tables.poyozz_owned.push({ name: "public.characters" });
+  unqualified.collections.tables.poyozz_owned.push({ name: "private.character_private_draft_origins" });
+  unqualified.collections.constraints.poyozz_owned.push({
+    schema_name: "private",
+    table_name: "character_private_draft_origins",
+    contype: "f",
+    definition: "FOREIGN KEY (character_id) REFERENCES characters(id)",
+  });
+  const report = buildDependencyInventory(unqualified);
+  assert.ok(report.edges.some(e => e.from === "table:private.character_private_draft_origins" && e.depends_on === "table:public.characters" && e.confidence === "unique_catalog_name_match"));
+  assert.equal(report.unresolved.length, 0);
+});
+
+test("keeps ambiguous unqualified FK references unresolved", () => {
+  const ambiguous = structuredClone(model);
+  ambiguous.collections.tables.poyozz_owned.push({ name: "private.characters" });
+  ambiguous.collections.constraints.poyozz_owned.push({
+    schema_name: "private",
+    table_name: "characters",
+    contype: "f",
+    definition: "FOREIGN KEY (id) REFERENCES profiles(id)",
+  });
+  ambiguous.collections.tables.poyozz_owned.push({ name: "private.profiles" });
+  const report = buildDependencyInventory(ambiguous);
+  assert.ok(report.unresolved.some(x => x.reason.includes("ambiguous")));
+});
