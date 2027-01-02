@@ -134,3 +134,18 @@ test("preserves exact client column grants on the public profiles base table", (
   assert.deepEqual(report.summaries.public_profiles_base_table_columns_by_grantee.authenticated, ["email"]);
   assert.equal(report.public_profiles_base_table_column_grants.length, 3);
 });
+
+test("reports RLS-enabled tables without policies as a separate default-deny review class", () => {
+  const report = buildSecurityInventory({
+    tableGrants: [],
+    columnGrants: [],
+    routineGrants: [],
+    schemaAcl: [],
+    defaultAcl: [],
+    tableSecurity: [{ schema_name: "admin_private", table_name: "audit_logs", relkind: "r", rls_enabled: true, force_rls: true }],
+    policies: [],
+    functions: [],
+  });
+  assert.equal(report.counts.rls_enabled_no_policy_tables, 1);
+  assert.equal(report.rls_enabled_no_policy[0].classification, "poyozz_owned");
+});
