@@ -6,9 +6,10 @@
     "validate:migrations": "node scripts/validate-migration-inventory.mjs",
     "validate:schema-snapshot": "node scripts/validate-schema-snapshot-contract.mjs",
     "validate:fixture-readiness": "node scripts/analyze-schema-fixture-readiness.mjs",
-    "validate:local-baseline": "npm run validate:migrations && npm run validate:schema-snapshot && npm run validate:fixture-readiness && npm run validate:catalog-model && npm run validate:dependency-inventory",
+    "validate:local-baseline": "npm run validate:migrations && npm run validate:schema-snapshot && npm run validate:fixture-readiness && npm run validate:catalog-model && npm run validate:dependency-inventory && npm run validate:security-inventory",
     "validate:catalog-model": "node scripts/normalize-schema-catalog.mjs && node --test scripts/normalize-schema-catalog.test.mjs",
-    "validate:dependency-inventory": "node --check scripts/build-schema-dependency-inventory.mjs && node --test scripts/build-schema-dependency-inventory.test.mjs && node scripts/build-schema-dependency-inventory.mjs"
+    "validate:dependency-inventory": "node --check scripts/build-schema-dependency-inventory.mjs && node --test scripts/build-schema-dependency-inventory.test.mjs && node scripts/build-schema-dependency-inventory.mjs",
+    "validate:security-inventory": "node --check scripts/build-schema-security-inventory.mjs && node --test scripts/build-schema-security-inventory.test.mjs && node scripts/build-schema-security-inventory.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
