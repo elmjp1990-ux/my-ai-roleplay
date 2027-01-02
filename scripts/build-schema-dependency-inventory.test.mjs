@@ -71,7 +71,7 @@ test("resolves unqualified FK references by a unique captured relation name", ()
     definition: "FOREIGN KEY (character_id) REFERENCES characters(id)",
   });
   const report = buildDependencyInventory(unqualified);
-  assert.ok(report.edges.some(e => e.from === "table:private.character_private_draft_origins" && e.depends_on === "table:public.characters" && e.confidence === "unique_catalog_name_match"));
+  assert.ok(report.edges.some(e => e.from === "constraint:private.character_private_draft_origins.character_private_draft_origins_character_id_fkey" && e.depends_on === "table:public.characters" && e.confidence === "unique_catalog_name_match"));
   assert.equal(report.unresolved.length, 0);
 });
 
