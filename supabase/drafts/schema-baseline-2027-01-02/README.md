@@ -129,3 +129,8 @@ Additional read-only captures now include 1,152 relation attributes across 123 r
 Routine dependency rows only expose dependencies PostgreSQL records in `pg_depend` (for example, schema and language dependencies). They do **not** reveal PL/pgSQL function-body table/function references; those require reviewed source analysis or runtime instrumentation and are not inferred with regex. No partitioned relations were found in the captured POYOZZ-owned schemas.
 
 These snapshots remain catalog metadata, not a verified `pg_dump --schema-only` artifact. They do not make the fixture replayable.
+
+
+## Anon-executable SECURITY DEFINER review — 2027-01-02
+
+See `ANON-SECURITY-DEFINER-REVIEW-2027-01-02.md`. The source review found 14 SECURITY DEFINER routines with explicit anon EXECUTE grants (69 authenticated grants; 83 role/function review items total). Two private-schema routines are dependencies of RLS policies. The public count/leaderboard RPCs have some eligibility-check differences and `get_character_turn_counts(uuid[])` has no explicit array-size cap; these are review items, not confirmed exploits. An aggregate-only TEST query found 13 public/non-deleted characters, none archived, unapproved or rights-unconfirmed. No grants or functions were changed.
