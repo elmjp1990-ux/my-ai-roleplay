@@ -14,7 +14,6 @@ export function buildDependencyInventory(model) {
   const tables = app(model.collections.tables.poyozz_owned);
   const functions = app(model.collections.functions.poyozz_owned);
   const tableNames = new Set(tables.map(t => t.name));
-  const functionNames = new Set(functions.map(f => f.signature));
 
   for (const table of tables) nodes.push({ id: tableId(...table.name.split(".")), kind: "table", classification: "poyozz_owned" });
   for (const fn of functions) nodes.push({ id: functionId(fn.signature), kind: "function", classification: "poyozz_owned" });
