@@ -3,7 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "validate:migrations": "node scripts/validate-migration-inventory.mjs"
+    "validate:migrations": "node scripts/validate-migration-inventory.mjs",
+    "validate:schema-snapshot": "node scripts/validate-schema-snapshot-contract.mjs",
+    "validate:local-baseline": "npm run validate:migrations && npm run validate:schema-snapshot"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
