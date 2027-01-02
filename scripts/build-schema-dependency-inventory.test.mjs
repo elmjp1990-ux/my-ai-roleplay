@@ -88,3 +88,22 @@ test("keeps ambiguous unqualified FK references unresolved", () => {
   const report = buildDependencyInventory(ambiguous);
   assert.ok(report.unresolved.some(x => x.reason.includes("ambiguous")));
 });
+
+test("uses catalog view dependencies instead of SQL heuristics when supplied", () => {
+  const report = buildDependencyInventory(model, {
+    viewDependencies: [{ view_schema: "public", view_name: "public_characters", referenced_schema: "public", referenced_name: "characters", referenced_relkind: "r", deptype: "n" }],
+  });
+  assert.ok(report.edges.some(e => e.from === "view:public.public_characters" && e.depends_on === "table:public.characters" && e.confidence === "catalog_dependency"));
+  assert.equal(report.edges.some(e => e.confidence === "sql_text_heuristic"), false);
+});
+
+test("adds sequence ownership and partition dependency edges", () => {
+  const report = buildDependencyInventory(model, {
+    viewDependencies: [],
+    sequenceOwnership: [{ sequence_schema: "public", sequence_name: "characters_id_seq", table_schema: "public", table_name: "characters", column_name: "id", deptype: "i" }],
+    partitionRelations: [{ parent_schema: "public", parent_table: "characters", child_schema: "public", child_table: "characters_2027", inhseqno: 1, inhdetachpending: false }],
+  });
+  assert.ok(report.nodes.some(n => n.id === "sequence:public.characters_id_seq" && n.kind === "sequence"));
+  assert.ok(report.edges.some(e => e.relation === "sequence_owned_by_column" && e.column_name === "id"));
+  assert.ok(report.edges.some(e => e.relation === "partition_of" && e.depends_on === "table:public.characters"));
+});
