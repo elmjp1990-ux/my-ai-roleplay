@@ -20,7 +20,7 @@ function classifySchema(schema) {
 }
 
 export function buildSecurityInventory(input) {
-  const { tableGrants, routineGrants, schemaAcl, defaultAcl, tableSecurity, policies, functions } = input;
+  const { tableGrants, columnGrants = [], routineGrants, schemaAcl, defaultAcl, tableSecurity, policies, functions } = input;
   const tablePolicyCounts = new Map();
   for (const policy of policies) {
     const key = `${policy.schemaname}.${policy.tablename}`;
@@ -108,7 +108,15 @@ export function buildSecurityInventory(input) {
 
   const policyCountsBySchema = countBy(policies, row => row.schemaname);
   const tableGrantCountsByGrantee = countBy(tableGrants, row => row.grantee);
+  const columnGrantCountsByGrantee = countBy(columnGrants, row => row.grantee);
   const routineGrantCountsByGrantee = countBy(routineGrants, row => row.grantee);
+  const publicProfileColumnGrants = columnGrants
+    .filter(row => row.table_schema === "public" && row.table_name === "profiles" && ["anon", "authenticated"].includes(row.grantee))
+    .map(({ column_name, grantee, privilege_type, is_grantable }) => ({ column_name, grantee, privilege_type, is_grantable }));
+  const publicProfileColumnsByGrantee = Object.fromEntries(["anon", "authenticated"].map(grantee => [
+    grantee,
+    [...new Set(publicProfileColumnGrants.filter(row => row.grantee === grantee).map(row => row.column_name))].sort(),
+  ]));
   const definerReview = routineGrantRows.filter(row => row.review_required);
   const appGrantReview = exposedTables.filter(row => row.classification === "poyozz_owned");
   const platformGrantReview = exposedTables.filter(row => row.classification === "storage_platform_boundary");
@@ -119,6 +127,7 @@ export function buildSecurityInventory(input) {
     counts: {
       tables: tables.length,
       table_grants: tableGrants.length,
+      column_grants: columnGrants.length,
       routine_grants: routineGrants.length,
       schema_grants: schemaAcl.length,
       default_acl_entries: defaultAcl.length,
@@ -131,9 +140,13 @@ export function buildSecurityInventory(input) {
     summaries: {
       policies_by_schema: policyCountsBySchema,
       table_grants_by_grantee: tableGrantCountsByGrantee,
+      column_grants_by_grantee: columnGrantCountsByGrantee,
       routine_grants_by_grantee: routineGrantCountsByGrantee,
+      public_profiles_base_table_columns_by_grantee: publicProfileColumnsByGrantee,
     },
     tables,
+    column_grants: columnGrants,
+    public_profiles_base_table_column_grants: publicProfileColumnGrants,
     routine_grants: routineGrantRows,
     schema_grants: schemaGrants,
     default_acl: defaults,
@@ -155,6 +168,7 @@ export function buildSecurityInventory(input) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const input = {
     tableGrants: readObjects("test-grants.json"),
+    columnGrants: readObjects("test-column-grants.json"),
     routineGrants: readObjects("test-routine-grants.json"),
     schemaAcl: readObjects("test-schema-acl.json"),
     defaultAcl: readObjects("test-default-acl.json"),
