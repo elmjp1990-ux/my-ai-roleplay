@@ -70,8 +70,33 @@ VALUES
  ('50000000-0000-4000-8000-000000000013','20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','nsfw comment',NULL,false,false,'2026-11-01T00:00:00Z','2026-11-01T00:00:00Z'),
  ('50000000-0000-4000-8000-000000000014','20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000002','archived character comment',NULL,false,false,'2026-11-01T00:00:00Z','2026-11-01T00:00:00Z');
 
+-- The public turn-count batch is bounded; the leaderboard uses its private helper.
+DO $
+DECLARE
+  v_count integer;
+  v_leaderboard_def text;
+BEGIN
+  IF has_function_privilege('anon','private.get_character_turn_counts_internal(uuid[])','EXECUTE')
+     OR has_function_privilege('authenticated','private.get_character_turn_counts_internal(uuid[])','EXECUTE') THEN
+    RAISE EXCEPTION 'private turn-count helper must not be executable by API roles';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.get_character_turn_counts(ARRAY(
+    SELECT pg_catalog.gen_random_uuid() FROM generate_series(1,101)
+  ));
+  IF v_count <> 0 THEN RAISE EXCEPTION 'public turn-count RPC accepted more than 100 IDs'; END IF;
+
+  SELECT pg_catalog.pg_get_functiondef('public.get_public_character_leaderboard(text,integer,integer,text[],text)'::regprocedure)
+    INTO v_leaderboard_def;
+  IF v_leaderboard_def NOT LIKE '%private.get_character_turn_counts_internal%' THEN
+    RAISE EXCEPTION 'all-time leaderboard no longer uses the unbounded private aggregate path';
+  END IF;
+END
+$;
+
 -- Function ACLs are part of the migration contract.
-DO $$
+DO $
 BEGIN
   IF NOT has_function_privilege('authenticated','public.get_latest_owned_character_stories(uuid[])','EXECUTE')
      OR has_function_privilege('anon','public.get_latest_owned_character_stories(uuid[])','EXECUTE') THEN
