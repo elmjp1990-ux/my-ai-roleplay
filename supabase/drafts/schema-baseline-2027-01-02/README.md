@@ -65,3 +65,12 @@ All captures in this folder were produced by read-only Supabase metadata/catalog
 The dependency report now emits explicit nodes for tables, functions, constraints, indexes, policies, triggers, and views. Constraint nodes point to their owning table; foreign-key constraint nodes point to the referenced table. Index, policy, and trigger nodes point to their owning table, and trigger nodes also point to their resolved function. This makes the graph useful for object-level review rather than representing indexes and policies only as anonymous edge sources.
 
 The latest static CI run validates this graph and its synthetic fixtures. The generated report contains 1,560 nodes and 1,428 edges with zero unresolved FK/trigger references in the captured catalog. The zero-unresolved count is scoped to captured FK and trigger targets only; it does not imply complete DDL coverage, full routine-body dependency discovery, or replay safety. The report remains `replayable: false`.
+
+
+## Security and privilege inventory — 2027-01-02
+
+A separate security inventory now summarizes table grants, routine grants, schema ACLs, default ACLs, table RLS/force-RLS state, and policy counts. It preserves raw default ACL strings and explicitly marks overloaded routine grant matching as name-level/ambiguous when identity arguments are not present. It is a manual-review aid, not a security verdict.
+
+Latest CI report counts: 128 table-security records, 1,695 table grants, 580 routine grants, 25 schema ACL entries, 9 default ACL entries, and 115 policies. One POYOZZ-owned table is queued for manual review because `public.public_profiles` has anon/authenticated SELECT grants while RLS is disabled. Six additional review entries belong to the Storage platform boundary and are kept separate from application findings. Eighty-three SECURITY DEFINER routine/grantee pairs are queued for manual review; this does not mean they are vulnerabilities. Twelve routine-grant rows map to overloaded names and require identity-argument-level resolution. No routine grants were unmatched in the captured function inventory.
+
+The analyzer does not evaluate policy expressions, role inheritance, owner bypass, runtime call chains, or Storage lifecycle configuration. No permissions were changed. The report remains `replayable: false`.
