@@ -53,3 +53,12 @@ Do not generate or apply a purported complete baseline until:
 ## Safety boundary
 
 No SQL was generated or executed from this matrix. No TEST or PRODUCTION schema, data, permissions, extensions, Storage, Auth, Edge Functions or cron settings were changed.
+
+
+## Additional exact catalog captures — 2027-01-02
+
+- Function metadata: 266 rows including owner, language, volatility, parallel safety, SECURITY DEFINER flag, return type, `proconfig`, identity arguments and default-argument presence.
+- View dependencies: 1 exact `pg_depend/pg_rewrite` relationship (`public.public_profiles` reads `public.profiles`).
+- Sequence ownership: 5 exact sequence-to-table-column relationships.
+- Partition relationships: 0 rows in POYOZZ-owned schemas.
+- The dependency analyzer now uses these catalog relationships instead of SQL-text heuristics when snapshots are supplied. The security analyzer uses `prosecdef` and `proconfig` from catalog metadata.
