@@ -134,3 +134,8 @@ These snapshots remain catalog metadata, not a verified `pg_dump --schema-only` 
 ## Anon-executable SECURITY DEFINER review — 2027-01-02
 
 See `ANON-SECURITY-DEFINER-REVIEW-2027-01-02.md`. The source review found 14 SECURITY DEFINER routines with explicit anon EXECUTE grants (69 authenticated grants; 83 role/function review items total). Two private-schema routines are dependencies of RLS policies. The public count/leaderboard RPCs have some eligibility-check differences and `get_character_turn_counts(uuid[])` has no explicit array-size cap; these are review items, not confirmed exploits. An aggregate-only TEST query found 13 public/non-deleted characters, none archived, unapproved or rights-unconfirmed. No grants or functions were changed.
+
+
+## Current Supabase Security Advisor reconciliation — 2027-01-02
+
+See `ANON-SECURITY-DEFINER-REVIEW-2027-01-02.md` for the 12 anon and 63 authenticated SECURITY DEFINER RPCs actually exposed by PostgREST, the two private RLS helper exceptions, the pending legacy counter-RPC revoke migration, and the TEST/PRODUCTION Advisor comparison. Latest CI #95 passed; the expanded snapshot contract validates 40/40 files.
