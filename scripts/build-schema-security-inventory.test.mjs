@@ -163,7 +163,7 @@ test("profiles SECURITY DEFINER search_path and auth signals without asserting s
       schema_name: "public",
       proname: "safe_path_rpc",
       signature: "safe_path_rpc(uuid)",
-      definition: "CREATE FUNCTION public.safe_path_rpc(uuid) SECURITY DEFINER SET search_path TO '' AS $$ SELECT auth.uid(); $$",
+      definition: "CREATE FUNCTION public.safe_path_rpc(uuid) SECURITY DEFINER\nSET search_path TO ''\nAS $ SELECT auth.uid(); $",
     }],
   });
   assert.equal(report.counts.security_definer_functions, 1);
