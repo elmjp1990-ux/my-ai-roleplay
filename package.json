@@ -8,7 +8,7 @@
     "validate:fixture-readiness": "node scripts/analyze-schema-fixture-readiness.mjs",
     "validate:local-baseline": "npm run validate:migrations && npm run validate:schema-snapshot && npm run validate:fixture-readiness && npm run validate:catalog-model && npm run validate:dependency-inventory",
     "validate:catalog-model": "node scripts/normalize-schema-catalog.mjs && node --test scripts/normalize-schema-catalog.test.mjs",
-    "validate:dependency-inventory": "node scripts/build-schema-dependency-inventory.mjs && node --test scripts/build-schema-dependency-inventory.test.mjs"
+    "validate:dependency-inventory": "node --test scripts/build-schema-dependency-inventory.test.mjs && node scripts/build-schema-dependency-inventory.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
