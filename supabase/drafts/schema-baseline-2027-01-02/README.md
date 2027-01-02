@@ -95,3 +95,10 @@ The read-only Supabase security advisor cross-check returned 12 public SECURITY 
 The security analyzer now records exact function signatures, configured search_path, simple `auth.uid()` presence, and a dynamic-SQL pattern signal for each captured SECURITY DEFINER function. The latest static report includes 247 SECURITY DEFINER functions: all 247 have an explicit function-level search_path, 240 set it to the empty path (`''`), and 7 use `'pg_catalog', 'admin_private'`. A simple source-text scan found `auth.uid()` in 68 definitions and no dynamic-SQL pattern matches. These are review signals only; absence of `auth.uid()` is not inherently a defect for trigger/worker functions, and pattern scans do not prove function safety.
 
 The privilege inventory contains 83 SECURITY DEFINER function/grantee review pairs. Supabase Security Advisor independently reports 12 public functions callable by `anon` and 63 callable by `authenticated` (75 public-schema findings), matching the public subset. Eight private-schema pairs remain in the local review inventory; API exposure depends on project exposed-schema configuration. Supabase Advisor also reports leaked-password protection disabled. No grants or Auth settings were changed.
+
+
+## Platform boundary inventory — 2027-01-02
+
+See `PLATFORM-BOUNDARY-REVIEW-2027-01-02.md` for the TEST/PRODUCTION Edge Function comparison, installed extension prerequisites, 8 active cron jobs, Vault secret-name references, private Storage buckets and 12 Storage policies, Supabase provider event triggers, and Realtime publication membership. TEST has 23 active Edge Functions; PRODUCTION currently has none. Eight TEST functions have `verify_jwt=false` and were source-reviewed for their own authentication boundary. The `supabase_realtime` publication currently has zero table members.
+
+The expanded snapshot contract now validates 26 files (including TEST Edge Function deployment metadata, PRODUCTION's empty function inventory, and Realtime publication members). Latest CI #65 passed with 26/26 files checked and zero contract errors. This remains metadata validation only, not a complete executable schema dump or replay.
