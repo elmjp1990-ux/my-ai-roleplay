@@ -3,7 +3,7 @@ import path from "node:path";
 
 const root = path.join(process.cwd(), "supabase/drafts/schema-baseline-2027-01-02");
 const APP_SCHEMAS = new Set(["public", "private", "admin_private"]);
-const PLATFORM_SCHEMAS = new Set(["auth", "extensions", "realtime", "vault", "graphql", "graphql_public", "supabase_functions", "supabase_migrations"]);
+const PLATFORM_SCHEMAS = new Set(["auth", "extensions", "realtime", "vault", "graphql", "graphql_public", "supabase_functions", "supabase_migrations"]);\nconst GLOBAL_KINDS = new Set(["extensions", "buckets", "event_triggers", "cron_jobs", "roles", "memberships", "publications"]);
 const schemaOf = (x) => x.schema_name ?? x.schemaname ?? x.table_schema ?? x.routine_schema ?? x.sequence_schema ?? x.nspname ?? (typeof x.name === "string" && x.name.includes(".") ? x.name.split(".")[0] : null);
 const classify = (schema) => {
   if (APP_SCHEMAS.has(schema)) return "poyozz_owned";
@@ -61,7 +61,7 @@ const input = {
   views: read("test-views.json", "objects"),
   buckets: read("test-buckets.json", "objects"),
   event_triggers: read("test-event-triggers.json", "objects"),
-  cron_jobs: read("test-cron-commands.json", "objects"),
+  cron_jobs: read("test-cron-commands.json", "objects"),\n  extensions: read("test-extensions.json", "extensions"),\n  roles: read("test-roles.json", "objects"),\n  memberships: read("test-memberships.json", "objects"),\n  default_acl: read("test-default-acl.json", "objects"),\n  schema_acl: read("test-schema-acl.json", "objects"),\n  publications: read("test-publications.json", "objects"),\n  types: read("test-types.json", "objects"),
 };
 const model = normalizeCatalog(input);
 const output = path.join(root, "normalized-catalog-model.json");
