@@ -9,6 +9,7 @@ on:
       - "app.js"
       - ".github/workflows/supabase-local-migration-replay.yml"
       - "supabase/migrations/*.sql"
+      - "supabase/config.toml"
       - "scripts/test-roleplay-generation-rolling-circuit.sql"
       - "supabase/drafts/replay-memory-album-billing-and-async-jobs.sql"
       - "supabase/operations/schedule-memory-album-generation.sql"
@@ -84,6 +85,17 @@ jobs:
           set -euo pipefail
           supabase --version
           test -f supabase/config.toml
+          for function_name in site-content admin-data proactive-message-worker; do
+            awk -v section="[functions.${function_name}]" '
+              $0 == section { in_section=1; next }
+              /^\[/ { in_section=0 }
+              in_section && $0 ~ /^verify_jwt = false$/ { found=1 }
+              END { exit !found }
+            ' supabase/config.toml || {
+              echo "Missing explicit verify_jwt=false for ${function_name}."
+              exit 1
+            }
+          done
           # This workflow intentionally has no Supabase access token or DB password.
           # Never link this runner to a hosted project.
           if [[ -n "${SUPABASE_ACCESS_TOKEN:-}" || -n "${SUPABASE_DB_PASSWORD:-}" ]]; then
