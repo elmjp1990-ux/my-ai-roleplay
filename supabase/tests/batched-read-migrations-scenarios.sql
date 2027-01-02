@@ -292,4 +292,16 @@ END
 $$;
 RESET ROLE;
 
+DO $
+BEGIN
+  IF has_function_privilege('anon','public.get_encounter_city_weather()','EXECUTE')
+     OR has_function_privilege('authenticated','public.get_encounter_city_weather()','EXECUTE') THEN
+    RAISE EXCEPTION 'legacy Encounter weather RPC must not be directly executable by API roles';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.get_encounter_city_weather()','EXECUTE') THEN
+    RAISE EXCEPTION 'service_role must retain legacy weather RPC access for internal operations';
+  END IF;
+END
+$;
+
 SELECT 'batched read migration scenarios passed' AS result;
