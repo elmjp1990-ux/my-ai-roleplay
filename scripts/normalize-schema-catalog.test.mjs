@@ -55,3 +55,13 @@ test("keeps schema-independent platform metadata out of unknown-schema bucket", 
   }
   assert.equal(model.unclassified.length, 0);
 });
+
+test("keeps schema-scoped ACL metadata attached to its schema", () => {
+  const model = normalizeCatalog({
+    default_acl: [{ schema_name: "public", defaclobjtype: "r" }],
+    schema_acl: [{ schema_name: "private", privilege_type: "USAGE" }],
+  });
+  assert.equal(model.collections.default_acl.poyozz_owned.length, 1);
+  assert.equal(model.collections.schema_acl.poyozz_owned.length, 1);
+  assert.equal(model.unclassified.length, 0);
+});
