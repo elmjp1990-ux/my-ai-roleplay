@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(process.cwd(), "supabase/drafts/schema-baseline-2027-01-02");
-const app = (items) => items.filter(x => x._classification === "poyozz_owned");
+const app = (items) => items;
 const tableId = (schema, name) => `table:${schema}.${name}`;
 const functionId = (signature) => `function:${signature}`;
 
@@ -35,9 +35,10 @@ export function buildDependencyInventory(model) {
   }
   for (const trigger of app(model.collections.triggers.poyozz_owned)) {
     const source = tableId(trigger.schema_name, trigger.table_name);
-    const target = functionId(`${trigger.function_schema}.${trigger.function_name}`);
+    const matchedFunction = functions.find(f => f.signature.startsWith(`${trigger.function_schema}.${trigger.function_name}(`));
+    const target = functionId(matchedFunction?.signature ?? `${trigger.function_schema}.${trigger.function_name}`);
     edges.push({ from: source, depends_on: target, relation: "trigger_calls_function", confidence: "catalog_metadata" });
-    if (!functionNames.has(`${trigger.function_schema}.${trigger.function_name}`) && !functions.some(f => f.signature.startsWith(`${trigger.function_schema}.${trigger.function_name}(`))) {
+    if (!matchedFunction) {
       unresolved.push({ from: source, target, reason: "trigger function not found in captured POYOZZ function inventory" });
     }
   }
