@@ -62,11 +62,11 @@ test("resolves public trigger functions whose catalog signature omits public sch
 
 test("resolves unqualified FK references by a unique captured relation name", () => {
   const unqualified = structuredClone(model);
-  unqualified.collections.tables.poyozz_owned.push({ name: "public.characters" });
   unqualified.collections.tables.poyozz_owned.push({ name: "private.character_private_draft_origins" });
   unqualified.collections.constraints.poyozz_owned.push({
     schema_name: "private",
     table_name: "character_private_draft_origins",
+    conname: "character_private_draft_origins_character_id_fkey",
     contype: "f",
     definition: "FOREIGN KEY (character_id) REFERENCES characters(id)",
   });
