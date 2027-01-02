@@ -14,6 +14,7 @@ const suspicious = [
   { name: "Supabase hosted project URL", pattern: /https:\/\/[a-z0-9]{20,}\.supabase\.co/i },
   { name: "private key header", pattern: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
 ];
+const expectedTestProjectGuards = new Set(["20261210100000_harden_test_diamond_purchase_request_payload.sql"]);
 const meaningfulDriftVersions = new Set([
   "20261015153500", "20261021100000", "20261028170000", "20261031240000",
   "20261107120000", "20261111143000", "20261124160000", "20261124170000",
@@ -41,6 +42,7 @@ for (const name of files) {
   else byVersion.set(version, name);
 
   for (const item of suspicious) {
+    if (item.name === "Supabase hosted project URL" && expectedTestProjectGuards.has(name)) continue;
     if (item.pattern.test(sql)) warnings.push({ file: name, issue: item.name });
   }
   if (meaningfulDriftVersions.has(version)) warnings.push({ file: name, issue: "known meaningful TEST-ledger SQL drift; excluded from any automatic replay" });
@@ -54,6 +56,7 @@ const report = {
   unique_version_prefixes: byVersion.size,
   errors,
   warnings,
+  expected_test_project_guards: [...expectedTestProjectGuards],
   replay_allowed: false,
   replay_blockers: [
     "Original pre-ledger DDL for public.profiles and public.characters is unrecovered.",
