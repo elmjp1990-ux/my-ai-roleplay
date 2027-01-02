@@ -31,18 +31,28 @@ export function buildDependencyInventory(model) {
     if (c.contype !== "f") continue;
     const match = c.definition.match(/REFERENCES\s+(?:(\w+)\.)?(\w+)\s*\(/i);
     if (!match) continue;
-    const schema = match[1] ?? c.schema_name;
     const name = match[2];
-    const targetName = `${schema}.${name}`;
+    const candidates = match[1]
+      ? [tableByName.get(`${match[1]}.${name}`)].filter(Boolean)
+      : allTables.filter(table => table.name.endsWith(`.${name}`));
+    if (candidates.length !== 1) {
+      const assumedSchema = match[1] ?? c.schema_name;
+      const target = tableId(assumedSchema, name);
+      unresolved.push({
+        from: source,
+        target,
+        reason: candidates.length === 0
+          ? "foreign-key target is absent from all captured table inventories"
+          : "unqualified foreign-key target matches multiple captured tables; search_path resolution is ambiguous",
+      });
+      continue;
+    }
+    const targetTable = candidates[0];
+    const [schema] = targetTable.name.split(".");
     const target = tableId(schema, name);
-    edges.push({ from: source, depends_on: target, relation: "foreign_key", confidence: "catalog_definition" });
-    const targetTable = tableByName.get(targetName);
-    if (targetTable && targetTable.classification !== "poyozz_owned") {
-      if (!nodes.some(n => n.id === target)) {
-        nodes.push({ id: target, kind: "table", classification: targetTable.classification });
-      }
-    } else if (!targetTable) {
-      unresolved.push({ from: source, target, reason: "foreign-key target is absent from all captured table inventories" });
+    edges.push({ from: source, depends_on: target, relation: "foreign_key", confidence: match[1] ? "catalog_definition" : "unique_catalog_name_match" });
+    if (targetTable.classification !== "poyozz_owned" && !nodes.some(n => n.id === target)) {
+      nodes.push({ id: target, kind: "table", classification: targetTable.classification });
     }
   }
 
